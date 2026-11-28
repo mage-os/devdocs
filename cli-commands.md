@@ -1,353 +1,239 @@
-# CLI Commands Documentation
+---
+description: The bin/magento commands you need most in Mage-OS, and how to write and register your own command with Symfony Console.
+keywords: Mage-OS, bin/magento, CLI, cache:clean, cache:flush, config:set, indexer, setup:upgrade, deploy:mode, module:enable, Symfony Console, CommandListInterface
+---
+
+# CLI commands
 
 [TOC]
 
-## Introduction
-
-This document provides a comprehensive guide to the Command Line Interface (CLI) commands available in Magento 2. CLI
-commands are powerful tools that allow developers and administrators to interact with Magento 2 from the command line.
-By executing these commands, you can perform various tasks such as installing or updating modules, flushing caches,
-compiling code, and more.
-
-## Prerequisites
-
-Before using the CLI commands, ensure that you have the following prerequisites:
-
-1. A working installation of Magento 2.
-2. A command line interface, such as the Terminal or Command Prompt.
-3. Familiarity with PHP and Magento 2 concepts.
-
-## Accessing CLI Commands
-
-To access the CLI commands, open a command line interface and navigate to the root directory of your Magento 2
-installation. Once you are in the correct directory, you can execute any available CLI command.
-
-## Syntax
-
-The basic syntax for executing a CLI command in Magento 2 is as follows:
+`bin/magento` is the command-line tool of Mage-OS, built on Symfony Console. Run it from the Mage-OS root
+directory as the user that owns the files, not as root, so that generated files get the right owner.
 
 ```bash
-php bin/magento [command_name] [options] [arguments]
+bin/magento list              # all commands
+bin/magento list indexer      # the commands of one namespace
+bin/magento help config:set   # arguments and options of a command
 ```
 
-- `php` refers to the PHP executable.
-- `bin/magento` is the entry point for all Magento CLI commands.
-- `[command_name]` is the name of the specific command you want to execute.
-- `[options]` are additional flags or parameters that modify the behavior of the command.
-- `[arguments]` are specific values or variables required by the command.
+## Cache
 
-Note that square brackets indicate optional elements.
+| Command | Effect |
+|---------|--------|
+| `bin/magento cache:status` | Lists the cache types and whether they're enabled. |
+| `bin/magento cache:enable [type ...]` | Enables the given cache types, or all of them. |
+| `bin/magento cache:disable [type ...]` | Disables the given cache types, or all of them. |
+| `bin/magento cache:clean [type ...]` | Removes the entries of the given cache types, or of all types. Disabled types are skipped. |
+| `bin/magento cache:flush [type ...]` | Empties the whole cache storage the given types use, including entries of disabled types and anything else stored there. |
 
-## Common CLI Commands
+Use `cache:clean` in daily work, for example `bin/magento cache:clean config layout full_page` after changing XML
+configuration or layouts. `cache:flush` is the bigger hammer: when other applications share the same Valkey or
+Redis database, it deletes their entries too.
 
-This section provides an overview of some commonly used CLI commands in Magento 2.
+## Configuration
 
-### `setup:upgrade`
-
-The `setup:upgrade` command is used to upgrade the Magento 2 instance after installing or updating modules. It applies
-database schema and data changes, ensuring that the system is up to date.
-
-Example usage:
+`config:set` writes a value to `core_config_data`, the same as saving it in **Stores > Configuration**:
 
 ```bash
-php bin/magento setup:upgrade
+bin/magento config:set general/locale/code de_DE --scope=stores --scope-code=default
+bin/magento config:set web/seo/use_rewrites 1
+bin/magento config:show general/locale/code --scope=stores --scope-code=default
 ```
 
-### `cache:disable`
+- `--scope` is `default` (the default), `websites` or `stores`. With `websites` or `stores`, `--scope-code` is
+  required: the website code (`base` on a new installation) or the store view code (`default`).
+- `--lock-env` (`-e`) writes the value to `app/etc/env.php` instead, and `--lock-config` (`-c`) to
+  `app/etc/config.php`. Either way the field becomes read-only in the Admin.
+- `config:show` without a path prints all saved values.
+- Run `bin/magento cache:clean config` afterwards if the value doesn't take effect.
 
-The `cache:disable` command is used to disable specific cache types within your Magento installation.
+## Indexers
 
-Example usage:
+| Command | Effect |
+|---------|--------|
+| `bin/magento indexer:info` | Lists the indexer IDs and titles. |
+| `bin/magento indexer:status [id ...]` | Shows status, mode and backlog of the indexers. |
+| `bin/magento indexer:reindex [id ...]` | Rebuilds the given indexes, or all of them. |
+| `bin/magento indexer:reset [id ...]` | Marks indexes as invalid. The cron job `indexer_reindex_all_invalid` then rebuilds them. |
+| `bin/magento indexer:set-mode {realtime\|schedule} [id ...]` | `realtime` is "Update on Save", `schedule` is "Update by Schedule". |
+| `bin/magento indexer:show-mode [id ...]` | Shows the mode of the indexers. |
+| `bin/magento indexer:set-status {valid\|invalid\|suspended} [id ...]` | Sets the status directly. `suspended` pauses the indexer, for example during a large import. |
 
 ```bash
-php bin/magento cache:disable full_page
+bin/magento indexer:set-mode schedule
+bin/magento indexer:reindex catalog_product_price catalogsearch_fulltext
 ```
 
-### `cache:enable`
+In `schedule` mode the cron job `indexer_update_all_views` processes the changes, so cron must be running. See
+[Indexers](/docs/{{version}}/indexers) and [Cron jobs](/docs/{{version}}/cron-jobs).
 
-The `cache:enable` command in Magento 2 allows you to activate specific cache types to enhance your store's performance by reducing data retrieval times and optimizing resource usage.
+## Setup and deployment
 
-Example usage:
+| Command | Effect |
+|---------|--------|
+| `bin/magento setup:upgrade` | Updates the database schema, runs new data and schema patches and records module versions. Run it after installing, updating or enabling modules. |
+| `bin/magento setup:db:status` | Tells you whether `setup:upgrade` is needed. |
+| `bin/magento setup:di:compile` | Generates interceptors, factories, proxies and the compiled DI configuration in `generated/`. Required in production mode. |
+| `bin/magento setup:static-content:deploy [locale ...]` | Writes the static files of all themes to `pub/static/`. Options: `-j` for parallel jobs, `--area`, `--theme`. |
+| `bin/magento deploy:mode:show` | Shows the current mode. |
+| `bin/magento deploy:mode:set {developer\|production\|default}` | Switches the mode. Switching to `production` also compiles and deploys static content, unless you add `--skip-compilation`. |
+| `bin/magento maintenance:enable [--ip=<address>]` | Shows the maintenance page to every visitor except the given IP addresses. |
+| `bin/magento maintenance:disable` | Ends maintenance mode. `maintenance:status` shows it. |
+
+- `setup:upgrade` deletes generated code. In production mode, run `setup:di:compile` afterwards, or add
+  `--keep-generated` when your deployment already compiled the code.
+- `setup:static-content:deploy` refuses to run in developer and default mode, where static files are generated on
+  demand, unless you add `-f`.
+
+[Production deployment](/docs/{{version}}/production-deployment) puts these commands in the right order.
+
+## Modules
+
+| Command | Effect |
+|---------|--------|
+| `bin/magento module:status [Vendor_Module]` | Lists enabled and disabled modules, or the status of one module. |
+| `bin/magento module:enable Vendor_Module [...]` | Enables modules in `app/etc/config.php`. |
+| `bin/magento module:disable Vendor_Module [...]` | Disables modules. Fails if an enabled module depends on them, unless you add `--force`. |
+| `bin/magento module:uninstall Vendor_Module` | Removes a module installed with Composer, and its data with `--remove-data`. Use `--non-composer` for a module in `app/code/`. |
+
+After `module:enable` or `module:disable`, run `bin/magento setup:upgrade`. Add `-c` (`--clear-static-content`)
+to delete generated static files at the same time.
+
+## Other everyday commands
+
+| Command | Effect |
+|---------|--------|
+| `bin/magento cron:install` / `cron:remove` | Adds or removes the Mage-OS entries in the crontab of the current user. |
+| `bin/magento cron:run [--group=<group>]` | Runs the due cron jobs once. |
+| `bin/magento admin:user:create` | Creates an Admin user. Pass `--admin-user`, `--admin-password`, `--admin-email`, `--admin-firstname` and `--admin-lastname`, or answer the prompts. |
+| `bin/magento info:adminuri` | Prints the Admin path. |
+| `bin/magento queue:consumers:list` / `queue:consumers:start <name>` | Lists message queue consumers, or runs one. |
+| `bin/magento app:config:dump` / `app:config:import` | Exports configuration to `app/etc/config.php` and `env.php`, or imports it from there. |
+
+## Write your own command
+
+A command is a class that extends `Symfony\Component\Console\Command\Command` (Symfony Console 7.4 in Mage-OS
+4.0). It sets its name, arguments and options in `configure()`, does its work in `execute()`, and returns an exit
+code: `Command::SUCCESS` (0), `Command::FAILURE` (1) or `Command::INVALID` (2).
+
+`Console/Command/DisableItemsCommand.php` disables the items with the given SKUs, using the repository from
+[Database access and ORM](/docs/{{version}}/database-access-and-orm):
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Console\Command;
+
+use Magento\Framework\Api\SearchCriteriaBuilder;
+use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Output\OutputInterface;
+use Vendor\Module\Api\ItemRepositoryInterface;
+
+class DisableItemsCommand extends Command
+{
+    private const ARGUMENT_SKUS = 'skus';
+    private const OPTION_DRY_RUN = 'dry-run';
+
+    public function __construct(
+        private readonly ItemRepositoryInterface $itemRepository,
+        private readonly SearchCriteriaBuilder $searchCriteriaBuilder
+    ) {
+        parent::__construct();
+    }
+
+    protected function configure(): void
+    {
+        $this->setName('vendor:item:disable')
+            ->setDescription('Disables items by SKU')
+            ->addArgument(
+                self::ARGUMENT_SKUS,
+                InputArgument::REQUIRED | InputArgument::IS_ARRAY,
+                'One or more SKUs'
+            )
+            ->addOption(
+                self::OPTION_DRY_RUN,
+                null,
+                InputOption::VALUE_NONE,
+                'Only list the items that would be disabled'
+            );
+    }
+
+    protected function execute(InputInterface $input, OutputInterface $output): int
+    {
+        $dryRun = (bool)$input->getOption(self::OPTION_DRY_RUN);
+        $searchCriteria = $this->searchCriteriaBuilder
+            ->addFilter('sku', $input->getArgument(self::ARGUMENT_SKUS), 'in')
+            ->create();
+        $items = $this->itemRepository->getList($searchCriteria)->getItems();
+
+        if ($items === []) {
+            $output->writeln('<error>No items found.</error>');
+
+            return Command::FAILURE;
+        }
+
+        foreach ($items as $item) {
+            if (!$dryRun) {
+                $item->setIsActive(false);
+                $this->itemRepository->save($item);
+            }
+            $output->writeln(sprintf('%s %s', $dryRun ? 'Would disable' : 'Disabled', $item->getSku()));
+        }
+
+        return Command::SUCCESS;
+    }
+}
+```
+
+Mage-OS doesn't discover commands on its own. Register the class in the `commands` argument of
+`Magento\Framework\Console\CommandListInterface` in `etc/di.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="vendor_item_disable" xsi:type="object">Vendor\Module\Console\Command\DisableItemsCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Vendor\Module\Console\Command\DisableItemsCommand">
+        <arguments>
+            <argument name="itemRepository" xsi:type="object">Vendor\Module\Api\ItemRepositoryInterface\Proxy</argument>
+        </arguments>
+    </type>
+</config>
+```
+
+Every `bin/magento` call creates all registered commands with their constructor dependencies, even when it runs a
+different command. Keep constructors and `configure()` cheap, and inject heavy services, like repositories or
+anything that opens connections, as proxies: `<Class>\Proxy` is generated automatically and creates the real object
+only when a method is first called.
+
+Then clear the configuration cache (in production mode, run `bin/magento setup:di:compile`) and run the command:
 
 ```bash
-php bin/magento cache:enable full_page
+bin/magento cache:clean config
+bin/magento vendor:item:disable SHIRT-RED SHIRT-BLUE --dry-run
 ```
 
-### `cache:flush`
-
-The `cache:flush` command flushes all caches in the Magento 2 system. This is useful after making changes that need to
-be reflected immediately, such as modifying configuration files or updating module code.
-
-Example usage:
-
-```bash
-php bin/magento cache:flush
-```
-
-### `cache:status`
-
-The `cache:status` is used to check the current status of cache types in your Magento installation.
-
-Example usage:
-
-```bash
-php bin/magento cache:status
-```
-
-### `module:enable` and `module:disable`
-
-The `module:enable` and `module:disable` commands allow you to enable or disable specific modules in Magento 2. Enabling
-a module activates its functionality, while disabling it renders the module inactive.
-
-Example usage:
-
-```bash
-php bin/magento module:enable My_Module
-php bin/magento module:disable My_Module
-```
-
-### `setup:di:compile`
-
-The `setup:di:compile` command compiles the dependency injection configuration for Magento 2. This step is necessary
-after modifying the codebase or adding new modules to ensure that all dependencies are correctly resolved.
-
-Example usage:
-
-```bash
-php bin/magento setup:di:compile
-```
-
-### `cache:clean`
-
-The `cache:clean` command cleans the Magento 2 cache by removing all cached files. This is useful when troubleshooting
-caching issues or when you want to start with a clean cache.
-
-Example usage:
-
-```bash
-php bin/magento cache:clean
-```
-
-### `deploy:mode:set`
-
-The `deploy:mode:set` command is used to set the operational mode of a Magento store. 
-
-Example usage:
-
-```bash
-php bin/magento deploy:mode:set
-```
-
-### `deploy:mode:show`
-
-The `deploy:mode:show` quickly displays the current operational mode (default, developer, or production) of your store, assisting in ensuring the optimal mode is active during development and production.
-
-Example usage:
-
-```bash
-php bin/magento deploy:mode:show
-```
-
-### `store:list`
-
-The `store:list` command provides a list of all the stores within your Magento installation. This includes information about each store's code, website, group, and root category.
-
-Example usage:
-
-```bash
-php bin/magento store:list
-```
-
-### `store:website:list`
-
-The `store:website:list` command display a list of all websites present in your Magento installation. This command provides essential information about each website, including its code, name, and base URL.
-
-Example usage:
-
-```bash
-php bin/magento store:website:list
-```
-
-### `maintenance:disable`
-
-The `maintenance:disable` command in Magento 2 is used to disable maintenance mode for your Magento store.
-
-Example usage:
-
-```bash
-php bin/magento maintenance:disable
-```
-
-### `maintenance:enable`
-
-The `maintenance:enable` command iis designed to activate maintenance mode for your Magento store.
-
-Example usage:
-
-```bash
-php bin/magento maintenance:enable
-```
-
-### `maintenance:status`
-
-The `maintenance:status` command in Magento 2 is used to display the current status of maintenance mode for your Magento store.
-
-Example usage:
-
-```bash
-php bin/magento maintenance:status
-```
-
-### `queue:consumers:list`
-
-The `queue:consumers:list` is used to display a list of all message queue consumers in your Magento installation.
-
-Example usage:
-
-```bash
-php bin/magento queue:consumers:list
-```
-
-### `queue:consumers:restart`
-
-The `queue:consumers:restart` is used to initiate the restart of all message queue consumers. Magento will stop all currently running message queue consumers and then restart them. 
-
-Example usage:
-
-```bash
-php bin/magento queue:consumers:restart
-```
-
-### `queue:consumers:start`
-
-The `queue:consumers:start` is used to manually start the processing of messages by message queue consumers.
-
-Example usage:
-
-```bash
-php bin/magento queue:consumers:start
-```
-
-### `indexer:info`
-
-The `indexer:info` is a command that provides information about the indexers in your Magento 2 installation.
-
-Example usage:
-
-```bash
-php bin/magento indexer:info
-```
-
-### `indexer:reindex`
-
-The `indexer:reindex` command is used to manually trigger the reindexing process for all indexers in your Magento 2 installation. 
-
-Example usage:
-
-```bash
-php bin/magento indexer:reindex
-```
-
-### `indexer:reset`
-
-The `indexer:reset` is used to reset (invalidate) one or more specific indexers or all indexers. 
-
-Example usage to reset specific index:
-
-```bash
-php bin/magento indexer:reset <indexer_code>
-```
-And to reset all indexers:
-```bash
-php indexer:reset
-```
-
-### `indexer:status`
-
-The `indexer:status` show the status of all indexers in Magento 2.
-
-Example usage:
-
-```bash
-php bin/magento indexer:status
-```
-
-### `info:adminuri`
-
-The `info:adminuri` is used to display the URL for accessing the Magento Admin Panel
-
-Example usage:
-
-```bash
-php bin/magento info:adminuri
-```
-
-### `info:backups:list`
-
-The `info:backups:list` command is used to display a list of available backups for your Magento installation.
-
-Example usage:
-
-```bash
-php bin/magento info:backups:list
-```
-
-### `info:currency:list`
-
-The `info:currency:list` command is used to display a list of available currencies in your Magento installation.
-
-Example usage:
-
-```bash
-php bin/magento info:currency:list
-```
-
-### `varnish:vcl:generate`
-
-The `varnish:vcl:generate` is used to generate a Varnish Configuration Language (VCL) file and echos it to the console.
-
-Example usage:
-
-```bash
-php bin/magento varnish:vcl:generate
-```
-
-### `cron:run`
-
-The `cron:run` is used to manually trigger the execution of scheduled cron jobs in your Magento installation.
-
-Example usage:
-
-```bash
-php bin/magento cron:run
-```
-
-### `config:set`
-
-The `config:set` is used to set or update configuration settings in your Magento installation.
-
-Example usage:
-
-```bash
-php bin/magento config:set <path> <value> [--scope="store|website"]
-```
-
-In this command:
-
-`<path>` represents the unique identifier or path of the configuration setting you want to modify.
-
-`<value>` is the new value you want to set for the configuration setting.
-
-`--scope` is an optional parameter that allows you to specify whether the configuration change should apply at the store or website level. You can choose "store" or "website."
-
-For example, to set a new value for a specific configuration setting, you would use a command like this:
-
-```bash
-php bin/magento config:set mymodule/general/enable_feature 1 --scope="store"
-```
-
-## Conclusion
-
-CLI commands in Magento 2 provide a powerful way to interact with the system from the command line. This documentation
-has covered some commonly used commands, but Magento 2 offers a wide range of commands for various tasks. By
-familiarizing yourself with these commands, you can enhance your development and administration workflow in Magento 2.
+> **Note**
+> Commands run without an application area. If code you call needs one, for example because it renders a
+> template or sends an email, wrap the call in `Magento\Framework\App\State::emulateAreaCode()`, for example with
+> `Magento\Framework\App\Area::AREA_ADMINHTML`.
+
+## Related pages
+
+- [Database access and ORM](/docs/{{version}}/database-access-and-orm)
+- [di.xml](/docs/{{version}}/di_xml)
+- [Indexers](/docs/{{version}}/indexers)
+- [Cron jobs](/docs/{{version}}/cron-jobs)
+- [Production deployment](/docs/{{version}}/production-deployment)
+- [Logging](/docs/{{version}}/logging)
