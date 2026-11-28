@@ -29,9 +29,9 @@ Mage-OS finds components in two ways:
 - **Composer packages** list `registration.php` under `autoload.files` in their `composer.json`, so the Composer
   autoloader runs it.
 - **Local components** are found by `app/etc/NonComposerComponentRegistration.php`, which includes every file that
-  matches a pattern in `app/etc/registration_globlist.php`: `app/code/*/*/registration.php`,
-  `app/design/*/*/*/registration.php`, `app/i18n/*/*/registration.php`, `lib/internal/*/*/registration.php`,
-  `lib/internal/*/*/*/registration.php` and `setup/src/*/*/registration.php`.
+  matches a pattern in `app/etc/registration_globlist.php`: `app/code/*/*/cli_commands.php`,
+  `app/code/*/*/registration.php`, `app/design/*/*/*/registration.php`, `app/i18n/*/*/registration.php`,
+  `lib/internal/*/*/registration.php`, `lib/internal/*/*/*/registration.php` and `setup/src/*/*/registration.php`.
 
 Use `app/code` and `app/design` for code that belongs to one project. Code you reuse across projects is better
 off as a Composer package.
@@ -190,8 +190,9 @@ own admin theme `MageOS/m137-admin-theme`. Hyvä themes have the same structure 
 
 ## Language pack
 
-A language pack translates every module and theme into one language. Mage-OS ships packs such as
-`vendor/mage-os/language-de_de`. Your own pack lives in `app/i18n/<Vendor>/<language>`:
+A language pack translates every module and theme into one language. Mage-OS installs language packages such as
+`vendor/mage-os/language-de_de`, but they contain no translations: only `language.xml` and `registration.php`. Your
+own pack lives in `app/i18n/<Vendor>/<language>`:
 
 ```text
 app/i18n/Vendor/de_de/

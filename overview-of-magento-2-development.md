@@ -33,7 +33,7 @@ bin/magento deploy:mode:set developer
 
 In developer mode, Mage-OS:
 
-- shows exceptions with their stack trace in the browser,
+- shows exceptions with their stack trace in the browser, on the Ignition error page,
 - creates static view files (CSS, JavaScript, images) on the first request instead of requiring
   `setup:static-content:deploy`,
 - creates generated classes (factories, proxies, plugin interceptors) in `generated/code/` when they're first
@@ -42,15 +42,19 @@ In developer mode, Mage-OS:
 
 Switching to developer mode deletes `generated/code/`, `generated/metadata/`, `var/cache/`,
 `var/view_preprocessed/pub/static/` and `pub/static/`. Don't run `bin/magento setup:di:compile` while you develop: as long as
-`generated/metadata/` exists, Mage-OS uses the compiled DI configuration and ignores your changes to `di.xml`.
+the compiled configuration is in `generated/metadata/`, Mage-OS uses it and ignores your changes to `di.xml`, even after
+`cache:flush`. To undo a compilation, run `rm -rf generated/metadata/*` and `bin/magento cache:flush`.
 
 The caches stay on in developer mode. While you work on layouts and templates, you can turn off the three caches
-that hide such changes, and turn them on again before you test performance:
+that hide such changes. Clean the page cache first: while `full_page` is off, `cache:flush` no longer purges Varnish,
+so pages that Varnish has already cached keep coming from Varnish:
 
 ```bash
+bin/magento cache:clean full_page
 bin/magento cache:disable layout block_html full_page
-bin/magento cache:enable layout block_html full_page
 ```
+
+Turn them on again before you test performance: `bin/magento cache:enable layout block_html full_page`.
 
 > **Note**
 > Admin two-factor authentication is on by default. On a local machine you can turn it off with
@@ -62,10 +66,14 @@ bin/magento cache:enable layout block_html full_page
 | You changed | Run |
 |-------------|-----|
 | Added a module, or changed `module.xml`, `db_schema.xml`, a data patch or a schema patch | `bin/magento setup:upgrade` |
-| XML configuration: `di.xml`, `events.xml`, `routes.xml`, `config.xml`, `system.xml`, layout XML | `bin/magento cache:flush` |
-| The constructor of a class that has plugins or is injected as a proxy | `rm -rf generated/code/Vendor/Module`, then `bin/magento cache:flush` |
+| XML configuration (`events.xml`, `routes.xml`, `config.xml`, `system.xml`, layout XML, preferences and arguments in `di.xml`), or added a controller | `bin/magento cache:flush` |
+| Added, changed or removed a plugin | `rm -rf generated/code/* generated/metadata/*`, then `bin/magento cache:flush` |
+| The constructor of a class that has plugins, or the public methods of a class that is injected as a proxy | `rm -rf generated/code/Vendor/Module`, then `bin/magento cache:flush` |
 | A template (`.phtml`) | `bin/magento cache:clean block_html full_page`, if these caches are on |
 | A translation CSV file | `bin/magento cache:clean translate full_page` |
+
+Plugins need more than `cache:flush` because Mage-OS compiles the plugin calls into the generated interceptor classes
+and keeps its plugin list in `generated/metadata/`. Until you delete both, the old plugins keep running.
 
 Other commands you'll use often:
 
@@ -80,14 +88,19 @@ bin/magento list                         # show every command
 
 ## Debug
 
-- **Logs** are in `var/log/`: `exception.log` for exceptions, `system.log` for messages from `info` level up, and
-  `debug.log` for debug messages. Error pages show a report ID; the report is in `var/report/`.
-- **Template hints** show the template and block class of every block on the storefront:
+- **Logs** are in `var/log/`: `system.log` gets messages from `info` level up, `exception.log` the logged
+  exceptions, and `debug.log` every message including the `debug` level. In developer mode, an uncaught exception
+  is shown in the browser but not written to `exception.log`. In default and production mode, the error page shows
+  a report number instead; the report is in `var/report/<number>` and the exception in `exception.log`.
+- **Template hints** show the template and block class of every block on the storefront. They appear after the
+  configuration and page caches are cleaned:
 
   ```bash
   bin/magento dev:template-hints:enable
-  bin/magento dev:template-hints:disable
+  bin/magento cache:clean config full_page
   ```
+
+  Turn them off with `bin/magento dev:template-hints:disable` and clean the same caches.
 
 - **Query log** writes every SQL query to `var/debug/db.log`:
 

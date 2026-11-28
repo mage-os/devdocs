@@ -376,9 +376,9 @@ You extend service contracts of other modules without replacing them:
 
 To publish a method over REST or SOAP, map a URL to it in `etc/webapi.xml`. For `getList()`, also declare a typed
 results interface that extends `SearchResultsInterface` and documents `getItems()` with the item type, as
-`Magento\Catalog\Api\Data\ProductSearchResultsInterface` does; `SearchResultsInterface` itself only documents
-`\Magento\Framework\Api\ExtensibleDataInterface[]`. See [webapi.xml](/docs/{{version}}/webapi_xml) and
-[REST APIs](/docs/{{version}}/rest-apis).
+`Magento\Catalog\Api\Data\ProductSearchResultsInterface` does. `SearchResultsInterface` itself only documents
+`\Magento\Framework\Api\ExtensibleDataInterface[]`, so REST returns every item as an empty array.
+See [webapi.xml](/docs/{{version}}/webapi_xml) and [REST APIs](/docs/{{version}}/rest-apis).
 
 ## Related pages
 

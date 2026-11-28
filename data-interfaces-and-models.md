@@ -89,7 +89,8 @@ interface ItemInterface
 - Getters of fields that are empty on a new, unsaved object return a nullable type.
 - Setters return `$this`, so calls can be chained.
 - The docblocks matter if you expose the interface in a web API: Mage-OS reads the types from `@param` and
-  `@return`.
+  `@return`. It names the fields after the getters, so `isActive()` is the field `active` in requests and responses,
+  not `is_active`.
 
 ## Model
 

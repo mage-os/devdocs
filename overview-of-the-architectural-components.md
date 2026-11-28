@@ -117,11 +117,15 @@ classes (preferences), sets constructor arguments and declares plugins:
   instance. For new instances, inject a factory such as `ItemFactory`. A type declared with `shared="false"` is
   created anew for every class that asks for it.
 - Mage-OS generates factories, proxies and the interceptors that run plugins in `generated/code/`: on demand in
-  developer mode, and with `bin/magento setup:di:compile` for production.
+  developer mode, and with `bin/magento setup:di:compile` for production. The plugin calls are compiled into the
+  interceptors, so a changed plugin declaration needs freshly generated code, not only `cache:flush`.
 - Don't use the object manager directly in your classes.
-- On PHP 8.4 and later, the compiled object manager creates eligible objects as lazy ghosts: the constructor runs
-  when the object is first used. Mark a class whose constructor has side effects with
-  `#[\Magento\Framework\ObjectManager\Attribute\NonLazy]` to have it built right away. This is a Mage-OS feature;
+- On PHP 8.4 and later, after `bin/magento setup:di:compile`, the object manager creates most objects as lazy
+  ghosts: the constructor runs when the object is first used. Core classes are lazy unless they opt out. Your own
+  classes are lazy only if their constructor does nothing but assign its parameters; any other constructor runs
+  right away. Mark a class with `#[\Magento\Framework\ObjectManager\Attribute\NonLazy]` to build it right away in
+  any case, for example when it relies on what its dependencies do in their constructors.
+  `'lazy_object_loading_disabled' => true` in `app/etc/env.php` turns lazy ghosts off. This is a Mage-OS feature;
   upstream Magento ignores the attribute.
 
 See [di.xml](/docs/{{version}}/di_xml) for all elements.
@@ -181,7 +185,8 @@ pub/index.php
    redirect or a forward to another action. `Magento\Framework\Controller\ResultFactory` creates each of them
    (`TYPE_PAGE`, `TYPE_JSON`, `TYPE_RAW`, `TYPE_REDIRECT`, `TYPE_FORWARD`).
 7. **Layout.** For a page, Mage-OS loads the layout handles `default` and the full action name
-   (`<route id>_<controller>_<action>`, for example `catalog_product_view`), merges the layout XML of all modules
+   (`<route id>_<controller>_<action>`, for example `catalog_product_view`), plus the handles that the action adds,
+   such as `catalog_product_view_type_simple`. It merges the layout XML of all modules
    and the theme for these handles, creates the blocks and renders their templates. See
    [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates).
 8. **Response.** `Http::launch()` renders the result into the response and dispatches the
@@ -189,18 +194,23 @@ pub/index.php
 
 | Router | Class | sortOrder | Matches |
 |--------|-------|-----------|---------|
-| `urlrewrite` | `Magento\UrlRewrite\Controller\Router` | 20 | Search engine friendly URLs from the `url_rewrite` table. It rewrites the request to the target path, for example `catalog/product/view/id/42`, which the standard router then matches. |
+| `robots` | `Magento\Robots\Controller\Router` | 10 | `robots.txt` |
+| `securitytxt` | `Magento\Securitytxt\Controller\Router` | 10 | `.well-known/security.txt` |
+| `mageos_aeo_llms` | `MageOS\Aeo\Model\Router\LlmsTxtRouter` | 15 | `llms.txt` and `llms-full.txt`, if they're enabled |
+| `urlrewrite` | `Magento\UrlRewrite\Controller\Router` | 20 | Search engine friendly URLs from the `url_rewrite` table: products, categories and CMS pages. It rewrites the request to the target path, for example `catalog/product/view/id/42`, which the standard router then matches. |
 | `standard` | `Magento\Framework\App\Router\Base` | 30 | `/<frontName>/<controller>/<action>` of the modules |
-| `cms` | `Magento\Cms\Controller\Router` | 60 | URL keys of CMS pages |
+| `cms` | `Magento\Cms\Controller\Router` | 60 | URL keys of CMS pages that have no URL rewrite |
+| `swissup_ignition` | `Swissup\Ignition\Controller\Router` | 75 | `_ignition/update-config` of the Ignition error page |
 | `default` | `Magento\Framework\App\Router\DefaultRouter` | 100 | Everything else: the 404 page |
 
-Modules can add routers: `Magento\Robots\Controller\Router`, for example, serves `robots.txt`. The admin uses
-`Magento\Backend\App\Router` and the default router.
+A module adds a router with an item in the `routerList` argument of `Magento\Framework\App\RouterList` in its
+`etc/frontend/di.xml`. The admin uses `Magento\Backend\App\Router` and the default router.
 
 The API areas skip routers and layouts. For a REST request, `Magento\Webapi\Controller\Rest` finds the route in the
 `etc/webapi.xml` files, checks its ACL resource, converts the request into method arguments, calls the service
-contract method and returns the result as JSON. `Magento\GraphQl\Controller\GraphQl` runs the query against the
-schema merged from the `etc/schema.graphqls` files of all modules and calls their resolvers. Cron requests don't
+contract method and returns the result as JSON, or as XML if the request asks for `application/xml`.
+`Magento\GraphQl\Controller\GraphQl` runs the query against the schema merged from the `etc/schema.graphqls` files
+of all modules and calls their resolvers. Cron requests don't
 come through `pub/index.php`: `bin/magento cron:run` starts the `Magento\Framework\App\Cron` application in the
 `crontab` area, which runs the jobs that modules declare in `etc/crontab.xml`.
 
