@@ -272,7 +272,7 @@ component. A grid of a custom table `vendor_module_item` needs three files.
             </storageConfig>
             <updateUrl path="mui/index/render"/>
         </settings>
-        <aclResource>Vendor_Module::item</aclResource>
+        <aclResource>Vendor_Module::items_view</aclResource>
         <dataProvider class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider"
                       name="vendor_module_item_listing_data_source">
             <settings>
