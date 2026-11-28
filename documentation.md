@@ -34,7 +34,6 @@
   - [Events](/docs/{{version}}/events)
   - [Plugins](/docs/{{version}}/plugins)
   - [Observers](/docs/{{version}}/observers)
-  - [Web APIs](/docs/{{version}}/web-api)
   - [Indexers](/docs/{{version}}/indexers)
   - [Cache Management](/docs/{{version}}/cache-management)
   - [Logging](/docs/{{version}}/logging)
@@ -42,11 +41,10 @@
   - [Email Templates](/docs/{{version}}/email-templates)
   - [i18n](/docs/{{version}}/i18n)
 - ## APIs
-  - [Overview of Magento 2 APIs](/docs/{{version}}/overview-of-magento-2-apis)
+  - [Web API overview](/docs/{{version}}/overview-of-magento-2-apis)
   - [REST](/docs/{{version}}/rest-apis)
-  - [SOAP](/docs/{{version}}/soap-apis)
   - [GraphQL](/docs/{{version}}/graphql-apis)
-  - [How to use and extend APIs](/docs/{{version}}/how-to-use-and-extend-apis)
+  - [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)
 - ## Testing
   - [Unit testing](/docs/{{version}}/unit-testing)
   - [Integration testing](/docs/{{version}}/integration-testing)
@@ -102,4 +100,3 @@
 - ## References
   - [Glossary of terms](/docs/{{version}}/glossary-of-terms)
   - [Magento 2 coding standards](/docs/{{version}}/magento-2-coding-standards)
-  - [API reference](/docs/{{version}}/api-reference)
