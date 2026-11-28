@@ -1,5 +1,5 @@
 - ## Introduction
-  - [Overview of Magento 2](/docs/{{version}}/overview-of-magento-2)
+  - [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2)
   - [Core features](/docs/{{version}}/core-features)
   - [Versions and updates](/docs/{{version}}/versions-and-updates)
 - ## Getting Started

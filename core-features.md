@@ -1,121 +1,135 @@
-# Core Features of Magento 2
+---
+description: The features of Mage-OS 4.0, from the Magento Open Source 2.4.9 base to the modules Mage-OS adds, such as returns, passkeys and SEO, and the module behind each.
+keywords: Mage-OS features, Magento Open Source, Page Builder, OpenSearch, Multi-Source Inventory, GraphQL, REST, RMA, passkeys, admin activity log
+---
+
+# Core features
 
 [TOC]
 
-Magento 2 is equipped with an extensive set of powerful features, designed to provide businesses with unparalleled
-flexibility, scalability, and control over their eCommerce platform. Here, we delve into a few key features.
+Mage-OS 4.0 contains everything in Magento Open Source 2.4.9, plus modules and tools that the Mage-OS community adds.
+This page lists both, with the module behind each feature, so you can find its code and configuration. Adobe
+Commerce-only features, such as B2B, content staging, reward points, gift cards and customer segments, are not part of
+Mage-OS.
 
-## Catalog Management
-Magento 2 offers advanced catalog management tools that allow you to create complex product assortments with various
-options. Features include:
+## What Magento Open Source provides
 
-- Configurable products
-- Grouped products
-- Bundled products
-- Virtual products
-- Downloadable products
+### Catalog and inventory
 
-## Checkout, Payment, and Shipping
-A streamlined checkout process significantly contributes to reducing cart abandonment rates. Magento 2 provides:
+- Product types: simple, virtual, configurable, grouped, bundle and downloadable (`Magento_Catalog`,
+  `Magento_ConfigurableProduct`, `Magento_GroupedProduct`, `Magento_Bundle`, `Magento_Downloadable`).
+- Categories, attribute sets, and swatches for configurable options (`Magento_Swatches`).
+- Catalog price rules (`Magento_CatalogRule`).
+- Multi-Source Inventory: stock per source and per sales channel (the `Magento_Inventory*` modules).
+- Import and export of products, customers and other data (`Magento_ImportExport`).
 
-- Guest checkout with the option to create an account
-- Integration with multiple payment gateways
-- Advanced shipping configurations
-- Customizable tax rules
+### Checkout, payment and shipping
 
-## SEO and Marketing
-Magento 2 ensures your eCommerce store is SEO-friendly and equipped with various marketing tools:
+- Cart, one-page checkout with guest checkout, and checkout with multiple addresses (`Magento_Checkout`,
+  `Magento_Multishipping`).
+- Offline payment methods: check/money order, bank transfer, cash on delivery and purchase order
+  (`Magento_OfflinePayments`), plus PayPal (`Magento_Paypal`).
+- Flat rate, table rates and free shipping (`Magento_OfflineShipping`), and carrier integrations for UPS, USPS, FedEx
+  and DHL.
+- Tax rules (`Magento_Tax`) and cart price rules with coupons (`Magento_SalesRule`).
+- Orders, invoices, shipments and credit memos, managed in the admin (`Magento_Sales`).
 
-- SEO-friendly URLs and metadata
-- Google sitemap generator
-- Newsletter subscription
-- Promotions and price rule tools to create a variety of special offers
+### Content
 
-## Mobile Commerce
-Magento 2 is mobile-friendly, offering a responsive design that ensures your eCommerce store looks and works well on any
-device.
+- CMS pages and blocks (`Magento_Cms`) and widgets (`Magento_Widget`).
+- Page Builder, the drag-and-drop editor for CMS pages, blocks, and product and category descriptions
+  (`Magento_PageBuilder`). Page Builder is part of Magento Open Source, not an Adobe Commerce-only feature.
 
-- Responsive design themes
-- Mobile-friendly checkout
-- Support for native applications on mobile platforms
+### Search
 
-## Analytics and Reporting
-With Magento 2, you can harness the power of data to understand customer behavior and make informed business decisions.
+- OpenSearch is the search engine (`Magento_OpenSearch`, `--search-engine=opensearch`). Elasticsearch 8 also works;
+  Elasticsearch 7 doesn't. See [Search](/docs/{{version}}/search).
+- Search terms and synonym groups (`Magento_Search`).
 
-- Integrated with Google Analytics
-- Reports for sales, tax, abandoned carts, and more
-- Customer behavior insights
+### Customers and marketing
 
-## International Support
-Magento 2 facilitates global commerce with a wide range of international support options:
+- Customer accounts and customer groups (`Magento_Customer`), with an address book and order history.
+- Wishlists (`Magento_Wishlist`), product reviews and ratings (`Magento_Review`) and newsletters
+  (`Magento_Newsletter`).
+- Login as Customer, so admins can sign in to the storefront as a customer (`Magento_LoginAsCustomer`).
+- Search-engine-friendly URLs (`Magento_UrlRewrite`) and an XML sitemap (`Magento_Sitemap`).
 
-- Multilingual
-- Support for multiple currencies
-- Local tax rates
-- Configurable list of allowed countries for registration, shipping, and billing
+### Multistore and international
 
-## Customer Accounts
-Magento 2 offers a variety of tools to help you provide a rich customer experience:
+- Several websites, stores and store views in one installation. The
+  [overview](/docs/{{version}}/overview-of-magento-2) explains the hierarchy.
+- Locales per store view, multiple currencies with currency rates (`Magento_Directory`), and tax rates per country and
+  region.
 
-- Order status tracking
-- Default billing and shipping addresses
-- Wishlist
-- Newsletter subscription management
-- Product reviews and ratings
+### Security
 
-## Order Management
-Robust order management features in Magento 2 help streamline your business operations:
+- Two-factor authentication for admin users, on by default (`Magento_TwoFactorAuth`).
+- reCAPTCHA (the `Magento_ReCaptcha*` modules) and CAPTCHA (`Magento_Captcha`) for storefront and admin forms.
+- Admin roles with fine-grained permissions (ACL).
 
-- View, edit, create and fulfill orders from the admin panel
-- Create multiple invoices, shipments and credit memos
-- Print invoices and packing slips
+### APIs
 
-## Security
-Magento 2 has robust security measures in place to protect your e-commerce store:
+- REST and SOAP (`Magento_Webapi`), and asynchronous and bulk REST endpoints (`Magento_WebapiAsync`).
+- GraphQL (`Magento_GraphQl` and a `*GraphQl` module per feature).
 
-- Custom admin URL to reduce exposure to attacks
-- CAPTCHA functionality to prevent automated software from attempting fake logins
-- Two-Factor Authentication for added security in the admin panel
+See [REST APIs](/docs/{{version}}/rest-apis), [GraphQL APIs](/docs/{{version}}/graphql-apis) and
+[Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint).
 
-## Developer Tools
-Magento 2 provides a range of tools to help developers customize and enhance their stores:
+### Developer platform
 
-- REST API to integrate with mobile apps and third-party applications
-- Service contracts to ensure stable interfaces for modules
-- Composer for package management
+- Composer packages and modules, dependency injection, [plugins](/docs/{{version}}/plugins) and events.
+- Declarative database schema, the `bin/magento` CLI, cron jobs and indexers.
+- Message queues on MySQL or RabbitMQ (`Magento_MysqlMq`, `Magento_Amqp`).
+- Full-page cache, built in or with Varnish (`Magento_PageCache`), and Redis or Valkey for cache and sessions.
+- Luma and Blank storefront themes. The `bin/magento install` wizard can install Hyvä instead.
 
-## Multistore Functionality
-With Magento 2, you can manage multiple stores from a single admin interface:
+## What Mage-OS adds
 
-- Share customer data across all websites or per website basis
-- Set different prices for the same product on different stores
-- Customizable localization settings
+All of the following ship with Mage-OS 4.0. Features marked "off by default" are installed but stay inactive until
+you enable them in the configuration. The **Added in** column links to the release post that describes the feature.
 
-## Content Staging and Preview
-Magento 2 Commerce allows you to create, preview, and schedule a wide array of content updates:
+### Storefront and catalog
 
-- Staging and previewing of updates to products, categories, CMS content, and promotions
-- Scheduling of content deployment and automatic rollback
+| Feature | Module | Added in |
+| --- | --- | --- |
+| Returns (RMA): customers request a return from their account, admins review and approve it. Off by default. | `MageOS_RMA` | [3.0][r30] |
+| Passkey (WebAuthn) login for customers, off by default and HTTPS only, plus a passkey provider for admin two-factor authentication | `MageOS_PasskeyAuth` | [4.0][r40] |
+| Structured data (JSON-LD), Open Graph and X (Twitter) cards, robots and canonical tags, hreflang | `MageOS_Seo` | [4.0][r40] |
+| `/llms.txt`, `/llms-full.txt` and `/llms.jsonl` for AI assistants, and AI crawler rules in `robots.txt`. Off by default. | `MageOS_Aeo` | [4.0][r40] |
+| FAQ manager with a widget, a Page Builder content type and FAQPage structured data | `MageOS_Faq` | [4.0][r40] |
+| Product feeds for Google Shopping, Meta, Pinterest, TikTok and Microsoft Merchant Center | `MageOS_ShoppingFeed` | [4.0][r40] |
+| AI translation of products, categories, CMS pages and blocks with DeepL, OpenAI or Google Gemini | `MageOS_AutomaticTranslation` | [2.0][r20] |
+| A "CMS Widget" content type for Page Builder | `MageOS_PageBuilderWidget` | [2.0][r20] |
+| Import and export of Page Builder templates between installations | `MageOS_PageBuilderTemplateImportExport` | [2.0][r20] |
+| Back/forward cache support, speculative preloading of links and page transitions | `MageOS_ThemeOptimization` | [2.0][r20] |
+| A storefront stock indicator for Multi-Source Inventory. Off by default. | `Magento_InventoryStockVisualizer` | [4.0][r40] |
+| An admin grid of inventory reservations | `MageOS_InventoryReservationsGrid` | [2.0][r20] |
 
-## ElasticSearch
-With Magento 2 Commerce, you can enhance your site's search capabilities using ElasticSearch:
+### Admin
 
-- Support for search synonyms
-- Support for stop words
-- Multiple languages support
+| Feature | Module | Added in |
+| --- | --- | --- |
+| The M137 admin theme, active by default. Switch themes under **Stores > Configuration > Advanced > Admin > Admin Design**. | `mage-os/theme-adminhtml-m137`, `MageOS_ThemeAdminhtmlSwitcher` | [1.1][r11] |
+| Admin activity log: admin actions, logins and, if you enable it, page visits | `MageOS_AdminActivityLog` | [3.0][r30] |
+| Mago, an AI assistant in the admin, built on a shared AI provider configuration (`MageOS_AiBase`). Off by default. | `MagoAssistant_Mago` | [4.0][r40] |
+| Extension Directory: browse open-source extensions from the admin. It doesn't install anything. | `MageOS_ExtensionDirectory` | [4.0][r40] |
+| Hints next to configuration fields whose value is overridden at website or store view scope | `AvS_ScopeHint` | [4.0][r40] |
+| Your own logo for the admin panel and login screen | `Element119_CustomAdminLogo` | [3.0][r30] |
+| PCI DSS 4.0 defaults for admin passwords, sessions and inactive accounts | `Aligent_Pci4Compatibility` | [2.0][r20] |
 
-## Page Builder
-Magento 2 Commerce edition comes with a Page Builder, a powerful drag-and-drop interface for creating and managing site
-content:
+### Developer and operations tools
 
-- Customizable and reusable templates
-- Dynamic rows and blocks
-- Drag-and-drop interface
+| Tool | Package or module | Added in |
+| --- | --- | --- |
+| Interactive installer: `bin/magento install` (`setup:install` still works) | `mage-os/magento2-base` | [3.0][r30] |
+| n98-magerun2, run as `vendor/bin/n98-magerun2` | `n98/magerun2-dist` | [3.0][r30] |
+| Ignition error pages in developer mode | `Swissup_Ignition` | [3.0][r30] |
+| Compiled interceptors, which make plugins faster | `Creatuity_Interception` | [1.1][r11] |
+| Extended Varnish support and configuration | `Elgentos_VarnishExtended` | [3.0][r30] |
 
-## Customer Loyalty Tools
-Magento 2 has several built-in tools to help drive customer loyalty and repeat purchases:
+To see every module installed in your store and whether it's enabled, run `bin/magento module:status`.
 
-- Reward points
-- Gift registries
-- Private sales
-- Gift cards
+[r11]: https://mage-os.org/releases/2025-04-15-mage-os-1-1-a-new-admin-experience-and-so-much-more/
+[r20]: https://mage-os.org/releases/2025-10-16-mage-os-2-0-innovation-takes-flight/
+[r30]: https://mage-os.org/releases/2026-05-18-mage-os-3-0-0-release/
+[r40]: https://mage-os.org/releases/2026-10-30-mage-os-4-0-0-release/
