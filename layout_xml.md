@@ -21,7 +21,7 @@ There are three kinds of layout files, each with its own root element and schema
 
 - `<area>` is `frontend`, `adminhtml`, or `base` for both.
 - Page configuration files are the normal case: they change the `<head>` and `<body>` of full pages.
-- Generic layouts have no `<head>` or `<body>`. They're used for content without a page around it, for example Admin grids loaded with AJAX (`adminhtml_dashboard_customersmost.xml`), and for handles that other files include with `<update>` (`catalog_product_prices.xml`).
+- Generic layouts have no `<head>` or `<body>`. They're used for content without a page around it, for example Admin grids loaded with AJAX (`adminhtml_dashboard_customersmost.xml`), and for handles that code loads into a layout of its own, for example `catalog_product_prices.xml`, which the price renderer `Magento\Framework\Pricing\Render` loads.
 - Page layouts define the skeleton of the page: the containers for header, columns and footer. `Magento_Theme` ships `empty` (in `view/base`), `1column`, `2columns-left`, `2columns-right` and `3columns`. A page layout must also be declared in `view/<area>/layouts.xml` (`urn:magento:framework:View/PageLayout/etc/layouts.xsd`) to appear in the Admin.
 
 Themes use the same file names in a module directory:
@@ -39,7 +39,8 @@ Mage-OS loads these handles for a storefront page:
 - `default` on every page.
 - The full action name `<route id>_<controller>_<action>`, for example `catalog_product_view` or `cms_index_index`.
 - Page-specific handles, for example `catalog_product_view_type_simple` and `catalog_product_view_id_42` on product pages.
-- The page layout of the page, for example `1column`.
+
+The page layout (`1column`, ...) isn't one of these handles: a `layout/1column.xml` file has no effect. To change a page layout, add `view/<area>/page_layout/<layout id>.xml`; it merges with the core file of the same name.
 
 Files are merged in module load order, then the theme files from the top parent down to the active theme. An instruction that names a block or container that doesn't exist on the page is ignored.
 

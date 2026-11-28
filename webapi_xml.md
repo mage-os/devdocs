@@ -20,7 +20,7 @@ How a route maps to the service contract:
 - REST clients call `https://example.com/rest/<store_code>/V1/...`; without a store code, the default store view is used. The first segment of `url` (`V1`) is the service version.
 - `:name` segments of the URL become method parameters with the same name: `:questionId` fills `$questionId`.
 - Keys of the JSON request body fill the parameters with the same name, for example `{"question": {...}}` fills `$question`.
-- The return value is converted to JSON (or SOAP) based on the declared types. The Web API reads the `@param` and `@return` annotations of the interface, so write them with fully qualified class names.
+- The return value is converted to JSON (or SOAP) based on the declared types. The Web API reads the `@param` and `@return` annotations of the interface, so write them with fully qualified class names. If one method of an interface used in `webapi.xml` has no `@return`, every REST request fails with HTTP 500 (`Method's return type must be specified using @return annotation`).
 - `service` `class` names an interface. Map it to its implementation with a `preference` in [di.xml](/docs/{{version}}/di_xml).
 
 ## Example
@@ -127,8 +127,8 @@ Child of `routes`. Contains `service`, `resources` and `data`, in this order.
 |-----------|----------|-------------|
 | `url` | yes | Path after `/rest/<store_code>`, starting with the version, for example `/V1/vendor-faq/questions/:questionId`. Segments starting with `:` are parameters. |
 | `method` | yes | `GET`, `POST`, `PUT` or `DELETE`. `PATCH` isn't supported. |
-| `secure` | no | `true` rejects requests that don't use HTTPS with "Operation allowed only in HTTPS". Default `false`. |
-| `soapOperation` | no | SOAP operation name, if it differs from the method name. Core uses it for the two `/V1/customers/me` routes (`getSelf`, `saveSelf`), which call the same methods as the Admin routes. |
+| `secure` | no | `true` rejects requests that don't use HTTPS with HTTP 400 "Operation allowed only in HTTPS". Behind a proxy that terminates TLS, a request counts as HTTPS if it carries the offloader header (`X-Forwarded-Proto: https` by default). Default `false`. |
+| `soapOperation` | no | SOAP operation name, if it differs from the method name. Core uses it for the `/V1/customers/me` routes (`getSelf`, `saveSelf`, `getMyDefaultBillingAddress`, `getMyDefaultShippingAddress`), which call the same methods as the Admin routes. |
 
 ### service
 
@@ -145,7 +145,7 @@ Child of `route`. The schema makes it optional, but every route needs one.
 
 | Attribute (of `resource`) | Required | Description |
 |-----------|----------|-------------|
-| `ref` | yes | An ACL resource id from `acl.xml`, such as `Vendor_Module::faq_questions`, or one of two special values: `self` allows a customer authenticated with a customer token, `anonymous` allows every caller without authentication. |
+| `ref` | yes | An ACL resource id from `acl.xml`, such as `Vendor_Module::faq_questions`, or one of two special values: `self` allows a customer authenticated with a customer token (Admin tokens pass the check too, but then `%customer_id%` is empty), `anonymous` allows every caller without authentication. |
 
 > **Warning**
 > `anonymous` routes are public. Never use `anonymous` or `self` for methods that take a customer or cart ID from the request; force the ID with a `data` parameter instead.

@@ -16,7 +16,7 @@ keywords: Mage-OS, fieldset.xml, DataObject Copy, copyFieldsetToTarget, getDataF
 
 - Path: `<module>/etc/fieldset.xml`. The file is global: there are no area-specific variants, and themes can't contain it.
 - Mage-OS merges the files of all enabled modules. Elements merge by `scope` `id`, `fieldset` `id`, `field` `name` and `aspect` `name`, so your module can add fields to a core fieldset such as `sales_convert_quote` without copying it.
-- Schema: `urn:magento:framework:DataObject/etc/fieldset.xsd`. Each file is validated against `fieldset_file.xsd`, the merged result against `fieldset.xsd`.
+- Schema: `urn:magento:framework:DataObject/etc/fieldset.xsd`. In developer mode, Mage-OS validates each file against `fieldset_file.xsd` and the merged result against `fieldset.xsd`.
 
 ## Example
 
@@ -47,8 +47,55 @@ A module stores a delivery note in a `delivery_note` column on both the `quote` 
 </config>
 ```
 
-- The first fieldset needs no PHP: when an order is placed, `Magento\Quote\Model\Quote\Address\ToOrder::convert()` calls `copyFieldsetToTarget('sales_convert_quote', 'to_order', $quote, $order)`, so `delivery_note` is copied from the quote to the order.
+- The first fieldset adds `delivery_note` to the core quote-to-order fieldset. On its own, it doesn't reach the order: `Magento\Quote\Model\Quote\Address\ToOrder::convert()` copies the fieldset onto a temporary order, and `Magento\Quote\Model\QuoteManagement::submitQuote()` then takes over only the fields that `OrderInterface` has getters for. Copy the fieldset again onto the order that is saved, as shown below.
 - The second fieldset is your own. The code that uses it is shown in [Copy data in your own code](#copy-data-in-your-own-code).
+
+`etc/events.xml` observes `sales_model_service_quote_submit_before`, which receives the quote and the order right before the order is saved:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="sales_model_service_quote_submit_before">
+        <observer name="vendor_module_copy_quote_fields" instance="Vendor\Module\Observer\CopyQuoteFieldsToOrder"/>
+    </event>
+</config>
+```
+
+`Observer/CopyQuoteFieldsToOrder.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Observer;
+
+use Magento\Framework\DataObject\Copy;
+use Magento\Framework\Event\Observer;
+use Magento\Framework\Event\ObserverInterface;
+
+class CopyQuoteFieldsToOrder implements ObserverInterface
+{
+    public function __construct(
+        private readonly Copy $objectCopyService
+    ) {
+    }
+
+    public function execute(Observer $observer): void
+    {
+        $event = $observer->getEvent();
+        $this->objectCopyService->copyFieldsetToTarget(
+            'sales_convert_quote',
+            'to_order',
+            $event->getData('quote'),
+            $event->getData('order')
+        );
+    }
+}
+```
+
+The core fields of `sales_convert_quote` are copied a second time with the same values from the same quote; only `delivery_note` is new on the saved order.
 
 ## Reference
 
@@ -95,16 +142,16 @@ The source and the target can be arrays, `DataObject` instances or data interfac
 
 ## Fieldsets that core code copies
 
-Add a `field` to one of these fieldsets to copy your own column along with the core data.
+Where core code copies a fieldset straight onto the object it saves, adding a `field` is enough to copy your own column along with the core data. Where it builds the target from an array or a temporary object, it keeps only the fields that the target has getters or setters for, so a plain column such as `delivery_note` is dropped.
 
-| Fieldset | Aspect | Copies | Called in |
-|----------|--------|--------|-----------|
-| `sales_convert_quote` | `to_order` | quote → order | `Magento\Quote\Model\Quote\Address\ToOrder` |
-| `sales_convert_quote_address` | `to_order` | quote address → order | `Magento\Quote\Model\Quote\Address\ToOrder` |
-| `quote_convert_item` | `to_order_item` | quote item → order item | `Magento\Quote\Model\Quote\Item\ToOrderItem` |
-| `sales_convert_order` | `to_invoice`, `to_shipment`, `to_cm` | order → invoice, shipment, credit memo | `Magento\Sales\Model\Convert\Order` |
-| `sales_copy_order` | `to_edit` | order → quote when an admin edits an order | `Magento\Sales\Model\AdminOrder\Create` |
-| `customer_account` | `to_quote` | customer → quote | `Magento\Quote\Model\Quote` |
+| Fieldset | Aspect | Copies | Called in | A field you add arrives |
+|----------|--------|--------|-----------|-------------------------|
+| `sales_convert_quote` | `to_order` | quote → order | `Magento\Quote\Model\Quote\Address\ToOrder` | no, copy it in an observer ([Example](#example)) |
+| `sales_convert_quote_address` | `to_order` | quote address → order | `Magento\Quote\Model\Quote\Address\ToOrder` | no, same as above |
+| `quote_convert_item` | `to_order_item` | quote item → order item | `Magento\Quote\Model\Quote\Item\ToOrderItem` | no, copy it in an `afterConvert()` plugin on `ToOrderItem` |
+| `sales_convert_order` | `to_invoice`, `to_shipment`, `to_cm` | order → invoice, shipment, credit memo | `Magento\Sales\Model\Convert\Order` | yes |
+| `sales_copy_order` | `to_edit` | order → quote when an admin edits an order | `Magento\Sales\Model\AdminOrder\Create` | yes |
+| `customer_account` | `to_quote` | customer → quote | `Magento\Quote\Model\Quote` | yes |
 
 To see every fieldset, search the `etc/fieldset.xml` files in `vendor/mage-os/module-*`.
 
@@ -112,7 +159,7 @@ To see every fieldset, search the `etc/fieldset.xml` files in `vendor/mage-os/mo
 
 Inject `Magento\Framework\DataObject\Copy` and pass the fieldset and aspect names:
 
-- `copyFieldsetToTarget($fieldset, $aspect, $source, $target)` writes the fields onto `$target` and returns it. Afterwards it dispatches the event `core_copy_fieldset_<fieldset>_<aspect>` (for example `core_copy_fieldset_sales_convert_quote_to_order`) with `source`, `target` and `root`, so an observer can add values that can't be copied one to one.
+- `copyFieldsetToTarget($fieldset, $aspect, $source, $target)` writes the fields onto `$target` and returns it. Afterwards it dispatches the event `core_copy_fieldset_<fieldset>_<aspect>` (for example `core_copy_fieldset_sales_convert_order_to_invoice`) with `source`, `target` and `root`, so an observer can add values that can't be copied one to one. If `$target` is an array, observers receive it wrapped in a `DataObject`. If the fieldset doesn't exist, `$target` is returned unchanged.
 - `getDataFromFieldset($fieldset, $aspect, $source)` returns the fields as an array, keyed by `targetField`, and dispatches no event. It returns `null` if the fieldset doesn't exist.
 
 The mapper for the `vendor_module_customer` fieldset from the example:
@@ -153,6 +200,6 @@ class ErpCustomerMapper
 
 - [db_schema.xml](/docs/{{version}}/db_schema_xml): add the columns that the fieldset copies.
 - [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml): extension attributes are copied too when the target has a matching setter.
-- [events.xml](/docs/{{version}}/events_xml): observe `core_copy_fieldset_<fieldset>_<aspect>`.
+- [events.xml](/docs/{{version}}/events_xml): observe `sales_model_service_quote_submit_before` or `core_copy_fieldset_<fieldset>_<aspect>`.
 - [di.xml](/docs/{{version}}/di_xml)
 - [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models)

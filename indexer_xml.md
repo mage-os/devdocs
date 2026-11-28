@@ -7,7 +7,7 @@ keywords: Mage-OS, indexer.xml, mview.xml, indexer, changelog, Update by Schedul
 
 [TOC]
 
-`indexer.xml` declares an indexer: its code, the class that builds the index, and the title shown in System > Tools > Index Management and in `bin/magento indexer:info`. `Magento\Framework\Indexer\Config\Reader` reads it. A matching `mview.xml` declares which database tables the indexer watches when it runs in "Update by Schedule" mode. After you add or change either file, run `bin/magento setup:upgrade`: it registers new indexers, marks indexers whose declaration changed as invalid and recreates the database triggers.
+`indexer.xml` declares an indexer: its code, the class that builds the index, and the title shown in System > Tools > Index Management and in `bin/magento indexer:info`. `Magento\Framework\Indexer\Config\Reader` reads it. A matching `mview.xml` declares which database tables the indexer watches when it runs in "Update by Schedule" mode. After you add or change either file, run `bin/magento setup:upgrade`: it registers new indexers, marks indexers whose declaration changed as invalid and recreates the database triggers of indexers that run on schedule.
 
 ## Location and merging
 
@@ -200,11 +200,11 @@ A `table` can contain `additionalColumns` with `column` elements (`name`, `cl_na
 
 ## How Update by Schedule works
 
-1. `bin/magento indexer:set-mode schedule <indexer>` creates the changelog table `<view_id>_cl` (columns `version_id` and `entity_id`) and MySQL triggers on every subscribed table. The triggers write the `entity_column` value of each inserted, updated or deleted row to the changelog.
+1. `bin/magento indexer:set-mode schedule <indexer>` creates the changelog table `<view_id>_cl` (columns `version_id` and `entity_id`) and MySQL triggers on every subscribed table. The triggers write the `entity_column` value of each inserted, updated or deleted row to the changelog. An update is recorded only if a column other than `updated_at` changes.
 2. The cron job `indexer_update_all_views` (group `index`, every minute) passes the new IDs to `execute()` of the view class.
-3. `indexer_clean_all_changelogs` (every 5 minutes) removes processed changelog rows, and `indexer_reindex_all_invalid` (every minute) fully rebuilds invalid indexers.
+3. `indexer_clean_all_changelogs` (every 5 minutes) removes processed changelog rows except the newest one, and `indexer_reindex_all_invalid` (every minute) fully rebuilds invalid indexers.
 
-`bin/magento indexer:set-mode realtime <indexer>` removes the triggers; the indexer then updates on save through `executeRow()` and `executeList()`, if the code that saves your data calls them (for example through a processor based on `Magento\Framework\Indexer\AbstractProcessor`). Cron must run for scheduled indexers; see [crontab.xml](/docs/{{version}}/crontab_xml).
+`bin/magento indexer:set-mode realtime <indexer>` removes the triggers, drops the changelog table and marks the indexer invalid ("Reindex required"); the indexer then updates on save through `executeRow()` and `executeList()`, if the code that saves your data calls them (for example through a processor based on `Magento\Framework\Indexer\AbstractProcessor`). Cron must run for scheduled indexers; see [crontab.xml](/docs/{{version}}/crontab_xml).
 
 ## Manage indexers with bin/magento
 
@@ -224,7 +224,7 @@ bin/magento indexer:set-mode realtime vendor_module_product_label
 bin/magento indexer:reindex vendor_module_product_label
 ```
 
-All of these commands take a space-separated list of indexer codes; without a list they apply to every indexer. `setup:upgrade` creates new indexers in "Update by Schedule" mode and marks them invalid until the first full reindex.
+All of these commands except `indexer:info` take a space-separated list of indexer codes; without a list they apply to every indexer. `setup:upgrade` creates new indexers in "Update by Schedule" mode and marks them invalid until the first full reindex.
 
 ## Related pages
 

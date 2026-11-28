@@ -47,8 +47,10 @@ group, which is declared in [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
 
 The cleanup job runs daily at 03:15. The export job takes its expression from the configuration value
 `vendor_module/feed/cron_expression` and falls back to `<schedule>` (hourly) while that value is empty.
+Expressions are evaluated in the timezone of the default scope (**Stores > Configuration > General > General >
+Locale Options > Timezone**); `cron_schedule` stores the times in UTC.
 
-The job class:
+The job class of the cleanup job. `ItemCleaner` stands for your own class:
 
 ```php
 <?php
@@ -96,7 +98,7 @@ Contains one or more `<job>` elements. Job names must be unique within the group
 
 > **Warning**
 > A group id that no `cron_groups.xml` declares has no "schedule ahead" time, so its jobs are never
-> scheduled and never run.
+> scheduled and never run, not even with `bin/magento cron:run --group=<id>`.
 
 ### job
 
@@ -110,11 +112,11 @@ Child elements, both optional, in this order:
 
 | Element | Description |
 |---------|-------------|
-| `<schedule>` | Cron expression with exactly five space-separated fields: minute, hour, day of month, month, day of week. For example `*/5 * * * *`. |
+| `<schedule>` | Cron expression with five space-separated fields: minute, hour, day of month, month, day of week. For example `*/5 * * * *`. |
 | `<config_path>` | Configuration path whose value is the cron expression, for example a field of your `system.xml`. When the value is set, it wins over `<schedule>`. |
 
 A job without an expression (no `<schedule>` and an empty `config_path` value) is not scheduled, and its
-pending runs are removed. This is how a configurable job is switched off.
+pending runs are removed at the group's next history cleanup. This is how a configurable job is switched off.
 
 ## Run and check cron jobs
 
@@ -124,9 +126,11 @@ bin/magento cron:run
 bin/magento cron:run --group=vendor_module
 ```
 
-`cron:install` adds the Mage-OS entries to the crontab of the current system user. `cron:run` processes all
-groups once; `--group` limits it to one group and `--exclude-group` skips a group. If
-`app/etc/env.php` contains `'cron' => ['enabled' => 0]`, `cron:run` runs nothing.
+`cron:install` adds a `* * * * *` entry for `bin/magento cron:run` to the crontab of the current system user,
+and `cron:remove` removes it. `cron:run` processes all groups once; `--group` limits it to one group and
+`--exclude-group` skips a group. A group with `use_separate_process` runs in a background process, so
+`cron:run` can return before its jobs have run. If `app/etc/env.php` contains `'cron' => ['enabled' => 0]`,
+`cron:run` prints "Cron is disabled. Jobs were not run." and runs nothing.
 
 Every run is a row in `cron_schedule` with the status `pending`, `running`, `success`, `missed` or `error`,
 plus the error message in `messages`. Cron also logs to `var/log/cron.log`.

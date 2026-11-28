@@ -86,7 +86,7 @@ Root element. Contains any number of `<table>` elements. Table names must be uni
 | `comment` | no | Table comment. |
 | `charset` | no | Character set. On the supported database versions the default is `utf8mb4`. |
 | `collation` | no | Collation. On the supported database versions the default is `utf8mb4_general_ci`. |
-| `onCreate` | no | `migrateDataFromAnotherTable(old_table)`: copy all rows of `old_table` into this table when it's created. See [Rename a table or column](#rename-a-table-or-column). |
+| `onCreate` | no | `migrateDataFromAnotherTable(old_table)`: copy all rows of `old_table` into this table, by column position, when it's created. See [Rename a table or column](#rename-a-table-or-column). |
 | `disabled` | no | `true` drops a table declared by another module. |
 
 A table contains `<column>`, `<constraint>` and `<index>` elements in any order. Column names, constraint
@@ -158,15 +158,17 @@ generated from the table and column names; long names are shortened to a hash.
 ## db_schema_whitelist.json
 
 The whitelist lists every table, column, index and constraint a module has declared. `setup:upgrade` only
-drops elements that a whitelist lists. Generate it after each change to `db_schema.xml` and commit it with the
-module:
+drops elements that a whitelist lists. Generate it after each change to `db_schema.xml`, while new elements are
+still declared, and commit it with the module. An element that was never whitelisted is never dropped.
+The module must be enabled (`bin/magento module:enable Vendor_Module`): for a module that isn't, the command
+writes nothing and reports no error.
 
 ```bash
 bin/magento setup:db-declaration:generate-whitelist --module-name=Vendor_Module
 ```
 
-- Always pass `--module-name`. The default, `all`, rewrites the whitelist of every module, including the
-  ones in `vendor/`.
+- Always pass `--module-name`. The default, `all`, rewrites the whitelist of every enabled module with a
+  `db_schema.xml`, including the ones in `vendor/`.
 - The command adds entries to an existing file and never removes them, so old names stay listed after a
   rename. That's what allows `setup:upgrade` to drop the old element.
 - It refuses to run on an installation that uses a table prefix.
@@ -205,8 +207,8 @@ database names, not the `referenceId`:
 
 | Command | Effect |
 |---------|--------|
-| `bin/magento setup:upgrade --dry-run=1` | Changes nothing. Writes the SQL it would run to `var/log/dry-run-installation.log` and skips schema and data patches. |
-| `bin/magento setup:upgrade --safe-mode=1` | Before a table or column is dropped, dumps its data to CSV files in `var/declarative_dumps_csv/`. |
+| `bin/magento setup:upgrade --dry-run=1` | Changes nothing. Writes the DDL it would run to `var/log/dry-run-installation.log` (no file if there's nothing to change) and skips schema and data patches. The data copies of `onCreate` aren't logged. |
+| `bin/magento setup:upgrade --safe-mode=1` | Before a table or column is dropped, dumps its data to CSV files in `var/declarative_dumps_csv/`, for a column `<table>_column_<column>.csv` with the primary key and the value. |
 | `bin/magento setup:upgrade --data-restore=1` | When a dropped table or column is created again, restores its data from those dumps. |
 | `bin/magento setup:db:status` | Reports whether the database is up to date with the code. |
 
@@ -216,16 +218,21 @@ database names, not the `referenceId`:
 
 Data that a schema can't express, such as default rows or data migrations, goes into data patches.
 `bin/magento setup:db-declaration:generate-patch Vendor_Module AddDefaultItems` creates the skeleton of a data
-patch.
+patch in `Setup/Patch/Data/AddDefaultItems.php`.
 
 ## Rename a table or column
 
-To rename a column, replace its declaration with one under the new name and copy the data with `onCreate`:
+To rename a column, replace its declaration with one under the new name and copy the data with `onCreate`,
+which runs `UPDATE <table> SET product_sku = sku` after the column is added:
 
 ```xml
 <column xsi:type="varchar" name="product_sku" length="64" nullable="false"
         onCreate="migrateDataFrom(sku)" comment="SKU"/>
 ```
+
+Rename the column in every constraint and index that lists it, here the unique key. Otherwise
+`setup:upgrade` and `setup:db-declaration:generate-whitelist` fail with
+`Table vendor_module_item do not have column with name sku`.
 
 To rename a table, declare it completely under the new name, remove the old declaration and copy the rows:
 
@@ -236,13 +243,19 @@ To rename a table, declare it completely under the new name, remove the old decl
 </table>
 ```
 
+> **Warning**
+> The rows are copied with `INSERT INTO vendor_module_entry SELECT * FROM vendor_module_item`: columns are
+> matched by position, not by name. Declare the columns in the order that `SHOW CREATE TABLE vendor_module_item`
+> lists them (columns added by a later `setup:upgrade` come last). Otherwise the values end up in the wrong
+> columns without an error, and the old table is dropped.
+
 In both cases, regenerate the whitelist so that it lists the old and the new name, check the SQL with
 `bin/magento setup:upgrade --dry-run=1`, back up the database and then run `bin/magento setup:upgrade`.
 
 ## Remove an element of another module
 
-Declare the same table in your module (which must load after the other module) and set `disabled="true"` on
-the element:
+Declare the same table in your module and set `disabled="true"` on the element. The attribute survives the
+merge, so the module load order doesn't matter:
 
 ```xml
 <table name="vendor_other_item">
@@ -251,7 +264,7 @@ the element:
 ```
 
 The element is dropped only if it's whitelisted, which is the case when the owning module created it with
-declarative schema.
+declarative schema. `<table name="vendor_other_item" disabled="true"/>` drops the whole table.
 
 ## Related pages
 

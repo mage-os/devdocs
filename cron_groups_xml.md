@@ -68,7 +68,7 @@ scheduled. All times are in minutes.
 | `history_cleanup_every` | How often old rows of the group are deleted from `cron_schedule`. The cleanup also marks runs that have been `running` for more than a day as `error`. |
 | `history_success_lifetime` | How long `success` rows are kept. |
 | `history_failure_lifetime` | How long `error` and `missed` rows are kept. Leftover `pending` rows are deleted after the longer of the two lifetimes. |
-| `use_separate_process` | `1`: `cron:run` starts `bin/magento cron:run --group=<id>` as a background process for this group, so a slow group doesn't delay the others. `0`: the jobs run in the main `cron:run` process. |
+| `use_separate_process` | `1`: `cron:run` starts `bin/magento cron:run --group=<id>` as a background process for this group, so a slow group doesn't delay the others. That happens also when you run `cron:run --group=<id>` yourself: the command returns before the jobs have run. `0`: the jobs run in the main `cron:run` process. |
 
 ### Core groups
 
@@ -84,11 +84,16 @@ The groups declared by core modules in Mage-OS 4.0.0:
 | `history_failure_lifetime` | 4320 | 4320 | 600 |
 | `use_separate_process` | 0 | 1 | 1 |
 
+Modules bundled with Mage-OS 4.0.0 declare more groups: `translate_products` and
+`translate_select_attributes` (`MageOS_AutomaticTranslation`) and `mageos_shopping_feed`
+(`MageOS_ShoppingFeed`) use the values of `index` with a `history_failure_lifetime` of 600; `mago` and
+`mago_docs` (`MagoAssistant_Mago`) use 15, 20, 20, 60, 60, 600 and 0.
+
 ## Change the settings of an existing group
 
 Don't redeclare a core group in your module. To change its settings for one installation, open
 **Stores > Configuration > Advanced > System > Cron (Scheduled Tasks)**: every group has its own block,
-"Cron configuration options for group: <id>". The values are saved under `system/cron/<id>/<option>` and
+"Cron configuration options for group:<id>". The values are saved under `system/cron/<id>/<option>` and
 override the XML.
 
 ## Related pages

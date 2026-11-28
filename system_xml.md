@@ -295,7 +295,7 @@ bin/magento config:set --scope=websites --scope-code=base vendor_faq/general/pag
 bin/magento config:show vendor_faq/general/enabled
 ```
 
-`config:set --lock-env` writes the value to `app/etc/env.php` and `--lock-config` to `app/etc/config.php`; locked fields can't be changed in the Admin.
+`config:set` only accepts paths that a `system.xml` declares; for a field with `config_path`, the value is stored under that path. `config:set --lock-env` writes the value to `app/etc/env.php` and `--lock-config` to `app/etc/config.php`; locked fields can't be changed in the Admin.
 
 ## Related pages
 

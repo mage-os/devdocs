@@ -70,7 +70,7 @@ A widget that lists FAQ questions. `etc/widget.xml`:
 </widgets>
 ```
 
-The block class must implement `Magento\Widget\Block\BlockInterface`; Mage-OS refuses to render other classes as widgets. The parameter values arrive as block data, so `$block->getData('limit')` returns the "Number of Questions" value:
+The block class must implement `Magento\Widget\Block\BlockInterface` and be declared in a `widget.xml`; for any other class, the `{{widget}}` directive renders nothing. The parameter values arrive as block data, so `$block->getData('limit')` returns the "Number of Questions" value:
 
 ```php
 <?php
@@ -128,7 +128,7 @@ Contains `label`, `description`, `parameters` and `containers`, each at most onc
 | `name` | yes | Data key of the value on the block, for example `limit`. A parameter named `template` sets the block's template, see [Templates](#templates). |
 | `xsi:type` | yes | Parameter type, see the next table. |
 | `required` | no | Any value except `false` makes the field required. |
-| `visible` | no | `false` hides the field in the form. Default `true`. |
+| `visible` | no | `true` (default) shows the field in the form; any other value, such as `false`, hides it. |
 | `sort_order` | no | Integer position in the form. |
 
 | `xsi:type` | Form field | Type-specific content |

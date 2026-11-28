@@ -121,8 +121,8 @@ These comment blocks at the top of the file are read and then removed from the b
 Comments in `{* ... *}` are removed as well. The body uses template directives: `{{var name}}` prints a
 variable (`{{var data.key}}` reads an array key or `DataObject` data), `{{trans "Text %x" x=$name}}`
 translates, and `{{template config_path="design/email/header_template"}}` includes the configured header or
-footer. Besides the variables you pass, every template gets `store`, `logo_url`, `logo_alt`, `store_phone`,
-`store_hours` and `store_email`.
+footer. Besides the variables you pass, every template gets `store`, `logo_url`, `logo_alt`, `logo_width`,
+`logo_height`, `store_phone`, `store_hours` and `store_email`.
 
 ## Sender identities
 

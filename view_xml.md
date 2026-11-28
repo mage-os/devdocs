@@ -7,12 +7,12 @@ keywords: Mage-OS, view.xml, theme, image sizes, catalog:images:resize, vars, ge
 
 [TOC]
 
-A theme's `etc/view.xml` sets the sizes of catalog images, defines variables that templates and JavaScript read, and lists files that JavaScript bundling skips. `Magento\Framework\Config\View` reads it for the active theme. It has exactly three sections: `media`, `vars` and `exclude`. After a change, run `bin/magento cache:flush`; after changing image sizes, also run `bin/magento catalog:images:resize`.
+A theme's `etc/view.xml` sets the sizes of catalog images, defines variables that templates and JavaScript read, and lists files that JavaScript bundling skips. `Magento\Framework\Config\View` reads it for the active theme. It has exactly three sections: `media`, `vars` and `exclude`. Mage-OS reads the files on every request, so a change shows right away on pages that don't come from the full page cache; run `bin/magento cache:clean full_page` for the cached ones. After changing image sizes, also run `bin/magento catalog:images:resize`.
 
 ## Location and merging
 
-- Path: `app/design/<area>/<Vendor>/<theme>/etc/view.xml`, for example `app/design/frontend/Vendor/theme/etc/view.xml`. Modules can ship defaults in `<module>/etc/view.xml`; `Magento_Catalog`, `Magento_Swatches` and `Magento_Wishlist` do.
-- Mage-OS merges the module defaults, the files of the parent themes and the file of the active theme. Variables merge by `vars` `module` and `var` `name`, images by `id`. Your theme's file therefore only needs the entries you change.
+- Path: `app/design/<area>/<Vendor>/<theme>/etc/view.xml`, for example `app/design/frontend/Vendor/theme/etc/view.xml`. Modules can ship defaults in `<module>/etc/view.xml`; `Magento_Catalog`, `Magento_PageBuilder`, `Magento_Swatches` and `Magento_Wishlist` do.
+- Mage-OS merges the module defaults, the files of the parent themes and the file of the active theme. Variables merge by `vars` `module` and `var` `name`, images by `images` `module` and by `image` `id` and `type` together, so repeat both to change an image. Your theme's file therefore only needs the entries you change.
 - Schema: `urn:magento:framework:Config/etc/view.xsd`.
 
 ## Example

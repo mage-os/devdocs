@@ -47,6 +47,8 @@ which clears `generated/code/`, or delete the generated `*Extension*` files of t
 
 The code `warranty_months` becomes `getWarrantyMonths()` and `setWarrantyMonths()` on
 `Magento\Catalog\Api\Data\ProductExtensionInterface`, and `warranty_months` in API payloads.
+`vendor_module_order_erp` is a table of the module, declared in its `db_schema.xml`, with the columns `order_id`
+and `erp_reference`.
 
 ## Reference
 
@@ -84,8 +86,9 @@ Child elements, both optional, in this order: `<resources>` and `<join>`.
 Fills the attribute from another table with a `LEFT JOIN` when a repository loads a list. It works when the
 repository's `getList()` passes its collection to
 `Magento\Framework\Api\ExtensionAttribute\JoinProcessorInterface::process()`, as for example
-`Magento\Sales\Model\OrderRepository` does. A join only reads; saving the value is up to you. Join
-directives don't support array types.
+`Magento\Sales\Model\OrderRepository` does. `get()` doesn't join: `GET /V1/orders` returns `erp_reference`,
+`GET /V1/orders/:id` doesn't. Fill single entities with a plugin as described below. A join only reads; saving
+the value is up to you. Join directives don't support array types.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -138,6 +141,7 @@ class ProductWarrantyPlugin
         $months = $product->getExtensionAttributes()?->getWarrantyMonths();
         if ($months !== null) {
             $this->warrantyStorage->save((int) $result->getId(), $months);
+            $result->getExtensionAttributes()?->setWarrantyMonths($months);
         }
 
         return $result;
@@ -145,7 +149,8 @@ class ProductWarrantyPlugin
 }
 ```
 
-Register it in `etc/di.xml`:
+`save()` returns the product reloaded with `get()`, before `afterSave()` has stored the value, so `afterSave()`
+also sets it on the result. Register the plugin in `etc/di.xml`:
 
 ```xml
 <type name="Magento\Catalog\Api\ProductRepositoryInterface">

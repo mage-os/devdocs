@@ -7,7 +7,7 @@ keywords: Mage-OS, routes.xml, router, route, frontName, controller, standard ro
 
 [TOC]
 
-`routes.xml` connects the first segment of a URL, the front name, to the modules whose controllers handle the request. `Magento\Framework\App\Route\Config` reads it separately for each area and caches it in the `config` cache, so run `bin/magento cache:clean config` after a change.
+`routes.xml` connects the first segment of a URL, the front name, to the modules whose controllers handle the request. `Magento\Framework\App\Route\Config` reads it separately for each area and caches it in the `config` cache, so run `bin/magento cache:clean config` after a change. The list of controller classes is cached in the `compiled_config` cache: after you add a controller class to an installed module, run `bin/magento cache:clean compiled_config`, or its URL returns 404.
 
 ## Location and merging
 
@@ -150,6 +150,8 @@ Child of `route`. Has no content. Mage-OS searches the modules of a route in ord
 | `name` | yes | Module whose `Controller` directory (`Controller\Adminhtml` in the Admin) is searched, for example `Vendor_Module`. |
 | `before` | no | Module name. Search this module before the named one. If the named module isn't in the list, this module goes first. |
 | `after` | no | Module name. Search this module after the named one. If the named module isn't in the list, this module goes last. |
+
+`before` and `after` only see modules whose `routes.xml` was read before yours, so add the named module to the `<sequence>` in your `module.xml`. Without it, `after` can put your module in front of the named one.
 
 ## Add controllers to an existing route
 

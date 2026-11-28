@@ -10,8 +10,11 @@ keywords: Mage-OS, di.xml, dependency injection, preference, virtualType, plugin
 `etc/di.xml` configures the object manager: which class implements an interface (`<preference>`), which
 values a class receives in its constructor (`<arguments>`), named variants of a class (`<virtualType>`) and
 plugins that intercept public methods (`<plugin>`). The files are read by
-`Magento\Framework\ObjectManager\Config\Reader\Dom`. In developer mode run `bin/magento cache:flush` after a
-change, and delete stale classes in `generated/code/` when a constructor changed. In production mode run
+`Magento\Framework\ObjectManager\Config\Reader\Dom`. In developer mode, `bin/magento cache:flush` applies
+changed preferences and arguments. After you add, change or remove a plugin, or change a constructor, also
+delete the generated classes with `rm -rf generated/code/* generated/metadata/*` (or run
+`bin/magento setup:upgrade`): Mage-OS compiles the plugin calls into the generated interceptors
+(`Creatuity_Interception`), and `cache:flush` doesn't update them. In production mode run
 `bin/magento setup:di:compile`.
 
 ## Location and merging
@@ -56,11 +59,11 @@ Schema: `urn:magento:framework:ObjectManager/etc/config.xsd`.
             <argument name="fileName" xsi:type="string">/var/log/vendor_feed.log</argument>
         </arguments>
     </virtualType>
-    <virtualType name="Vendor\Module\Logger\FeedLogger" type="Magento\Framework\Logger\Monolog">
+    <virtualType name="Vendor\Module\Logger\FeedLogger" type="Monolog\Logger">
         <arguments>
             <argument name="name" xsi:type="string">vendor_feed</argument>
             <argument name="handlers" xsi:type="array">
-                <item name="system" xsi:type="object">Vendor\Module\Logger\FeedLogHandler</item>
+                <item name="file" xsi:type="object">Vendor\Module\Logger\FeedLogHandler</item>
             </argument>
         </arguments>
     </virtualType>
@@ -70,6 +73,9 @@ Schema: `urn:magento:framework:ObjectManager/etc/config.xsd`.
     </type>
 </config>
 ```
+
+`FeedLogger` writes only to `var/log/vendor_feed.log`. A virtual type of `Magento\Framework\Logger\Monolog`
+would inherit the handlers that core configures for that class and also write to `var/log/debug.log`.
 
 The `<argument>` names match the constructor parameters; their order doesn't matter, and parameters without
 an `<argument>` are resolved from their type declaration:
@@ -182,7 +188,7 @@ items by `name`. Contains `<arguments>` and `<plugin>` like `<type>`.
 | `null` | Nothing (empty element) | `null`. |
 | `const` | `Class::CONSTANT` | The value of the constant. |
 | `init_parameter` | `Class::CONSTANT` | The value of the application init parameter (a top-level `app/etc/env.php` key or a bootstrap parameter) named by the constant. Core example: `Magento\Store\Model\StoreManager::PARAM_RUN_CODE`. |
-| `object` | Class or virtual type name | An instance, the shared one by default. Optional `shared="false"` creates a new instance for this argument only. |
+| `object` | Class or virtual type name | An instance, the shared one by default. Optional `shared="false"` creates a new instance for this argument only. The parameter needs a class or interface type: an untyped or `mixed` parameter receives the array `['instance' => '...']` instead. Items of an `array` argument are always instantiated. |
 | `array` | `<item>` elements | An array keyed by the item names. |
 
 ### item

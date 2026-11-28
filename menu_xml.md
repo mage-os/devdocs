@@ -7,7 +7,7 @@ keywords: Mage-OS, menu.xml, Admin menu, add, update, remove, ACL resource, pare
 
 [TOC]
 
-`menu.xml` adds items to the Admin menu, changes existing items or removes them. `Magento\Backend\Model\Menu\Config` reads the files of all enabled modules, builds the menu and caches it in the `config` cache, so run `bin/magento cache:clean config` after a change. Every item needs an ACL resource from [acl.xml](/docs/{{version}}/acl_xml): an admin user only sees the items that their role allows.
+`menu.xml` adds items to the Admin menu, changes existing items or removes them. `Magento\Backend\Model\Menu\Config` reads the files of all enabled modules, builds the menu and caches it in the `config` cache. The rendered menu is cached in the `block_html` cache, so run `bin/magento cache:clean config block_html` after a change. Every item needs an ACL resource from [acl.xml](/docs/{{version}}/acl_xml): an admin user only sees the items that their role allows.
 
 ## Location and merging
 
@@ -35,8 +35,8 @@ A module adds an "FAQ" section with a "Questions" link to the Content menu. `etc
 ```
 
 - `Vendor_Module::faq` has no `action`, so it's a heading in the Content flyout; `Vendor_Module::faq_questions` is the link below it.
-- `action="vendor_faq/question/index"` is an Admin route: `vendor_faq` is the route `id` from `etc/adminhtml/routes.xml` (see [routes.xml](/docs/{{version}}/routes_xml)), followed by controller and action.
-- The controller should declare `public const ADMIN_RESOURCE = 'Vendor_Module::faq_questions';` and call `$resultPage->setActiveMenu('Vendor_Module::faq_questions')`, so that the item is highlighted.
+- `action="vendor_faq/question/index"` is an Admin route: `vendor_faq` is the route `id` from `etc/adminhtml/routes.xml` (see [routes.xml](/docs/{{version}}/routes_xml)), followed by controller and action. The link uses the route's `frontName`.
+- The controller should declare `public const ADMIN_RESOURCE = 'Vendor_Module::faq_questions';` and call `$resultPage->setActiveMenu('Vendor_Module::faq_questions')`, so that Content is highlighted in the menu bar and the page title shows the menu path ("Questions / FAQ / Content").
 
 The two ACL resources go into `etc/acl.xml`, below the resources of their parent menu items:
 
@@ -72,7 +72,7 @@ Creates a menu item.
 |-----------|----------|-------------|
 | `id` | yes | Unique item id, by convention `Vendor_Module::name`. Allowed characters: `[A-Za-z0-9/_:]`, at least 3. |
 | `title` | yes | Label, 3 to 50 characters. |
-| `module` | yes | Module that owns the item. The item is hidden when the output of this module is disabled. |
+| `module` | yes | Module that owns the item. The item is hidden when the output of this module is disabled (`advanced/modules_disable_output/<Module>` set to `1`). |
 | `resource` | yes | ACL resource, for example `Vendor_Module::faq_questions`. The item is shown only if the admin user's role allows it. |
 | `parent` | no | `id` of the parent item. Without `parent`, the item is a top-level entry of the left menu bar. |
 | `action` | no | Admin route path `<route id>/<controller>/<action>`; allowed characters `[a-zA-Z0-9/_-]`. Items without `action` only group their children. |
