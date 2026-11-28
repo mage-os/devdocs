@@ -28,8 +28,9 @@ the supported operating systems.
 
 ## PHP
 
-Mage-OS 4.0 needs these PHP extensions: `bcmath`, `ctype`, `curl`, `dom`, `gd`, `hash`, `iconv`, `intl`, `mbstring`,
-`openssl`, `pdo_mysql`, `simplexml`, `soap`, `sodium`, `xsl`, `zip` and `zlib`. Debian 13 ships PHP 8.4:
+Mage-OS 4.0 needs these PHP extensions: `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `hash`, `iconv`, `intl`,
+`mbstring`, `openssl`, `pdo_mysql`, `simplexml`, `soap`, `sockets`, `sodium`, `xsl`, `zip` and `zlib`. Debian 13 ships
+PHP 8.4:
 
 ```bash
 sudo apt update

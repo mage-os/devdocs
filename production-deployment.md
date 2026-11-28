@@ -35,8 +35,8 @@ the web server to PHP-FPM, see [Server setup and configuration](/docs/{{version}
 
 `bin/magento setup:config:set` writes service connections to `app/etc/env.php`. `bin/magento setup:install` accepts
 the same options, so you can also pass them during installation. When an option would change an existing value, the
-command asks before overwriting it; `-n` (`--no-interaction`) answers yes, which is what you want in scripts. Reload
-PHP-FPM after changing `env.php`, as described in the deploy steps below.
+command asks before overwriting it. `-n` (`--no-interaction`) answers yes; use it in scripts, where the question would
+otherwise wait for input. Reload PHP-FPM after changing `env.php`, as described in the deploy steps below.
 
 ### Search engine: OpenSearch
 
@@ -92,6 +92,8 @@ bin/magento setup:config:set -n \
     --session-save-redis-db=2
 ```
 
+Unlike the cache options, the session options are saved without a connection check.
+
 > **Warning**
 > Don't use `--session-save=valkey` in Mage-OS 4.0.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage instead of Valkey.
 
@@ -104,7 +106,7 @@ bin/magento setup:config:set -n \
     --amqp-user=magento \
     --amqp-password=RABBITMQ_PASSWORD \
     --amqp-virtualhost=/
-bin/magento setup:upgrade --keep-generated
+bin/magento setup:upgrade --keep-generated -n
 ```
 
 The command checks the connection before it saves anything. Once `queue/amqp` is set in `env.php`, RabbitMQ is the
@@ -125,35 +127,39 @@ the built-in cache):
 bin/magento config:set system/full_page_cache/caching_application 2
 ```
 
-Tell Mage-OS where to send purge requests. Without `http_cache_hosts` in `env.php`, purges started from the command
-line or from cron can't find Varnish:
+Tell Mage-OS where to send purge requests. Without `http_cache_hosts` in `env.php`, Mage-OS sends them to port 80 of
+the store's own host name, which isn't Varnish in this setup:
 
 ```bash
 bin/magento setup:config:set -n --http-cache-hosts=127.0.0.1:6081
 ```
 
-Generate the VCL, then load it into Varnish:
+Generate the VCL, repair it, check it, then load it into Varnish:
 
 ```bash
 bin/magento varnish:vcl:generate \
-    --export-version=7 \
     --backend-host=127.0.0.1 \
     --backend-port=8080 \
     --access-list=127.0.0.1 \
     --grace-period=300 \
     --output-file=var/default.vcl
+sed -i 's/&#123;/{/g' var/default.vcl
 sudo cp var/default.vcl /etc/varnish/default.vcl
+sudo varnishd -C -f /etc/varnish/default.vcl > /dev/null
 sudo systemctl restart varnish
 ```
 
-| Option                             | Default            | Meaning                                                                    |
-|------------------------------------|--------------------|----------------------------------------------------------------------------|
-| `--export-version`                 | `6`                | VCL format, `6` or `7`. Use `7` for Varnish 7.x.                            |
-| `--backend-host`, `--backend-port` | `localhost`, `8080` | Where Varnish reaches the web server that runs Mage-OS.                    |
-| `--access-list`                    | `localhost`        | Hosts allowed to purge the cache. Repeat the option for more hosts.        |
-| `--grace-period`                   | `300`              | Seconds Varnish may serve an expired page while the backend is slow or down. |
-| `--input-file`                     | none               | Your own VCL template instead of the one Mage-OS ships.                    |
-| `--output-file`                    | none               | Write the VCL to this file instead of printing it.                         |
+| Option                             | Meaning                                                                      |
+|------------------------------------|------------------------------------------------------------------------------|
+| `--backend-host`, `--backend-port` | Where Varnish reaches the web server that runs Mage-OS.                      |
+| `--access-list`                    | Hosts allowed to purge the cache. Repeat the option for more hosts.          |
+| `--grace-period`                   | Seconds Varnish may serve an expired page while the backend is slow or down. |
+| `--export-version`                 | Template version, `6` by default. Keep the default.                          |
+| `--input-file`                     | Your own VCL template instead of the one Mage-OS ships.                      |
+| `--output-file`                    | Write the VCL to this file instead of printing it.                           |
+
+> **Warning**
+> In Mage-OS 4.0.0, the bundled `Elgentos_VarnishExtended` module generates the VCL, with three pitfalls. Pass all four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period`: the command ignores the defaults that `--help` shows and fails when an option is missing and the matching field under **Full Page Cache > Varnish Configuration** in the Admin is empty. Keep `--export-version` at `6`, which selects the module's own template (VCL 4.1); with `7`, the file keeps unfilled `{{ ... }}` placeholders. The generated file contains `&#123;` in place of one `{`, which the `sed` command repairs; `varnishd -C` then confirms that Varnish can compile the file before you restart it.
 
 In this example, Varnish listens on port 6081 and the web server serves Mage-OS on port 8080. Terminate TLS in front
 of Varnish, for example with nginx on port 443, and set the `X-Forwarded-Proto` header there. Mage-OS and the generated
@@ -180,9 +186,10 @@ bin/magento indexer:set-mode schedule
 ```
 
 With `--skip-compilation`, `deploy:mode:set` only writes `MAGE_MODE` to `env.php`. Without it, the command enables
-maintenance mode and regenerates the compiled code and all static files for the locales it finds in the database,
-which takes the store offline for minutes. Use `--skip-compilation` when your build step produces these files, as
-described below. `indexer:set-mode schedule` lets cron keep the indexes up to date instead of reindexing on every
+maintenance mode and regenerates the compiled code and all static files for the locales it finds in the database, and
+the store stays offline until both steps are done. Use `--skip-compilation` when your build step produces these files,
+as described below. In production mode, Mage-OS no longer creates missing static files on request: a file that wasn't
+deployed returns 404. `indexer:set-mode schedule` lets cron keep the indexes up to date instead of reindexing on every
 save.
 
 ## Configuration in files: config.php and env.php
@@ -206,27 +213,34 @@ bin/magento config:set --lock-config dev/js/minify_files 1
 bin/magento config:set --lock-env web/secure/base_url https://shop.example.com/
 ```
 
-Without a lock option, `config:set` saves to the database, as the Admin does.
+Without a lock option, `config:set` saves to the database, as the Admin does. To change a locked value, run
+`config:set` again with the same lock option.
 
-`app:config:dump` exports configuration that already exists in the database:
+`app:config:dump` writes the current configuration to the files:
 
 ```bash
 bin/magento app:config:dump scopes themes
 ```
 
 This writes your websites, stores and store views (`scopes`) and theme assignments (`themes`) to `config.php`. The
-available types are `scopes`, `system`, `themes` and `i18n`. Without arguments, the command exports every setting:
-shared ones to `config.php`, sensitive and environment-specific ones to `env.php`, and all of them become read-only in
-the Admin.
+build below needs `scopes`. The available types are `scopes`, `system` (the settings), `themes` and `i18n`
+(translations saved in the database). Without arguments, the command exports every type, including the default value of
+every module setting: shared settings go to `config.php`, sensitive and environment-specific ones to `env.php`, and all
+of them become read-only in the Admin. It also lists the `CONFIG__...` environment variables you can use for sensitive
+values instead.
 
 When a deployment brings a changed `config.php`, `bin/magento app:config:import` writes its settings to the database.
-`setup:upgrade` runs the import as well, and `bin/magento app:config:status` exits with `2` when an import is needed.
+If the import changes websites, stores or store views, it asks for confirmation and, without an answer, stops with
+"Import failed: Aborted."; add `-n` (`--no-interaction`) in scripts. `setup:upgrade` runs the import as well and fails
+the same way without `-n`. `bin/magento app:config:status` exits with `2` when an import is needed.
 
 ## Build and deploy
 
 Build once, then deploy the result. The build needs the code, `composer.lock` and `app/etc/config.php` but no
 database, so it can run on a CI server or in a new directory on the production server. Never build in the directory
-that serves the live store.
+that serves the live store. Without a database, `config.php` must contain your websites and stores: run
+`bin/magento app:config:dump scopes` once on an installed store and commit `config.php`. Otherwise
+`setup:static-content:deploy` fails with "The default website isn't defined."
 
 ### Build
 
@@ -237,6 +251,9 @@ bin/magento setup:static-content:deploy -f --jobs=4 en_US de_DE
 ```
 
 - `--no-dev` leaves out development packages such as PHPUnit and the coding standard.
+- Start from a clean checkout and run `composer install` before any `bin/magento` command. Classes that `bin/magento`
+  generates in `generated/code` before that end up in Composer's optimized class map, and `setup:di:compile`, which
+  empties `generated/` first, then fails.
 - `setup:di:compile` generates the classes and the dependency injection configuration in `generated/`.
 - `setup:static-content:deploy` writes `pub/static/`. List every locale your store views and Admin users use: without
   a database, the command can't look them up and deploys only `en_US`. `-f` is required unless the environment is
@@ -274,11 +291,11 @@ bin/magento setup:db:status || status=$?
 
 if [ "$status" -eq 2 ]; then
     bin/magento maintenance:enable
-    bin/magento setup:upgrade --keep-generated
+    bin/magento setup:upgrade --keep-generated --no-interaction
     switch_release
     bin/magento maintenance:disable
 elif [ "$status" -eq 0 ]; then
-    bin/magento app:config:import
+    bin/magento app:config:import --no-interaction
     switch_release
 else
     exit "$status"
@@ -288,24 +305,29 @@ bin/magento cache:flush
 sudo systemctl reload php8.4-fpm
 ```
 
-- `setup:db:status` exits with `0` when the database is up to date, `2` when `setup:upgrade` is needed (for example
-  for new modules or new schema and data patches), and `1` on errors such as a missing installation.
+- `setup:db:status` exits with `0` when the database is up to date and `2` when `setup:upgrade` is needed: for new or
+  changed `db_schema.xml` files and for new schema or data patches. A new module without database changes keeps it at
+  `0`. Any other exit code is an error, for example `1` when Mage-OS isn't installed and `255` when the database can't
+  be reached.
 - Only when an upgrade is needed, `maintenance:enable` shows visitors a 503 page (`--ip=<address>` lets you in to check
-  the store), and `setup:upgrade --keep-generated` updates the schema and data and imports `config.php`.
-  `--keep-generated` keeps `generated/` and `pub/static/` from the build. Without it, `setup:upgrade` empties both
-  directories.
+  the store); Varnish keeps serving the pages it has cached. `setup:upgrade --keep-generated` updates the schema and
+  data and imports `config.php`. `--keep-generated` keeps `generated/` and `pub/static/` from the build. Without it,
+  `setup:upgrade` empties both directories.
+- `--no-interaction` lets the configuration import run without asking, as described above.
+- If a command fails, `set -e` stops the script. After a failed `setup:upgrade`, the store stays in maintenance mode
+  until you fix the cause and run `bin/magento maintenance:disable`.
 - `cache:flush` empties the cache storage and, when Varnish is the caching application, purges Varnish as well.
 - Reloading PHP-FPM clears OPcache. The production PHP settings that ship with Mage-OS
   (`vendor/mage-os/magento2-base/php-fpm.ini.dist`) turn off `opcache.validate_timestamps`, so PHP-FPM runs the old
   code until it's reloaded. The deploy user needs sudo rights for this command. The service name depends on the PHP
   version and the distribution.
 
-To roll back a release that didn't change the database, point `current` back to the previous release and run the last
-two commands again.
+To roll back a release that didn't change the database, run the script again with the previous release as `RELEASE`:
+`setup:db:status` returns `0`, so the script imports that release's `config.php`, switches back and flushes the cache.
 
 Deployment tools automate release directories, shared paths and the symlink switch; Deployer, for example, ships a
 Magento 2 recipe. Whichever tool you use, check that it runs these steps in this order and passes `--keep-generated`
-to `setup:upgrade`.
+and `--no-interaction` to `setup:upgrade`.
 
 ### Build check in CI
 
@@ -328,7 +350,7 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: bcmath, ctype, curl, dom, gd, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sodium, xsl, zip
+          extensions: bcmath, ctype, curl, dom, fileinfo, gd, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip
           ini-values: memory_limit=2G
           tools: composer:v2
       - name: Install dependencies
@@ -341,6 +363,7 @@ jobs:
         run: bin/magento setup:static-content:deploy -f --jobs=4 en_US de_DE
 ```
 
+The job has no database, so the committed `app/etc/config.php` must contain the `scopes` section, as described above.
 `COMPOSER_AUTH` is a repository secret with the content of your `auth.json`; you only need it for private package
 repositories, such as Hyvä's. To deploy the result of this job, upload the workspace as an artifact and unpack it into
 a new release directory.

@@ -35,7 +35,9 @@ Git is the recommended version control system for Mage-OS projects.
   Composer instead of copying them into `app/code`.
 - **Ignored files**: copy `.gitignore.sample` from the project root to `.gitignore`. It tracks `app/etc/config.php`, so
   every checkout enables the same modules, and ignores `app/etc/env.php`, `auth.json`, `vendor/`, `generated/`,
-  `pub/static/`, the content of `pub/media/` and `var/`.
+  `pub/static/`, `var/`, the standard folders in `pub/media/`, the whole `dev/` directory, and `package.json` and
+  `Gruntfile.js` in the project root. Add rules for what it misses: it ignores `node_modules` only in the project root,
+  not in a Hyvä theme's `web/tailwind` directory, and it doesn't cover folders that extensions create in `pub/media/`.
 - **Branches**: create a branch for each task and merge it into the main branch once it's reviewed and tested, so the
   main branch always contains stable code.
 - **Commit messages**: describe what each commit changes, in the imperative ("Add feature X", "Fix issue Y").
@@ -86,11 +88,12 @@ Code review finds bugs early, improves code quality and spreads knowledge across
 Run these checks automatically on every pull request:
 
 - **Coding standard**: `vendor/bin/phpcs --standard=Magento2` on your modules.
-- **Static analysis**: PHPStan, if your project uses it.
+- **Static analysis**: PHPStan; the project template already requires `phpstan/phpstan` as a development dependency.
 - **Tests**: unit and integration tests for your modules. See [Unit testing](/docs/{{version}}/unit-testing) and
   [Integration testing](/docs/{{version}}/integration-testing).
 - **Build**: `composer install --no-dev`, `bin/magento setup:di:compile` and `bin/magento setup:static-content:deploy`.
-  The build doesn't need a web server or a database, and a failing compile is caught before it reaches a server.
+  The build doesn't need a web server or a database, as long as `app/etc/config.php` contains your websites and stores
+  (`bin/magento app:config:dump scopes`), and a failing compile is caught before it reaches a server.
   [Deploying to production](/docs/{{version}}/production-deployment) has a GitHub Actions example.
 
 Keep the pipeline configuration in the repository, next to the code it checks.
