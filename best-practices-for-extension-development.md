@@ -1,290 +1,210 @@
-# Best Practices for Extension Development
+---
+description: A checklist for Mage-OS extensions - registration, constructor injection, declarative schema and patches, plugins before preferences, @api, security and tests.
+keywords: Mage-OS extension best practices, ComponentRegistrar, dependency injection, declarative schema, data patch, schema patch, db_schema_whitelist.json, plugins, preferences, @api, backward compatibility
+---
+
+# Best practices for extension development
 
 [TOC]
 
-This documentation provides a comprehensive guide on best practices for developing extensions in Magento 2. Following
-these guidelines will ensure that your extensions are efficient, secure, and compatible with future versions of Magento.
+Go through this checklist before you release a module or hand it over to a client project. Each section links to the
+page with the details. [Create and package an extension](/docs/{{version}}/developing-extensions-in-magento-2) shows
+the files a module needs.
 
-## Directory Structure <a name="directory-structure"></a>
+## Structure and registration
 
-Organizing your extension's files properly is crucial for maintainability. Follow the recommended directory structure
-provided by Magento to ensure consistency across projects.
-
-Here's a typical directory structure for a Magento 2 extension:
-
-```plaintext
-├── app
-│   └── code
-│       └── VendorName
-│           └── ModuleName
-│               ├── Block
-│               ├── Controller
-│               ├── etc
-│               ├── Helper
-│               ├── Model
-│               ├── Observer
-│               ├── Plugin
-│               ├── Setup
-│               ├── Ui
-│               └── view
-└── ...
-```
-
-## Extension Naming <a name="extension-naming"></a>
-
-Choose a unique, descriptive name for your extension to avoid conflicts with other extensions. Magento recommends using
-the following format for naming your extension: `VendorName_ModuleName`.
-
-For example, if your extension is related to a payment gateway named "FastPay" and your company name is "Acme", you
-could name your extension `Acme_FastPay`.
-
-## Module Registration <a name="module-registration"></a>
-
-To register your extension with Magento, create a `registration.php` file in the root directory of your extension. This
-file should contain a registration callback function that returns an array with the module's name and version.
-
-Here's an example of a `registration.php` file:
+Register the module in `registration.php`. `ComponentRegistrar::register()` takes three arguments, the component type,
+the component name and the path, and returns nothing:
 
 ```php
 <?php
 
-\Magento\Framework\Component\ComponentRegistrar::register(
-    \Magento\Framework\Component\ComponentRegistrar::MODULE,
-    'Acme_FastPay',
-    __DIR__
-);
+declare(strict_types=1);
+
+use Magento\Framework\Component\ComponentRegistrar;
+
+ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR__);
 ```
 
-## Dependency Injection <a name="dependency-injection"></a>
+- Name the module `Vendor_Module`, the namespace `Vendor\Module` and the Composer package `vendor/module-name`. Don't
+  use the `Magento_` or `MageOS_` prefixes, which belong to the core.
+- List every module you extend in the `<sequence>` of `etc/module.xml`, and require its package in `composer.json`.
+  Require `magento/*` package names, which Mage-OS packages replace, so the module installs on Mage-OS and on Magento
+  Open Source.
+- Put configuration that applies to one area into that area's directory: `etc/frontend/`, `etc/adminhtml/`,
+  `etc/webapi_rest/`, `etc/webapi_soap/` or `etc/graphql/`. A plugin or observer in `etc/di.xml` or `etc/events.xml`
+  runs everywhere, including cron and the CLI.
+- Prefix your tables, configuration paths, event names and layout block names with your vendor and module, for example
+  `vendor_module_item`, so they can't collide with other extensions.
 
-Magento 2 heavily utilizes dependency injection to manage object dependencies. Follow the dependency inversion principle
-and inject dependencies through constructors or setter methods.
+## Dependency injection
 
-Avoid instantiating objects directly using the `new` keyword within your extension. Instead, rely on Magento's
-dependency injection framework to provide necessary dependencies.
-
-Here's an example of how to inject a dependency in a constructor:
+- Get every dependency through the constructor. Mage-OS has no setter or property injection.
+- Don't use the object manager in your classes or templates. Inject a generated factory, such as `ItemFactory`, for
+  objects you create at runtime, and a generated proxy, such as `ItemRepository\Proxy`, for expensive dependencies you
+  don't always need. You configure proxies in [di.xml](/docs/{{version}}/di_xml).
+- Type-hint interfaces, such as `ProductRepositoryInterface`, not their implementations. Use repositories instead of
+  the deprecated `load()` and `save()` methods of models.
+- Keep constructors cheap: assign the dependencies and nothing else.
 
 ```php
 <?php
 
-namespace Acme\FastPay\Model;
+declare(strict_types=1);
 
-use Acme\FastPay\Api\GatewayInterface;
+namespace Vendor\Module\Model;
 
-class Payment
+use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Store\Model\ScopeInterface;
+
+class FreeShippingChecker
 {
-    private $gateway;
+    private const XML_PATH_THRESHOLD = 'vendor_module/general/free_shipping_threshold';
 
     public function __construct(
-        GatewayInterface $gateway
+        private readonly ProductRepositoryInterface $productRepository,
+        private readonly ScopeConfigInterface $scopeConfig
     ) {
-        $this->gateway = $gateway;
     }
-}
-```
 
-## Event Observers <a name="event-observers"></a>
-
-Magento 2 provides a robust event system that allows extensions to observe and modify the behavior of the core system.
-Leverage event observers to extend or customize Magento functionality.
-
-To create an event observer, you need to define the event you want to observe in your extension's `events.xml` file, and
-then create a corresponding observer class.
-
-Here's an example of an `events.xml` file:
-
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
-    <event name="sales_order_place_after">
-        <observer name="acme_fastpay_order_place_after" instance="Acme\FastPay\Observer\OrderPlaceAfter"/>
-    </event>
-</config>
-```
-
-And here's an example of an observer class:
-
-```php
-<?php
-
-namespace Acme\FastPay\Observer;
-
-use Magento\Framework\Event\ObserverInterface;
-
-class OrderPlaceAfter implements ObserverInterface
-{
-    public function execute(\Magento\Framework\Event\Observer $observer)
+    public function isFreeShipping(string $sku, ?int $storeId = null): bool
     {
-        // Handle the event
+        $product = $this->productRepository->get($sku, false, $storeId);
+        $threshold = (float)$this->scopeConfig->getValue(
+            self::XML_PATH_THRESHOLD,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+
+        return (float)$product->getPrice() >= $threshold;
     }
 }
 ```
 
-## Configuration <a name="configuration"></a>
+## Database changes
 
-Provide a user-friendly configuration interface for your extension using the `system.xml` file. This file defines the
-configuration fields and sections that appear in the admin panel.
+- Declare tables, columns, indexes and foreign keys in `etc/db_schema.xml`. Don't write `InstallSchema`,
+  `UpgradeSchema`, `InstallData` or `UpgradeData` classes: the coding standard reports them as obsolete
+  (`Magento2.Legacy.InstallUpgrade`). Details are on the [db_schema.xml](/docs/{{version}}/db_schema_xml) page.
+- After every schema change, regenerate `etc/db_schema_whitelist.json` with
+  `bin/magento setup:db-declaration:generate-whitelist --module-name=Vendor_Module` and commit it. Mage-OS only drops
+  tables and columns that are listed in the whitelist, so without it, removing a column from `db_schema.xml` has no
+  effect.
+- Put data changes into data patches in `Setup/Patch/Data/`, and schema changes that `db_schema.xml` can't express into
+  schema patches in `Setup/Patch/Schema/`. `setup:upgrade` runs each patch once and records it in the `patch_list`
+  table. Never change a patch you have released; add a new one. Return the patches that must run first from
+  `getDependencies()`.
 
-Here's an example of a `system.xml` file:
-
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
-    <system>
-        <tab id="acme" translate="label" sortOrder="10">
-            <label>Acme Extensions</label>
-        </tab>
-        <section id="fastpay" translate="label" type="text" sortOrder="100" showInDefault="1" showInWebsite="1"
-                 showInStore="1">
-            <label>FastPay Payment Gateway</label>
-            <tab>acme</tab>
-            <resource>Acme_FastPay::config</resource>
-            <group id="general" translate="label" sortOrder="10" type="text" showInDefault="1" showInWebsite="1"
-                   showInStore="1">
-                <label>General Settings</label>
-                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1"
-                       showInWebsite="1" showInStore="1">
-                    <label>Enable FastPay</label>
-                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
-                </field>
-                <!-- Add more fields here as needed -->
-            </group>
-        </section>
-    </system>
-</config>
-```
-
-## Database Schema and Setup <a name="database-schema-and-setup"></a>
-
-If your extension requires additional database tables or changes to existing tables, follow Magento's recommended
-approach for managing database schema and setup.
-
-Create a `db_schema.xml` file to define your extension's database schema. Within this file, you can define tables,
-columns, indexes, and other database elements.
-
-Here's an example of a `db_schema.xml` file:
+`etc/db_schema.xml`:
 
 ```xml
 <?xml version="1.0"?>
 <schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
-    <table name="acme_fastpay_transactions" resource="default" engine="innodb" comment="FastPay Transactions">
-        <column xsi:type="int" name="id" padding="10" unsigned="true" nullable="false" comment="Transaction ID"
-                identity="true"/>
-        <column xsi:type="varchar" name="order_id" nullable="false" length="32" comment="Order ID"/>
-        <column xsi:type="decimal" name="amount" nullable="false" scale="2" precision="12"
-                comment="Transaction Amount"/>
+    <table name="vendor_module_reason" resource="default" engine="innodb" comment="Return reasons">
+        <column xsi:type="int" name="reason_id" unsigned="true" nullable="false" identity="true" comment="Reason ID"/>
+        <column xsi:type="varchar" name="code" length="32" nullable="false" comment="Code"/>
+        <column xsi:type="varchar" name="label" length="255" nullable="false" comment="Label"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
-            <column name="id"/>
+            <column name="reason_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="VENDOR_MODULE_REASON_CODE">
+            <column name="code"/>
         </constraint>
     </table>
 </schema>
 ```
 
-To handle database setup and versioning, create an `InstallSchema.php` file in your extension's `Setup` directory. This
-file should contain the necessary logic to create or update your extension's database schema.
-
-Here's an example of an `InstallSchema.php` file:
+`Setup/Patch/Data/AddDefaultReasons.php`:
 
 ```php
 <?php
 
-namespace Acme\FastPay\Setup;
+declare(strict_types=1);
 
-use Magento\Framework\Setup\InstallSchemaInterface;
-use Magento\Framework\Setup\ModuleContextInterface;
-use Magento\Framework\Setup\SchemaSetupInterface;
+namespace Vendor\Module\Setup\Patch\Data;
 
-class InstallSchema implements InstallSchemaInterface
+use Magento\Framework\Setup\ModuleDataSetupInterface;
+use Magento\Framework\Setup\Patch\DataPatchInterface;
+
+class AddDefaultReasons implements DataPatchInterface
 {
-    public function install(SchemaSetupInterface $setup, ModuleContextInterface $context)
-    {
-        $installer = $setup->startSetup();
-
-        // Add database schema setup logic here
-
-        $installer->endSetup();
+    public function __construct(
+        private readonly ModuleDataSetupInterface $moduleDataSetup
+    ) {
     }
-}
-```
 
-## Code Quality <a name="code-quality"></a>
-
-Writing clean and well-documented code is essential for maintainability and collaboration. Follow these best practices
-to ensure high code quality:
-
-- Follow the [PSR-12 coding style](https://www.php-fig.org/psr/psr-12/) for PHP code.
-- Use meaningful variable and function names to improve readability.
-- Add inline comments to explain complex or important sections of code.
-- Write PHPDoc comments for classes, methods, and properties to provide clear documentation.
-
-## Unit Testing <a name="unit-testing"></a>
-
-Writing unit tests for your extension is crucial to ensure its stability and reliability. Magento provides a robust
-testing framework based on PHPUnit.
-
-Create test classes for your extension using the `Test` directory structure. Test classes should be namespaced under the
-extension's namespace with the `Test\Unit` suffix.
-
-Here's an example of a test class for a payment gateway extension:
-
-```php
-<?php
-
-namespace Acme\FastPay\Test\Unit\Model;
-
-use Acme\FastPay\Model\Payment;
-use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
-use PHPUnit\Framework\TestCase;
-
-class PaymentTest extends TestCase
-{
-    private $objectManager;
-    private $payment;
-
-    protected function setUp(): void
+    public function apply(): self
     {
-        $this->objectManager = new ObjectManager($this);
-
-        $this->payment = $this->objectManager->getObject(
-            Payment::class,
+        $this->moduleDataSetup->getConnection()->insertMultiple(
+            $this->moduleDataSetup->getTable('vendor_module_reason'),
             [
-                // Inject dependencies here
+                ['code' => 'damaged', 'label' => 'Damaged'],
+                ['code' => 'wrong_item', 'label' => 'Wrong item'],
             ]
         );
+
+        return $this;
     }
 
-    public function testExample()
+    public static function getDependencies(): array
     {
-        // Write your unit tests here
+        return [];
+    }
+
+    public function getAliases(): array
+    {
+        return [];
     }
 }
 ```
 
-## Security Considerations <a name="security-considerations"></a>
+## Extend, don't override
 
-Ensure the security of your extension by following these best practices:
+- Change behavior with a plugin or an observer before you consider a preference. A preference replaces a class for the
+  whole application, and only one preference per class can win, so two extensions that replace the same class break
+  each other. [Plugins](/docs/{{version}}/plugins) compares the three.
+- Use `before` and `after` plugins where they are enough. `around` plugins make every call slower and stack traces
+  longer.
+- Observers run synchronously in the request that dispatches the event. Keep them short and move slow work, such as
+  calls to external APIs, to cron jobs or message queues. See [Events](/docs/{{version}}/events).
+- Change pages with layout XML in your module. Don't copy core templates or classes into your module to change a few
+  lines.
+- Never edit files in `vendor/`.
 
-- Validate and sanitize all user inputs to prevent security vulnerabilities such as SQL injection and cross-site
-  scripting.
-- Use Magento's built-in security features, such as CSRF protection and form key validation, when handling sensitive
-  operations or user data.
-- Regularly update your extension to address any security vulnerabilities discovered in dependencies or Magento itself.
-- Stay informed about Magento's security practices and guidelines by regularly checking their official documentation and
-  security advisories.
+## Public API and backward compatibility
 
-## Compatibility <a name="compatibility"></a>
+- Depend on Mage-OS code marked `@api`, such as the service contracts in the `Api/` directories of modules
+  (`Magento\Catalog\Api\ProductRepositoryInterface`) and `Magento\Framework\App\Config\ScopeConfigInterface`. Classes
+  without `@api` can change in any release.
+- Mark the interfaces that other developers should use with `@api`, and keep them backward compatible within a major
+  version of your package. Mark what you plan to remove with `@deprecated`, name the replacement, and remove it in the
+  next major version.
+- Treat configuration paths, event names, table names, layout block names and CLI command names as public API as well.
+- Test against every Mage-OS and Magento Open Source version that the constraints in your `composer.json` allow.
 
-Maintaining compatibility with different versions of Magento is crucial for the longevity and adoption of your
-extension. Follow these guidelines to ensure compatibility:
+## Security
 
-- Keep up-to-date with Magento's latest releases and features to leverage new functionality.
-- Avoid using deprecated Magento features or methods.
-- Test your extension across different versions of Magento to identify and resolve compatibility issues.
-- Clearly communicate the supported Magento versions in your extension's documentation and release notes.
+- Escape all output in templates with `$escaper`: `escapeHtml()`, `escapeHtmlAttr()`, `escapeUrl()` or `escapeJs()`.
+- Protect every Admin controller with an `ADMIN_RESOURCE` constant that names a resource from your `etc/acl.xml`, and
+  every web API route with a `<resource>` in `etc/webapi.xml`. See [acl.xml](/docs/{{version}}/acl_xml).
+- Let controllers that change data accept only POST (`HttpPostActionInterface`), and keep the form key check.
+- Store API keys and passwords from the Admin encrypted, with the `Magento\Config\Model\Config\Backend\Encrypted` backend
+  model.
 
-By adhering to these best practices, you can develop high-quality Magento 2 extensions that are secure, efficient, and
-compatible across different versions of Magento.
+[Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development) explains each point.
+
+## Code quality and tests
+
+- Run the Magento2 coding standard and fix what it reports. See
+  [Coding standards](/docs/{{version}}/magento-2-coding-standards) and [Static testing](/docs/{{version}}/static-testing).
+- Write [unit tests](/docs/{{version}}/unit-testing) for your logic, in `Test/Unit/`, and
+  [integration tests](/docs/{{version}}/integration-testing) for code that uses the database or configuration, in
+  `Test/Integration/`. Mage-OS 4.0 uses PHPUnit 12.
+- Run `bin/magento setup:di:compile` in CI. Production mode uses compiled code, and the compiler fails on DI errors
+  that developer mode may not show.
+- Wrap texts in `__()` and ship `i18n/en_US.csv`. See [Internationalization](/docs/{{version}}/i18n).
+- If the module has storefront templates or JavaScript, check them in the theme your clients run. Luma uses RequireJS
+  and Knockout, Hyvä uses Alpine.js and Tailwind CSS, so Hyvä shops need a compatibility module for Luma-only
+  storefront code.
