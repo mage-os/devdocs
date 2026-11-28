@@ -1,185 +1,179 @@
-# Email Templates Documentation
+---
+description: Add, override and customize transactional email templates in Mage-OS, use template directives, and send email from code with TransportBuilder.
+keywords: Mage-OS, email templates, email_templates.xml, transactional email, TransportBuilder, template directives, order_new.html
+---
+
+# Email templates
 
 [TOC]
 
-## Introduction
+Mage-OS renders transactional emails, such as the order confirmation or the password reset, from HTML template
+files. A module registers its templates in `etc/email_templates.xml`. A theme can override a template file, and
+admins can create custom templates under **Marketing > Communications > Email Templates**.
 
-Email templates are an essential part of any application that requires sending automated emails. In the context of
-Magento 2, email templates play a crucial role in providing a standardized format for sending transactional emails to
-customers, such as order confirmation, shipment details, and password reset notifications. This documentation aims to
-guide developers on how to create and customize email templates in Magento 2 using PHP.
+## Add a template to a module
 
-## 1. Creating Email Templates <a name="creating-email-templates"></a>
+### Register the template
 
-Magento 2 provides a straightforward way to create email templates. These templates define the structure and content of
-the email being sent. Email templates are stored in the `app/design/frontend/{Vendor}/{Theme}/Magento_Email/email/`
-directory of your Magento installation.
+Every template file needs an entry in `etc/email_templates.xml`:
 
-To create a new email template, follow these steps:
-
-1. In your theme directory, create the `email` directory if it doesn't already exist.
-2. Create a new `.html` file corresponding to the email template you want to create. For
-   example, `order_confirmation.html` for the order confirmation email.
-3. Open the file and define the HTML structure of your email. You can use inline CSS or include external CSS files.
-4. Add placeholders using the following syntax: `{{var placeholder_name}}`. These placeholders will be replaced with
-   dynamic content when the email is sent.
-
-Example of a basic email template:
-
-```html
-<!-- app/design/frontend/{Vendor}/{Theme}/Magento_Email/email/order_confirmation.html -->
-
-<!-- HTML structure of the email -->
-<html>
-<body>
-<h1>Order Confirmation</h1>
-<p>Dear {{var customer_name}},</p>
-<p>Your order {{var order_increment_id}} has been confirmed.</p>
-</body>
-</html>
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Email:etc/email_templates.xsd">
+    <template id="vendor_module_reminder_email_template" label="Item Reminder" file="item_reminder.html"
+              type="html" module="Vendor_Module" area="frontend"/>
+</config>
 ```
 
-## 2. Customizing Email Templates <a name="customizing-email-templates"></a>
+All six attributes are required. The `file` is looked up in `view/<area>/email/` of the `module`. As the `id`,
+use the configuration path that selects the template with `/` replaced by `_`: here
+`vendor_module/reminder/email_template`. [email_templates.xml](/docs/{{version}}/email_templates_xml) shows the
+matching `config.xml` defaults and `system.xml` fields, which let admins pick a custom template and a sender.
+Run `bin/magento cache:flush` after you change the file.
 
-Magento 2 allows you to customize the existing email templates or create new ones based on your specific requirements.
-To customize an email template:
+### Write the template file
 
-1. Identify the email template you wish to modify. Magento provides a list of predefined templates, such
-   as `sales_email_order_template`, `sales_email_shipment_template`, etc.
-2. In your theme directory, create the `email` directory if it doesn't already exist.
-3. Copy the desired email template file from `vendor/magento/module-email/view/frontend/email/`
-   to `app/design/frontend/{Vendor}/{Theme}/Magento_Email/email/`.
-4. Modify the copied email template as per your requirements.
-
-Example of customizing an existing email template:
+`view/frontend/email/item_reminder.html`:
 
 ```html
-<!-- app/design/frontend/{Vendor}/{Theme}/Magento_Email/email/sales_email_order_template.html -->
+<!--@subject {{trans "Your item at %store_name" store_name=$store.frontend_name}} @-->
+<!--@vars {
+"var customer_name":"Customer Name",
+"var item_name":"Item Name",
+"var store.frontend_name":"Store Name"
+} @-->
 
-<!-- Customized email template -->
-<html>
-<body>
-<h1>New Order Notification</h1>
-<p>Dear Admin,</p>
-<p>A new order has been placed with the following details:</p>
+{{template config_path="design/email/header_template"}}
 
-<!-- Custom logic to display additional order details -->
-<p>Order ID: {{var order.increment_id}}</p>
-<p>Order Total: {{var order.base_grand_total}}</p>
+<p>{{trans "Hello %name," name=$customer_name}}</p>
+<p>{{trans "%item is waiting for you." item=$item_name}}</p>
 
-<p>Please take appropriate action.</p>
-</body>
-</html>
+{{template config_path="design/email/footer_template"}}
 ```
 
-## 3. Variables and Conditions <a name="variables-and-conditions"></a>
+- `<!--@subject ... @-->` holds the subject line. Directives work in it.
+- `<!--@vars ... @-->` lists variables with a label. The admin offers them under **Insert Variable** when someone
+  customizes the template. It documents the variables; it doesn't limit what you pass.
+- The two `{{template}}` lines include the header and footer that are configured for the store, so your email
+  looks like the core emails.
 
-Email templates in Magento 2 can utilize variables and conditions to dynamically populate content and control the flow
-of the email. These variables provide access to various data associated with the email, such as customer information,
-order details, etc.
+Besides the variables you pass, every template can use `store`, `logo_url`, `logo_alt`, `store_phone`,
+`store_hours` and `store_email`.
 
-To use variables and conditions, wrap them in double curly braces (`{{ }}`). For example, `{{var customer_name}}` is a
-variable that will be replaced with the actual customer name when the email is sent.
+## Template directives
 
-Example of using variables and conditions in an email template:
+Directives are written in double curly braces. These are the ones you'll use most:
 
-```html
-<!-- app/design/frontend/{Vendor}/{Theme}/Magento_Email/email/order_confirmation.html -->
+| Directive | Example | Effect |
+|-----------|---------|--------|
+| `var` | `{{var customer_name}}`, `{{var order.increment_id}}` | Prints a variable. A dot reads an array key or the data of an object. The value is HTML-escaped; `\|raw` prints it as is (only for trusted HTML), `\|nl2br` turns line breaks into `<br>`. |
+| `trans` | `{{trans "Hello %name," name=$customer_name}}` | Translates the text and fills in the placeholders. Core templates add `\|raw` when the text itself contains HTML. |
+| `depend` | `{{depend store_phone}}...{{/depend}}` | Renders the content only if the variable isn't empty. |
+| `if` | `{{if customer_name}}...{{else}}...{{/if}}` | Renders the first part if the variable isn't empty, otherwise the part after `{{else}}`, which is optional. |
+| `for` | `{{for item in items}}{{var item.name}}{{/for}}` | Repeats the content for every element of an array. |
+| `template` | `{{template config_path="design/email/header_template"}}` | Includes the email template selected at a configuration path. |
+| `layout` | `{{layout handle="sales_email_order_items" order_id=$order_id area="frontend"}}` | Renders a layout handle, here the item table of the order email. |
+| `store` | `{{store url="customer/account/"}}` | URL of a page in the current store. |
+| `view` | `{{view url="Magento_Email/logo_email.png"}}` | URL of a static view file. |
+| `media` | `{{media url="wysiwyg/banner.png"}}` | URL of a file in `pub/media/`. |
+| `config` | `{{config path="general/store_information/phone"}}` | A configuration value. Only the paths that **Insert Variable** offers are allowed. |
+| `customVar` | `{{customVar code="support_hours"}}` | A custom variable from **System > Other Settings > Custom Variables**. |
+| `css`, `inlinecss` | `{{inlinecss file="css/email-inline.css"}}` | Adds the CSS of a theme file to the email; `inlinecss` writes it into `style` attributes. |
 
-<html>
-<body>
-<h1>Order Confirmation</h1>
+Templates are processed in strict mode: `{{var}}` reads data, but calls only `get` methods of data objects. Pass
+the values a template needs as variables instead of objects whose methods it would have to call.
 
-<!-- Conditionally display a personalized greeting -->
-{{if customer.is_logged_in}}
-<p>Dear {{var customer_name}},</p>
-{{else}}
-<p>Dear Valued Customer,</p>
-{{/if}}
+## Override a core template in a theme
 
-<p>Your order {{var order_increment_id}} has been confirmed.</p>
+Core templates live in the modules, for example the order confirmation in
+`vendor/mage-os/module-sales/view/frontend/email/order_new.html` (`order_new_guest.html` for guest orders). To
+change it for every store view that uses your theme, copy it into the theme under the module's name:
 
-<!-- Display order items using a loop -->
-<table>
-    <tr>
-        <th>Product</th>
-        <th>Price</th>
-    </tr>
-    {{foreach order.getItems() as item}}
-    <tr>
-        <td>{{var item.name}}</td>
-        <td>{{var item.price}}</td>
-    </tr>
-    {{/foreach}}
-</table>
-
-</body>
-</html>
+```text
+app/design/frontend/<Vendor>/<theme>/Magento_Sales/email/order_new.html
 ```
 
-## 4. Rendering Email Templates <a name="rendering-email-templates"></a>
+Edit the copy and clean the cache (`bin/magento cache:clean`). Keep the `<!--@subject @-->` and `<!--@vars @-->`
+blocks, and check the core file for changes when you upgrade Mage-OS.
 
-Once you have created or customized an email template, you need to render it within your code to send the email. In
-Magento 2, you can render email templates using the `Magento\Framework\Mail\Template\TransportBuilder` class.
+## Edit templates in the admin
 
-Example of rendering and sending an email using a custom template:
+Admins can change an email without a deployment:
+
+1. Go to **Marketing > Communications > Email Templates** and click **Add New Template**.
+2. Pick the template to start from, for example **New Order** (Magento_Sales), and click **Load Template**.
+3. Enter a **Template Name**, change the **Template Subject** and **Template Content**, and save.
+4. Select the new template where the email is configured, for example **Stores > Configuration > Sales > Sales
+   Emails > Order > New Order Confirmation Template** (`sales_email/order/template`), in the scope it should
+   apply to.
+
+Custom templates are stored in the `email_template` table. They replace the file only where they're selected, so
+a theme override still applies everywhere else.
+
+## Send an email from code
+
+Use `Magento\Framework\Mail\Template\TransportBuilder`. Read the template id and the sender identity from
+configuration, so a custom template chosen in the admin is used automatically:
 
 ```php
 <?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
 
 use Magento\Framework\App\Area;
+use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\Mail\Template\TransportBuilder;
-use Magento\Framework\App\ObjectManager;
-use Magento\Store\Model\StoreManagerInterface;
+use Magento\Framework\Translate\Inline\StateInterface;
+use Magento\Store\Model\ScopeInterface;
 
-class EmailSender
+class ReminderSender
 {
-    private $transportBuilder;
-    private $storeManager;
-    
+    private const XML_PATH_TEMPLATE = 'vendor_module/reminder/email_template';
+    private const XML_PATH_IDENTITY = 'vendor_module/reminder/email_identity';
+
     public function __construct(
-        TransportBuilder $transportBuilder,
-        StoreManagerInterface $storeManager
+        private readonly TransportBuilder $transportBuilder,
+        private readonly StateInterface $inlineTranslation,
+        private readonly ScopeConfigInterface $scopeConfig
     ) {
-        $this->transportBuilder = $transportBuilder;
-        $this->storeManager = $storeManager;
     }
-    
-    public function sendOrderConfirmationEmail($customerEmail, $order)
+
+    public function send(string $email, string $customerName, string $itemName, int $storeId): void
     {
-        $templateOptions = [
-            'area' => Area::AREA_FRONTEND,
-            'store' => $this->storeManager->getStore()->getId()
-        ];
-        
-        $templateVars = [
-            'order' => $order,
-            'customer' => [
-                'is_logged_in' => true,
-                'name' => 'John Doe'
-            ]
-        ];
-        
-        $from = [
-            'email' => 'sender@example.com',
-            'name' => 'Sender Name'
-        ];
-        
-        $this->transportBuilder->setTemplateIdentifier('order_confirmation')
-            ->setTemplateOptions($templateOptions)
-            ->setTemplateVars($templateVars)
-            ->setFrom($from)
-            ->addTo($customerEmail)
-            ->getTransport()
-            ->sendMessage();
+        $this->inlineTranslation->suspend();
+        try {
+            $this->transportBuilder
+                ->setTemplateIdentifier($this->getConfig(self::XML_PATH_TEMPLATE, $storeId))
+                ->setTemplateOptions(['area' => Area::AREA_FRONTEND, 'store' => $storeId])
+                ->setTemplateVars(['customer_name' => $customerName, 'item_name' => $itemName])
+                ->setFromByScope($this->getConfig(self::XML_PATH_IDENTITY, $storeId), $storeId)
+                ->addTo($email, $customerName)
+                ->getTransport()
+                ->sendMessage();
+        } finally {
+            $this->inlineTranslation->resume();
+        }
+    }
+
+    private function getConfig(string $path, int $storeId): string
+    {
+        return (string) $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE, $storeId);
     }
 }
-
 ```
 
-## 5. Conclusion <a name="conclusion"></a>
+- `setTemplateOptions()` needs the `area` and `store` the email is rendered for.
+- `setFromByScope()` takes a sender identity such as `general` or `sales` from **Stores > Configuration >
+  General > Store Email Addresses**. `setFrom()` is deprecated.
+- `addCc()`, `addBcc()` and `setReplyTo()` add more recipients and a reply address.
+- `Magento\Framework\Translate\Inline\StateInterface` suspends inline translation while the email is rendered,
+  so no translation markup ends up in it. Resume it in `finally`, even when sending fails.
 
-Email templates in Magento 2 are powerful tools for creating standard email formats and customizing their content. By
-following the instructions provided in this documentation, you can create, customize, and render email templates that
-meet your specific requirements. Remember to utilize variables and conditions to dynamically populate content and
-control the flow of your emails. Happy coding!
+## Related pages
+
+- [email_templates.xml](/docs/{{version}}/email_templates_xml)
+- [system.xml](/docs/{{version}}/system_xml)
+- [Theme development](/docs/{{version}}/theme-development)
+- [i18n](/docs/{{version}}/i18n)

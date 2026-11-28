@@ -1,130 +1,131 @@
-# Search Documentation
+---
+description: Connect Mage-OS to OpenSearch, choose which product attributes are searchable, manage search terms and synonyms, and rebuild the search index.
+keywords: Mage-OS, search, OpenSearch, catalog search, search engine, search weight, synonyms, search terms, catalogsearch_fulltext
+---
+
+# Search
 
 [TOC]
 
-## Introduction
+Mage-OS hands quick search, advanced search and layered navigation to an external search engine. The
+`catalogsearch_fulltext` indexer copies the product data into it.
 
-This documentation provides a comprehensive guide to implementing and optimizing search functionality in a PHP-based
-e-commerce platform, specifically Magento 2. It covers the key concepts, techniques, and best practices for search
-implementation and customization. By following this guide, you will be able to enhance the search experience for your
-users and improve the overall performance of your application.
+## Search engines
 
-## 1. Search Basics
+OpenSearch is the default engine (`opensearch`); Mage-OS 4.0.0 is tested with OpenSearch 3. Elasticsearch 8
+(`elasticsearch8`) still works but is deprecated: the admin lists it as "Elasticsearch 8 (Deprecated)".
+Elasticsearch 7 has been removed, and the `elasticsearch7` engine is rejected. Use OpenSearch for new projects
+and when you upgrade.
 
-Search functionality is a crucial aspect of any e-commerce platform, allowing users to quickly find products or
-information they are looking for. In Magento 2, search is primarily based on Elasticsearch, an open-source, distributed
-search engine. Elasticsearch provides advanced features like full-text search, relevance ranking, and filtering.
+## Connect to OpenSearch
 
-To implement search in Magento 2, you need to have Elasticsearch configured and running. You can check the official
-Magento 2 documentation for detailed instructions on Elasticsearch setup.
+### During installation
 
-## 2. Search Types
+Pass the connection to `bin/magento setup:install`. The interactive `bin/magento install` wizard asks for the
+same settings. Each option is stored in a configuration path in the `catalog/search` group:
 
-Magento 2 supports two types of search: Quick Search and Advanced Search.
+| Install option | Config path | Admin field |
+|----------------|-------------|-------------|
+| `--search-engine` | `catalog/search/engine` | Search Engine |
+| `--opensearch-host` | `catalog/search/opensearch_server_hostname` | OpenSearch Server Hostname |
+| `--opensearch-port` | `catalog/search/opensearch_server_port` | OpenSearch Server Port |
+| `--opensearch-index-prefix` | `catalog/search/opensearch_index_prefix` | OpenSearch Index Prefix |
+| `--opensearch-enable-auth` | `catalog/search/opensearch_enable_auth` | Enable OpenSearch HTTP Auth |
+| `--opensearch-username` | `catalog/search/opensearch_username` | OpenSearch HTTP Username |
+| `--opensearch-password` | `catalog/search/opensearch_password` | OpenSearch HTTP Password |
+| `--opensearch-timeout` | `catalog/search/opensearch_server_timeout` | OpenSearch Server Timeout |
 
-### Quick Search
+For example, add these options to your `setup:install` command, next to the database, base URL and admin
+options, to use an OpenSearch service with the host name `opensearch`:
 
-Quick Search is the default search functionality in Magento 2. It enables users to perform a keyword-based search across
-various attributes of products, like name, description, and SKU. The search query is matched against the indexed data,
-and relevant results are displayed.
-
-Here's an example code snippet to perform a Quick Search in Magento 2:
-
-```php
-$searchQuery = 'magento';
-$searchResults = $objectManager->create('Magento\CatalogSearch\Model\Search')
-    ->setQuery($searchQuery)
-    ->getSearchResult();
+```text
+--search-engine=opensearch --opensearch-host=opensearch --opensearch-port=9200 --opensearch-index-prefix=magento2
 ```
 
-### Advanced Search
+Use a different index prefix for every installation that shares the same OpenSearch cluster.
 
-Advanced Search allows users to perform more complex searches by specifying multiple criteria, such as category, price
-range, and attribute values. It provides a more refined search experience and helps users find products based on
-specific requirements.
+### After installation
 
-To perform an Advanced Search in Magento 2, you can use the following code snippet:
-
-```php
-$advancedSearchModel = $objectManager->create('Magento\CatalogSearch\Model\Advanced');
-$advancedSearchModel->addFilters([
-    'name' => 'magento',
-    'price' => [
-        'from' => 10,
-        'to' => 100
-    ]
-]);
-$searchResults = $advancedSearchModel->getProductCollection();
-```
-
-## 3. Search Indexing
-
-Search indexing is the process of preparing and organizing data for efficient search operations. In Magento 2,
-Elasticsearch is responsible for indexing product data and attributes. By default, Magento 2 includes common product
-attributes in the search index, like name, description, and SKU. However, you can customize the indexing process and
-include additional attributes if needed.
-
-To customize the search index in Magento 2, you can create a custom module and define a `search_request.xml` file. This
-file specifies the attributes to be included in the search index. Here's an example `search_request.xml` file:
-
-```xml
-<requests xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-          xsi:noNamespaceSchemaLocation="urn:magento:framework:Search/etc/search_request.xsd">
-    <request query="quick_search_container">
-        <dimensions>
-            <attribute name="name"/>
-            <attribute name="description"/>
-            <attribute name="sku"/>
-            <attribute name="custom_attribute"/>
-        </dimensions>
-    </request>
-</requests>
-```
-
-After creating the `search_request.xml` file, you need to run the following command to apply the changes:
+Change the connection under **Stores > Configuration > Catalog > Catalog > Catalog Search**, then click
+**Test Connection**. On the command line, set the paths from the table:
 
 ```bash
-php bin/magento indexer:reindex catalogsearch_fulltext
+bin/magento config:set catalog/search/engine opensearch
+bin/magento config:set catalog/search/opensearch_server_hostname opensearch
+bin/magento config:set catalog/search/opensearch_server_port 9200
+bin/magento cache:clean config
+bin/magento indexer:reindex catalogsearch_fulltext
 ```
 
-## 4. Search Querying
+Reindex after you switch the engine or point it at another cluster, or the new index is empty.
 
-Querying is the process of retrieving relevant search results based on user input. Elasticsearch provides a powerful
-Query DSL (Domain-Specific Language) that allows you to construct complex queries and apply filters, aggregations, and
-sorting.
+### Other Catalog Search settings
 
-In Magento 2, you can use the `SearchCriteria` class to build search queries. Here's an example code snippet to perform
-a search query in Magento 2:
+The same group holds the settings that shape the search on the storefront:
 
-```php
-$searchCriteria = $objectManager->create('Magento\Framework\Api\SearchCriteriaBuilder')
-    ->addFilter('name', 'magento', 'like')
-    ->addSortOrder('price', 'ASC')
-    ->setPageSize(10)
-    ->create();
+| Admin field | Config path |
+|-------------|-------------|
+| Minimal Query Length | `catalog/search/min_query_length` |
+| Maximum Query Length | `catalog/search/max_query_length` |
+| Autocomplete Limit | `catalog/search/autocomplete_limit` |
+| Minimum Terms to Match | `catalog/search/opensearch_minimum_should_match` |
+| Enable Search Suggestions | `catalog/search/search_suggestion_enabled` |
+| Enable Search Recommendations | `catalog/search/search_recommendations_enabled` |
 
-$searchResults = $objectManager->create('Magento\Catalog\Api\ProductRepositoryInterface')
-    ->getList($searchCriteria);
+## Choose the searchable attributes
+
+Which product attributes are searched is set per attribute, under **Stores > Attributes > Product**, on the
+**Storefront Properties** tab:
+
+| Setting | Attribute property | Effect |
+|---------|--------------------|--------|
+| Use in Search | `is_searchable` | The attribute's values are indexed for quick search. |
+| Search Weight | `search_weight` | Matches in an attribute with a higher weight rank higher. |
+| Visible in Advanced Search | `is_visible_in_advanced_search` | The attribute gets a field on the advanced search form (`/catalogsearch/advanced/`). |
+| Use in Layered Navigation | `is_filterable` | The attribute is a filter on category pages: **Filterable (with results)** shows only options that have products, **Filterable (no results)** shows all options. |
+| Use in Search Results Layered Navigation | `is_filterable_in_search` | The attribute is a filter on search result pages. |
+
+In a data patch, `Magento\Eav\Setup\EavSetup::addAttribute()` takes these settings as `searchable`,
+`search_weight`, `visible_in_advanced_search`, `filterable` and `filterable_in_search`.
+
+You don't edit `search_request.xml` to make an attribute searchable. Mage-OS generates the attribute part of the
+search requests (`quick_search_container`, `advanced_search_container` and `catalog_view_container`) from these
+settings in `Magento\CatalogSearch\Model\Search\RequestGenerator`.
+
+When a change to an attribute affects the search, Mage-OS marks the `catalogsearch_fulltext` index as invalid. The
+`indexer_reindex_all_invalid` cron job rebuilds it, or you run the reindex yourself.
+
+## Search terms
+
+Every storefront search is recorded with its number of results and uses. **Marketing > SEO & Search > Search
+Terms** lists the terms. Edit a term to set a **Redirect URL**: a search for that term then opens the URL instead
+of the results, for example a search for "returns" opens your returns page. **Reports > Marketing > Search
+Terms** shows what customers search for most.
+
+## Synonyms
+
+Under **Marketing > SEO & Search > Search Synonyms**, create a synonym group: a comma-separated list of terms
+such as `shoes,footwear`, and the **Scope** it applies to (**All Websites**, one website or one store view). A
+search for any term of the group finds products that match any of them.
+
+## Rebuild the search index
+
+```bash
+bin/magento indexer:reindex catalogsearch_fulltext
+bin/magento indexer:status
 ```
 
-## 5. Search Optimization
+In production, set the indexer to **Update by Schedule** so changes are indexed by cron, in batches:
 
-Optimizing search functionality is crucial for improving performance and user experience. Here are some best practices
-for search optimization in Magento 2:
+```bash
+bin/magento indexer:set-mode schedule catalogsearch_fulltext
+```
 
-- Configure Elasticsearch settings for optimal performance, like the number of shards and replicas.
-- Use appropriate analyzers to handle different languages and search requirements.
-- Optimize attribute mapping to improve relevance and search accuracy.
-- Leverage Elasticsearch features like aggregations, highlighting, and suggesters to enhance the search experience.
+See [Indexers](/docs/{{version}}/indexers) for indexer modes and cron.
 
-Ensure to monitor and measure the performance of your search implementation using tools like Elasticsearch's Query
-Profiler and Magento 2's built-in logging and reporting features.
+## Related pages
 
-## 6. Conclusion
-
-This documentation provided an in-depth understanding of search implementation and customization in Magento 2. You
-learned about Quick Search and Advanced Search, search indexing, querying, and optimization techniques. By following
-these best practices, you can enhance the search functionality of your PHP-based e-commerce platform and provide a
-seamless and efficient search experience to your users.
-
-Happy searching!
+- [Indexers](/docs/{{version}}/indexers)
+- [Installation guide](/docs/{{version}}/installation-guide)
+- [Production deployment](/docs/{{version}}/production-deployment)
+- [Cache management](/docs/{{version}}/cache-management)
