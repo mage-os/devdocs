@@ -62,9 +62,9 @@ A Hyvä theme's stylesheet only contains the Tailwind classes found in the files
 module list in `app/etc/hyva-themes.json` and writes the matching `@source` and `@import` rules to
 `web/tailwind/generated/hyva-source.css`.
 
-`app/etc/hyva-themes.json` is generated; don't edit it. `bin/magento setup:install`, `setup:upgrade`,
-`module:enable` and `module:disable` regenerate it, and `bin/magento hyva:config:generate` does so on demand
-(`--dump` prints it instead of writing it). It looks like this:
+`app/etc/hyva-themes.json` is generated; don't edit it. `bin/magento setup:install` and `setup:upgrade` regenerate
+it, and `bin/magento hyva:config:generate` does so on demand (`--dump` prints it instead of writing it). It looks like
+this:
 
 ```json
 {
@@ -140,10 +140,14 @@ are relative to the file, so `view/frontend/tailwind/module.css` of a module loo
 Add `@import "./<file>.css";` lines below the `@source` rules for CSS files of the module; Tailwind 4 needs explicit
 relative paths there.
 
-After you add or change the registration, run `bin/magento setup:upgrade` (or `bin/magento hyva:config:generate`)
-and rebuild the theme's CSS with `npm run build`. A theme can leave a registered module out of its build with an
-`exclude` entry in `web/tailwind/hyva.config.json`; add `"keepSource": true` to still scan its templates but skip its
-CSS:
+After you add or change the registration, run `bin/magento setup:upgrade`, or `bin/magento cache:clean` followed by
+`bin/magento hyva:config:generate`, and rebuild the theme's CSS with `npm run build`. `hyva:config:generate` reads the
+cached configuration, so without `cache:clean` it can miss a new observer or keep a removed one. The same applies after
+`module:enable` and `module:disable`: they update `hyva-themes.json` before they clean the caches, so a module you
+just enabled can be missing from it until you run the two commands.
+
+A theme can leave a registered module out of its build with an `exclude` entry in `web/tailwind/hyva.config.json`;
+add `"keepSource": true` to still scan its templates but skip its CSS:
 
 ```json
 {

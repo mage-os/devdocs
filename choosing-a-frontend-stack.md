@@ -76,14 +76,18 @@ On Luma, the storefront uses the standard Mage-OS checkout (`Magento_Checkout`, 
 components).
 
 The Hyvä default theme doesn't provide a checkout of its own; Hyvä calls itself a "bring your own checkout" theme.
-Without a checkout solution the checkout page stays empty. The options are:
+Without a checkout solution, the checkout page only shows the notice "No Checkout module installed". The options
+are:
 
 - **The Luma checkout through the theme fallback.** The free `hyva-themes/magento2-luma-checkout` module installs
-  `hyva-themes/magento2-theme-fallback` and configures it to render the checkout routes (`checkout/index`,
-  `paypal/express/review` and `paypal/express/saveShippingMethod`) with a Luma-based theme, `frontend/Magento/luma`
-  by default. These pages load RequireJS, KnockoutJS, jQuery and Luma's CSS instead of Tailwind CSS and Alpine.js, so
-  they need their own styling to match the Hyvä storefront. Other checkouts built for Luma, such as third-party
-  one-step checkouts, work through the same fallback.
+  `hyva-themes/magento2-theme-fallback` and configures it to render the checkout (`checkout/index`) and the PayPal and
+  login requests it uses (`paypal/express/review`, `paypal/express/saveShippingMethod`, `paypal/transparent/redirect`,
+  `paypal/transparent/response` and `customer/ajax/login`) with a Luma-based theme, `frontend/Magento/luma` by
+  default. The fallback is active as soon as the module is installed. These pages load RequireJS, KnockoutJS,
+  jQuery and Luma's CSS instead of Tailwind CSS and Alpine.js, so they need their own styling to match the Hyvä
+  storefront. Hyvä lists third-party Luma checkouts that work through the same fallback, such as OneStepCheckout,
+  `Amasty_Checkout` and `Mageplaza_Osc`, in its
+  [Luma checkout FAQ](https://docs.hyva.io/hyva-checkout/faq/luma-checkout-faq.html).
 - **Hyvä Checkout**, a commercial product from Hyvä, built on Magewire. It can be enabled per store view.
 - **Third-party checkouts** with Hyvä support, listed in Hyvä's
   [compatibility module tracker](https://gitlab.hyva.io/hyva-public/module-tracker/-/boards).

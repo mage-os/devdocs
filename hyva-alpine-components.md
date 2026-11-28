@@ -85,7 +85,8 @@ What makes this component CSP-compatible:
 - Attributes only reference properties and methods (`open`, `toggle`, `ariaExpanded`). Anything that negates,
   combines, assigns or passes arguments goes into a method.
 - `$hyvaCsp->registerInlineScript()` follows directly after every `</script>`, with nothing in between. It authorizes
-  the script under a strict CSP: with a hash in the CSP header on cacheable pages, with a nonce otherwise. `$hyvaCsp`
+  the script under a strict CSP: with a hash in the CSP header on cacheable pages, with a nonce otherwise. While
+  `script-src` allows `unsafe-inline`, as it does by default, it adds nothing. `$hyvaCsp`
   exists only in templates rendered with a Hyvä theme, so use it only in templates that Luma never renders, for
   example templates added in `hyva_*` layout files.
 
@@ -98,7 +99,7 @@ What makes this component CSP-compatible:
 | `:class="{ 'hidden': !open }"` | `:class="panelClasses"` with a method that returns the class object |
 | `@click="open = false"` | `@click="close"` with a `close()` method |
 | `@click="select('blue')"` | `@click="select" data-color="blue"`, the method reads `this.$el.dataset.color` |
-| `x-model="qty"` | `:value="qty" @input="setQty"`, the method reads `event.target.value` |
+| `x-model="qty"` | `:value="qty" @input="setQty"`, the method reads `event.target.value` (the CSP build can show an `x-model` value but can't write it back) |
 | `x-for="item in itemsFor('sale')"` | `x-for="item in items"`, with `items` computed beforehand |
 
 Dot notation still works (`x-show="item.is_visible"`). Inside methods, Alpine's magic properties are available on
@@ -164,7 +165,7 @@ class FreeShipping implements ArgumentInterface
 
 The template in the next section loads it with `$viewModels->require(FreeShipping::class)`. The method has an
 optional second parameter, `$block`. Pass it only for a view model that adds cache tags and is used in a block that
-Varnish caches as an ESI section (a block with a `ttl` attribute in layout XML).
+Varnish caches as an ESI section (a block with a `ttl` attribute in layout XML, or a child of one).
 
 ## Read customer section data
 
@@ -180,7 +181,9 @@ loads it as customer section data, like Luma, but handles it differently:
   (`this.$store.privateContent.cart`), with `$store.privateContent.loaded` set to `true` once it has arrived. Use it
   for components that are initialized after the event.
 
-`view/frontend/templates/free-shipping-bar.phtml` shows how much is missing for free shipping:
+`view/frontend/templates/free-shipping-bar.phtml` shows how much is missing for free shipping. Add it with a `<block>`
+in a `hyva_*` layout file as in the first example, for example to the `page.top` container in `hyva_default.xml` to
+show it on every page:
 
 ```php
 <?php
@@ -254,7 +257,7 @@ reload and declaring default section values.
 
 Components on a page talk to each other through browser events. Dispatch with `this.$dispatch(name, detail)` from a
 method and listen with the `.window` modifier, so the listener receives the event wherever the components are in the
-DOM:
+DOM. `view/frontend/templates/size-guide.phtml`:
 
 ```php
 <?php
