@@ -7,20 +7,7 @@
   "excludeFiles": [
     "README.md",
     "CODEOWNERS",
-    "documentation.md",
-    "acl.md",
-    "cron_groups.md",
-    "db_schema.md",
-    "di.md",
-    "extension_attributes.md",
-    "fieldset.md",
-    "indexer.md",
-    "menu.md",
-    "routes.md",
-    "webapi.md",
-    "widget.md",
-    "rest-apis-soap-apis.md",
-    "the-magento-application-and-service-contracts.md"
+    "documentation.md"
   ],
   "rules": [
     "Mage-OS is an independent distribution of Magento Open Source. Write the product name as 'Mage-OS' (hyphenated, capital OS).",
