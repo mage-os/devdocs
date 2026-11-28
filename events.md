@@ -1,142 +1,238 @@
-# Event Documentation
+---
+description: Dispatch your own events and observe core events in Mage-OS with events.xml and ObserverInterface. Read event data, disable observers, avoid pitfalls.
+keywords: Mage-OS, events, observers, events.xml, ObserverInterface, event manager, dispatch, model events, disable observer
+---
+
+# Events and observers
 
 [TOC]
 
-This documentation provides a comprehensive guide on events in Magento 2, specifically tailored for developers familiar
-with PHP and Magento 2. Events in Magento 2 allow you to extend the functionality of the core system by injecting custom
-code at specific points in the application flow. By understanding and utilizing events effectively, you can enhance the
-flexibility and modularity of your Magento 2 stores.
+Code dispatches an event by name through `Magento\Framework\Event\ManagerInterface::dispatch()`. Every observer
+registered for that name in an `events.xml` file then runs, one after the other, in the same request. Use an
+observer to react to something that happened, such as a placed order or a new customer account, without
+touching the code that dispatches the event. To change the arguments or the return value of a method, use a
+[plugin](/docs/{{version}}/plugins) instead.
 
-## Table of Contents
+## Observe a core event
 
-1. [Introduction to Events](#introduction-to-events)
-2. [Using Events in Magento 2](#using-events-in-magento-2)
-3. [Event Dispatching](#event-dispatching)
-4. [Event Observers](#event-observers)
-5. [Creating Custom Events](#creating-custom-events)
-6. [Summary](#summary)
-
-## Introduction to Events
-
-Events in Magento 2 follow the Observer design pattern, allowing you to observe and respond to specific events triggered
-during the execution of the system. These events serve as hooks, enabling you to inject custom code before, during, or
-after the execution of predefined processes.
-
-## Using Events in Magento 2
-
-To understand how events work in Magento 2, let's explore a basic example. Suppose you want to add a custom logging
-functionality whenever a new customer account is created. By leveraging events, you can achieve this without modifying
-the core code.
-
-### Event Dispatching
-
-In Magento 2, events are dispatched using the `Magento\Framework\Event\ManagerInterface` interface. To dispatch an
-event, you need to follow these steps:
-
-1. Determine the event name to be dispatched. In this example, we will use the event `customer_register_success`.
-
-2. Inject the `ManagerInterface` using dependency injection in your class:
+The storefront registration controller `Magento\Customer\Controller\Account\CreatePost` dispatches
+`customer_register_success` right after it created the account:
 
 ```php
-protected $eventManager;
-
-public function __construct(
-    \Magento\Framework\Event\ManagerInterface $eventManager
-) {
-    $this->eventManager = $eventManager;
-}
+$this->_eventManager->dispatch(
+    'customer_register_success',
+    ['account_controller' => $this, 'customer' => $customer]
+);
 ```
 
-3. Dispatch the event at the appropriate place in your code:
+The keys of the array (`account_controller`, `customer`) are the data an observer can read. The following
+example logs every new storefront account.
 
-```php
-$this->eventManager->dispatch('customer_register_success', ['customer' => $customer]);
-```
+### Register the observer
 
-By dispatching the event `customer_register_success` and passing the `customer` object, we allow other observers to
-react to this event.
-
-### Event Observers
-
-Observers are responsible for observing events and executing specific actions in response. Magento 2 provides a
-convenient way to define observers using XML configuration. Let's create an observer for our example:
-
-1. Create a new XML file `events.xml` in your module's `etc` directory:
+The event is only dispatched on the storefront, so register the observer in `etc/frontend/events.xml`:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
     <event name="customer_register_success">
-        <observer name="custom_logger" instance="Vendor\Module\Observer\CustomLogger"/>
+        <observer name="vendor_module_log_registration" instance="Vendor\Module\Observer\LogRegistration"/>
     </event>
 </config>
 ```
 
-2. Create the observer class `CustomLogger`:
+Where you put the file decides where the observer runs:
+
+| File | Observer runs in |
+|------|------------------|
+| `etc/events.xml` | Every area |
+| `etc/frontend/events.xml` | Storefront |
+| `etc/adminhtml/events.xml` | Admin |
+| `etc/webapi_rest/events.xml`, `etc/webapi_soap/events.xml`, `etc/graphql/events.xml`, `etc/crontab/events.xml` | REST, SOAP, GraphQL, cron |
+
+Give the observer a name that starts with your module name; a second observer with the same name for the same
+event replaces the first one. An observer has only the attributes `name`, `instance`, `disabled` and `shared`.
+There is no attribute for the execution order (`sortOrder` or `sequence`) and no `method` attribute, so don't
+write observers that depend on each other. The [events.xml reference](/docs/{{version}}/events_xml) describes
+every attribute.
+
+The configuration is cached. Run `bin/magento cache:flush` after you change an `events.xml` file.
+
+### Write the observer
+
+An observer implements `Magento\Framework\Event\ObserverInterface`. Mage-OS always calls its `execute()`
+method:
 
 ```php
+<?php
+declare(strict_types=1);
+
 namespace Vendor\Module\Observer;
 
+use Magento\Customer\Api\Data\CustomerInterface;
+use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
 use Psr\Log\LoggerInterface;
 
-class CustomLogger implements ObserverInterface
+class LogRegistration implements ObserverInterface
 {
-    protected $logger;
-
-    public function __construct(LoggerInterface $logger)
-    {
-        $this->logger = $logger;
+    public function __construct(
+        private readonly LoggerInterface $logger
+    ) {
     }
 
-    public function execute(\Magento\Framework\Event\Observer $observer)
+    public function execute(Observer $observer): void
     {
-        $customer = $observer->getData('customer');
-        $this->logger->info('New customer registered: ' . $customer->getName());
+        /** @var CustomerInterface $customer */
+        $customer = $observer->getEvent()->getData('customer');
+
+        $this->logger->info(sprintf(
+            'New storefront customer account %d in website %d',
+            (int) $customer->getId(),
+            (int) $customer->getWebsiteId()
+        ));
     }
 }
 ```
 
-In this example, we observe the `customer_register_success` event and log a message containing the name of the customer
-who registered using the `LoggerInterface`.
+### Read event data
 
-### Creating Custom Events
+The event manager passes each key of the dispatched array to the observer:
 
-While Magento 2 provides a wide range of predefined events, you can also create custom events to fit your specific
-needs. To create a custom event, follow these steps:
+- `$observer->getEvent()->getData('customer')` returns the value of the key `customer`.
+  `$observer->getData('customer')` returns the same value.
+- `$observer->getEvent()->getName()` returns the event name, for example when one observer handles several
+  events.
 
-1. Create a new XML file `events.xml` in your module's `etc` directory:
+Objects are passed by reference, so an observer can change them. Scalar values and arrays are copies.
+
+## Dispatch your own event
+
+Inject `Magento\Framework\Event\ManagerInterface` and pass the data as an associative array:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\Event\ManagerInterface;
+use Vendor\Module\Api\Data\ItemInterface;
+
+class ItemImporter
+{
+    public function __construct(
+        private readonly ManagerInterface $eventManager
+    ) {
+    }
+
+    public function import(ItemInterface $item): void
+    {
+        // ... save the item ...
+
+        $this->eventManager->dispatch('vendor_module_item_import_after', ['item' => $item]);
+    }
+}
+```
+
+Other modules observe `vendor_module_item_import_after` and read the item with
+`$observer->getEvent()->getData('item')`.
+
+- Start the event name with your module name. Use lowercase letters, digits and underscores only:
+  `dispatch()` lowercases the name, and `events.xml` accepts only `[a-zA-Z0-9_]`.
+- Don't use `event` as a data key. The observer already holds the event object under that key, and your
+  value would replace it.
+- Document the event name and its data keys for the developers who observe it.
+
+## Find the right event
+
+There is no complete list of events, because many names are built at runtime. Search the code instead:
+
+```bash
+grep -rn -- "->dispatch(" vendor/mage-os/module-checkout/ vendor/mage-os/module-quote/
+```
+
+Besides the explicit `dispatch()` calls, three groups of events exist for every request or model.
+
+**Model events.** Every model that extends `Magento\Framework\Model\AbstractModel` dispatches events around
+`load`, `save` and `delete` that are named after its `$_eventPrefix` property. These events pass the model
+under its `$_eventObject` name and under `data_object`:
+
+| Event | When |
+|-------|------|
+| `<prefix>_load_after` | After loading the model |
+| `<prefix>_save_before`, `<prefix>_save_after` | Around saving, inside the database transaction |
+| `<prefix>_save_commit_after` | After the transaction is committed |
+| `<prefix>_delete_before`, `<prefix>_delete_after`, `<prefix>_delete_commit_after` | Around deleting |
+
+For example, `Magento\Sales\Model\Order` has the prefix `sales_order` and the object name `order`, so
+`sales_order_save_after` passes the order under `order`. `Magento\Catalog\Model\Product` uses
+`catalog_product` and `product`. The generic `model_save_after` and its siblings fire for every model and pass
+it under `object`; avoid them, because they run on every save.
+
+**Controller events.** `Magento\Framework\App\FrontController` dispatches `controller_action_predispatch`,
+`controller_action_predispatch_<route>` and `controller_action_predispatch_<full action name>` before a
+controller runs, and the matching `controller_action_postdispatch_*` events afterwards. The full action name
+is route, controller and action joined by underscores, for example
+`controller_action_predispatch_checkout_cart_add`. The data keys are `controller_action` and `request`.
+
+**Frequently used events in Mage-OS 4.0.0:**
+
+| Event | Dispatched by | Data keys |
+|-------|---------------|-----------|
+| `customer_register_success` | `Magento\Customer\Controller\Account\CreatePost` (storefront registration form only) | `account_controller`, `customer` |
+| `customer_save_after_data_object` | `Magento\Customer\Model\ResourceModel\CustomerRepository::save()` (every customer save, any area) | `customer_data_object`, `orig_customer_data_object`, `delegate_data` |
+| `sales_order_place_after` | `Magento\Sales\Model\Order::place()` | `order` |
+| `checkout_submit_all_after` | `Magento\Quote\Model\QuoteManagement::placeOrder()` | `order`, `quote` |
+| `catalog_controller_product_view` | `Magento\Catalog\Helper\Product\View` (product page) | `product` |
+
+## Disable or replace a core observer
+
+Repeat the event and the observer name in the same area file as the original. `Magento_Customer` registers
+the observer `customer_visitor` for `controller_action_predispatch` in `etc/frontend/events.xml`, so your
+module's `etc/frontend/events.xml` switches it off like this:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
-    <event name="custom_event">
-        <observer name="custom_observer" instance="Vendor\Module\Observer\CustomObserver"/>
+    <event name="controller_action_predispatch">
+        <observer name="customer_visitor" disabled="true"/>
     </event>
 </config>
 ```
 
-2. Create the observer class `CustomObserver`:
+To replace the observer instead, keep the name and set your own `instance`. Either way, add the original module
+(here `Magento_Customer`) to `<sequence>` in your `etc/module.xml`, so your file is merged after it. Check what
+an observer does before you switch it off; this one tracks storefront visitors.
 
-```php
-namespace Vendor\Module\Observer;
+## Pitfalls
 
-use Magento\Framework\Event\ObserverInterface;
+- **Never dispatch a core event yourself.** Core already dispatches `customer_register_success` once per
+  registration. Dispatching it again from your own code runs every observer twice, including those of
+  `Magento_Persistent` and `MageOS_PasskeyAuth`. Dispatch an event with your own name instead.
+- **Keep observers fast.** Observers run synchronously, inside the request and, for `<prefix>_save_after`,
+  inside the database transaction. A slow call to an external system delays the checkout or the save. Publish
+  a message with `Magento\Framework\MessageQueue\PublisherInterface::publish()` instead and do the work in a
+  queue consumer: the topic goes into `etc/communication.xml`, the queue setup into `etc/queue_publisher.xml`,
+  `etc/queue_topology.xml` and `etc/queue_consumer.xml`. Consumers run through the `consumers_runner` cron job
+  or `bin/magento queue:consumers:start <consumer>`. If the work needs the saved data, observe
+  `<prefix>_save_commit_after`, so the consumer never sees a rolled-back save.
+- **Exceptions reach the caller.** The event manager doesn't catch them. An exception in an observer of
+  `sales_order_place_after`, for example from an email template that doesn't exist, aborts the order. Catch and
+  log errors that shouldn't stop the process.
+- **The customer has no `getName()`.** In `customer_register_success`, `customer` is a
+  `Magento\Customer\Api\Data\CustomerInterface`. It has `getFirstname()`, `getLastname()` and `getEmail()`, but
+  calling `getName()` is a fatal error. Inject `Magento\Customer\Api\CustomerNameGenerationInterface` and call
+  `getCustomerName($customer)` for the full name.
+- **Pick the right event.** `customer_register_success` only fires for the storefront form. Accounts created
+  in the Admin, through REST or through GraphQL don't dispatch it; observe `customer_save_after_data_object`
+  to catch those too.
 
-class CustomObserver implements ObserverInterface
-{
-    public function execute(\Magento\Framework\Event\Observer $observer)
-    {
-        // Custom logic goes here
-    }
-}
-```
+## Related pages
 
-In this example, we create a custom event named `custom_event` and associate it with the observer `CustomObserver`.
-
-## Summary
-
-Congratulations! You have learned the fundamentals of events in Magento 2. By dispatching and observing events, you can
-extend the core functionality of the system without modifying the core code. This approach enhances modularity and
-allows for easier maintenance and upgrades. Remember to refer to the official Magento 2 documentation for more detailed
-information on specific events and their usage. Happy coding!
+- [events.xml reference](/docs/{{version}}/events_xml)
+- [Plugins](/docs/{{version}}/plugins)
+- [Cron jobs](/docs/{{version}}/cron-jobs)
+- [Logging](/docs/{{version}}/logging)

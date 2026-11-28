@@ -1,124 +1,244 @@
-# Indexers Documentation
+---
+description: Manage Mage-OS indexers with bin/magento (modes, reindex, status, reset) and build a custom indexer with indexer.xml, mview.xml and an action class.
+keywords: Mage-OS, indexers, indexer:reindex, indexer:set-mode, Update by Schedule, Update on Save, mview.xml, indexer.xml, changelog
+---
+
+# Indexers
 
 [TOC]
 
-## Overview
+Indexers copy data from the tables where it is maintained (EAV attributes, prices, stock, category assignments,
+URL keys) into tables and search documents that the storefront can read fast. When the source data changes, the
+matching index has to be updated; until then the storefront shows the old data. **System > Tools > Index
+Management** in the Admin and the `bin/magento indexer:*` commands show and control all indexers.
 
-Indexers are an essential component of Magento 2's architecture for efficient data retrieval. They play a significant
-role in improving the performance of your Magento store by pre-calculating and storing data in an optimized format,
-allowing for quick and efficient searching and filtering operations.
+## Update on Save and Update by Schedule
 
-This documentation will provide you with a comprehensive understanding of indexers in Magento 2, including their
-purpose, types, configuration, and management.
+Each indexer runs in one of two modes:
 
-## What are Indexers?
+| Mode | CLI value | How changes reach the index |
+|------|-----------|-----------------------------|
+| Update on Save | `realtime` | The code that saves the data updates the index in the same request. |
+| Update by Schedule | `schedule` | Database triggers write the IDs of changed rows into a changelog table. A cron job processes the changelog every minute. |
 
-In Magento 2, indexers are responsible for transforming raw data from your store's database into a format that is
-optimized for fast searching and filtering. They allow for efficient retrieval of data without the need for complex
-database queries, significantly improving the performance of read operations.
+Use Update by Schedule in production. Saves in the Admin stay fast, and imports don't update the index row by
+row. When `bin/magento setup:upgrade` registers a new indexer, it starts in Update by Schedule mode.
 
-Indexers are a crucial part of Magento's architecture as they ensure real-time data accuracy while maintaining high
-performance. By updating only the affected portions of the index, Magento minimizes the time and resources required to
-keep the index up-to-date.
+Update by Schedule only works with a running cron, see [Cron jobs](/docs/{{version}}/cron-jobs). In Update on
+Save mode, changes written with plain SQL or by other code that bypasses the models don't reach the index at
+all; reindex after such imports.
 
-## Types of Indexers
+## Manage indexers on the command line
 
-Magento 2 provides several built-in indexers, each designed to handle specific data entities and attributes. Here are
-some examples of the most commonly used indexers:
+All commands below accept a space-separated list of indexer codes. Without a list, they apply to every indexer.
 
-1. **Product Indexer**: Handles product-related data, such as attributes, categories, prices, and stock status.
-2. **Category Indexer**: Manages category-related data, including category hierarchies, URLs, and product assignments.
-3. **Customer Indexer**: Maintains customer-related data, such as names, addresses, and account information.
-4. **Order Indexer**: Handles order-related data, including order status, customer details, and product information.
+```bash
+# Codes and titles of all indexers
+bin/magento indexer:info
 
-These are just a few examples, and depending on your specific Magento setup and extensions, you may have additional
-indexers available.
+# Status, mode and changelog backlog
+bin/magento indexer:status
+bin/magento indexer:status catalog_product_price catalogsearch_fulltext
 
-## Indexer Configuration
+# Show or change the mode: the mode comes first, then the indexers
+bin/magento indexer:show-mode
+bin/magento indexer:set-mode schedule
+bin/magento indexer:set-mode realtime catalogsearch_fulltext
 
-Magento 2 provides a configuration file (`etc/indexer.xml`) that specifies the indexers and their corresponding index
-tables. This file is located in the module's directory, typically in `app/code/[Vendor]/[Module]/etc/indexer.xml`.
+# Rebuild indexes completely
+bin/magento indexer:reindex
+bin/magento indexer:reindex catalog_product_price
 
-To configure an indexer, you define it in the `indexer.xml` file with its associated data source and index table. Here's
-an example of configuring a custom indexer:
+# Mark indexes as invalid, so cron rebuilds them within a minute
+bin/magento indexer:reset catalog_product_price
+
+# Set the status directly: invalid, suspended or valid
+bin/magento indexer:set-status suspended catalogsearch_fulltext
+bin/magento indexer:set-status valid catalogsearch_fulltext
+```
+
+The full syntax of the mode and status commands:
+
+```text
+bin/magento indexer:set-mode {realtime|schedule} [<indexer>...]
+bin/magento indexer:set-status {invalid|suspended|valid} [<indexer>...]
+```
+
+`update` is not a mode. A command that names the mode after the indexer codes fails, because the first argument
+is always read as the mode.
+
+`indexer:status` prints one row per indexer: the status, the mode (`Update On`) and, for indexers on schedule,
+how many changelog entries are still waiting, for example `idle (12 in backlog)`.
+
+Two more commands control the dimensions of the product price index, which can be split into one table per
+website, per customer group or both. That only pays off for large catalogs with many websites or customer
+groups:
+
+```bash
+bin/magento indexer:show-dimensions-mode
+bin/magento indexer:set-dimensions-mode catalog_product_price website
+```
+
+The modes are `none` (default), `website`, `customer_group` and `website_and_customer_group`.
+
+## Indexer status
+
+| Status | Admin label | Meaning |
+|--------|-------------|---------|
+| `valid` | Ready | The index is up to date, apart from the backlog of a scheduled indexer. |
+| `invalid` | Reindex required | The index needs a full rebuild. Cron does it, or run `indexer:reindex`. |
+| `working` | Processing | A reindex is running. |
+| `suspended` | Suspended | Cron doesn't process the indexer's changelog until you set another status, for example during a large import. |
+
+`setup:upgrade` marks an indexer `invalid` when its declaration in `indexer.xml` changed.
+
+## Cron jobs that keep indexes current
+
+`Magento_Indexer` runs three jobs in the cron group `index`, which runs in its own process:
+
+| Job | Schedule | What it does |
+|-----|----------|--------------|
+| `indexer_reindex_all_invalid` | Every minute | Fully rebuilds every `invalid` indexer. |
+| `indexer_update_all_views` | Every minute | Passes the new changelog entries of every scheduled indexer to its `execute()` method. |
+| `indexer_clean_all_changelogs` | Every 5 minutes | Deletes changelog entries that are already processed. |
+
+Without cron, scheduled indexers never catch up, and indexes marked `invalid` stay invalid.
+
+## Create a custom indexer
+
+A custom indexer has three parts: `etc/indexer.xml` declares it, `etc/mview.xml` declares the tables it watches
+in Update by Schedule mode, and one class does the work. The example builds a product label index from the
+table `vendor_module_label_product`. The [indexer.xml and mview.xml reference](/docs/{{version}}/indexer_xml)
+describes every element, including dependencies between indexers.
+
+`etc/indexer.xml`:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Indexer/etc/indexer.xsd">
-    <indexer id="custom_indexer" view_id="custom_indexer" class="[Vendor]\[Module]\Indexer\CustomIndexer">
-        <title translate="true">Custom Indexer</title>
-        <description translate="true">This is a custom indexer for XYZ data.</description>
-        <indexer_id>custom_indexer</indexer_id>
-        <dataSource name="[Vendor]\[Module]\Indexer\CustomIndexer\DataSource"/>
-        <indexTable name="[Vendor]_[Module]_custom_indexer"/>
+    <indexer id="vendor_module_product_label" view_id="vendor_module_product_label"
+             class="Vendor\Module\Model\Indexer\ProductLabel">
+        <title translate="true">Product Labels</title>
+        <description translate="true">Builds the product label index used on category pages</description>
     </indexer>
 </config>
 ```
 
-In this example, we define a custom indexer with the identifier `custom_indexer`. The `class` attribute points to the
-indexer's implementation class. The `dataSource` element specifies the class responsible for retrieving the data to be
-indexed, while the `indexTable` element defines the name of the index table.
+`etc/mview.xml`. The view `id` equals the indexer's `view_id`, and every subscribed table delivers product IDs
+through its `entity_column`. Keep `group="indexer"`: the cron jobs only process views of that group.
 
-## Managing Indexers
-
-Magento 2 provides a range of commands to manage and interact with indexers via the command-line interface (CLI). These
-commands allow you to enable/disable, update, and manage the status of individual indexers.
-
-To view the current status of all indexers, use the following command:
-
-```bash
-bin/magento indexer:status
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Mview/etc/mview.xsd">
+    <view id="vendor_module_product_label" class="Vendor\Module\Model\Indexer\ProductLabel" group="indexer">
+        <subscriptions>
+            <table name="catalog_product_entity" entity_column="entity_id"/>
+            <table name="vendor_module_label_product" entity_column="product_id"/>
+        </subscriptions>
+    </view>
+</config>
 ```
 
-To enable or disable a specific indexer, use the following command:
+The class implements `Magento\Framework\Indexer\ActionInterface` for full and partial reindexing and
+`Magento\Framework\Mview\ActionInterface` for Update by Schedule. The untyped `$id` and `$ids` parameters follow
+the interfaces. `ProductLabelIndex` stands for your own resource model that writes the index table, which you
+declare in [db_schema.xml](/docs/{{version}}/db_schema_xml).
 
-```bash
-bin/magento indexer:set-mode <indexer_id> <mode>
+```php
+<?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\Indexer;
+
+use Magento\Framework\Indexer\ActionInterface as IndexerActionInterface;
+use Magento\Framework\Mview\ActionInterface as MviewActionInterface;
+use Vendor\Module\Model\ResourceModel\ProductLabelIndex;
+
+class ProductLabel implements IndexerActionInterface, MviewActionInterface
+{
+    public function __construct(
+        private readonly ProductLabelIndex $index
+    ) {
+    }
+
+    /**
+     * Rebuilds the whole index: indexer:reindex and the indexer_reindex_all_invalid cron job.
+     */
+    public function executeFull(): void
+    {
+        $this->index->rebuild();
+    }
+
+    /**
+     * Update on Save, for several products.
+     *
+     * @param int[] $ids
+     */
+    public function executeList(array $ids): void
+    {
+        $this->index->rebuild(array_map('intval', $ids));
+    }
+
+    /**
+     * Update on Save, for one product.
+     *
+     * @param int $id
+     */
+    public function executeRow($id): void
+    {
+        $this->index->rebuild([(int) $id]);
+    }
+
+    /**
+     * Update by Schedule: the indexer_update_all_views cron job passes the IDs from the changelog.
+     *
+     * @param int[] $ids
+     */
+    public function execute($ids): void
+    {
+        $this->index->rebuild(array_map('intval', $ids));
+    }
+}
 ```
 
-For example, to enable the product indexer:
+In Update on Save mode, nothing calls `executeRow()` or `executeList()` by itself: the code that saves your data
+has to. A processor class gives that code one call that does the right thing in both modes:
 
-```bash
-bin/magento indexer:set-mode catalog_product_attribute update
+```php
+<?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\Indexer;
+
+use Magento\Framework\Indexer\AbstractProcessor;
+
+class ProductLabelProcessor extends AbstractProcessor
+{
+    public const INDEXER_ID = 'vendor_module_product_label';
+}
 ```
 
-To update/reindex a specific indexer, use the following command:
+Inject `ProductLabelProcessor` where label assignments are saved and call
+`$this->productLabelProcessor->reindexList($productIds)` after the save. It updates the index in Update on Save
+mode and does nothing in Update by Schedule mode, where the triggers have already recorded the change.
+
+Register and build the index:
 
 ```bash
-bin/magento indexer:reindex <indexer_id>
+bin/magento setup:upgrade
+bin/magento indexer:reindex vendor_module_product_label
+bin/magento indexer:status vendor_module_product_label
 ```
 
-For example, to reindex the product indexer:
+`setup:upgrade` registers the indexer in Update by Schedule mode, creates the changelog table
+`vendor_module_product_label_cl` with its triggers, and marks the indexer `invalid` until the first full reindex.
 
-```bash
-bin/magento indexer:reindex catalog_product_attribute
-```
+## Related pages
 
-Remember to run the necessary indexers after making configuration changes to ensure the data is up-to-date.
-
-## Indexer Troubleshooting
-
-If you encounter issues with indexers, there are a few troubleshooting steps you can take:
-
-1. **Check Indexer Status**: Verify the status of all indexers using the `bin/magento indexer:status` command. Look for
-   any indexers with a "Working" status or errors, as these could indicate potential issues.
-2. **Check Logs**: Examine the Magento logs, especially the `system.log` and `exception.log`, for any relevant error
-   messages or exceptions related to indexers.
-3. **Check Server Resources**: Ensure that your server has sufficient resources (memory, CPU, disk space) to accommodate
-   the indexing process. Insufficient resources can cause indexing failures or slowdowns.
-4. **Reindex Manually**: If the automated reindexing fails, try manually reindexing specific indexers using
-   the `bin/magento indexer:reindex` command. Monitor the output for any error messages or warnings.
-5. **Rebuild Index Tables**: In some cases, rebuilding the index tables can resolve issues. This can be done by
-   truncating the index table(s) associated with the problematic indexer(s) and then running a full reindex.
-
-If the above steps do not resolve the issue, consider seeking assistance from the Magento community or support channels
-for further troubleshooting and debugging.
-
-## Conclusion
-
-Indexers are a vital part of Magento 2's performance optimization strategy, allowing for efficient data retrieval and
-search operations. By understanding the different types of indexers, configuring them correctly, and managing them
-effectively, you can ensure your Magento store delivers fast and accurate results to your customers.
-
-For additional information and advanced usage, refer to the official Magento 2 documentation and community resources.
-Happy indexing!
+- [indexer.xml and mview.xml reference](/docs/{{version}}/indexer_xml)
+- [Cron jobs](/docs/{{version}}/cron-jobs)
+- [cron_groups.xml reference](/docs/{{version}}/cron_groups_xml)
+- [db_schema.xml reference](/docs/{{version}}/db_schema_xml)
+- [CLI commands](/docs/{{version}}/cli-commands)
