@@ -66,8 +66,8 @@
   - [Scalability options](/docs/{{version}}/scalability-options-and-recommendations)
 - ## Deployment & DevOps
   - [Development workflows](/docs/{{version}}/recommended-development-workflows)
-  - [CI/CD with Magento 2](/docs/{{version}}/continious-integration-continious-deployment)
   - [Server setup](/docs/{{version}}/server-setup-and-configuration)
+  - [Deploying to production](/docs/{{version}}/production-deployment)
 - ## Tutorials & Examples
 
   - [Collection of real-world examples, and step-by-step tutorials](/docs/{{version}}/collection-of-real-world-examples-and-step-by-step-tutorials)
