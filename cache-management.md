@@ -32,6 +32,7 @@ These are the cache types in Mage-OS 4.0.0. Use the id with the `bin/magento cac
 | `config_webservice` | Web Services Configuration | REST and SOAP configuration, generated WSDL |
 | `translate` | Translations | Translation files |
 | `graphql_query_resolver_result` | GraphQL Query Resolver Results | Results from resolvers in GraphQL queries |
+| `compiled_plugins` | Compiled Plugins Config | Plugin configuration for the compiled interceptors of `Creatuity_Interception`, which Mage-OS installs |
 
 ## Manage the cache on the command line
 
@@ -50,16 +51,17 @@ bin/magento cache:flush
 - `cache:clean [<type>...]` deletes the entries of the given types, or of all types when you give none. It
   removes only entries that carry the type's tag. This is the command to run after you change configuration,
   layout XML or templates, and it's safe in production.
-- `cache:flush [<type>...]` empties the storage that the given types use: entries of every type and anything
-  else in it, including data of another application that shares the same Valkey or Redis database. Use it when
-  `cache:clean` isn't enough.
+- `cache:flush [<type>...]` empties the storage that the given types use. All types share one storage by
+  default, so even `cache:flush layout` removes the entries of every type and the entries without a type tag.
+  With Valkey or Redis, it deletes only the keys of this installation (they start with its `id_prefix` from
+  `app/etc/env.php`); other data in the same database stays. Use it when `cache:clean` isn't enough.
 
 When the list includes `full_page`, or when you give no list, both commands also purge Varnish if it serves the
 full-page cache.
 
 In the admin, **System > Tools > Cache Management** shows the same list. The **Refresh** action cleans the
 selected types like `cache:clean`. **Flush Magento Cache** cleans all entries that Mage-OS wrote, and
-**Flush Cache Storage** empties the whole storage like `cache:flush`.
+**Flush Cache Storage** empties the storage like `cache:flush`.
 
 ## Cache storage
 
@@ -204,6 +206,10 @@ The full-page cache stores a page under tags, and removes it when an entity with
 
 A page is cached only if no block in its layout has `cacheable="false"`. One such block makes the whole page
 uncacheable.
+
+To check, request a page twice: the `X-Magento-Cache-Debug` response header changes from `MISS` to `HIT`, and
+after you save an entity whose tag the page carries, it's `MISS` again. The built-in page cache sends the header
+in developer mode; with Varnish, the VCL from `bin/magento varnish:vcl:generate` adds it.
 
 For your own entity, return a tag per entity and a tag for lists of entities from the model:
 

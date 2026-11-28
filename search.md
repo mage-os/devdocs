@@ -14,8 +14,10 @@ Mage-OS hands quick search, advanced search and layered navigation to an externa
 
 OpenSearch is the default engine (`opensearch`); Mage-OS 4.0.0 is tested with OpenSearch 3. Elasticsearch 8
 (`elasticsearch8`) still works but is deprecated: the admin lists it as "Elasticsearch 8 (Deprecated)".
-Elasticsearch 7 has been removed, and the `elasticsearch7` engine is rejected. Use OpenSearch for new projects
-and when you upgrade.
+Elasticsearch 7 has been removed: `setup:install` rejects `--search-engine=elasticsearch7`, and a store that still
+has `catalog/search/engine` set to `elasticsearch7` uses OpenSearch instead and logs "elasticsearch7 search
+engine doesn't exist. Falling back to opensearch" in `var/log/system.log`. Use OpenSearch for new projects and
+when you upgrade.
 
 ## Connect to OpenSearch
 
@@ -92,8 +94,11 @@ You don't edit `search_request.xml` to make an attribute searchable. Mage-OS gen
 search requests (`quick_search_container`, `advanced_search_container` and `catalog_view_container`) from these
 settings in `Magento\CatalogSearch\Model\Search\RequestGenerator`.
 
-When a change to an attribute affects the search, Mage-OS marks the `catalogsearch_fulltext` index as invalid. The
-`indexer_reindex_all_invalid` cron job rebuilds it, or you run the reindex yourself.
+When you change **Use in Search**, **Visible in Advanced Search** or **Use in Layered Navigation** of an
+attribute, Mage-OS marks the `catalogsearch_fulltext` index as invalid. A save through
+`Magento\Catalog\Api\ProductAttributeRepositoryInterface`, which the REST API uses, marks it invalid even when none
+of these settings changed. The `indexer_reindex_all_invalid` cron job rebuilds the index, or you
+run the reindex yourself.
 
 ## Search terms
 
@@ -107,6 +112,10 @@ Terms** shows what customers search for most.
 Under **Marketing > SEO & Search > Search Synonyms**, create a synonym group: a comma-separated list of terms
 such as `shoes,footwear`, and the **Scope** it applies to (**All Websites**, one website or one store view). A
 search for any term of the group finds products that match any of them.
+
+OpenSearch applies synonyms when the index is built, so a new or changed group has no effect until the next
+reindex. Saving a group marks the `catalogsearch_fulltext` index as invalid; cron rebuilds it, or you run
+`bin/magento indexer:reindex catalogsearch_fulltext`.
 
 ## Rebuild the search index
 

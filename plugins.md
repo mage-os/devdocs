@@ -46,11 +46,19 @@ The declaration doesn't name any methods. The plugin class decides which methods
 method names: `before`, `after` or `around`, followed by the method name with an uppercase first letter. For
 `subscribe()` that is `beforeSubscribe()`, `afterSubscribe()` and `aroundSubscribe()`.
 
-Run `bin/magento cache:flush` after you change a `di.xml` file. In production mode, `bin/magento
-setup:di:compile` generates the interceptors; see [Production deployment](/docs/{{version}}/production-deployment).
-To list the plugins that are active for a class, run
+Mage-OS compiles the plugin calls into the generated interceptor classes (module `Creatuity_Interception`), so
+`bin/magento cache:flush` alone doesn't apply a plugin that you add, remove, disable or reorder. In developer mode,
+delete the generated code, then flush the cache:
+
+```bash
+rm -rf generated/code/* generated/metadata/*
+bin/magento cache:flush
+```
+
+In production mode, `bin/magento setup:di:compile` generates the interceptors; see
+[Production deployment](/docs/{{version}}/production-deployment). To list the plugins declared for a class, run
 `bin/magento dev:di:info 'Magento\Newsletter\Model\SubscriptionManagerInterface'`, with the area code
-(`frontend`, `adminhtml`, ...) as an optional second argument.
+(`frontend`, `adminhtml`, ...) as an optional second argument. The list includes disabled plugins.
 
 ## Before methods
 

@@ -64,8 +64,12 @@ bin/magento indexer:set-mode {realtime|schedule} [<indexer>...]
 bin/magento indexer:set-status {invalid|suspended|valid} [<indexer>...]
 ```
 
-`update` is not a mode. A command that names the mode after the indexer codes fails, because the first argument
-is always read as the mode.
+`update` is not a mode. A command that names the mode after the indexer codes fails with "Accepted values for
+mode are 'realtime' or 'schedule'", because the first argument is always read as the mode.
+
+Switching an indexer to `realtime` drops its changelog and marks it `invalid`, so it needs a full reindex.
+`indexer:reindex` with codes also rebuilds the indexers that depend on them, for example
+`indexer:reindex catalog_product_price` rebuilds `catalogsearch_fulltext` too.
 
 `indexer:status` prints one row per indexer: the status, the mode (`Update On`) and, for indexers on schedule,
 how many changelog entries are still waiting, for example `idle (12 in backlog)`.
@@ -79,7 +83,9 @@ bin/magento indexer:show-dimensions-mode
 bin/magento indexer:set-dimensions-mode catalog_product_price website
 ```
 
-The modes are `none` (default), `website`, `customer_group` and `website_and_customer_group`.
+The modes are `none` (default), `website`, `customer_group` and `website_and_customer_group`. Changing the mode
+marks the price index `invalid`; the next reindex fills the new tables, such as `catalog_product_index_price_ws1`
+for website 1.
 
 ## Indexer status
 
@@ -126,7 +132,8 @@ describes every element, including dependencies between indexers.
 ```
 
 `etc/mview.xml`. The view `id` equals the indexer's `view_id`, and every subscribed table delivers product IDs
-through its `entity_column`. Keep `group="indexer"`: the cron jobs only process views of that group.
+through its `entity_column`. Keep `group="indexer"`: the cron jobs only process views of that group. The triggers
+record inserts, updates and deletes, but not an update that only changes an `updated_at` column.
 
 ```xml
 <?xml version="1.0"?>
