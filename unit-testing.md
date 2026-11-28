@@ -26,35 +26,42 @@ layout inside its package, for example `vendor/acme/module-free-shipping-hint/Te
 
 ## Run unit tests
 
-Run PHPUnit from the project root with the project's own binary and the shipped configuration. If you develop with
-Docker, run the commands inside the PHP container.
+Run PHPUnit from `dev/tests/unit` with the project's own binary. PHPUnit reads `phpunit.xml.dist` from the current
+directory, and the Allure extension in that configuration finds its settings only from there. Started from the project
+root with `-c dev/tests/unit/phpunit.xml.dist`, PHPUnit reports a runner warning about `allure/allure.config.php` and
+exits with code 1, even when all tests pass. If you develop with Docker, run the commands inside the PHP container.
 
 ```bash
-vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/Vendor/Module/Test/Unit
+cd dev/tests/unit
+../../../vendor/bin/phpunit ../../../app/code/Vendor/Module/Test/Unit
 ```
 
 Always pass the path to your tests. Without a path, the configuration runs all of its test suites, and they include the
 unit tests of every core module in `vendor/mage-os`.
 
-Useful variations:
+Useful variations, also run from `dev/tests/unit`:
 
 ```bash
 # One test method (the filter is a regular expression)
-vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist --filter testRemainingAmount app/code/Vendor/Module/Test/Unit
+../../../vendor/bin/phpunit --filter testRemainingAmount ../../../app/code/Vendor/Module/Test/Unit
 
 # Readable output, one line per test
-vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist --testdox app/code/Vendor/Module/Test/Unit
+../../../vendor/bin/phpunit --testdox ../../../app/code/Vendor/Module/Test/Unit
 
 # A module installed with Composer
-vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist vendor/acme/module-free-shipping-hint/Test/Unit
+../../../vendor/bin/phpunit ../../../vendor/acme/module-free-shipping-hint/Test/Unit
 ```
 
-`bin/magento dev:tests:run unit` runs the complete unit test suite, including all core tests and the tests of the test
-frameworks themselves, so it takes a while. It passes extra PHPUnit options through `-c`, written without spaces:
+`bin/magento dev:tests:run unit` runs the core unit test suite and the unit tests of the test frameworks themselves. It
+passes extra PHPUnit options through `-c`, written without spaces:
 
 ```bash
 bin/magento dev:tests:run unit -c'--filter=FreeShippingHintTest'
 ```
+
+Don't rely on its result for your own tests: in Mage-OS 4.0 it ends with `FAILED` even when they pass. The core suite
+triggers four PHPUnit warnings about the version requirements of a core test, and with a filter the two framework suites
+find no tests, which PHPUnit 12 also treats as a failure.
 
 In PhpStorm, select `dev/tests/unit/phpunit.xml.dist` as the default configuration file of the PHPUnit test framework
 settings, then run tests from the gutter icons.
@@ -142,7 +149,7 @@ use PHPUnit\Framework\TestCase;
 use Vendor\Module\Model\FreeShippingHint;
 
 #[CoversClass(FreeShippingHint::class)]
-final class FreeShippingHintTest extends TestCase
+class FreeShippingHintTest extends TestCase
 {
     private ScopeConfigInterface&Stub $scopeConfig;
 
@@ -209,15 +216,16 @@ What the test does right:
   is for interactions you want to verify, such as "the class formats exactly 30.0". PHPUnit 12.5 reports a notice for
   a mock object without expectations and deprecates `with()` on stubs, so pick the right one.
 - The data provider is `public static` and names its data sets, so a failure reads "below the minimum" instead of
-  "data set #0".
+  "data set #0". `--testdox` prints them as `Remaining amount with below the minimum`.
 - `__()` works in unit tests: the unit test bootstrap renders phrases with their placeholders replaced and without
   translation.
 
 ## PHPUnit 12 changes that break older tests
 
-PHPUnit 12 no longer reads docblock annotations. A test that still uses them doesn't fail with a clear message: a
-method marked `@dataProvider` runs without arguments and errors, and `@depends` or `@group` are silently ignored.
-Replace them with the attributes from the `PHPUnit\Framework\Attributes` namespace:
+PHPUnit 12 no longer reads docblock annotations, and it doesn't warn about them either. A method marked `@dataProvider`
+runs without arguments and fails with `ArgumentCountError: Too few arguments`, a method marked `@test` whose name doesn't
+start with `test` doesn't run at all, `@depends` passes no value, and `--group` doesn't find tests marked `@group`.
+Replace the annotations with the attributes from the `PHPUnit\Framework\Attributes` namespace:
 
 | PHPUnit 9 and older | PHPUnit 12 |
 |---------------------|------------|
@@ -232,29 +240,30 @@ Also check older tests for these patterns:
 - `setUp()` and `tearDown()` must declare the `void` return type.
 - `withConsecutive()` was removed in PHPUnit 10. Use `willReturnMap()` or a `willReturnCallback()` that checks the
   arguments.
-- Data providers that use `$this` must become static. Build the test doubles inside the test method instead of in the
-  provider.
+- Data providers that use `$this` must become static. PHPUnit 12 reports a non-static provider as an error
+  (`Data Provider method ...() is not static`) and doesn't run the test. Build the test doubles inside the test method
+  instead of in the provider.
 
 ## Factories and other generated classes
 
 Factories such as `Magento\Catalog\Api\Data\ProductInterfaceFactory`, proxies and extension attribute interfaces are
-generated code. The unit test bootstrap generates them on demand into `dev/tests/unit/tmp`, so a test can call
+generated code. The unit test bootstrap generates them on demand into `dev/tests/unit/tmp/generated/code`, so a test can call
 `$this->createStub(ProductInterfaceFactory::class)` without running `bin/magento setup:di:compile` first.
 
 ## Code coverage
 
-Code coverage needs Xdebug in coverage mode or the PCOV extension. With Xdebug 3:
+Code coverage needs Xdebug in coverage mode or the PCOV extension. With Xdebug 3, from `dev/tests/unit`:
 
 ```bash
-XDEBUG_MODE=coverage vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist \
-    --coverage-html var/coverage app/code/Vendor/Module/Test/Unit
+XDEBUG_MODE=coverage ../../../vendor/bin/phpunit --coverage-html ../../../var/coverage \
+    ../../../app/code/Vendor/Module/Test/Unit
 ```
 
 Open `var/coverage/index.html` in a browser. The `<source>` element of `dev/tests/unit/phpunit.xml.dist` covers
-`app/code`. For a module installed with Composer, add its directory with
-`--coverage-filter vendor/acme/module-free-shipping-hint`.
+`app/code`, `lib/internal/Magento` and `setup/src`. For a module installed with Composer, add its directory with
+`--coverage-filter ../../../vendor/acme/module-free-shipping-hint`.
 
-In CI, run the same `vendor/bin/phpunit` command after `composer install`. Unit tests need no database, search engine
+In CI, run the same command from `dev/tests/unit` after `composer install`. Unit tests need no database, search engine
 or web server.
 
 Unit tests can't prove that your `di.xml`, plugins or database queries work together. Cover those with

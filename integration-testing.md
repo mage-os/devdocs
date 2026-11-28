@@ -20,8 +20,8 @@ run it installs a separate Mage-OS instance into a dedicated test database, then
 > The framework installs Mage-OS into this database and wipes it on every clean run. Never point it at the database of
 > a store you want to keep.
 
-Create an empty database and a user that can access only this database. MySQL 8 and MariaDB need `CREATE USER` before
-`GRANT`; the old `GRANT ... IDENTIFIED BY` syntax fails on MySQL 8.
+Create an empty database and a user that can access only this database. Create the user with `CREATE USER` first:
+MySQL 8 rejects the old `GRANT ... IDENTIFIED BY` syntax. The same statements work on MariaDB.
 
 ```bash
 mysql -u root -p -e "
@@ -32,7 +32,8 @@ GRANT ALL PRIVILEGES ON magento_integration_tests.* TO 'magento_tests'@'%';
 ```
 
 The host `'%'` allows connections from other hosts, which you need when PHP runs in a different container than the
-database. Use `'localhost'` when both run on the same machine. On MariaDB, the client is also available as `mariadb`.
+database. Use `'localhost'` when both run on the same machine. On MariaDB 11, call the client `mariadb`: `mysql` still
+works there, but prints a deprecation warning.
 
 ### Configure the test installation
 
@@ -98,12 +99,12 @@ The most important setting is the `TESTS_CLEANUP` constant:
 <const name="TESTS_CLEANUP" value="disabled"/>
 ```
 
-- `enabled` (the default) wipes the test database, reinstalls Mage-OS and clears the test instance's generated code and
-  caches before every run. It's slow but always clean; use it in CI.
+- `enabled` (the default) uninstalls the test instance before every run, which empties the test database and removes
+  its generated code and caches, then installs it again. It's slower but always clean; use it in CI.
 - `disabled` reuses the installed test instance, so runs start in seconds. Use it while you write tests.
 
-With cleanup disabled, the test instance doesn't notice changes to your module's configuration, schema or patches. Delete
-the sandbox directory to force a fresh installation on the next run:
+With cleanup disabled, the test instance keeps its database and its caches, so it doesn't notice changes to your
+module's configuration, schema or patches. Delete the sandbox directory to force a fresh installation on the next run:
 
 ```bash
 rm -rf dev/tests/integration/tmp/sandbox-*
@@ -153,8 +154,8 @@ cd dev/tests/integration
 ```
 
 Without a path or `--testsuite`, PHPUnit runs the complete core suite, which takes hours. So does
-`bin/magento dev:tests:run integration`. A run that installs the test instance takes several minutes longer; with
-`TESTS_CLEANUP` enabled, that's every run.
+`bin/magento dev:tests:run integration`. A run that installs the test instance takes much longer than one that reuses
+it; with `TESTS_CLEANUP` enabled, every run installs it.
 
 ## Write an integration test
 
@@ -182,7 +183,7 @@ use Vendor\Module\Model\FreeShippingHint;
     AppArea('frontend'),
     DbIsolation(true),
 ]
-final class FreeShippingHintTest extends TestCase
+class FreeShippingHintTest extends TestCase
 {
     private FreeShippingHint $hint;
 

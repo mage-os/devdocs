@@ -69,7 +69,8 @@ web server, at `<MAGENTO_BASE_URL>dev/tests/acceptance/utils/command.php`. With 
 `dev/tests/acceptance/.htaccess.sample` to `.htaccess` to allow the request. With nginx and the usual web root `pub/`,
 add a `location` that passes this one script to PHP.
 
-`vendor/bin/mftf doctor` checks the setup: the connection to Selenium, the Admin login and the access to `command.php`.
+`vendor/bin/mftf doctor` checks the setup: it requests an Admin API token with the credentials and the one-time code,
+connects to Selenium, opens the Admin and the storefront in the browser, and runs a command through `command.php`.
 
 ### Write an MFTF test
 
@@ -158,8 +159,10 @@ vendor/bin/mftf run:failed
 ```
 
 `run:test` and `run:group` first generate PHP test classes from the XML into
-`dev/tests/acceptance/tests/functional/Magento/_generated`, then run them with Codeception. `vendor/bin/mftf generate:tests`
-only generates. Output and screenshots of failed tests are written to `dev/tests/acceptance/tests/_output`.
+`dev/tests/acceptance/tests/functional/Magento/_generated/default`, then run them with Codeception.
+`vendor/bin/mftf generate:tests StorefrontFreeShippingHintTest` only generates, which is a quick way to check your XML
+without a browser. It also prints notices about naming violations in core test files; they don't stop the generation.
+Output and screenshots of failed tests are written to `dev/tests/acceptance/tests/_output`.
 
 ## Web API tests
 
@@ -174,18 +177,16 @@ endpoints and GraphQL resolvers of your module, for example the endpoint from
 ### Configure the suite
 
 `dev/tests/api-functional` contains one PHPUnit configuration per API: `phpunit_rest.xml.dist`,
-`phpunit_graphql.xml.dist` and `phpunit_soap.xml.dist`. Copy the one you need without the `.dist` suffix and set these
-constants:
+`phpunit_graphql.xml.dist` and `phpunit_soap.xml.dist`. Copy the one you need without the `.dist` suffix and set the
+store's URL:
 
 ```xml
 <const name="TESTS_BASE_URL" value="https://shop.example.test"/>
-<const name="TESTS_WEBSERVICE_USER" value="admin"/>
-<const name="TESTS_WEBSERVICE_APIKEY" value="admin-password"/>
 ```
 
-`TESTS_BASE_URL` is the store's URL. REST and SOAP tests that call Admin endpoints authenticate with the Admin user
-`TESTS_WEBSERVICE_USER` and its password `TESTS_WEBSERVICE_APIKEY`. Leave `TESTS_MAGENTO_INSTALLATION` at `disabled`:
-when enabled, the framework installs Mage-OS with `config/install-config-mysql.php` into the configured store.
+The framework doesn't read `TESTS_WEBSERVICE_USER` and `TESTS_WEBSERVICE_APIKEY` from the template, so they can stay as
+they are: REST and SOAP tests create an OAuth integration in the database and sign their requests with its token. Leave `TESTS_MAGENTO_INSTALLATION` at `disabled`: when enabled, the framework installs Mage-OS with
+`config/install-config-mysql.php` into the configured store.
 
 ### Write an API test
 
@@ -207,7 +208,7 @@ use Magento\Customer\Test\Fixture\Customer as CustomerFixture;
 use Magento\TestFramework\Fixture\DataFixture;
 use Magento\TestFramework\TestCase\GraphQlAbstract;
 
-final class CustomerAccountTest extends GraphQlAbstract
+class CustomerAccountTest extends GraphQlAbstract
 {
     #[DataFixture(
         CustomerFixture::class,

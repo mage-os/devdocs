@@ -36,13 +36,22 @@ rules, coupon codes and tax rates.
 Run the command from the project root, because the profile path is relative to the current directory. Stop cron while
 it runs.
 
+In Mage-OS 4.0, the shipped profiles stop at `Generating admin users... Your password must be at least 12 characters.`:
+Mage-OS requires Admin passwords of at least 12 characters, and the generator creates shorter ones. Generate the data
+without Admin users from a copy of the profile. Keep the copy in the same directory, because the profile includes other
+files by relative paths:
+
 ```bash
-bin/magento setup:performance:generate-fixtures setup/performance-toolkit/profiles/ce/small.xml
+cp setup/performance-toolkit/profiles/ce/small.xml setup/performance-toolkit/profiles/ce/small-no-admins.xml
+sed -i 's#<admin_users>[0-9]*</admin_users>#<admin_users>0</admin_users>#' \
+    setup/performance-toolkit/profiles/ce/small-no-admins.xml
+bin/magento setup:performance:generate-fixtures setup/performance-toolkit/profiles/ce/small-no-admins.xml
 ```
 
 The command prints the planned amounts, generates the data, sets the indexer modes listed in the profile, runs
-`OPTIMIZE TABLE` on every table and reindexes. The large profiles take hours. With `--skip-reindex` (`-s`), it skips the
-reindex, and you run `bin/magento indexer:reindex` yourself later.
+`OPTIMIZE TABLE` on every table and reindexes. The `small` profile takes less than a minute on a fresh store; the larger
+profiles take much longer. With `--skip-reindex` (`-s`), it skips the reindex, and you run `bin/magento indexer:reindex`
+yourself later.
 
 The profiles only create data. Mage-OS 4.0 ships no load test scenarios, so drive traffic against the generated store
 with a load testing tool of your choice, such as JMeter, k6 or Gatling.
@@ -73,8 +82,16 @@ bin/magento dev:profiler:disable
 Instead of the flag file, you can set the `MAGE_PROFILER` server variable to `html` or `csvfile`, for example with
 `fastcgi_param MAGE_PROFILER html;` in a test-only nginx configuration.
 
-A page that comes from the full page cache skips almost all PHP code, so the profiler has little to show. Profile with
-the cache disabled (`bin/magento cache:disable full_page`), or profile pages that are never cached, such as the cart.
+A page that comes from the full page cache has little or nothing to show: with Varnish, the request doesn't even reach
+PHP. Profile pages that are never cached, such as the cart, or disable the full page cache. With Varnish, also flush it,
+so that Varnish drops the pages it already stores:
+
+```bash
+bin/magento cache:disable full_page
+bin/magento cache:flush full_page
+```
+
+Turn it back on with `bin/magento cache:enable full_page` when you're done.
 
 To measure your own code, wrap it in a timer:
 
@@ -108,11 +125,13 @@ To log only queries that take longer than 100 ms, with the call stack that shows
 bin/magento dev:query-log:enable --include-all-queries=false --query-time-threshold=0.1
 ```
 
-The command stores these settings in `app/etc/env.php`. Remove them again with:
+The command stores these settings in the `db_logger` section of `app/etc/env.php`. Turn the log off again with:
 
 ```bash
 bin/magento dev:query-log:disable
 ```
+
+It sets `output` to `disabled` and keeps the other settings in `env.php`.
 
 ## Check full page cache hits
 
@@ -126,7 +145,19 @@ curl -s -o /dev/null -D - https://shop.example.test/ | grep -i '^x-magento-cache
 
 - **Built-in cache:** Mage-OS sends the header only in developer mode.
 - **Varnish:** the VCL that Mage-OS generates (`bin/magento varnish:vcl:generate`) adds the header to every response,
-  with the value `HIT`, `MISS` or `UNCACHEABLE`. In developer mode, Varnish also keeps the `Age` header.
+  with the value `HIT`, `MISS` or `UNCACHEABLE`. In developer mode, Varnish also keeps the `Age` header. Other VCLs use
+  other headers: the Varnish image of the Warden development environment, for example, sends `X-Cache: HIT` or `MISS`.
+
+On a new Mage-OS 4.0 installation, `bin/magento varnish:vcl:generate` fails with
+`explode(): Argument #2 ($string) must be of type string, null given`: it reads the Varnish settings from the
+configuration, where they have no default values. Pass all four settings as options, or set them once with
+`bin/magento config:set` (paths `system/full_page_cache/varnish/access_list`, `backend_host`, `backend_port` and
+`grace_period`):
+
+```bash
+bin/magento varnish:vcl:generate --access-list=localhost --backend-host=localhost --backend-port=8080 \
+    --grace-period=300 --output-file=var/default.vcl
+```
 
 Check which cache is active with `bin/magento config:show system/full_page_cache/caching_application` (`1` is the
 built-in cache, `2` is Varnish) and whether it's enabled with `bin/magento cache:status` (the `full_page` type).

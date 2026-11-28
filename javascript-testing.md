@@ -39,7 +39,20 @@ npm install
 ```
 
 `package.json.sample` contains Grunt, `grunt-contrib-jasmine`, `grunt-template-jasmine-requirejs` and `squirejs`, which
-the specs use to mock dependencies.
+the specs use to mock dependencies. `npm install` also downloads, through Puppeteer, the headless Chrome that runs the
+specs.
+
+> **Warning**
+> The first time it runs, `grunt-contrib-jasmine` downloads the latest Jasmine release. Current releases ship a single
+> `boot.js` instead of the `boot0.js` and `boot1.js` that the Mage-OS spec runner loads, so the run stops after
+> `Testing specs with Jasmine/latest via HeadlessChrome/...` and never finishes.
+
+Until the runner is fixed, put Jasmine 5 into the download cache of `grunt-contrib-jasmine` once after `npm install`:
+
+```bash
+rm -rf node_modules/grunt-contrib-jasmine/.jasmine
+npx pacote extract jasmine-core@5 node_modules/grunt-contrib-jasmine/.jasmine/latest
+```
 
 Deploy the static files of the theme you want to test, here Luma with the `en_US` locale that `themes.js` configures for
 it. Repeat the deployment after you change the JavaScript under test.
@@ -56,7 +69,22 @@ Pass the theme name from `themes.js` to the `spec` task:
 npx grunt spec:luma
 ```
 
-`npx grunt spec:backend` runs the Admin specs. The run covers all core specs for that area, plus your own.
+The run covers all core specs for the theme's area plus your own: about 1,500 specs for Luma, which take a few minutes.
+Grunt lists every spec and writes JUnit reports to `var/log/js-unit`. To run a single spec file, pass its path with
+`--file`:
+
+```bash
+npx grunt spec:luma --file=dev/tests/js/jasmine/tests/app/code/Vendor/Module/frontend/js/free-shipping-hint.test.js
+```
+
+`npx grunt spec:backend` runs the Admin specs. Deploy the Admin theme first:
+
+```bash
+bin/magento setup:static-content:deploy -f --area adminhtml --theme Magento/backend en_US
+```
+
+In Mage-OS 4.0, the Admin run reports two failures in the core `validate-admin-password` specs of
+`tests/lib/mage/validation.test.js`. They aren't caused by your code.
 
 ## Write a spec for your module
 
