@@ -1,94 +1,181 @@
-# `routes.xml` Reference Documentation
+---
+description: routes.xml reference for Mage-OS. Map a front name to your module's controllers in the storefront and Admin, or add controllers to an existing route.
+keywords: Mage-OS, routes.xml, router, route, frontName, controller, standard router, admin router, before, after
+---
+
+# routes.xml
 
 [TOC]
 
-## Introduction
+`routes.xml` connects the first segment of a URL, the front name, to the modules whose controllers handle the request. `Magento\Framework\App\Route\Config` reads it separately for each area and caches it in the `config` cache, so run `bin/magento cache:clean config` after a change.
 
-The `routes.xml` file is an essential configuration file in Magento 2, particularly when it comes to defining and
-managing custom routes. This file plays a crucial role in routing HTTP requests to the appropriate controllers in your
-Magento 2 module. In this document, you will learn how to effectively utilize the `routes.xml` file to create and manage
-routes in your Magento 2 module.
+## Location and merging
 
-## File Location and Structure
+| Area | File | Router `id` |
+|------|------|-------------|
+| Storefront | `<module>/etc/frontend/routes.xml` | `standard` |
+| Admin | `<module>/etc/adminhtml/routes.xml` | `admin` |
 
-The `routes.xml` file resides in the `etc/frontend` or `etc/adminhtml` directory of your module. The exact file path
-depends on whether your module is for the frontend or admin area of Magento 2. The file follows a structured XML format
-and consists of multiple elements that define the routes and their associated controllers.
+- Mage-OS reads only these two files. A global `etc/routes.xml` is ignored, and so is any other router `id`: the route configuration of an area only uses that area's default router.
+- Files merge by `router` `id`, `route` `id` and `module` `name`. A module can therefore add its controllers to a route that another module declares, see [Add controllers to an existing route](#add-controllers-to-an-existing-route).
+- Schema: `urn:magento:framework:App/etc/routes.xsd`.
 
-Here is an example of the basic structure of a `routes.xml` file:
+A request is matched like this:
 
-```xml
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
-    <router id="[ROUTER_ID]">
-        <route id="[ROUTE_ID]" frontName="[FRONT_NAME]">
-            <module name="[MODULE_NAME]"/>
-        </route>
-    </router>
-</config>
-```
+| URL | Controller class |
+|-----|------------------|
+| `https://example.com/<frontName>/<controller>/<action>` | `<Vendor>\<Module>\Controller\<Controller>\<Action>` |
+| `https://example.com/<admin path>/<frontName>/<controller>/<action>` | `<Vendor>\<Module>\Controller\Adminhtml\<Controller>\<Action>` |
 
-Let's dive into each of these elements to gain a deeper understanding.
-
-## `<config>` Element
-
-The `<config>` element is the root element of the `routes.xml` file. It defines the XML namespace and specifies the
-schema location using the `xmlns:xsi` and `xsi:noNamespaceSchemaLocation` attributes, respectively. You don't need to
-modify these attributes as they refer to the default schema provided by Magento.
-
-## `<router>` Element
-
-The `<router>` element is used to define the router ID, which is a unique identifier for the router. The router ID is
-used to group related routes together. In most cases, you will use either `standard` or `admin` as the router ID. For
-example, `<router id="standard">` defines a router for the frontend area, whereas `<router id="admin">` defines a router
-for the admin area.
-
-## `<route>` Element
-
-The `<route>` element represents a specific route in Magento 2. It consists of three attributes: `id`, `frontName`, and
-optional `disabled`.
-
-- The `id` attribute specifies a unique identifier for the route and is used internally by Magento to identify and match
-  the incoming requests.
-- The `frontName` attribute defines the URL segment that precedes the action name in the URL. For example,
-  if `frontName="custom"`, the URL `https://example.com/custom/index/index` will map to the `Index/Index` action of the
-  associated controller.
-- The optional `disabled` attribute, when set to `true`, disables the route. This can be useful when you want to
-  temporarily deactivate a route without removing it from the `routes.xml` file.
-
-## `<module>` Element
-
-The `<module>` element is a child element of the `<route>` element, and it specifies the name of the module that handles
-the route. The `name` attribute should match the module's name as defined in its `module.xml` file.
+A missing controller or action segment defaults to `index`. The route `id` is used in two other places: URLs are generated from it (`$urlBuilder->getUrl('<route id>/<controller>/<action>')` replaces the route `id` with the `frontName`), and it starts the layout handle of the page (`<route id>_<controller>_<action>`, see [Layout XML](/docs/{{version}}/layout_xml)).
 
 ## Example
 
-Let's walk through an example to illustrate how the `routes.xml` file works. Assume we have a module
-named `Acme_CustomModule` that needs to define a custom route for frontend pages.
-
-Here is the `routes.xml` file for this module:
+Storefront route, `etc/frontend/routes.xml`:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
     <router id="standard">
-        <route id="custom" frontName="custom">
-            <module name="Acme_CustomModule"/>
+        <route id="vendor_faq" frontName="faq">
+            <module name="Vendor_Module"/>
         </route>
     </router>
 </config>
 ```
 
-In this example, we defined a route with the `id` of "custom" and `frontName` of "custom". The associated module is
-specified as `Acme_CustomModule`.
+`https://example.com/faq/question/view` runs `Vendor\Module\Controller\Question\View`, and its layout handle is `vendor_faq_question_view`:
 
-Now, let's assume we have a controller named `Index` inside the `Acme\CustomModule\Controller\Index` namespace. With
-this `routes.xml` configuration, the URL `https://example.com/custom/index/index` will map to the `Index`
-controller's `index` action.
+```php
+<?php
 
-## Conclusion
+declare(strict_types=1);
 
-The `routes.xml` file is a crucial component for defining and managing routes in Magento 2. By carefully configuring
-this file, you can easily map incoming HTTP requests to the appropriate controllers within your module. Understanding
-the structure and elements of the `routes.xml` file will empower you to create custom routes efficiently. Remember to
-adhere to the XML structure and use correct attribute values to ensure proper routing functionality.
+namespace Vendor\Module\Controller\Question;
+
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\View\Result\Page;
+use Magento\Framework\View\Result\PageFactory;
+
+class View implements HttpGetActionInterface
+{
+    public function __construct(
+        private readonly PageFactory $pageFactory
+    ) {
+    }
+
+    public function execute(): Page
+    {
+        return $this->pageFactory->create();
+    }
+}
+```
+
+Admin route, `etc/adminhtml/routes.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
+    <router id="admin">
+        <route id="vendor_faq" frontName="vendor_faq">
+            <module name="Vendor_Module" before="Magento_Backend"/>
+        </route>
+    </router>
+</config>
+```
+
+`https://example.com/<admin path>/vendor_faq/question/index/` runs `Vendor\Module\Controller\Adminhtml\Question\Index`. Admin controllers extend `Magento\Backend\App\Action`, which checks the `ADMIN_RESOURCE` ACL resource before `execute()` runs:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Controller\Adminhtml\Question;
+
+use Magento\Backend\App\Action;
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\Controller\ResultFactory;
+use Magento\Framework\Controller\ResultInterface;
+
+class Index extends Action implements HttpGetActionInterface
+{
+    public const ADMIN_RESOURCE = 'Vendor_Module::faq_questions';
+
+    public function execute(): ResultInterface
+    {
+        /** @var \Magento\Backend\Model\View\Result\Page $page */
+        $page = $this->resultFactory->create(ResultFactory::TYPE_PAGE);
+        $page->setActiveMenu('Vendor_Module::faq_questions');
+        $page->getConfig()->getTitle()->prepend(__('Questions'));
+
+        return $page;
+    }
+}
+```
+
+Route ids only need to be unique within their area, so the storefront and the Admin route can both use `vendor_faq`.
+
+## Reference
+
+### config
+
+The root element. Contains one or more `router` elements, each `id` once.
+
+### router
+
+Contains one or more `route` elements.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | `standard` in `etc/frontend/routes.xml`, `admin` in `etc/adminhtml/routes.xml`. Allowed characters: `[A-Za-z0-9_-]`, at least 3. |
+
+### route
+
+Child of `router`. Contains one or more `module` elements. `id` and `frontName` must each be unique within the router.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Route id. Allowed characters: `[A-Za-z0-9_]`, at least 3. |
+| `frontName` | yes, after merging | First URL segment. Allowed characters: `[A-Za-z0-9_-]`. Leave it out when you only add a module to a route that another module declares. |
+
+### module
+
+Child of `route`. Has no content. Mage-OS searches the modules of a route in order and runs the first matching controller class.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Module whose `Controller` directory (`Controller\Adminhtml` in the Admin) is searched, for example `Vendor_Module`. |
+| `before` | no | Module name. Search this module before the named one. If the named module isn't in the list, this module goes first. |
+| `after` | no | Module name. Search this module after the named one. If the named module isn't in the list, this module goes last. |
+
+## Add controllers to an existing route
+
+Repeat the route `id` without `frontName` and add your module. The following file makes `https://example.com/customer/faq/index` run `Vendor\Module\Controller\Faq\Index`, next to the controllers of `Magento_Customer`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
+    <router id="standard">
+        <route id="customer">
+            <module name="Vendor_Module" before="Magento_Customer"/>
+        </route>
+    </router>
+</config>
+```
+
+Core modules add Admin controllers to the `adminhtml` route (front name `admin`) the same way, with `before="Magento_Backend"`. Because the first matching class wins, `before` also lets a controller with the same path replace a core controller. Prefer a [plugin](/docs/{{version}}/plugins) on the core controller: it survives upgrades better.
+
+## Other routers
+
+URLs that don't follow the `<frontName>/<controller>/<action>` pattern, such as CMS pages and product URL rewrites, are matched by other routers (for example `cms` and `urlrewrite`). They are classes registered with `Magento\Framework\App\RouterList` in an area's `di.xml` and don't read `routes.xml`. See [di.xml](/docs/{{version}}/di_xml).
+
+## Related pages
+
+- [menu.xml](/docs/{{version}}/menu_xml) and [acl.xml](/docs/{{version}}/acl_xml) for Admin pages
+- [Layout XML](/docs/{{version}}/layout_xml)
+- [webapi.xml](/docs/{{version}}/webapi_xml) for REST and SOAP routes
+- [Module development](/docs/{{version}}/module-development)

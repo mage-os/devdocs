@@ -1,152 +1,195 @@
-# `email_templates.xml` Reference Documentation
+---
+description: Reference for email_templates.xml in Mage-OS. Register email templates, write the template file with subject and variables, and send it.
+keywords: Mage-OS, email_templates.xml, email template, TransportBuilder, sender identity, trans_email, email subject, template variables
+---
+
+# email_templates.xml
 
 [TOC]
 
-This reference documentation provides detailed information on the structure and usage of the `email_templates.xml` file
-in Magento 2. It is intended for developers familiar with PHP and Magento 2, and aims to provide authoritative and
-knowledgeable guidance on creating and configuring email templates using XML.
+`etc/email_templates.xml` registers file-based email templates: an id, a label for the admin and the HTML or
+text file that holds the subject and the body. Registered templates can be loaded as a starting point for a
+custom template in the admin, and appear as the "(Default)" option of configuration fields that select an
+email template. The files are read by `Magento\Email\Model\Template\Config\Reader` and cached in the `config`
+cache, so run `bin/magento cache:flush` after a change.
 
-## Introduction
+## Location and merging
 
-The `email_templates.xml` file is an important configuration file used in Magento 2 to define email templates that can
-be used for various email communications sent by the system. It allows developers to create customizable email templates
-with dynamic content and configuration options.
+- Declaration: `<module>/etc/email_templates.xml`. There are no area-specific variants.
+- Files are merged by template `id`.
+- Template file: `<module>/view/<area>/email/<file>`, where `<area>` is the `area` of the template. A theme
+  overrides it at `app/design/<area>/<Vendor>/<theme>/<Module_Name>/email/<file>`.
+- Schema: `urn:magento:module:Magento_Email:etc/email_templates.xsd`.
 
-This document provides a comprehensive guide on how to create, configure, and utilize email templates using
-the `email_templates.xml` file in Magento 2.
+## Example
 
-## Structure of email_templates.xml
-
-The `email_templates.xml` file follows a specific XML structure that defines the email templates and their associated
-configurations. Here is a basic example of the structure:
+`etc/email_templates.xml`:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Email:etc/email_templates.xsd">
-    <template id="template_id" label="Template Label" file="file_name.html" type="html">
-        <variables>
-            <!-- Variable definitions -->
-        </variables>
-        <styles>
-            <!-- CSS definitions -->
-        </styles>
-    </template>
+    <template id="vendor_module_reminder_email_template" label="Item Reminder" file="item_reminder.html"
+              type="html" module="Vendor_Module" area="frontend"/>
 </config>
 ```
 
-The root `<config>` element contains the XML namespace declaration and the schema location for validation.
-Inside `<config>`, there can be one or more `<template>` elements representing individual email templates.
-
-Each `<template>` element requires the following attributes:
-
-- `id`: A unique identifier for the template, typically in lowercase with underscores.
-- `label`: A human-readable label or name for the template.
-- `file`: The file name of the template HTML file (e.g., `file_name.html`).
-- `type`: The content type of the template, typically `html` for HTML email templates.
-
-## Creating Email Templates
-
-To create a new email template, you need to add a `<template>` element inside the `<config>` element of
-the `email_templates.xml` file. Here's an example:
-
-```xml
-<template id="custom_template" label="Custom Template" file="custom_template.html" type="html">
-    <!-- Variable definitions and CSS styles go here -->
-</template>
-```
-
-In the above example, we have defined a new email template with the ID `custom_template`, label `Custom Template`, and
-associated HTML file `custom_template.html`.
-
-## Using Variables
-
-Email templates often require dynamic content, such as customer names, order details, or product information. Magento 2
-provides a way to include variables in email templates to dynamically populate data.
-
-To define variables for an email template, you need to add `<variable>` elements inside the `<variables>` section of
-the `<template>` element. Here's an example:
-
-```xml
-<template id="custom_template" label="Custom Template" file="custom_template.html" type="html">
-    <variables>
-        <variable name="customer_name" xsi:type="string">John Doe</variable>
-        <variable name="order_id" xsi:type="string">12345</variable>
-    </variables>
-    <!-- CSS styles and email content go here -->
-</template>
-```
-
-In the above example, we have defined two variables: `customer_name` and `order_id`. These variables can be accessed
-within the email template HTML file using the following syntax:
+`view/frontend/email/item_reminder.html`:
 
 ```html
-<p>Dear {{var customer_name}},</p>
-<p>Your order with ID {{var order_id}} has been processed.</p>
+<!--@subject {{trans "Your item at %store_name" store_name=$store.frontend_name}} @-->
+<!--@vars {
+"var customer_name":"Customer Name",
+"var item_name":"Item Name",
+"var store.frontend_name":"Store Name"
+} @-->
+
+{{template config_path="design/email/header_template"}}
+
+<p>{{trans "Hello %name," name=$customer_name}}</p>
+<p>{{trans "%item is waiting for you." item=$item_name}}</p>
+
+{{template config_path="design/email/footer_template"}}
 ```
 
-During email rendering, the variables will be replaced with their corresponding values.
-
-## Configuring Templates
-
-Apart from variable definitions, you can configure various aspects of an email template using the `<template>` element's
-attributes. These attributes allow you to specify the subject, sender, and other settings for the email template.
-
-Here's an example of configuring an email template:
+The template id is the configuration path that selects the template, `vendor_module/reminder/email_template`,
+with `/` replaced by `_`. `etc/config.xml` sets the defaults of that path and of the sender:
 
 ```xml
-<template id="custom_template" label="Custom Template" file="custom_template.html" type="html"
-          subject="Custom Template Subject" sender_name="Store Name" sender_email="store@example.com">
-    <!-- Variable definitions, CSS styles, and email content go here -->
-</template>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <vendor_module>
+            <reminder>
+                <email_template>vendor_module_reminder_email_template</email_template>
+                <email_identity>general</email_identity>
+            </reminder>
+        </vendor_module>
+    </default>
+</config>
 ```
 
-In the above example, we have added the `subject`, `sender_name`, and `sender_email` attributes to the `<template>`
-element. These attributes control the subject line, sender name, and sender email address for the email template.
-
-## Advanced Configuration
-
-The `email_templates.xml` file supports advanced configuration options to customize email headers, attachments, and
-more. Here are a couple of examples:
-
-### Adding Custom Headers
-
-You can add custom headers to the email template by using the `<headers>` element inside the `<template>` element.
-Here's an example:
+The matching fields in group `reminder` of section `vendor_module` in `etc/adminhtml/system.xml`:
 
 ```xml
-<template id="custom_template" label="Custom Template" file="custom_template.html" type="html" ...>
-<headers>
-<header name="X-Custom-Header">Custom Value</header>
-</headers>
-        <!-- Variable definitions, CSS styles, and email content go here -->
-        </template>
+<field id="email_template" translate="label" type="select" sortOrder="10" showInDefault="1" showInWebsite="1"
+       showInStore="1">
+    <label>Email Template</label>
+    <source_model>Magento\Config\Model\Config\Source\Email\Template</source_model>
+</field>
+<field id="email_identity" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1"
+       showInStore="1">
+    <label>Email Sender</label>
+    <source_model>Magento\Config\Model\Config\Source\Email\Identity</source_model>
+</field>
 ```
 
-In the above example, we have added a custom header `X-Custom-Header` with the value `Custom Value` to the email
-template.
+`Magento\Config\Model\Config\Source\Email\Template` builds the "(Default)" option from the field's path, so
+the template id has to follow the path convention. The other options are the custom templates created in the
+admin.
 
-### Adding Attachments
+## Reference
 
-To include attachments in the email template, you can use the `<attachments>` element inside the `<template>` element.
-Here's an example:
+### config
 
-```xml
-<template id="custom_template" label="Custom Template" file="custom_template.html" type="html" ...>
-<attachments>
-<attachment type="mimetype" encoding="encoding_type">attachment_content</attachment>
-</attachments>
-        <!-- Variable definitions, CSS styles, and email content go here -->
-        </template>
+Root element. Contains one or more `<template>` elements.
+
+### template
+
+An empty element; everything is in the attributes, and all of them are required.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Template id, used in code and stored in configuration. Use the configuration path that selects the template with `/` replaced by `_`. |
+| `label` | yes | Name of the template in the admin. It's translated. |
+| `file` | yes | File name inside `view/<area>/email/`. |
+| `type` | yes | `html` or `text`. |
+| `module` | yes | Module that holds the file, for example `Vendor_Module`. |
+| `area` | yes | `frontend` or `adminhtml`: the area whose `view/<area>/email/` directory and themes hold the file. |
+
+## The template file
+
+These comment blocks at the top of the file are read and then removed from the body:
+
+| Block | Purpose |
+|-------|---------|
+| `<!--@subject ... @-->` | Subject line. Directives such as `{{trans}}` and `{{var}}` work here. |
+| `<!--@vars {...} @-->` | Map of variables to labels, offered by **Insert Variable** when an admin customizes the template. It documents the variables; it doesn't limit what you pass. |
+| `<!--@styles ... @-->` | CSS for the template. |
+
+Comments in `{* ... *}` are removed as well. The body uses template directives: `{{var name}}` prints a
+variable (`{{var data.key}}` reads an array key or `DataObject` data), `{{trans "Text %x" x=$name}}`
+translates, and `{{template config_path="design/email/header_template"}}` includes the configured header or
+footer. Besides the variables you pass, every template gets `store`, `logo_url`, `logo_alt`, `store_phone`,
+`store_hours` and `store_email`.
+
+## Sender identities
+
+The sender isn't part of the template. A configuration field with the source model
+`Magento\Config\Model\Config\Source\Email\Identity` stores one of the identities from
+**Stores > Configuration > General > Store Email Addresses**: `general`, `sales`, `support`, `custom1` or
+`custom2`. Their name and address are stored under `trans_email/ident_<identity>/name` and
+`trans_email/ident_<identity>/email`.
+
+## Send the email
+
+`Magento\Framework\Mail\Template\TransportBuilder` loads the template, renders it and resolves the identity:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\App\Area;
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Mail\Template\TransportBuilder;
+use Magento\Framework\Translate\Inline\StateInterface;
+use Magento\Store\Model\ScopeInterface;
+
+class ReminderSender
+{
+    private const XML_PATH_TEMPLATE = 'vendor_module/reminder/email_template';
+    private const XML_PATH_IDENTITY = 'vendor_module/reminder/email_identity';
+
+    public function __construct(
+        private readonly TransportBuilder $transportBuilder,
+        private readonly StateInterface $inlineTranslation,
+        private readonly ScopeConfigInterface $scopeConfig
+    ) {
+    }
+
+    public function send(string $email, string $customerName, string $itemName, int $storeId): void
+    {
+        $this->inlineTranslation->suspend();
+        try {
+            $this->transportBuilder
+                ->setTemplateIdentifier($this->getConfig(self::XML_PATH_TEMPLATE, $storeId))
+                ->setTemplateOptions(['area' => Area::AREA_FRONTEND, 'store' => $storeId])
+                ->setTemplateVars(['customer_name' => $customerName, 'item_name' => $itemName])
+                ->setFromByScope($this->getConfig(self::XML_PATH_IDENTITY, $storeId), $storeId)
+                ->addTo($email, $customerName)
+                ->getTransport()
+                ->sendMessage();
+        } finally {
+            $this->inlineTranslation->resume();
+        }
+    }
+
+    private function getConfig(string $path, int $storeId): string
+    {
+        return (string) $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+}
 ```
 
-In the above example, we have added an attachment with the specified `type`, `encoding`, and `attachment_content`.
-Replace these values with the appropriate attachment details.
+Reading the template id from configuration means a custom template chosen in the admin is used
+automatically. Inline translation is suspended so that no translation markup ends up in the email.
 
-## Conclusion
+## Related pages
 
-The `email_templates.xml` file plays a crucial role in defining and configuring email templates in Magento 2. By
-understanding its structure and utilizing its features, you can create customizable email templates with dynamic
-content, variables, and advanced configuration options.
-
-This reference documentation has provided you with a comprehensive understanding of `email_templates.xml` and equipped
-you with the knowledge to create and configure email templates in Magento 2.
+- [Email templates](/docs/{{version}}/email-templates)
+- [system.xml](/docs/{{version}}/system_xml)
+- [Theme development](/docs/{{version}}/theme-development)
+- [i18n](/docs/{{version}}/i18n)

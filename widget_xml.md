@@ -1,127 +1,190 @@
-# `widget.xml` Reference Documentation
+---
+description: widget.xml reference for Mage-OS. Declare a widget, its parameters and parameter types, its supported containers and how template options work.
+keywords: Mage-OS, widget.xml, widget, parameters, parameter types, containers, template, BlockInterface, CMS widget, widget instance
+---
+
+# widget.xml
 
 [TOC]
 
-## Overview
+`widget.xml` declares widgets: blocks that merchants add to CMS pages and blocks with the editor's Insert Widget button, or place on storefront pages under Content > Widgets. The file names the block class, the parameters of the Admin form, and the layout containers and templates the widget supports. `Magento\Widget\Model\Config\Reader` reads it; run `bin/magento cache:clean config` after a change. For a step-by-step introduction, see [Widgets](/docs/{{version}}/widgets).
 
-The `widget.xml` file is an important configuration file in Magento 2 that defines the behavior and properties of
-widgets. Widgets are reusable components that can be placed in various areas of a Magento store to display dynamic
-content. This reference documentation will provide a detailed explanation of the `widget.xml` file and its various
-elements.
+## Location and merging
 
-## XML Structure
+- Path: `<module>/etc/widget.xml`. The file is global.
+- Files merge by `widget` `id`, `parameter` `name`, `option` `name`, `container` `name` and `template` `name`, so a module can add parameters, template options or containers to another module's widget.
+- Schema: `urn:magento:module:Magento_Widget:etc/widget.xsd`. After merging, every widget needs `class`, `label` and `description`, and every `container` at least one `template`.
 
-The `widget.xml` file follows a structured XML format. It consists of a root `<widgets>` element, which contains one or
-more `<widget>` elements. Each `<widget>` element represents a specific widget and contains its configuration details.
-Let's examine the key elements and attributes of the `widget.xml` file.
+## Example
 
-## `<widget>` Element
-
-The `<widget>` element is the main building block of the `widget.xml` file. It defines a widget and its properties. Here
-is an example:
+A widget that lists FAQ questions. `etc/widget.xml`:
 
 ```xml
-<widget id="example_widget" class="Vendor\ExampleWidget\Block\Widget\Example">
-    <label translate="true">Example Widget</label>
-    <description translate="true">This is an example widget.</description>
-    <parameters>
-        <!-- Widget parameters go here -->
-    </parameters>
-    <containers>
-        <!-- Widget containers go here -->
-    </containers>
-    <requiredParameters>
-        <!-- Required widget parameters go here -->
-    </requiredParameters>
-    <supportedBlocks>
-        <!-- Supported block types go here -->
-    </supportedBlocks>
-</widget>
+<?xml version="1.0"?>
+<widgets xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Widget:etc/widget.xsd">
+    <widget id="vendor_faq_questions" class="Vendor\Module\Block\Widget\Questions">
+        <label translate="true">FAQ Questions</label>
+        <description translate="true">List of FAQ questions</description>
+        <parameters>
+            <parameter name="title" xsi:type="text" visible="true" sort_order="10">
+                <label translate="true">Title</label>
+            </parameter>
+            <parameter name="limit" xsi:type="text" visible="true" required="true" sort_order="20">
+                <label translate="true">Number of Questions</label>
+                <value>5</value>
+            </parameter>
+            <parameter name="show_answers" xsi:type="select" visible="true" sort_order="30"
+                       source_model="Magento\Config\Model\Config\Source\Yesno">
+                <label translate="true">Show Answers</label>
+            </parameter>
+            <parameter name="answer_length" xsi:type="text" visible="true" sort_order="40">
+                <label translate="true">Answer Length</label>
+                <description translate="true">Number of characters. Leave empty to show the full answer.</description>
+                <depends>
+                    <parameter name="show_answers" value="1"/>
+                </depends>
+            </parameter>
+            <parameter name="template" xsi:type="select" visible="true" required="true" sort_order="50">
+                <label translate="true">Template</label>
+                <options>
+                    <option name="default" value="Vendor_Module::widget/questions/list.phtml" selected="true">
+                        <label translate="true">List</label>
+                    </option>
+                    <option name="accordion" value="Vendor_Module::widget/questions/accordion.phtml">
+                        <label translate="true">Accordion</label>
+                    </option>
+                </options>
+            </parameter>
+        </parameters>
+        <containers>
+            <container name="content">
+                <template name="list" value="default"/>
+                <template name="accordion" value="accordion"/>
+            </container>
+            <container name="sidebar.additional">
+                <template name="list" value="default"/>
+            </container>
+        </containers>
+    </widget>
+</widgets>
 ```
 
-Let's break down the attributes and child elements of the `<widget>` element:
+The block class must implement `Magento\Widget\Block\BlockInterface`; Mage-OS refuses to render other classes as widgets. The parameter values arrive as block data, so `$block->getData('limit')` returns the "Number of Questions" value:
 
-- `id` (required): An identifier for the widget. It should be unique within the scope of the module.
-- `class` (required): The fully qualified class name of the widget block.
-- `<label>` (required): A user-friendly label for the widget. It can be translated using the `translate` attribute.
-- `<description>` (optional): A description of the widget. It can also be translated.
-- `<parameters>` (optional): This element contains one or more `<parameter>` elements that define the configuration
-  options for the widget.
-- `<containers>` (optional): This element contains one or more `<container>` elements that define where the widget can
-  be placed in the layout.
-- `<requiredParameters>` (optional): This element contains one or more `<parameter>` elements that must be configured
-  when using the widget.
-- `<supportedBlocks>` (optional): This element contains one or more `<block>` elements that specify the block types
-  supported by the widget.
+```php
+<?php
 
-## `<parameter>` Element
+declare(strict_types=1);
 
-The `<parameter>` element defines a configuration option for the widget. It can be of various types, such as text,
-select, boolean, etc. Here is an example:
+namespace Vendor\Module\Block\Widget;
 
-```xml
-<parameters>
-    <parameter name="title" xsi:type="text" required="true">
-        <label translate="true">Title</label>
-        <sort_order>10</sort_order>
-    </parameter>
-    <parameter name="show_price" xsi:type="boolean">
-        <label translate="true">Show Price</label>
-        <sort_order>20</sort_order>
-    </parameter>
-    <!-- More parameters -->
-</parameters>
+use Magento\Framework\View\Element\Template;
+use Magento\Widget\Block\BlockInterface;
+
+class Questions extends Template implements BlockInterface
+{
+    protected $_template = 'Vendor_Module::widget/questions/list.phtml';
+
+    public function getLimit(): int
+    {
+        return max(1, (int) $this->getData('limit'));
+    }
+}
 ```
 
-Let's examine the attributes and child elements of the `<parameter>` element:
+Inserted into a CMS page, the widget becomes a directive with the parameter values as attributes:
 
-- `name` (required): The name of the parameter. It should be unique within the widget.
-- `xsi:type` (required): The type of the parameter. It determines the input field or UI component used to configure the
-  parameter.
-- `required` (optional): Specifies whether the parameter is required or not.
-- `<label>` (required): A user-friendly label for the parameter. It can be translated using the `translate` attribute.
-- `<sort_order>` (optional): Specifies the order in which the parameters are displayed in the widget configuration form.
-
-## `<container>` Element
-
-The `<container>` element defines a layout container where the widget can be placed. It specifies the block name and
-template file for rendering the widget. Here is an example:
-
-```xml
-<containers>
-    <container name="content.top">
-        <template name="widget/example.phtml">
-        </template>
-    </container>
-    <!-- More containers -->
-</containers>
+```text
+{{widget type="Vendor\Module\Block\Widget\Questions" title="Shipping" limit="5" show_answers="1" template="Vendor_Module::widget/questions/list.phtml"}}
 ```
 
-Let's examine the attributes and child elements of the `<container>` element:
+## Reference
 
-- `name` (required): The name of the container. It should match a valid layout container defined in the theme or module.
-- `<template>` (required): The name of the template file used to render the widget in the container.
+### widgets
 
-## `<block>` Element
+The root element. Contains any number of `widget` elements.
 
-The `<block>` element specifies the block types supported by the widget. The supported blocks can be used as child
-blocks within the widget. Here is an example:
+### widget
 
-```xml
-<supportedBlocks>
-    <block name="catalog/product_list"/>
-    <block name="cms/block"/>
-    <!-- More supported blocks -->
-</supportedBlocks>
-```
+Contains `label`, `description`, `parameters` and `containers`, each at most once and in any order.
 
-Let's examine the attributes of the `<block>` element:
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Unique widget id, a valid XML name (`xs:ID`). |
+| `class` | yes, after merging | Block class; must implement `Magento\Widget\Block\BlockInterface`. It becomes the `type` of the directive. |
+| `is_email_compatible` | no | `true` makes the widget available in the editor of newsletter templates and the newsletter queue. |
+| `placeholder_image` | no | Image the editor shows in place of the widget, as `Vendor_Module::images/file.png`. |
+| `ttl` | no | Integer. Core sets it on some widgets, but the widget configuration reader of Mage-OS 4.0 doesn't use it. |
 
-- `name` (required): The name of the supported block type. It should match a valid block type in Magento.
+`label` (name in the widget type list) and `description` (text below it) are required after merging. Both take `translate="true"`.
 
-## Conclusion
+### parameters and parameter
 
-The `widget.xml` file is a powerful configuration file in Magento 2 that allows you to define and customize widgets. By
-understanding the structure and elements of `widget.xml`, you can create dynamic and reusable components for your
-Magento store. Make sure to refer to this documentation for guidance when working with `widget.xml` and leverage the
-provided examples to enhance your understanding.
+`parameters` contains one or more `parameter` elements: the fields of the widget form. Each `parameter` contains an optional `label`, `description` and `depends`, in this order, followed by elements that depend on its type.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Data key of the value on the block, for example `limit`. A parameter named `template` sets the block's template, see [Templates](#templates). |
+| `xsi:type` | yes | Parameter type, see the next table. |
+| `required` | no | Any value except `false` makes the field required. |
+| `visible` | no | `false` hides the field in the form. Default `true`. |
+| `sort_order` | no | Integer position in the form. |
+
+| `xsi:type` | Form field | Type-specific content |
+|------------|------------|-----------------------|
+| `text` | Text input | Optional `<value>`: the default value. |
+| `select` | Dropdown | `<options>` with `option` elements, or a `source_model` attribute with a class that has `toOptionArray()`, such as `Magento\Config\Model\Config\Source\Yesno`. Use this for Yes/No; there is no boolean type. |
+| `multiselect` | Multi-select | Like `select`. |
+| `block` | Custom renderer, for example an entity chooser | A required `<block class="...">` with an optional `<data>` that passes `item` elements to the renderer. Core example: `Magento\Cms\Block\Adminhtml\Block\Widget\Chooser` in the CMS Static Block widget. |
+| `conditions` | Rule conditions | A required `class` attribute, for example `Magento\CatalogWidget\Block\Product\Widget\Conditions` in the Catalog Products List widget. |
+
+### depends
+
+Child of `parameter`. Contains `parameter` elements; the field is shown only when the other parameters have the given values.
+
+| Attribute (of `depends/parameter`) | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Name of the other parameter. |
+| `value` | yes | Value it must have. |
+
+### options and option
+
+`options` is a child of a `select` or `multiselect` parameter and contains one or more `option` elements. Each `option` contains a required `label`.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Option name, unique in the parameter. Container templates refer to it. |
+| `value` | yes, after merging | Stored value, for a `template` parameter the template path. |
+| `selected` | no | `true` makes the option the default. |
+
+### containers, container and template
+
+`containers` contains one or more `container` elements: the layout containers that a widget instance (Content > Widgets) can be placed in. Each `container` contains one or more `template` elements.
+
+| Attribute (of `container`) | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Name of a layout container, for example `content` or `sidebar.additional`. |
+
+| Attribute (of `template`) | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Key of the entry, unique in the container. |
+| `value` | yes | `name` of an `option` of the widget's `template` parameter. |
+
+## Templates
+
+The `template` parameter is a normal `select` parameter whose option values are template paths. Its selected value is passed to the block as `template`, which replaces the block's default `$_template`.
+
+- In the editor, the merchant picks any option of the `template` parameter.
+- For a widget instance, the Template field lists only the options that the chosen container allows: Mage-OS looks up the `template` entries of that `container` and resolves each `value` to the option with that `name`. In the example, the `content` container offers both templates, `sidebar.additional` only the list.
+- Without `<containers>`, a widget instance can be placed in every container that has a `label` in the layout, and all template options are offered.
+
+Use `Vendor_Module::` paths in option values. A path without a module prefix, like `widget/static_block/default.phtml` in `Magento_Cms`, is resolved relative to the module of the block class.
+
+## Related pages
+
+- [Widgets](/docs/{{version}}/widgets): create and place a widget step by step.
+- [Layout XML](/docs/{{version}}/layout_xml): containers and their labels.
+- [system.xml](/docs/{{version}}/system_xml): source models.
+- [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates)
+- [Cache management](/docs/{{version}}/cache-management)

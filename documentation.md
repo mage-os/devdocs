@@ -92,7 +92,7 @@
   - [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml)
   - [fieldset.xml](/docs/{{version}}/fieldset_xml)
   - [indexer.xml](/docs/{{version}}/indexer_xml)
-  - [layout.xml](/docs/{{version}}/layout_xml)
+  - [Layout XML](/docs/{{version}}/layout_xml)
   - [menu.xml](/docs/{{version}}/menu_xml)
   - [routes.xml](/docs/{{version}}/routes_xml)
   - [system.xml](/docs/{{version}}/system_xml)

@@ -1,116 +1,120 @@
-# `menu.xml` Reference Documentation
+---
+description: menu.xml reference for Mage-OS. Add, update and remove Admin menu items, link them to an ACL resource and build the hierarchy with parent.
+keywords: Mage-OS, menu.xml, Admin menu, add, update, remove, ACL resource, parent, sortOrder, dependsOnConfig
+---
+
+# menu.xml
 
 [TOC]
 
-## Introduction
+`menu.xml` adds items to the Admin menu, changes existing items or removes them. `Magento\Backend\Model\Menu\Config` reads the files of all enabled modules, builds the menu and caches it in the `config` cache, so run `bin/magento cache:clean config` after a change. Every item needs an ACL resource from [acl.xml](/docs/{{version}}/acl_xml): an admin user only sees the items that their role allows.
 
-The `menu.xml` file is an important configuration file in Magento 2 that defines the structure and content of menu items
-in your store. It is located in the `etc/adminhtml` directory of your module or theme. This file is used to create or
-modify menus in the Magento admin panel.
+## Location and merging
 
-## Menu Structure
+- Path: `<module>/etc/adminhtml/menu.xml`. Only modules can contain it, not themes.
+- The files are not merged element by element. Mage-OS collects every `add`, `update` and `remove` instruction of all modules and applies them to the item with the same `id`. An `update` overrides the attributes of an `add`, whatever the module order, and `remove` hides the item and its children. Two `add` instructions with the same `id` throw an exception.
+- The hierarchy comes only from the `parent` attribute. `add` elements can't be nested.
+- Schema: `urn:magento:module:Magento_Backend:etc/menu.xsd`.
 
-The `menu.xml` file uses XML tags to define the structure of the menu. Each menu item is created as a `<add>` tag within
-the `<menu>` tag. Here is an example of a simple menu structure:
+## Example
+
+A module adds an "FAQ" section with a "Questions" link to the Content menu. `etc/adminhtml/menu.xml`:
 
 ```xml
-<config>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
     <menu>
-        <add id="Vendor_Module::menu_item1"
-             title="Menu Item 1"
-             module="Vendor_Module"
-             sortOrder="10"
-             parent="Magento_Backend::content"
-             action="module/controller/action"/>
-        <add id="Vendor_Module::menu_item2"
-             title="Menu Item 2"
-             module="Vendor_Module"
-             sortOrder="20"
-             parent="Vendor_Module::menu_item1"
-             resource="Vendor_Module::resource"/>
+        <add id="Vendor_Module::faq" title="FAQ" translate="title" module="Vendor_Module"
+             sortOrder="60" parent="Magento_Backend::content" resource="Vendor_Module::faq"/>
+        <add id="Vendor_Module::faq_questions" title="Questions" translate="title" module="Vendor_Module"
+             sortOrder="10" parent="Vendor_Module::faq" action="vendor_faq/question/index"
+             resource="Vendor_Module::faq_questions"/>
     </menu>
 </config>
 ```
 
-In this example, we have two menu items: "Menu Item 1" and "Menu Item 2".
+- `Vendor_Module::faq` has no `action`, so it's a heading in the Content flyout; `Vendor_Module::faq_questions` is the link below it.
+- `action="vendor_faq/question/index"` is an Admin route: `vendor_faq` is the route `id` from `etc/adminhtml/routes.xml` (see [routes.xml](/docs/{{version}}/routes_xml)), followed by controller and action.
+- The controller should declare `public const ADMIN_RESOURCE = 'Vendor_Module::faq_questions';` and call `$resultPage->setActiveMenu('Vendor_Module::faq_questions')`, so that the item is highlighted.
 
-- The `id` attribute uniquely identifies each menu item. It follows the format `Vendor_Module::menu_item_id`,
-  where `Vendor_Module` is the module name and `menu_item_id` is a unique identifier for the menu item.
-- The `title` attribute sets the display name of the menu item.
-- The `module` attribute specifies the module that owns the menu item.
-- The `sortOrder` attribute determines the order in which the menu items are displayed.
-- The `parent` attribute defines the parent menu item of the current menu item. The `parent` attribute value should be
-  set to the `id` of the parent menu item.
-- The `action` attribute specifies the controller and action that will be executed when the menu item is clicked.
-- The `resource` attribute restricts access to the menu item based on user roles and permissions.
-
-## Menu Item Configuration
-
-Each menu item can be further configured using additional XML tags within the `<add>` tag. Here are some commonly used
-configuration options:
-
-### ACL Resource
-
-The `<resource>` tag is used to specify the ACL resource that controls access to the menu item. It is recommended to
-define a unique ACL resource for each menu item to manage user permissions effectively. For example:
+The two ACL resources go into `etc/acl.xml`, below the resources of their parent menu items:
 
 ```xml
-<add id="Vendor_Module::menu_item3"
-     title="Menu Item 3"
-     module="Vendor_Module"
-     sortOrder="30"
-     parent="Vendor_Module::menu_item2">
-    <resource>Vendor_Module::resource</resource>
-</add>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::content">
+                    <resource id="Vendor_Module::faq" title="FAQ" translate="title" sortOrder="60">
+                        <resource id="Vendor_Module::faq_questions" title="Questions" translate="title" sortOrder="10"/>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>
 ```
 
-### Menu Item Icons
+## Reference
 
-You can add icons to your menu items using the `<add>` tag's `resource` attribute. Magento 2 supports a wide range of
-icons provided by the Font Awesome library. For example:
+### config and menu
+
+`config` is the root element and contains exactly one `menu` element. `menu` contains any number of `add`, `update` and `remove` elements in any order.
+
+### add
+
+Creates a menu item.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Unique item id, by convention `Vendor_Module::name`. Allowed characters: `[A-Za-z0-9/_:]`, at least 3. |
+| `title` | yes | Label, 3 to 50 characters. |
+| `module` | yes | Module that owns the item. The item is hidden when the output of this module is disabled. |
+| `resource` | yes | ACL resource, for example `Vendor_Module::faq_questions`. The item is shown only if the admin user's role allows it. |
+| `parent` | no | `id` of the parent item. Without `parent`, the item is a top-level entry of the left menu bar. |
+| `action` | no | Admin route path `<route id>/<controller>/<action>`; allowed characters `[a-zA-Z0-9/_-]`. Items without `action` only group their children. |
+| `sortOrder` | no | Integer position among the siblings. |
+| `dependsOnModule` | no | Module name. The item is shown only if this module is enabled. |
+| `dependsOnConfig` | no | Config path, for example `vendor_faq/general/enabled`. The item is shown only if this flag is set. |
+| `toolTip` | no | Tooltip text, 3 to 50 characters. |
+| `target` | no | `target` of the link, for example `_blank`. |
+| `translate` | no | Attributes to translate, normally `title`. |
+
+### update
+
+Changes attributes of an item that another `add` creates. Takes the same attributes as `add`; only `id` is required. Use it to rename an item, change its `sortOrder` or `resource`, or move it under another `parent`.
+
+### remove
+
+Removes an item and all its children.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | `id` of the item to remove. |
+
+## Change or remove core items
+
+Find the `id` of an item in the `etc/adminhtml/menu.xml` of the module that adds it. The top-level items Dashboard, Marketing, Content, Stores and System come from `Magento_Backend` (`Magento_Backend::dashboard`, `Magento_Backend::marketing`, `Magento_Backend::content`, `Magento_Backend::stores`, `Magento_Backend::system`).
 
 ```xml
-<add id="Vendor_Module::menu_item4"
-     title="Menu Item 4"
-     module="Vendor_Module"
-     sortOrder="40"
-     parent="Vendor_Module::menu_item3"
-     action="module/controller/action">
-    <resource>Vendor_Module::resource</resource>
-    <arguments>
-        <argument name="icon" xsi:type="string">fa-icon-name</argument>
-    </arguments>
-</add>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <update id="Magento_Backend::system_cache" title="Caches" sortOrder="5"/>
+        <remove id="Magento_Backend::system_design_schedule"/>
+    </menu>
+</config>
 ```
 
-Replace `fa-icon-name` with the desired Font Awesome icon class name.
+Removing a menu item doesn't block its page: the URL still works for users whose role allows the controller's ACL resource. Restrict the role in System > Permissions > User Roles instead.
 
-### Menu Item Submenus
+## Related pages
 
-You can create submenus by adding multiple levels of menu items. Each submenu is defined by adding a nested `<add>` tag
-within the parent menu item's `<add>` tag. For example:
-
-```xml
-<add id="Vendor_Module::menu_item5"
-     title="Menu Item 5"
-     module="Vendor_Module"
-     sortOrder="50"
-     parent="Magento_Backend::content">
-    <add id="Vendor_Module::menu_item6"
-         title="Menu Item 6"
-         module="Vendor_Module"
-         sortOrder="10"
-         parent="Vendor_Module::menu_item5"
-         action="module/controller/action">
-        <resource>Vendor_Module::resource</resource>
-    </add>
-</add>
-```
-
-In this example, "Menu Item 6" is a submenu of "Menu Item 5".
-
-## Conclusion
-
-The `menu.xml` file is a crucial component in defining the structure and content of menus in the Magento admin panel. By
-understanding its structure and configuration options, you can create customized menus that fit your specific needs. Use
-the provided examples and code snippets as a reference to help you create and modify menu items effectively.
+- [acl.xml](/docs/{{version}}/acl_xml)
+- [routes.xml](/docs/{{version}}/routes_xml)
+- [system.xml](/docs/{{version}}/system_xml): settings pages appear under Stores > Configuration, not in `menu.xml`.
+- [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)

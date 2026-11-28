@@ -1,103 +1,139 @@
-# `cron_jobs.xml` Reference Documentation
+---
+description: Reference for crontab.xml in Mage-OS. Declare cron jobs with instance, method, schedule or config_path, and assign them to a cron group.
+keywords: Mage-OS, crontab.xml, cron jobs, cron schedule, config_path, cron group, cron:run, cron_schedule
+---
+
+# crontab.xml
 
 [TOC]
 
-## Introduction
+`etc/crontab.xml` declares a module's cron jobs: which class and method to run, when, and in which cron
+group. `bin/magento cron:run`, started every minute by the system crontab, reads the merged configuration
+through `Magento\Cron\Model\Config\Reader\Xml`, writes upcoming runs to the `cron_schedule` table and executes
+the runs that are due. The configuration is cached in the `config` cache, so run `bin/magento cache:flush`
+after a change. Only files named `crontab.xml` are read; a file with any other name, such as
+`cron_jobs.xml`, is ignored.
 
-This reference documentation provides an in-depth explanation of the cron_jobs.xml file in Magento 2. Cron jobs are
-scheduled tasks that are executed at predefined intervals. The cron_jobs.xml file allows you to configure and manage
-these cron jobs in Magento 2.
+## Location and merging
 
-## File Location and Structure
-
-The cron_jobs.xml file is located in the `app/code/*Vendor*/*Module*/etc` folder of your Magento installation. It
-follows the XML file format and defines the configuration for cron jobs.
-
-Here is an example of the file structure:
-
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
-    <group id="default">
-        <job name="job_name" instance="*Vendor*\*Module*\Cron\*CronClass*" method="execute">
-            <schedule>*schedule_expression*</schedule>
-        </job>
-    </group>
-</config>
-```
-
-## File Components
-
-The cron_jobs.xml file consists of the following components:
-
-### 1. `config` Root Element
-
-The `config` root element encloses the entire XML configuration. It includes the `xmlns:xsi` attribute, which specifies
-the XML namespace for the `xsi` prefix, and the `xsi:noNamespaceSchemaLocation` attribute, which points to the cron jobs
-XSD schema location.
-
-### 2. `group` Element
-
-The `group` element groups related cron jobs together. It has a required `id` attribute that identifies the group.
-
-### 3. `job` Element
-
-The `job` element defines a single cron job within a group. It has the following attributes:
-
-- `name`: Specifies the unique name of the cron job.
-- `instance`: Specifies the fully qualified class name of the cron job's implementation class.
-- `method`: Specifies the method of the cron job's implementation class that should be executed.
-
-### 4. `schedule` Element
-
-The `schedule` element specifies the cron expression or schedule for the job. It defines when the cron job should be
-executed. The `*schedule_expression*` should follow the cron syntax.
+- Path: `<module>/etc/crontab.xml`. There are no area-specific variants.
+- Files are merged by group `id` and, inside a group, by job `name`. To change a job of another module,
+  repeat its group and job with all required attributes in a module that loads after it (`<sequence>` in
+  `module.xml`).
+- Schema: `urn:magento:module:Magento_Cron:etc/crontab.xsd`.
 
 ## Example
 
-Let's consider an example to illustrate the usage of the cron_jobs.xml file. Assume we have a module
-named `Vendor_Module` with a cron job that needs to run every hour.
-
-1. Create the `cron_jobs.xml` file in the module's `etc` folder with the following content:
+`etc/crontab.xml` with one job in the core `default` group and one in the module's own `vendor_module`
+group, which is declared in [cron_groups.xml](/docs/{{version}}/cron_groups_xml):
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
     <group id="default">
-        <job name="vendor_module_cron" instance="Vendor\Module\Cron\MyCronClass" method="execute">
+        <job name="vendor_module_cleanup_items" instance="Vendor\Module\Cron\CleanupItems" method="execute">
+            <schedule>15 3 * * *</schedule>
+        </job>
+    </group>
+    <group id="vendor_module">
+        <job name="vendor_module_export_feed" instance="Vendor\Module\Cron\ExportFeed" method="execute">
             <schedule>0 * * * *</schedule>
+            <config_path>vendor_module/feed/cron_expression</config_path>
         </job>
     </group>
 </config>
 ```
 
-2. In the above example, the `group` element has an `id` attribute set to `default`. The `job` element has a `name`
-   attribute set to `vendor_module_cron`, an `instance` attribute set to `Vendor\Module\Cron\MyCronClass`, and
-   a `method` attribute set to `execute`. The `schedule` element specifies that the cron job should run every hour at
-   the 0th minute.
+The cleanup job runs daily at 03:15. The export job takes its expression from the configuration value
+`vendor_module/feed/cron_expression` and falls back to `<schedule>` (hourly) while that value is empty.
 
-3. In your PHP code, create the implementation class `MyCronClass` under `Vendor\Module\Cron`:
+The job class:
 
 ```php
 <?php
+declare(strict_types=1);
+
 namespace Vendor\Module\Cron;
 
-class MyCronClass
+use Psr\Log\LoggerInterface;
+use Vendor\Module\Model\ItemCleaner;
+
+class CleanupItems
 {
-    public function execute()
+    public function __construct(
+        private readonly ItemCleaner $itemCleaner,
+        private readonly LoggerInterface $logger
+    ) {
+    }
+
+    public function execute(): void
     {
-        // Perform the required cron job tasks here
+        $deleted = $this->itemCleaner->deleteExpired();
+        $this->logger->info(sprintf('Vendor_Module: deleted %d expired items', $deleted));
     }
 }
 ```
 
-4. With the above configuration and code, the `execute()` method of the `MyCronClass` class will be executed every hour.
+The class is created with the object manager, so constructor injection works. The method receives the
+`Magento\Cron\Model\Schedule` of the run as its only argument; declare the parameter only if you need it.
+If the method throws, the run is marked `error` and the exception is logged; otherwise it's marked
+`success`.
 
-## Conclusion
+## Reference
 
-The cron_jobs.xml file allows you to configure and manage cron jobs in Magento 2. By following the structure and syntax
-described in this documentation, you can define cron jobs and specify their schedules. Remember to provide the necessary
-implementation class and method for each cron job.
- 
+### config
+
+Root element. Contains one or more `<group>` elements.
+
+### group
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Cron group of the jobs: `default`, another core group (`index`, `consumers`) or a group declared in a `cron_groups.xml`. |
+
+Contains one or more `<job>` elements. Job names must be unique within the group.
+
+> **Warning**
+> A group id that no `cron_groups.xml` declares has no "schedule ahead" time, so its jobs are never
+> scheduled and never run.
+
+### job
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Job code, stored in `cron_schedule.job_code`. Prefix it with your module name. |
+| `instance` | yes | Class to run. |
+| `method` | yes | Public method to call, usually `execute`. |
+
+Child elements, both optional, in this order:
+
+| Element | Description |
+|---------|-------------|
+| `<schedule>` | Cron expression with exactly five space-separated fields: minute, hour, day of month, month, day of week. For example `*/5 * * * *`. |
+| `<config_path>` | Configuration path whose value is the cron expression, for example a field of your `system.xml`. When the value is set, it wins over `<schedule>`. |
+
+A job without an expression (no `<schedule>` and an empty `config_path` value) is not scheduled, and its
+pending runs are removed. This is how a configurable job is switched off.
+
+## Run and check cron jobs
+
+```bash
+bin/magento cron:install
+bin/magento cron:run
+bin/magento cron:run --group=vendor_module
+```
+
+`cron:install` adds the Mage-OS entries to the crontab of the current system user. `cron:run` processes all
+groups once; `--group` limits it to one group and `--exclude-group` skips a group. If
+`app/etc/env.php` contains `'cron' => ['enabled' => 0]`, `cron:run` runs nothing.
+
+Every run is a row in `cron_schedule` with the status `pending`, `running`, `success`, `missed` or `error`,
+plus the error message in `messages`. Cron also logs to `var/log/cron.log`.
+
+## Related pages
+
+- [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
+- [Cron jobs](/docs/{{version}}/cron-jobs)
+- [system.xml](/docs/{{version}}/system_xml)
+- [CLI commands](/docs/{{version}}/cli-commands)

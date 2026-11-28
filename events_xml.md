@@ -1,99 +1,144 @@
-# `events.xml` Reference Documentation
+---
+description: Reference for events.xml in Mage-OS. Register observers per area, the observer attributes, ObserverInterface, and disabling core observers.
+keywords: Mage-OS, events.xml, observer, ObserverInterface, event dispatch, areas, disable observer, shared
+---
+
+# events.xml
 
 [TOC]
 
-The `events.xml` file in Magento 2 is crucial for creating and handling events within the system. This file is
-responsible for defining the events and the observers which listen to these events.
+`etc/events.xml` registers observers: classes that run when code dispatches an event with
+`Magento\Framework\Event\ManagerInterface::dispatch()`. The files are read by
+`Magento\Framework\Event\Config\Reader` and cached in the `config` cache, so run `bin/magento cache:flush`
+after a change.
 
-## Overview
+## Location and merging
 
-Magento 2's `events.xml` is typically located under the `etc` directory in a module. The directory structure is as
-follows:
+| File | Observers run in |
+|------|------------------|
+| `<module>/etc/events.xml` | All areas |
+| `<module>/etc/frontend/events.xml` | Storefront |
+| `<module>/etc/adminhtml/events.xml` | Admin |
+| `<module>/etc/webapi_rest/events.xml` | REST API |
+| `<module>/etc/webapi_soap/events.xml` | SOAP API |
+| `<module>/etc/graphql/events.xml` | GraphQL API |
+| `<module>/etc/crontab/events.xml` | Cron (`bin/magento cron:run`) |
 
-```plaintext
-app
-└── code
-    └── Vendor
-        └── Module
-            └── etc
-                ├── events.xml
-                └── ...
-```
+An area file is loaded in addition to the global file when that area runs. Files are merged by event `name`
+and observer `name`, so a module that repeats an existing event and observer name changes that observer. Put
+such an override in the same area file as the original and make your module load after the original one
+(`<sequence>` in `module.xml`).
 
-## File Structure
+Schema: `urn:magento:framework:Event/etc/events.xsd`.
 
-The `events.xml` file uses XML format and generally follows this structure:
+## Example
+
+`etc/events.xml`:
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
-    <event name="event_name">
-        <observer name="observer_name" instance="Vendor\Module\Observer\ObserverClass" method="execute"/>
+    <event name="sales_order_place_after">
+        <observer name="vendor_module_notify_warehouse" instance="Vendor\Module\Observer\NotifyWarehouse"/>
     </event>
 </config>
 ```
 
-- `event_name` refers to the event's unique name, which will be dispatched by Magento.
-- `observer_name` is the unique name of the observer in the context of this event.
-- `Vendor\Module\Observer\ObserverClass` is the class responsible for handling the event when it's triggered.
-- `method` is the method in the ObserverClass that will be called.
-
-## Defining an Event
-
-Defining an event in the `events.xml` file is as simple as adding an `event` tag with a unique `name` attribute. Here's
-an example:
-
-```xml
-<event name="catalog_product_save_after">
-    <observer name="catalog_product_save_after_observer" instance="Vendor\Module\Observer\ProductSaveAfter"
-              method="execute"/>
-</event>
-```
-
-In this case, the `catalog_product_save_after` event is defined, which will trigger after a product is saved.
-
-## Defining an Observer
-
-Defining an observer for the event involves adding an `observer` tag inside the `event` tag. The `instance` attribute
-specifies the class that will handle this event, while the `method` attribute defines the method that will be called.
-
-```xml
-<observer name="catalog_product_save_after_observer" instance="Vendor\Module\Observer\ProductSaveAfter"
-          method="execute"/>
-```
-
-Here, when the `catalog_product_save_after` event triggers, the `execute` method of
-the `Vendor\Module\Observer\ProductSaveAfter` class will be called.
-
-## Observer Class
-
-An observer class typically extends `Magento\Framework\Event\ObserverInterface` and implements the `execute` method,
-where the event logic resides.
-
-Here's a sample observer class:
+`Magento\Sales\Model\Order::place()` dispatches `sales_order_place_after` with the order under the key
+`order`. The observer:
 
 ```php
 <?php
+declare(strict_types=1);
 
 namespace Vendor\Module\Observer;
 
-use Magento\Framework\Event\ObserverInterface;
 use Magento\Framework\Event\Observer;
+use Magento\Framework\Event\ObserverInterface;
+use Magento\Sales\Api\Data\OrderInterface;
+use Vendor\Module\Model\WarehouseNotifier;
 
-class ProductSaveAfter implements ObserverInterface
+class NotifyWarehouse implements ObserverInterface
 {
-    public function execute(Observer $observer)
+    public function __construct(
+        private readonly WarehouseNotifier $warehouseNotifier
+    ) {
+    }
+
+    public function execute(Observer $observer): void
     {
-        $product = $observer->getEvent()->getProduct();
-        // Handle the event logic here
+        /** @var OrderInterface $order */
+        $order = $observer->getEvent()->getData('order');
+        $this->warehouseNotifier->notify($order);
     }
 }
 ```
 
-## Conclusion
+Observers run synchronously, inside the request or transaction that dispatched the event. Keep them fast and
+move slow work, such as calls to external systems, to a message queue or a cron job.
 
-The `events.xml` file plays a crucial role in Magento 2's event-driven programming paradigm. It facilitates interaction
-between modules and helps maintain code decoupling, making it easier to modify or extend the functionalities. By
-mastering event and observer implementation in Magento 2, developers can build highly flexible and scalable ecommerce
-solutions.
+## Reference
+
+### config
+
+Root element. Contains any number of `<event>` elements. Each event name may appear only once per file.
+
+### event
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Event name as passed to `dispatch()`. Letters, digits and underscores only; matched case-insensitively. |
+
+Contains one or more `<observer>` elements with unique names.
+
+### observer
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Observer name, unique within the event. Prefix it with your module name so you don't replace another module's observer by accident. |
+| `instance` | yes, for a new observer | Class that implements `Magento\Framework\Event\ObserverInterface`. Leave it out only when you change an existing observer, for example to disable it. |
+| `disabled` | no | `true` switches the observer off. Only the literal value `true` is recognized. |
+| `shared` | no | `false` creates a new observer instance for every dispatch. Default: one shared instance. Only the literal value `false` is recognized. |
+
+There is no `method` attribute: Mage-OS always calls `execute(Observer $observer)` of the
+`ObserverInterface`. A `method` attribute fails schema validation in developer mode. An observer class that
+doesn't implement the interface throws a `LogicException` in developer mode and is skipped with a log entry
+in the other modes.
+
+## Disable a core observer
+
+Repeat the event and the observer name with `disabled="true"`. For example, `Magento_Customer` registers the
+`customer_visitor` observer for `controller_action_predispatch` in `etc/frontend/events.xml`, so the override
+goes into your `etc/frontend/events.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="controller_action_predispatch">
+        <observer name="customer_visitor" disabled="true"/>
+    </event>
+</config>
+```
+
+Check what the observer does before you switch it off; this one, for example, tracks storefront visitors.
+
+## Dispatch your own event
+
+Inject `Magento\Framework\Event\ManagerInterface` and pass the data as an array:
+
+```php
+$this->eventManager->dispatch('vendor_module_item_save_after', ['item' => $item]);
+```
+
+Observers read it with `$observer->getEvent()->getData('item')`. Prefix your event names with your module
+name.
+
+## Related pages
+
+- [Observers](/docs/{{version}}/observers)
+- [Events](/docs/{{version}}/events)
+- [Plugins](/docs/{{version}}/plugins)
+- [di.xml](/docs/{{version}}/di_xml)
+- [crontab.xml](/docs/{{version}}/crontab_xml)

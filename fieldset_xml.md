@@ -1,172 +1,158 @@
-# `fieldset.xml` Reference Documentation
+---
+description: fieldset.xml reference for Mage-OS. Declare the fields that DataObject\Copy copies between objects, for example from quote to order.
+keywords: Mage-OS, fieldset.xml, DataObject Copy, copyFieldsetToTarget, getDataFromFieldset, quote to order, aspect, targetField
+---
+
+# fieldset.xml
 
 [TOC]
 
-## Introduction
+`fieldset.xml` lists which fields Mage-OS copies from one object to another, for example from the quote to the order when a customer places an order. `Magento\Framework\DataObject\Copy` reads the merged file through `Magento\Framework\DataObject\Copy\Config` and copies the listed fields in `copyFieldsetToTarget()` and `getDataFromFieldset()`. The merged configuration is cached in the `config` cache, so run `bin/magento cache:clean config` after you change the file.
 
-The `fieldset.xml` file is an important configuration file in the Magento 2 framework. It is used to define and modify
-the structure of data fields retrieved from database tables and models. This documentation will guide you through the
-different elements and attributes used in `fieldset.xml` and their corresponding functionalities. By understanding and
-correctly using `fieldset.xml`, you can customize and extend the data fields in your Magento 2 application.
+> **Note**
+> `fieldset.xml` has nothing to do with the `<fieldset>` of UI component forms or the `<fieldset>` element of [indexer.xml](/docs/{{version}}/indexer_xml).
 
-## File Structure
+## Location and merging
 
-The `fieldset.xml` file follows a specific structure that consists of one or more `<fieldset>` elements.
-Each `<fieldset>` element can contain one or more `<container>` elements, and each `<container>` element can contain one
-or more `<field>` elements. Here is an example of the basic structure of a `fieldset.xml` file:
+- Path: `<module>/etc/fieldset.xml`. The file is global: there are no area-specific variants, and themes can't contain it.
+- Mage-OS merges the files of all enabled modules. Elements merge by `scope` `id`, `fieldset` `id`, `field` `name` and `aspect` `name`, so your module can add fields to a core fieldset such as `sales_convert_quote` without copying it.
+- Schema: `urn:magento:framework:DataObject/etc/fieldset.xsd`. Each file is validated against `fieldset_file.xsd`, the merged result against `fieldset.xsd`.
 
-```xml
-<fieldset>
-    <container name="container_name">
-        <field name="field_name" sortOrder="sort_order" component="component_name"/>
-    </container>
-</fieldset>
-```
+## Example
 
-Throughout this documentation, we will examine each element and attribute in detail, providing examples and code
-snippets to illustrate their usage.
-
-## Element: fieldset
-
-The `<fieldset>` element is the root element of the `fieldset.xml` file. It is used to define a group of data fields.
-Each `fieldset.xml` file can contain multiple `<fieldset>` elements. Here is an example of a `fieldset.xml` file with
-multiple `<fieldset>` elements:
+A module stores a delivery note in a `delivery_note` column on both the `quote` and the `sales_order` table (declared in [db_schema.xml](/docs/{{version}}/db_schema_xml)). It also maps customer data for an ERP export. `etc/fieldset.xml`:
 
 ```xml
-<fieldset>
-    <!-- First fieldset definition -->
-</fieldset>
-
-<fieldset>
-<!-- Second fieldset definition -->
-</fieldset>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:DataObject/etc/fieldset.xsd">
+    <scope id="global">
+        <fieldset id="sales_convert_quote">
+            <field name="delivery_note">
+                <aspect name="to_order"/>
+            </field>
+        </fieldset>
+        <fieldset id="vendor_module_customer">
+            <field name="email">
+                <aspect name="to_erp" targetField="mail"/>
+            </field>
+            <field name="firstname">
+                <aspect name="to_erp" targetField="first_name"/>
+            </field>
+            <field name="lastname">
+                <aspect name="to_erp" targetField="last_name"/>
+            </field>
+        </fieldset>
+    </scope>
+</config>
 ```
 
-## Element: container
+- The first fieldset needs no PHP: when an order is placed, `Magento\Quote\Model\Quote\Address\ToOrder::convert()` calls `copyFieldsetToTarget('sales_convert_quote', 'to_order', $quote, $order)`, so `delivery_note` is copied from the quote to the order.
+- The second fieldset is your own. The code that uses it is shown in [Copy data in your own code](#copy-data-in-your-own-code).
 
-The `<container>` element is used to group related fields together within a `<fieldset>`. It provides a way to organize
-and structure the fields. Each `<container>` element can contain one or more `<field>` elements. Here is an example of
-a `fieldset.xml` file with a `<container>` element:
+## Reference
 
-```xml
-<fieldset>
-    <container name="billing_information">
-        <field name="first_name" sortOrder="10" component="Magento_Ui/js/form/element/abstract"/>
-        <field name="last_name" sortOrder="20" component="Magento_Ui/js/form/element/abstract"/>
-    </container>
-</fieldset>
+### config
+
+The root element. Contains any number of `scope` elements.
+
+### scope
+
+Child of `config`. Contains one or more `fieldset` elements.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Scope of the fieldsets. Core files only use `global`, and `copyFieldsetToTarget()` and `getDataFromFieldset()` read `global` unless the caller passes another `$root` argument. Type `xs:ID`: a valid XML name, unique in the file. |
+
+### fieldset
+
+Child of `scope`. Contains one or more `field` elements.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Name that PHP code passes as the first argument (`$fieldset`), for example `sales_convert_quote`. Type `xs:ID`: a valid XML name, unique in the file. |
+
+### field
+
+Child of `fieldset`. Contains one or more `aspect` elements.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Key to read from the source, for example `delivery_note`. |
+
+### aspect
+
+Child of `field`. Has no content.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Name that PHP code passes as the second argument (`$aspect`), for example `to_order`. One field can have several aspects, one per copy direction. |
+| `targetField` | no | Key to write on the target. Default: the field `name`. |
+
+### How values are read and written
+
+The source and the target can be arrays, `DataObject` instances or data interfaces (`ExtensibleDataInterface`, `AbstractSimpleObject`). For a data interface, `Copy` calls the getter or setter (`getDeliveryNote()`, `setDeliveryNote()`) if it exists, then an extension attribute with that name, and otherwise falls back to `getData()`/`setData()`.
+
+## Fieldsets that core code copies
+
+Add a `field` to one of these fieldsets to copy your own column along with the core data.
+
+| Fieldset | Aspect | Copies | Called in |
+|----------|--------|--------|-----------|
+| `sales_convert_quote` | `to_order` | quote → order | `Magento\Quote\Model\Quote\Address\ToOrder` |
+| `sales_convert_quote_address` | `to_order` | quote address → order | `Magento\Quote\Model\Quote\Address\ToOrder` |
+| `quote_convert_item` | `to_order_item` | quote item → order item | `Magento\Quote\Model\Quote\Item\ToOrderItem` |
+| `sales_convert_order` | `to_invoice`, `to_shipment`, `to_cm` | order → invoice, shipment, credit memo | `Magento\Sales\Model\Convert\Order` |
+| `sales_copy_order` | `to_edit` | order → quote when an admin edits an order | `Magento\Sales\Model\AdminOrder\Create` |
+| `customer_account` | `to_quote` | customer → quote | `Magento\Quote\Model\Quote` |
+
+To see every fieldset, search the `etc/fieldset.xml` files in `vendor/mage-os/module-*`.
+
+## Copy data in your own code
+
+Inject `Magento\Framework\DataObject\Copy` and pass the fieldset and aspect names:
+
+- `copyFieldsetToTarget($fieldset, $aspect, $source, $target)` writes the fields onto `$target` and returns it. Afterwards it dispatches the event `core_copy_fieldset_<fieldset>_<aspect>` (for example `core_copy_fieldset_sales_convert_quote_to_order`) with `source`, `target` and `root`, so an observer can add values that can't be copied one to one.
+- `getDataFromFieldset($fieldset, $aspect, $source)` returns the fields as an array, keyed by `targetField`, and dispatches no event. It returns `null` if the fieldset doesn't exist.
+
+The mapper for the `vendor_module_customer` fieldset from the example:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Customer\Api\CustomerRepositoryInterface;
+use Magento\Framework\DataObject\Copy;
+
+class ErpCustomerMapper
+{
+    public function __construct(
+        private readonly CustomerRepositoryInterface $customerRepository,
+        private readonly Copy $objectCopyService
+    ) {
+    }
+
+    /**
+     * Returns ['mail' => ..., 'first_name' => ..., 'last_name' => ...].
+     *
+     * @return array<string, mixed>
+     */
+    public function map(int $customerId): array
+    {
+        $customer = $this->customerRepository->getById($customerId);
+
+        return $this->objectCopyService->getDataFromFieldset('vendor_module_customer', 'to_erp', $customer) ?? [];
+    }
+}
 ```
 
-## Element: field
+## Related pages
 
-The `<field>` element is used to define a data field within a `<container>`. It specifies the name, sort order, and
-component of the field. The name attribute is mandatory, while the sortOrder and component attributes are optional. Here
-is an example of a `fieldset.xml` file with a `<field>` element:
-
-```xml
-<fieldset>
-    <container name="billing_information">
-        <field name="first_name" sortOrder="10" component="Magento_Ui/js/form/element/abstract"/>
-    </container>
-</fieldset>
-```
-
-## Attribute: name
-
-The `name` attribute is used to specify the name of a `<container>` or `<field>`. It serves as a unique identifier for
-the container or field within the `fieldset.xml` file. The name should be a string without spaces or special characters.
-For example, a field with the name "first_name" can be defined as follows:
-
-```xml
-<fieldset>
-    <container name="billing_information">
-        <field name="first_name" sortOrder="10" component="Magento_Ui/js/form/element/abstract"/>
-    </container>
-</fieldset>
-```
-
-## Attribute: sortOrder
-
-The `sortOrder` attribute is used to specify the order in which fields are rendered within a `<container>`. Fields with
-lower `sortOrder` values will be rendered before fields with higher `sortOrder` values. The `sortOrder` attribute is
-optional, and if not specified, fields will be rendered in the order they are defined in the `fieldset.xml` file. Here
-is an example of a `fieldset.xml` file with fields sorted using the `sortOrder` attribute:
-
-```xml
-<fieldset>
-    <container name="billing_information">
-        <field name="first_name" sortOrder="10" component="Magento_Ui/js/form/element/abstract"/>
-        <field name="last_name" sortOrder="20" component="Magento_Ui/js/form/element/abstract"/>
-    </container>
-</fieldset>
-```
-
-## Attribute: component
-
-The `component` attribute is used to specify the JavaScript component that will render the field in the user interface.
-The component determines the behavior and appearance of the field. The value of the `component` attribute should be a
-valid JavaScript component path. Here is an example of a `fieldset.xml` file with a field component specified:
-
-```xml
-<fieldset>
-    <container name="billing_information">
-        <field name="first_name" sortOrder="10" component="Magento_Ui/js/form/element/abstract"/>
-    </container>
-</fieldset>
-```
-
-## Example Usage
-
-To illustrate the usage of `fieldset.xml`, let's consider an example where we want to add a custom field named "age" to
-the "customer_account_edit" form. We can achieve this by creating a `fieldset.xml` file in our custom module with the
-following content:
-
-```xml
-<fieldset>
-    <container name="customer">
-        <field name="age" sortOrder="70" component="Magento_Ui/js/form/element/input"/>
-    </container>
-</fieldset>
-```
-
-After creating the `fieldset.xml` file, we need to declare it in the module's `di.xml` file as follows:
-
-```xml
-<type name="Magento\Customer\Block\Form\Edit">
-    <arguments>
-        <argument name="formCode" xsi:type="const">\Magento\Customer\Block\Form::FORM_CODE_EDIT</argument>
-        <argument name="data" xsi:type="array">
-            <item name="fieldsetForm" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="dataScope" xsi:type="string">data</item>
-                    <item name="additionalClasses" xsi:type="string">admin__fieldset-form</item>
-                    <item name="namespace" xsi:type="string">fieldset_form</item>
-                </item>
-                <item name="children" xsi:type="array">
-                    <item name="customer" xsi:type="array">
-                        <item name="children" xsi:type="array">
-                            <item name="age" xsi:type="array">
-                                <item name="sortOrder" xsi:type="number">70</item>
-                                <item name="dataScope" xsi:type="string">age</item>
-                                <item name="label" xsi:type="string" translate="true">Age</item>
-                                <item name="component" xsi:type="string">Magento_Ui/js/form/element/input</item>
-                            </item>
-                        </item>
-                    </item>
-                </item>
-            </item>
-        </argument>
-    </arguments>
-</type>
-```
-
-In this example, the `<container>` element is named "customer", and it contains a single `<field>` element with the
-name "age". The "age" field is rendered using the "Magento_Ui/js/form/element/input" JavaScript component.
-
-By following the above steps, the "age" field will be added to the customer account edit form in the Magento 2 backend.
-
-## Conclusion
-
-`fieldset.xml` is a powerful configuration file in Magento 2 that allows you to customize and extend the data fields in
-your application. By understanding the elements and attributes in `fieldset.xml`, you can control the structure and
-behavior of your data fields.
+- [db_schema.xml](/docs/{{version}}/db_schema_xml): add the columns that the fieldset copies.
+- [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml): extension attributes are copied too when the target has a matching setter.
+- [events.xml](/docs/{{version}}/events_xml): observe `core_copy_fieldset_<fieldset>_<aspect>`.
+- [di.xml](/docs/{{version}}/di_xml)
+- [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models)

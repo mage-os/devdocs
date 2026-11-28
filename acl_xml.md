@@ -1,100 +1,160 @@
-# `acl.xml` Reference Documentation
+---
+description: Reference for acl.xml in Mage-OS. Declare admin ACL resources under Magento_Backend::admin and check them in controllers, menus, config and APIs.
+keywords: Mage-OS, acl.xml, ACL resources, admin permissions, Magento_Backend::admin, ADMIN_RESOURCE, user roles, webapi resources
+---
+
+# acl.xml
 
 [TOC]
 
-This reference documentation provides information on the structure and usage of the `acl.xml` file in Magento 2. 
-`acl.xml` is an essential configuration file used to define Access Control List (ACL) permissions for various 
-resources in your Magento 2 module or extension.
+`etc/acl.xml` declares the access control list (ACL) resources of a module: the tree of permissions an
+administrator ticks when editing a user role or an integration. The file declares resources only. Roles and
+the resources granted to them are stored in the database (`authorization_role`, `authorization_rule`) and
+managed under **System > Permissions > User Roles**. The files are read by
+`Magento\Framework\Acl\AclResource\Config\Reader\Filesystem` and cached in the `config` cache, so run
+`bin/magento cache:flush` after a change.
 
-## Introduction
+## Location and merging
 
-Access Control List (ACL) is a security mechanism used to control access to resources based on user roles and
-permissions. The `acl.xml` file is used in Magento 2 to define these roles, resources, and associated permissions for 
-your module or extension.
+- Path: `<module>/etc/acl.xml`. There are no area-specific variants.
+- All files are merged into one tree. Resources are matched by `id` at every level, so a module adds children
+  to an existing resource by repeating that resource (and its parents) by `id`, without a `title`.
+- Schema: `urn:magento:framework:Acl/etc/acl.xsd` for each file. In developer mode the merged tree is also
+  validated against `urn:magento:framework:Acl/etc/acl_merged.xsd`, which requires a `title` on every
+  resource.
+- `Magento_Backend` declares two top-level resources: `Magento_Backend::all` (the root resource, granted by
+  **Resource Access: All**) and `Magento_Backend::admin`. Only resources nested under
+  `Magento_Backend::admin` appear in the role editor and in the API permissions of integrations, so put all
+  of yours there.
 
-## Structure of `acl.xml`
+## Example
 
-The `acl.xml` file follows a specific structure and should be placed in the `etc` directory of your module or extension.
-Here is an example of the basic structure of `acl.xml`:
-
-```xml
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
-    <acl>
-        <!-- Define resources and roles here -->
-    </acl>
-</config>
-```
-
-The `xmlns:xsi` and `xsi:noNamespaceSchemaLocation` attributes define the XML schema for validation. The `<acl>` tag is
-the root element, under which you define resources and roles.
-
-## Defining Resources and Roles
-
-In the `<acl>` tag, you define `<resources>` and `<role>` elements to specify the resources and roles respectively. A
-resource represents a specific functionality or area in your module or extension, while a role represents a user role or
-group.
-
-Here is an example of defining a resource and a role in `acl.xml`:
+`app/code/Vendor/Module/etc/acl.xml` adds a "Vendor Items" node with three permissions, and a permission for
+the module's section under **Stores > Configuration**:
 
 ```xml
-<config>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
     <acl>
         <resources>
-            <resource id="Namespace_Module::resource_id" title="Resource Title" sortOrder="10">
-                <!-- Define child resources here -->
-            </resource>
-        </resources>
-
-        <roles>
-            <role id="Namespace_Module::role_id" title="Role Title" sortOrder="10">
-                <!-- Define role's allowed resources here -->
-            </role>
-        </roles>
-    </acl>
-</config>
-```
-
-In the above example, the `<resource>` element defines a resource with an `id`, `title`, and `sortOrder`. The `id`
-should follow the format `<Namespace_Module>::<resource_id>`. Similarly, the `<role>` element defines a role with
-an `id`, `title`, and `sortOrder`.
-
-## Applying ACL Permissions
-
-Once you have defined resources and roles, you need to specify the permissions or access rules for each role on the
-respective resources. For this, you use the `<resource>` and `<permission>` elements.
-
-Here is an example of applying ACL permissions in `acl.xml`:
-
-```xml
-<config>
-    <acl>
-        <resources>
-            <resource id="Namespace_Module::resource_id" title="Resource Title" sortOrder="10">
-                <resource id="Namespace_Module::child_resource_id" title="Child Resource Title" sortOrder="10">
-                    <permission id="Namespace_Module::permission_id" title="Permission Title" sortOrder="10"/>
+            <resource id="Magento_Backend::admin">
+                <resource id="Vendor_Module::items" title="Vendor Items" translate="title" sortOrder="100">
+                    <resource id="Vendor_Module::items_view" title="View Items" translate="title" sortOrder="10"/>
+                    <resource id="Vendor_Module::items_save" title="Edit Items" translate="title" sortOrder="20"/>
+                    <resource id="Vendor_Module::items_delete" title="Delete Items" translate="title" sortOrder="30"/>
                 </resource>
-            </resource>
-        </resources>
-
-        <roles>
-            <role id="Namespace_Module::role_id" title="Role Title" sortOrder="10">
-                <resource id="Namespace_Module::resource_id" title="Resource Title">
-                    <resource id="Namespace_Module::child_resource_id" title="Child Resource Title">
-                        <permission id="Namespace_Module::permission_id" title="Permission Title"/>
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="Vendor_Module::config" title="Vendor Items Section" translate="title"
+                                      sortOrder="200"/>
+                        </resource>
                     </resource>
                 </resource>
-            </role>
-        </roles>
+            </resource>
+        </resources>
     </acl>
 </config>
 ```
 
-In the above example, the `<permission>` element is nested under the appropriate `<resource>` and `<role>`. The `id`
-attribute follows the format `<Namespace_Module>::<permission_id>`. The `title` attribute provides a human-readable
-title for the permission.
+`Magento_Backend::admin`, `Magento_Backend::stores`, `Magento_Backend::stores_settings` and
+`Magento_Config::config` are core resources. They appear without a `title` only to place the new resources
+in the tree, the same way core modules such as `Magento_Customer` do it.
 
-## Conclusion
+## Reference
 
-The `acl.xml` file is a crucial configuration file in Magento 2 for defining Access Control List (ACL) permissions. By
-understanding its structure and usage, you can control access to resources based on user roles and permissions
-effectively.
+### config, acl, resources
+
+`<config>` is the root element. It contains exactly one `<acl>`, which contains exactly one `<resources>`.
+None of them has attributes. `<resources>` contains any number of `<resource>` elements.
+
+### resource
+
+Appears in `<resources>` or inside another `<resource>`, at any depth. The nesting is the tree shown in the
+role editor.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Resource id in the form `Vendor_Module::name`. After `::` only letters, digits and underscores are allowed. Unique across the merged tree. |
+| `title` | yes, after merging | Label in the role editor, 3 to 50 characters. Leave it out only when you reference a resource that another module declares. |
+| `translate` | no | Attributes to translate. Core files use `translate="title"`. |
+| `sortOrder` | no | Position among the siblings, an integer. Default `0`. |
+| `disabled` | no | `true` removes the resource and its children from the tree. Only the literal value `true` is recognized. |
+
+New resources are not granted to existing roles. Roles with **Resource Access: All** can use them right away;
+for other roles, tick them under **System > Permissions > User Roles > Role Resources**.
+
+## Check a resource
+
+The resource ids are referenced in these places:
+
+| Where | How |
+|-------|-----|
+| Admin controller | Constant `ADMIN_RESOURCE` in a class that extends `Magento\Backend\App\Action`. The action checks it before `execute()` runs. The inherited default is `Magento_Backend::admin`. |
+| `etc/adminhtml/menu.xml` | Required `resource` attribute of `<add>`. The menu item is hidden without the permission. |
+| `etc/adminhtml/system.xml` | `<resource>` element of a `<section>`. The section is hidden without the permission. |
+| `etc/webapi.xml` | `<resource ref="..."/>` in the `<resources>` of a route. Besides ACL ids, `webapi.xml` accepts `self` and `anonymous`. |
+| Your own code | `Magento\Framework\AuthorizationInterface::isAllowed('Vendor_Module::items_delete')`. |
+
+An admin controller:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Controller\Adminhtml\Item;
+
+use Magento\Backend\App\Action;
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\Controller\ResultFactory;
+use Magento\Framework\Controller\ResultInterface;
+
+class Index extends Action implements HttpGetActionInterface
+{
+    public const ADMIN_RESOURCE = 'Vendor_Module::items_view';
+
+    public function execute(): ResultInterface
+    {
+        return $this->resultFactory->create(ResultFactory::TYPE_PAGE);
+    }
+}
+```
+
+A menu item in `etc/adminhtml/menu.xml`:
+
+```xml
+<add id="Vendor_Module::items_grid" title="Vendor Items" translate="title" module="Vendor_Module"
+     sortOrder="100" parent="Magento_Catalog::catalog" action="vendor_module/item/index"
+     resource="Vendor_Module::items_view"/>
+```
+
+A configuration section in `etc/adminhtml/system.xml`:
+
+```xml
+<section id="vendor_module" translate="label" sortOrder="200" showInDefault="1" showInWebsite="1" showInStore="1">
+    <label>Vendor Items</label>
+    <tab>catalog</tab>
+    <resource>Vendor_Module::config</resource>
+</section>
+```
+
+A REST route in `etc/webapi.xml`:
+
+```xml
+<route url="/V1/vendor-module/items/:itemId" method="GET">
+    <service class="Vendor\Module\Api\ItemRepositoryInterface" method="getById"/>
+    <resources>
+        <resource ref="Vendor_Module::items_view"/>
+    </resources>
+</route>
+```
+
+## Related pages
+
+- [menu.xml](/docs/{{version}}/menu_xml)
+- [system.xml](/docs/{{version}}/system_xml)
+- [webapi.xml](/docs/{{version}}/webapi_xml)
+- [routes.xml](/docs/{{version}}/routes_xml)
+- [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+- [Security features](/docs/{{version}}/security-features-in-magento-2)
