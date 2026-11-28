@@ -1,110 +1,191 @@
+---
+description: Run Mage-OS 4.0 on several web nodes behind a load balancer, with shared sessions, cache and media, Varnish, cron, queue workers, OpenSearch and the database.
+keywords: Mage-OS, scalability, load balancer, nginx, web nodes, Valkey, Redis, sessions, remote storage, S3, Varnish, cron, RabbitMQ, OpenSearch, database, CDN
+---
+
 # Scalability Options and Recommendations
 
 [TOC]
 
-## Introduction
+A single well-configured server carries a lot of traffic. Start with
+[Performance best practices](/docs/{{version}}/performance-best-practices): production mode, Varnish and Valkey make the
+biggest difference, and a bigger server is simpler than several small ones. When one web server is no longer enough,
+run several web nodes behind a load balancer and move everything they share to central services:
 
-Scalability is a crucial aspect of any software application. As your PHP-based Magento 2 store grows, it's essential to
-ensure that your architecture can handle increasing traffic and maintain optimal performance. In this guide, we will
-discuss various scalability options and provide recommendations to help you scale your Magento 2 store effectively.
+| Part | On one server | With several web nodes |
+|------|---------------|------------------------|
+| Code, `generated/`, `pub/static/` | Built on the server | The same build deployed to every node |
+| Cache and sessions | Files in `var/` | Valkey (or Redis) |
+| `pub/media/` | Local folder | Shared storage or remote storage (S3) |
+| Full page cache | Varnish | Varnish in front of all nodes |
+| Cron | Runs on the server | Runs on one node only |
+| Queue consumers | Started by cron | RabbitMQ, consumers on a worker node |
+| Search and database | Local services | Dedicated servers, one endpoint each |
 
-## Caching
+## Put the web nodes behind a load balancer
 
-Caching plays a vital role in improving the performance of your Magento 2 store. By storing frequently accessed data in
-cache, you can reduce the load on your database and improve response times. Magento 2 provides built-in caching
-mechanisms that you can leverage:
+Every web node runs nginx and PHP-FPM with the same code, the same `app/etc/env.php` and `app/etc/config.php`, and the
+same `generated/` and `pub/static/` files. Build once and deploy the result to all nodes, so that the static file
+versions match.
 
-### Full Page Cache (FPC)
-
-Magento 2 comes with a powerful Full Page Cache (FPC) system that caches entire pages and delivers them to users without
-executing PHP code or accessing the database. Enabling FPC can significantly improve the performance of your store,
-especially for static or semi-static pages.
-
-To enable FPC in Magento 2, navigate to the **Stores** > **Configuration** > **Advanced** > **System** > **Full Page
-Cache** section in the Magento admin panel. Choose the caching mechanism that suits your environment, such as Redis or
-Varnish, and configure it accordingly.
-
-### Object Caching
-
-In addition to FPC, Magento 2 provides an object caching mechanism that allows you to cache specific data objects. By
-caching objects, you can reduce the time spent on expensive operations, such as database queries or API calls.
-
-Magento 2 supports various caching backends, including Redis, Memcached, and the built-in file-based cache. To configure
-object caching, navigate to the **Stores** > **Configuration** > **Advanced** > **System** > **Cache Management**
-section in the Magento admin panel.
-
-## Load Balancing
-
-As your store's traffic grows, a single server might not be able to handle the load efficiently. Load balancing
-distributes incoming requests across multiple servers, allowing you to scale horizontally and improve performance. Here
-are a couple of load balancing options you can consider:
-
-### Nginx Load Balancer
-
-Nginx is a popular web server that can also act as a load balancer. By configuring an Nginx load balancer, you can
-distribute traffic among multiple backend web servers running your Magento 2 application.
-
-Here's an example configuration snippet for an Nginx load balancer:
+The load balancer must pass on the original host name and protocol. With nginx:
 
 ```nginx
-http {
-  upstream backend {
-    server magento-server1;
-    server magento-server2;
-    # Add more backend servers as needed
-  }
+upstream mageos_web {
+    server 10.0.0.11:8080;
+    server 10.0.0.12:8080;
+}
 
-  server {
-    listen 80;
-    server_name your-store.com;
+server {
+    listen 443 ssl;
+    server_name shop.example.com;
+    ssl_certificate     /etc/ssl/certs/shop.example.com.pem;
+    ssl_certificate_key /etc/ssl/private/shop.example.com.key;
 
     location / {
-      proxy_pass http://backend;
+        proxy_pass http://mageos_web;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     }
-  }
 }
 ```
 
-### Elastic Load Balancer (ELB)
+Without the two `Host` and `X-Forwarded-Proto` lines, nginx sends the upstream name (`mageos_web`) as the host and
+plain HTTP. Mage-OS doesn't recognize its base URL in that request and redirects to it
+(`web/url/redirect_to_base`); the redirected request arrives the same way, and the browser ends up in a redirect loop.
+Mage-OS treats a request as HTTPS when the header named in `web/secure/offloader_header` (default
+`X-Forwarded-Proto`) says `https`.
 
-If you are hosting your Magento 2 store on a cloud provider like AWS, you can utilize their Elastic Load Balancer (ELB)
-service. ELB automatically spreads incoming traffic across multiple instances, providing both scalability and high
-availability.
+With Varnish, the load balancer or TLS terminator sends its requests to Varnish, and Varnish sends them to the web nodes
+(see below).
 
-To configure ELB for your Magento 2 store, refer to the documentation of your cloud provider.
+## Share sessions and cache
 
-## Database Scaling
+With file-based sessions, a customer whose next request lands on another node loses the login and the cart. With a
+file-based cache, cleaning the cache only affects one node. Keep both in Valkey (or Redis), and give the cache, the page
+cache and the sessions separate database numbers:
 
-The database is often a bottleneck when it comes to handling large amounts of data or high levels of concurrent
-requests. Here are a few strategies to scale your Magento 2 database:
+```bash
+bin/magento setup:config:set -n \
+    --cache-backend=valkey \
+    --cache-backend-valkey-server=10.0.0.20 \
+    --cache-backend-valkey-port=6379 \
+    --cache-backend-valkey-db=0
+bin/magento setup:config:set -n \
+    --session-save=redis \
+    --session-save-redis-host=10.0.0.20 \
+    --session-save-redis-port=6379 \
+    --session-save-redis-db=2
+```
 
-### Master-Slave Replication
+> **Warning**
+> Don't use `--session-save=valkey` in Mage-OS 4.0.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works with a Valkey server.
 
-Master-Slave replication involves creating multiple database instances, with one designated as the master and others as
-read-only slaves. The master handles write operations, while the slaves replicate data from the master and handle read
-operations.
+The commands write to `app/etc/env.php`; copy that file to all nodes. With Varnish, the page cache backend
+(`--page-cache`) isn't used. See [server setup](/docs/{{version}}/server-setup-and-configuration) for installing Valkey.
 
-To configure Magento 2 to use a database replica, you need to update the `env.php` configuration file with the
-appropriate database credentials for each replica.
+## Share media files
 
-### Sharding
+Uploads go to `pub/media/` on the node that handles the admin request, so all nodes need the same files. There are two
+ways:
 
-Sharding involves dividing your database into smaller, independent parts called shards. Each shard consists of a subset
-of your data, allowing for parallel processing and improved performance. Magento 2 doesn't provide built-in sharding
-functionality, but you can implement it manually by modifying your application code and database schema.
+- **Shared storage:** mount the same network file system (for example NFS) as `pub/media/` on every node.
+- **Remote storage:** `Magento_RemoteStorage` stores media files and the import/export files (`var/import_export/`) in
+  an S3 bucket instead of the local file system.
 
-## Content Delivery Network (CDN)
+Configure remote storage on one node, synchronize the existing files, and copy `app/etc/env.php` to the other nodes:
 
-A Content Delivery Network (CDN) can significantly improve the performance and scalability of your Magento 2 store by
-caching and delivering static content from edge servers located worldwide. By offloading static asset delivery to a CDN,
-you reduce the load on your web servers and improve response times for users across the globe.
+```bash
+bin/magento setup:config:set -n \
+    --remote-storage-driver=aws-s3 \
+    --remote-storage-bucket=shop-media \
+    --remote-storage-region=eu-central-1 \
+    --remote-storage-key=AWS_ACCESS_KEY_ID \
+    --remote-storage-secret=AWS_SECRET_ACCESS_KEY
+bin/magento remote-storage:sync
+```
 
-Magento 2 supports integration with popular CDNs such as Cloudflare, Fastly, and Akamai. Consult the documentation of
-your chosen CDN for specific instructions on integrating it with Magento 2.
+`--remote-storage-prefix` stores the files under a folder in the bucket. For S3-compatible services, also pass
+`--remote-storage-endpoint` and, if the service needs path-style URLs, `--remote-storage-path-style`. Because the
+files are no longer on the web nodes, media URLs must reach the bucket: set the media base URL to the bucket or to a CDN
+in front of it (see "Use a CDN" below), or let the web server proxy `/media/` to the bucket. Test product
+images, image resizing and imports before you switch a live store.
 
-## Conclusion
+## Use Varnish in front of all nodes
 
-Scaling your Magento 2 store is a critical step towards ensuring optimal performance and handling increasing traffic. By
-leveraging caching mechanisms, load balancing, database scaling strategies, and CDNs, you can effectively scale your
-store to meet growing demands. Be sure to monitor your system's performance and make adjustments as needed to ensure
-your store continues to provide a seamless shopping experience for your customers.
+Varnish caches pages for all nodes, so a page is only rendered once. The VCL that `bin/magento varnish:vcl:generate`
+creates has a single backend: point `--backend-host` and `--backend-port` at an internal load balancer for the web
+nodes, or edit the VCL to balance between them yourself.
+
+Purge requests come from the node that saves a product, so all web nodes and the cron node must be allowed to purge,
+and Mage-OS must know every Varnish server:
+
+```bash
+bin/magento varnish:vcl:generate --export-version=7 --backend-host=10.0.0.10 --backend-port=8080 \
+    --access-list=10.0.0.11 --access-list=10.0.0.12 --output-file=var/default.vcl
+bin/magento setup:config:set -n --http-cache-hosts=10.0.0.30:6081,10.0.0.31:6081
+```
+
+## Run cron on one node
+
+Install the crontab (`bin/magento cron:install`) on exactly one node, for example a separate admin or worker node that
+customers don't reach. Cron runs indexers, emails, cleanups and, by default, the queue consumers; running it on every
+node only adds load. Mage-OS uses locks so that cron groups and consumers don't run twice at once. The default lock
+provider, `db`, stores them in the shared database and works across nodes; the `file` provider (`--lock-provider=file`)
+only works on a single server.
+
+## Run queue consumers on a worker node
+
+On several nodes, use RabbitMQ for the message queues (`--amqp-host`, `--amqp-port`, `--amqp-user`,
+`--amqp-password`) and run the consumers on a worker node under a process manager such as systemd or Supervisor:
+
+```bash
+bin/magento queue:consumers:list
+bin/magento queue:consumers:start product_action_attribute.update
+```
+
+Stop cron from starting consumers by setting `cron_run` to `false` in the `cron_consumers_runner` section of
+`app/etc/env.php`. If you keep cron in charge, `multiple_processes` starts more than one process per consumer:
+
+```php
+'cron_consumers_runner' => [
+    'cron_run' => true,
+    'multiple_processes' => [
+        'product_action_attribute.update' => 2,
+    ],
+],
+```
+
+## Run OpenSearch as a cluster
+
+Mage-OS connects to one OpenSearch host and port (`catalog/search/opensearch_server_hostname` and
+`catalog/search/opensearch_server_port`). To use a cluster of several OpenSearch nodes, put a load balancer or a
+coordinating node in front of it and point Mage-OS there. If several environments share a cluster, give each its own
+`catalog/search/opensearch_index_prefix`.
+
+## Scale the database
+
+Mage-OS sends reads and writes to the same database connection, `db/connection/default` in `app/etc/env.php`. Give the
+database a dedicated server with enough memory for the InnoDB buffer pool to hold the active data, and scale it up
+before you look elsewhere.
+
+Read/write splitting with `db/slave_connection` in `env.php` is an Adobe Commerce feature. Mage-OS has no
+implementation of it: it doesn't send any query to a `slave_connection`, so every query still goes to the main
+database. Replicas are still useful for backups, reporting and failover, as long as Mage-OS connects to a single
+endpoint that always points to the primary.
+
+## Use a CDN
+
+A CDN serves static files and media from locations close to your customers and takes that traffic off your servers.
+Point the static and media base URLs to the CDN, which fetches the files from your store:
+
+```bash
+bin/magento config:set web/secure/base_static_url https://cdn.example.com/static/
+bin/magento config:set web/secure/base_media_url https://cdn.example.com/media/
+bin/magento config:set web/unsecure/base_static_url https://cdn.example.com/static/
+bin/magento config:set web/unsecure/base_media_url https://cdn.example.com/media/
+```
+
+Clean the cache afterwards (`bin/magento cache:clean config full_page`). Static file URLs contain a deployment
+version, so customers get the new files after every deployment.
