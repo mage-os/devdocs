@@ -201,7 +201,7 @@ Appears in `<argument xsi:type="array">` and, for nested arrays, in `<item xsi:t
 |-----------|----------|-------------|
 | `name` | yes | Plugin name, unique for the type. Other modules use it to change or disable the plugin. |
 | `type` | yes, for a new plugin | Plugin class. Leave it out only when you change an existing plugin, for example to disable it. |
-| `sortOrder` | no | Integer, default `0`. A lower value runs its `before` and `around` code earlier and its `after` code later. |
+| `sortOrder` | no | Integer, default `0`. Plugins run in ascending `sortOrder`: without around methods, all `before` methods run, then the original method, then all `after` methods, each lowest value first. An `around` method wraps the plugins with a higher value; see [Plugins](/docs/{{version}}/plugins). |
 | `disabled` | no | `true` switches off the plugin with this `name`. |
 
 The plugin class decides which methods it intercepts; the declaration names none. For a public method

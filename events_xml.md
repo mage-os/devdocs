@@ -137,8 +137,7 @@ name.
 
 ## Related pages
 
-- [Observers](/docs/{{version}}/observers)
-- [Events](/docs/{{version}}/events)
+- [Events and observers](/docs/{{version}}/events)
 - [Plugins](/docs/{{version}}/plugins)
 - [di.xml](/docs/{{version}}/di_xml)
 - [crontab.xml](/docs/{{version}}/crontab_xml)
