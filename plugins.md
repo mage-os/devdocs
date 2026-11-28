@@ -1,120 +1,321 @@
-# Plugin Documentation
+---
+description: Change public methods of Mage-OS classes with before, after and around plugins. Signatures, sortOrder, disabling, area di.xml and limits.
+keywords: Mage-OS, plugins, interceptors, di.xml, before plugin, after plugin, around plugin, proceed, sortOrder
+---
+
+# Plugins
 
 [TOC]
 
-## Introduction
+A plugin runs your code before, after or around a public method of another class, without changing that class.
+Mage-OS generates an `Interceptor` subclass for every class that has plugins and hands it out instead of the
+original, so a plugin works for every object that is created through dependency injection or a factory.
 
-Plugins in Magento 2 provide a way to extend and modify the behavior of existing code without directly modifying it.
-This allows developers to customize Magento 2's functionality without the need for modifying core files, ensuring easier
-upgrades and compatibility with other extensions. In this documentation, we will explore the concept of plugins, their
-usage, and provide practical examples for better understanding.
+Use a plugin to change the arguments or the return value of a method, or to wrap it. To react to something that
+happened, check first whether core dispatches an event for it: an [observer](/docs/{{version}}/events) is
+looser coupling.
 
-## Plugin Basics
+## Declare a plugin
 
-A plugin, also known as an interceptor, is a class that modifies the behavior of a public method in a target class. It
-allows you to execute custom code before, after, or around the execution of the original method, without modifying the
-original code directly. This can be useful for adding new functionality, logging, caching, or modifying the input/output
-of a method.
-
-## Plugin Types
-
-There are three types of plugins that can be used in Magento 2: `before`, `after`, and `around`. Let's discuss each type
-in more detail.
-
-### 1. Before Plugin
-
-A `before` plugin allows you to execute custom code before the execution of the target method. This is useful for
-intercepting the input parameters and modifying them if needed. For example, let's say we have a
-method `doSomething($param1, $param2)` in a class `TargetClass`. We can create a `before` plugin to intercept the
-execution of this method and modify the input parameters:
-
-```php
-class BeforePlugin
-{
-    public function beforeDoSomething($subject, $param1, $param2)
-    {
-        // Modify $param1 and $param2 here
-        $param1 = 'Modified ' . $param1;
-        $param2 += 10;
-        
-        // You can also modify the subject instance itself if needed
-        $subject->setSomeProperty('Modified Value');
-        
-        // Always return the modified parameters
-        return [$param1, $param2];
-    }
-}
-```
-
-### 2. After Plugin
-
-An `after` plugin allows you to execute custom code after the execution of the target method. This is useful for
-intercepting the return value of the method and modifying it if needed. For example, let's say we have a
-method `doSomething()` in a class `TargetClass` that returns a value. We can create an `after` plugin to intercept the
-execution of this method and modify the return value:
-
-```php
-class AfterPlugin
-{
-    public function afterDoSomething($subject, $result)
-    {
-        // Modify $result here
-        $result = 'Modified ' . $result;
-        
-        // Return the modified result
-        return $result;
-    }
-}
-```
-
-### 3. Around Plugin
-
-An `around` plugin allows you to execute custom code before and/or after the execution of the target method. This is
-useful when you want to completely override the original method's behavior or conditionally execute custom code. For
-example, let's say we have a method `doSomething()` in a class `TargetClass`. We can create an `around` plugin to
-intercept the execution of this method and modify its behavior:
-
-```php
-class AroundPlugin
-{
-    public function aroundDoSomething($subject, $proceed)
-    {
-        // Code to execute before the original method
-        
-        // Call the original method using $proceed()
-        $result = $proceed();
-        
-        // Code to execute after the original method
-        
-        // Modify $result if needed
-        
-        // Return the modified result
-        return $result;
-    }
-}
-```
-
-## Plugin Configuration
-
-To use a plugin in Magento 2, you need to define its configuration in your module's `di.xml` file. Here's an example of
-how to configure a plugin for a class `TargetClass`:
+Plugins are declared in `di.xml`. This `etc/di.xml` declares the before and the around plugin from the examples
+below:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <type name="TargetClass">
-        <plugin name="before-plugin" type="Vendor\Module\Plugin\BeforePlugin" sortOrder="10" disabled="false"/>
-        <plugin name="after-plugin" type="Vendor\Module\Plugin\AfterPlugin" sortOrder="20" disabled="false"/>
-        <plugin name="around-plugin" type="Vendor\Module\Plugin\AroundPlugin" sortOrder="30" disabled="false"/>
+    <type name="Magento\Newsletter\Model\SubscriptionManagerInterface">
+        <plugin name="vendor_module_normalize_subscriber_email"
+                type="Vendor\Module\Plugin\NormalizeSubscriberEmail" sortOrder="10"/>
+    </type>
+    <type name="Magento\Catalog\Api\ProductRepositoryInterface">
+        <plugin name="vendor_module_lock_product_save" type="Vendor\Module\Plugin\LockProductSave" sortOrder="10"/>
     </type>
 </config>
 ```
 
-Make sure to replace `TargetClass`, `Vendor\Module`, and plugin names with your actual class and module names.
+| Attribute | Description |
+|-----------|-------------|
+| `type name` | The class or interface you intercept. A plugin on an interface runs for every class that implements it, a plugin on a class also for its subclasses. Prefer service contract interfaces (`Api\...Interface`): they change less between releases than the classes behind them. |
+| `plugin name` | Unique per intercepted type. Start it with your module name; other modules use it to disable or reorder your plugin. |
+| `plugin type` | Your plugin class. |
+| `sortOrder` | Integer, default `0`. A lower value runs first; see "Execution order" below. |
+| `disabled` | `true` switches the plugin off. |
 
-## Conclusion
+The declaration doesn't name any methods. The plugin class decides which methods it intercepts through its
+method names: `before`, `after` or `around`, followed by the method name with an uppercase first letter. For
+`subscribe()` that is `beforeSubscribe()`, `afterSubscribe()` and `aroundSubscribe()`.
 
-Plugins are a powerful tool in Magento 2 that allows you to modify the behavior of existing code without directly
-modifying it. By leveraging the `before`, `after`, and `around` plugin types, you can customize Magento's functionality
-to meet your specific requirements. Remember to configure your plugins in the `di.xml` file of your module. Happy plugin
-development!
+Run `bin/magento cache:flush` after you change a `di.xml` file. In production mode, `bin/magento
+setup:di:compile` generates the interceptors; see [Production deployment](/docs/{{version}}/production-deployment).
+To list the plugins that are active for a class, run
+`bin/magento dev:di:info 'Magento\Newsletter\Model\SubscriptionManagerInterface'`, with the area code
+(`frontend`, `adminhtml`, ...) as an optional second argument.
+
+## Before methods
+
+```text
+before<Method>(<Type> $subject, <arguments of the method>): ?array
+```
+
+A before method runs ahead of the original method. Return `null` to keep the arguments unchanged, or an array
+that replaces them. The array replaces the whole argument list, so it must contain every argument in the
+original order, not only the one you changed.
+
+`Magento\Newsletter\Model\SubscriptionManagerInterface::subscribe(string $email, int $storeId)` subscribes an
+email address. This plugin trims and lowercases the address first:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Plugin;
+
+use Magento\Newsletter\Model\SubscriptionManagerInterface;
+
+class NormalizeSubscriberEmail
+{
+    /**
+     * @return array{0: string, 1: int}
+     */
+    public function beforeSubscribe(SubscriptionManagerInterface $subject, string $email, int $storeId): array
+    {
+        return [mb_strtolower(trim($email)), $storeId];
+    }
+}
+```
+
+## After methods
+
+```text
+after<Method>(<Type> $subject, <return value> $result, <arguments of the method>): <return value>
+```
+
+An after method runs once the original method returned. It receives the return value as `$result` and must
+return a value of the same type, changed or not. The original arguments follow `$result`, as the before
+methods left them. They are optional: declare them only if you need them.
+
+The storefront loads the mini cart and other private data through customer data sections.
+`Magento\Checkout\CustomerData\Cart::getSectionData()` builds the `cart` section. This plugin adds a value to it,
+which the storefront can then read from the section:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Plugin;
+
+use Magento\Checkout\CustomerData\Cart;
+use Vendor\Module\Model\FreeShippingInfo;
+
+class AddFreeShippingInfoToCart
+{
+    public function __construct(
+        private readonly FreeShippingInfo $freeShippingInfo
+    ) {
+    }
+
+    /**
+     * @param array<string, mixed> $result
+     * @return array<string, mixed>
+     */
+    public function afterGetSectionData(Cart $subject, array $result): array
+    {
+        $result['vendor_free_shipping_remaining'] = $this->freeShippingInfo->getRemainingAmount();
+
+        return $result;
+    }
+}
+```
+
+`FreeShippingInfo` stands for your own class. Customer data sections are only loaded on the storefront, so the
+plugin is declared in `etc/frontend/di.xml`, as shown under "Area-specific plugins" below.
+
+## Around methods
+
+```text
+around<Method>(<Type> $subject, callable $proceed, <arguments of the method>): <return value>
+```
+
+An around method replaces the call. `$proceed` runs the plugins with a higher `sortOrder` and then the original
+method. Call it with all arguments and return its result. If you don't call it, neither the original method nor
+the remaining plugins run.
+
+`Magento\Catalog\Api\ProductRepositoryInterface::save(ProductInterface $product, $saveOptions = false)` saves a
+product. This plugin takes a lock first, so an import and an Admin user can't save the same SKU at the same
+time, and releases it even if the save throws an exception:
+
+```php
+<?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Plugin;
+
+use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Catalog\Api\ProductRepositoryInterface;
+use Magento\Framework\Exception\LocalizedException;
+use Magento\Framework\Lock\LockManagerInterface;
+
+class LockProductSave
+{
+    public function __construct(
+        private readonly LockManagerInterface $lockManager
+    ) {
+    }
+
+    /**
+     * @param bool $saveOptions Untyped, like in ProductRepositoryInterface::save().
+     * @throws LocalizedException
+     */
+    public function aroundSave(
+        ProductRepositoryInterface $subject,
+        callable $proceed,
+        ProductInterface $product,
+        $saveOptions = false
+    ): ProductInterface {
+        $lockName = 'vendor_module_product_save_' . $product->getSku();
+        if (!$this->lockManager->lock($lockName, 30)) {
+            throw new LocalizedException(__('Product %1 is being saved by another process.', $product->getSku()));
+        }
+
+        try {
+            return $proceed($product, $saveOptions);
+        } finally {
+            $this->lockManager->unlock($lockName);
+        }
+    }
+}
+```
+
+> **Warning**
+> Forward every argument to `$proceed`, including the optional ones. A plugin that declares fewer parameters
+> than the original method, or calls `$proceed()` without them, loses arguments: a missing required argument
+> throws an `ArgumentCountError`, a missing optional one silently falls back to its default value.
+
+If the plugin doesn't need the arguments, a variadic parameter forwards exactly what the caller passed:
+
+```php
+public function aroundSave(ProductRepositoryInterface $subject, callable $proceed, ...$args): ProductInterface
+{
+    // your code before the save
+    $result = $proceed(...$args);
+    // your code after the save
+
+    return $result;
+}
+```
+
+Use an around method only when you have to skip the original method or wrap it, as in a `try`/`finally` block.
+For everything else, a before or after method is easier to read and debug.
+
+## Execution order
+
+Plugins of the same method run in ascending `sortOrder`: a lower value runs first. Plugins with the same
+`sortOrder` have no guaranteed order.
+
+Without around methods the order is simple: all before methods, the original method, then all after methods,
+each in ascending `sortOrder`. Every after method receives the result of the previous one, so the plugin with
+the highest `sortOrder` gets the last word.
+
+An around method wraps everything that comes after it: the before, around and after methods of the plugins with
+a higher `sortOrder` and the original method all run inside its `$proceed()` call. The after method of a plugin
+runs once its own around method has returned. For three plugins on the same method:
+
+| Plugin | sortOrder | Methods |
+|--------|-----------|---------|
+| A | 10 | before, after |
+| B | 20 | around |
+| C | 30 | before, after |
+
+Mage-OS runs:
+
+1. A: before
+2. B: around, the code before `$proceed()`
+3. C: before
+4. The original method
+5. C: after
+6. B: around, the code after `$proceed()`
+7. A: after
+
+## Disable a plugin
+
+Repeat the type and the plugin name with `disabled="true"`, in the same area file as the original declaration.
+`Magento_Customer` declares `customer_dobvalidation_plugin` on `Magento\Customer\Api\CustomerRepositoryInterface`
+in `etc/frontend/di.xml`, so your module's `etc/frontend/di.xml` switches it off like this:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Customer\Api\CustomerRepositoryInterface">
+        <plugin name="customer_dobvalidation_plugin" disabled="true"/>
+    </type>
+</config>
+```
+
+Add the original module (here `Magento_Customer`) to `<sequence>` in your `etc/module.xml`, so your file is
+merged after it. The same way, repeat a plugin name with only a new `sortOrder` to move another module's plugin.
+Check what a plugin does before you switch it off; this one validates the date of birth when a customer is
+saved on the storefront.
+
+## Area-specific plugins
+
+Where you declare a plugin decides where it runs:
+
+| File | Plugin runs in |
+|------|----------------|
+| `etc/di.xml` | Every area |
+| `etc/frontend/di.xml` | Storefront |
+| `etc/adminhtml/di.xml` | Admin |
+| `etc/webapi_rest/di.xml`, `etc/webapi_soap/di.xml`, `etc/graphql/di.xml`, `etc/crontab/di.xml` | REST, SOAP, GraphQL, cron |
+
+An area file is loaded on top of `etc/di.xml` when that area runs. Declare a plugin only in the area that needs
+it: it isn't called anywhere else, and an Admin-only change can't break the storefront. The after plugin from
+above belongs in `etc/frontend/di.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Checkout\CustomerData\Cart">
+        <plugin name="vendor_module_add_free_shipping_info"
+                type="Vendor\Module\Plugin\AddFreeShippingInfoToCart" sortOrder="10"/>
+    </type>
+</config>
+```
+
+The [di.xml reference](/docs/{{version}}/di_xml) lists every element and attribute.
+
+## What plugins can't intercept
+
+The interceptor is a generated subclass that overrides the public methods of the original class. Plugins
+therefore don't work for:
+
+- `final` methods, and any method of a `final` class
+- `static` methods
+- `protected` and `private` methods
+- `__construct()`, `__destruct()` and the magic methods `__sleep()`, `__wakeup()` and `__clone()`
+- methods that don't exist in the class but are handled by `__call()`, such as the magic getters and setters of
+  `Magento\Framework\DataObject`
+- objects created with `new` instead of the object manager, and objects created early in the bootstrap,
+  before the object manager is fully configured
+- virtual types: the interceptor looks up plugins by the real class name, so a plugin declared on a virtual
+  type never runs. Declare it on the class the virtual type is based on; it then runs for that class and for
+  all of its virtual types.
+
+## Plugin, observer or preference
+
+- **Plugin:** the default way to change the arguments or the result of a public method. Several modules can
+  plugin the same method.
+- **Observer:** use it when core dispatches an event at the point you need and you only react to it. An observer
+  doesn't depend on method signatures, but it can only change what the event passes. See
+  [Events and observers](/docs/{{version}}/events).
+- **Preference:** replaces a class or interface implementation for the whole application, and only one
+  preference per type wins. Use it as a last resort, when you have to change protected logic that no plugin
+  can reach, and expect to review it on every upgrade.
+
+## Related pages
+
+- [di.xml reference](/docs/{{version}}/di_xml)
+- [Events and observers](/docs/{{version}}/events)
+- [Module development](/docs/{{version}}/module-development)
