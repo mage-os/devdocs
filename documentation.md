@@ -83,8 +83,8 @@
 - ## File References
   - [acl.xml](/docs/{{version}}/acl_xml)
   - [cache.xml](/docs/{{version}}/cache_xml)
-  - [cron_jobs.xml](/docs/{{version}}/cron_jobs_xml)
   - [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
+  - [crontab.xml](/docs/{{version}}/crontab_xml)
   - [db_schema.xml](/docs/{{version}}/db_schema_xml)
   - [di.xml](/docs/{{version}}/di_xml)
   - [email_templates.xml](/docs/{{version}}/email_templates_xml)
