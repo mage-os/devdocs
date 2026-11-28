@@ -126,7 +126,7 @@ An example Composer repository configuration, adding repo.magento.com for `vendo
             "vendorC/module-d",
             "vendorE/*"
         ]
-    },
+    }
 },
 ```
 
@@ -161,12 +161,37 @@ YourWorkingDirectory
 |- var/
 ```
 
+### Option: Interactive installer
+
+Mage-OS 4 adds an interactive installer that you can run instead of the `setup:install` command below:
+
+```shell
+bin/magento install
+```
+
+It asks for the environment (development or production), the database, the admin account, the store URL, language,
+timezone and currency, the admin path, the search engine, Redis, RabbitMQ, logging, and sample data. It looks for a
+search engine, Redis and RabbitMQ on common local and Docker host names and suggests what it finds. For the theme, you
+can install Hyvä (recommended: enter your Hyvä project key and API token, and the installer adds
+`hyva-themes/magento2-default-theme` with Composer) or keep Luma, which is already installed. After a summary, it runs
+`setup:install`, then offers to install the cron jobs and configure email, sets the deploy mode, and switches the
+indexers to "Update by Schedule". If you cancel, your answers (without passwords) are saved in
+`var/.mageos-install-config.json`, and the next `bin/magento install` offers to resume.
+
+> **Warning**
+> The installer runs `setup:install` with `--cleanup-database`, which drops and recreates the database you enter.
+
+For scripted or repeatable installations, use `bin/magento setup:install` as described below.
+
+### Install with `setup:install`
+
 You can now install Magento's Database and set up the connected services, like Elasticsearch/OpenSearch or Redis.
 Although Magento doesn't require Redis, it is highly recommended to use it up front for your Session and Config Cache
 Storage. To install Magento, we can use Magento's built-in Command-Line-Tool `bin/magento`.
 
-The following command installs the Magento Database, configures Elasticsearch as the Search Engine, RabbitMQ for async
-processes, and uses Redis to store sessions, config cache, and the full page cache in separate internal databases.
+The following command installs the Magento Database and connects OpenSearch as the search engine, which Mage-OS
+requires. The parameters below add RabbitMQ for async processes, and Redis to store sessions, config cache, and the full
+page cache in separate internal databases.
 All configuration can be adjusted later. Run `bin/magento setup:install --help` to see the full list of available
 parameters.
 
@@ -183,7 +208,10 @@ bin/magento setup:install \
     --backend-frontname=BACKEND_FRONTNAME \
     --use-secure=1 \
     --use-secure-admin=1 \
-    --use-rewrites=1
+    --use-rewrites=1 \
+    --search-engine=opensearch \
+    --opensearch-host=OPENSEARCH_HOST \
+    --opensearch-port=OPENSEARCH_PORT
 ```
 
 ### Some additional parameters
@@ -219,27 +247,22 @@ If you have installed RabbitMQ, you can add the following parameters to the abov
     --amqp-password=RABBIT_MQ_PASSWORD
 ```
 
-#### Elasticsearch
-
-If you have installed Elasticsearch, you can add the following parameters to the above `bin/magento setup:install` command
-
-```shell
-    --search-engine=elasticsearch7 \
-    --elasticsearch-host=ELASTICSEARCH_HOST \
-    --elasticsearch-port=ELASTICSEARCH_PORT
-```
-
 #### Opensearch
 
-If you have installed Opensearch, you can add the following parameters to the above `bin/magento setup:install` command
+The search engine is not optional: `setup:install` stops with an error if it can't connect to it. To set an index
+prefix, a timeout, or HTTP authentication, you can add the following parameters to the above `bin/magento setup:install`
+command
 
 ```shell
-    --search-engine=opensearch \
-    --opensearch-host=OPENSEARCH_HOST \
-    --opensearch-port=OPENSEARCH_PORT \
     --opensearch-index-prefix=OPENSEARCH_INDEX_PREFIX \
-    --opensearch-timeout=15
+    --opensearch-timeout=15 \
+    --opensearch-enable-auth=1 \
+    --opensearch-username=OPENSEARCH_USER \
+    --opensearch-password=OPENSEARCH_PASSWORD
 ```
+
+Elasticsearch 8 still works but is deprecated: use `--search-engine=elasticsearch8` with the matching
+`--elasticsearch-*` parameters. `elasticsearch7` is rejected.
 
 #### Admin User
 
@@ -358,6 +381,18 @@ warden env up
 warden shell
 ```
 
+**Download Mage-OS**
+
+Composer only creates a project in an empty directory, and `warden env-init` has already written a `.env` file to it.
+Download Mage-OS to a temporary directory and move the files into place:
+
+```shell
+composer create-project --repository-url=https://repo.mage-os.org/ \
+    mage-os/project-community-edition /tmp/YOUR_PROJECTNAME
+rsync -a /tmp/YOUR_PROJECTNAME/ /var/www/html/
+rm -rf /tmp/YOUR_PROJECTNAME/
+```
+
 **Ensure `pub/static` is available**
 
 ```shell
@@ -416,7 +451,6 @@ bin/magento deploy:mode:set -s developer
 bin/magento cache:disable block_html full_page
 bin/magento indexer:reindex
 bin/magento cache:flush
-bin/magento cache:enable
 ```
 
 **Set up an admin user incl. 2FA**

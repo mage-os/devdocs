@@ -36,6 +36,7 @@ app
             ├── view
             │   ├── frontend
             │   └── adminhtml
+            ├── registration.php
             └── other_files_and_directories
 ```
 
@@ -54,8 +55,20 @@ view-related files.
 
 ## Module Registration
 
-To register your module with Magento 2, you need to create a `module.xml` file in your module's `etc` directory. Here's
-an example `module.xml`:
+To register your module with Magento 2, you need a `registration.php` file in your module's root directory and a
+`module.xml` file in your module's `etc` directory. Here's an example `registration.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Magento\Framework\Component\ComponentRegistrar;
+
+ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR__);
+```
+
+And here's an example `module.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -71,6 +84,13 @@ an example `module.xml`:
 
 In this example, `Vendor_Module` is the module's name. The `<sequence>` tag defines any
 modules that your module depends on. In this case, it depends on `Magento_Cms`.
+
+Then enable the module and run the setup upgrade:
+
+```bash
+bin/magento module:enable Vendor_Module
+bin/magento setup:upgrade
+```
 
 ## Module Configuration
 
@@ -150,18 +170,18 @@ Remember to replace `Vendor\Module` with your module's namespace.
 
 To create a custom controller in your module, follow these steps:
 
-1. Create a PHP class file for your controller, e.g., `CustomController.php`.
+1. Create a PHP class file for your controller, e.g., `Controller/Index/Index.php`.
 2. Implement the necessary logic inside the class. Here's an example:
 
 ```php
 <?php
-namespace Vendor\Module\Controller\Custom;
+namespace Vendor\Module\Controller\Index;
 
 use Magento\Framework\App\Action\Action;
 use Magento\Framework\App\Action\Context;
 use Magento\Framework\View\Result\PageFactory;
 
-class CustomController extends Action
+class Index extends Action
 {
     protected $resultPageFactory;
 
@@ -181,7 +201,7 @@ class CustomController extends Action
 
 In this example, the `execute()` method returns a `Page` result, which can be used to render a page template.
 
-3. Register your controller in your module's `routes.xml` file. Here's an example:
+3. Register your route in your module's `etc/frontend/routes.xml` file. Here's an example:
 
 ```xml
 <?xml version="1.0"?>
@@ -195,7 +215,8 @@ In this example, the `execute()` method returns a `Page` result, which can be us
 </config>
 ```
 
-In this example, we're registering the `Vendor\Module\Controller\Custom\CustomController` under the route `custom`.
+In this example, the front name `custom` makes `/custom` reach `Vendor\Module\Controller\Index\Index`, because the
+controller and action parts of the URL default to `index`.
 
 ## Block and Template Files
 
@@ -341,7 +362,18 @@ class CustomApiImpl implements CustomApiInterface
 ```
 
 In this example, we're defining a route for the `GET` HTTP method, with the URL pattern `/V1/custom/:id`. The `class`
-attribute refers to your API implementation class, and the `method` attribute specifies the method to be called.
+attribute refers to your service interface, and the `method` attribute specifies the method to be called.
+
+6. Map the interface to your implementation with a preference in `etc/di.xml`. Without it, the request fails because
+   the interface can't be instantiated. Here's an example:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Vendor\Module\Api\CustomApiInterface" type="Vendor\Module\Api\CustomApiImpl"/>
+</config>
+```
 
 ## Custom GraphQL Types
 
@@ -361,7 +393,7 @@ use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
 
 class CustomType implements ResolverInterface
 {
-    public function resolve(Field $field, $context, ResolveInfo $info, array $value = null, array $args = null)
+    public function resolve(Field $field, $context, ResolveInfo $info, ?array $value = null, ?array $args = null)
     {
         // Your logic here
     }
@@ -375,23 +407,28 @@ type Query {
   customData: CustomType
     @resolver(class: "Vendor\\Module\\Model\\Resolver\\CustomType")
 }
+
+type CustomType {
+  value: String
+}
 ```
 
 In this example, we're defining a query field `customData` of type `CustomType`, resolved by
-the `Vendor\Module\Model\Resolver\CustomType` class.
+the `Vendor\Module\Model\Resolver\CustomType` class. Every type you use must be declared in the schema, so the file
+also declares `CustomType`. The resolver returns an array with its fields, for example `['value' => 'Hello']`.
 
 ## Testing and Quality Assurance
 
 Magento 2 provides a testing framework for module testing and quality assurance. To create tests for your module, follow
 these steps:
 
-1. Create a `Test` directory inside your module directory.
-2. Create a PHP test class file, e.g., `CustomTest.php`, inside the `Test` directory.
+1. Create a `Test/Unit` directory inside your module directory.
+2. Create a PHP test class file, e.g., `CustomTest.php`, inside the `Test/Unit` directory.
 3. Implement your tests inside the class using PHPUnit. Here's an example:
 
 ```php
 <?php
-namespace Vendor\Module\Test;
+namespace Vendor\Module\Test\Unit;
 
 use Magento\Framework\TestFramework\Unit\Helper\ObjectManager;
 use PHPUnit\Framework\TestCase;
@@ -416,10 +453,12 @@ In this example, we're using the Magento 2 `ObjectManager` to initialize necessa
 4. Run your tests using the following command:
 
 ```shell
-bin/magento dev:tests:run unit --testsuite=Vendor_Module
+bin/magento dev:tests:run unit --arguments='--filter=CustomTest'
 ```
 
-Replace `Vendor_Module` with your module's test suite identifier.
+The `--arguments` (`-c`) option passes arguments to PHPUnit; `--filter` runs only the matching tests. The unit test
+configuration `dev/tests/unit/phpunit.xml.dist` collects module tests from `app/code/*/*/Test/Unit`, so a test
+directly in `Test/` is never run.
 
 ## Conclusion
 

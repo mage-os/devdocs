@@ -18,7 +18,7 @@ The first step in adding a custom shipping carrier is creating the necessary dir
 for the Mage-OS module:
 
 ```bash
-app/code/MageOS/ShippingCarrier/
+app/code/Vendor/ShippingCarrier/
 ├── registration.php
 ├── composer.json
 ├── etc
@@ -31,7 +31,7 @@ app/code/MageOS/ShippingCarrier/
 │       └── CustomCarrier.php
 ```
 
-Create register module file `app/code/MageOS/ShippingCarrier/registration.php`
+Create register module file `app/code/Vendor/ShippingCarrier/registration.php`
 
 ```php
 <?php
@@ -44,23 +44,23 @@ ComponentRegistrar::register(
 );
 ```
 
-Next, you need to declare your module in `app/code/MageOS/ShippingCarrier/etc/module.xml`:
+Next, you need to declare your module in `app/code/Vendor/ShippingCarrier/etc/module.xml`:
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
-    <module name="MageOS_ShippingCarrier"/>
+    <module name="Vendor_ShippingCarrier"/>
 </config>
 ```
 
 ## Shipping Carrier Configuration
 
 In the `config.xml` file, define the shipping carrier's core settings, such as its active state,
-title, and allowed countries. Create `app/code/MageOS/ShippingCarrier/etc/config.xml`:
+title, and allowed countries. Create `app/code/Vendor/ShippingCarrier/etc/config.xml`:
 
 ```xml
 <?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Shipping/etc/config.xsd">
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
     <default>
         <carriers>
             <customcarrier>
@@ -70,7 +70,7 @@ title, and allowed countries. Create `app/code/MageOS/ShippingCarrier/etc/config
                 <shipping_cost>10</shipping_cost>
                 <sallowspecific>0</sallowspecific>
                 <sort_order>15</sort_order>
-                <model>MageOS\ShippingCarrier\Model\Carrier\CustomCarrier</model>
+                <model>Vendor\ShippingCarrier\Model\Carrier\CustomCarrier</model>
             </customcarrier>
         </carriers>
     </default>
@@ -81,14 +81,14 @@ Explanation:
 
 - active: Enables or disables the custom carrier.
 - title: The name displayed in the checkout.
-- name: Internal name of the carrier.
+- name: The method name displayed in the checkout next to the title.
 - model: The path to the custom shipping carrier model.
-- shipping_cost: The amount of the handling fee.
+- shipping_cost: The fixed shipping price charged for this method.
 
 ## Admin Configuration for Carrier
 
 To allow store administrators to configure the shipping method, we define settings in
-`app/code/MageOS/ShippingCarrier/etc/adminhtml/system.xml`:
+`app/code/Vendor/ShippingCarrier/etc/adminhtml/system.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -136,8 +136,8 @@ To allow store administrators to configure the shipping method, we define settin
 </config>
 ```
 
-This configuration allows administrators to enable the carrier, set a title, and configure a handling
-fee through the Mage-OS admin panel.
+This configuration allows administrators to enable the carrier, set a title, and configure the shipping
+cost through the Mage-OS admin panel.
 
 ## Shipping Carrier Model
 
@@ -148,7 +148,7 @@ This class extends Mage-OS's abstract shipping carrier class and implements the 
 <?php
 declare(strict_types=1);
 
-namespace MageOS\ShippingCarrier\Model\Carrier;
+namespace Vendor\ShippingCarrier\Model\Carrier;
 
 use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Quote\Model\Quote\Address\RateRequest;
@@ -230,6 +230,16 @@ Explanation:
 - collectRates(): Calculates shipping rates based on the quote request and returns them.
   Here, a fixed rate of 10.00 is used.
 - getAllowedMethods(): Returns the allowed shipping methods for this carrier.
+
+## Enable the Module
+
+Enable the module and apply the changes:
+
+```bash
+bin/magento module:enable Vendor_ShippingCarrier
+bin/magento setup:upgrade
+bin/magento cache:flush
+```
 
 ## Frontend Integration
 
