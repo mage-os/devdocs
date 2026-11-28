@@ -17,9 +17,14 @@
   - [Service Contracts](/docs/{{version}}/service-contracts)
   - [Data interfaces and Models](/docs/{{version}}/data-interfaces-and-models)
 - ## Frontend Development
+  - [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack)
   - [Theme development](/docs/{{version}}/theme-development)
   - [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates)
   - [Widgets](/docs/{{version}}/widgets)
+- ## Hyvä
+  - [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started)
+  - [Alpine.js components](/docs/{{version}}/hyva-alpine-components)
+  - [Compatibility modules](/docs/{{version}}/hyva-module-compatibility)
 - ## Luma
   - [Styling Luma themes with LESS](/docs/{{version}}/css-preprocessing)
   - [JavaScript in Luma themes](/docs/{{version}}/javascript-in-magento-2)
