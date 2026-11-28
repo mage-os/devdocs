@@ -92,6 +92,9 @@ bin/magento module:enable Vendor_Module
 bin/magento setup:upgrade
 ```
 
+Mage-OS caches configuration, the list of controllers, layouts and pages. After you add or change files in an enabled
+module, as in the sections below, run `bin/magento cache:flush`, or your change doesn't show up.
+
 ## Module Configuration
 
 To add configuration settings for your module, create a configuration XML file in your module's `etc` directory. For
@@ -223,7 +226,7 @@ controller and action parts of the URL default to `index`.
 Blocks are responsible for providing data to templates and rendering them in Magento 2. To create a block and template
 file, follow these steps:
 
-1. Create a PHP class file for your block, e.g., `CustomBlock.php`.
+1. Create a PHP class file for your block, e.g., `Block/CustomBlock.php`.
 2. Implement the necessary logic inside the class. Here's an example:
 
 ```php
@@ -244,12 +247,13 @@ class CustomBlock extends Template
 3. Create a template file, e.g., `app/code/Vendor/Module/view/frontend/templates/custom_template.phtml`. Here's an example:
 
 ```html
-<h1><?php echo $block->getCustomData(); ?></h1>
+<h1><?= $escaper->escapeHtml($block->getCustomData()) ?></h1>
 ```
 
-In this example, `$block` refers to an instance of `CustomBlock`.
+In this example, `$block` refers to an instance of `CustomBlock`, and `$escaper` escapes the output.
 
-4. Use your block and template in a layout XML file. Here's an example:
+4. Use your block and template in a layout XML file. To add them to the page of the controller above, name the file
+   `view/frontend/layout/vendor_module_index_index.xml` (route ID, controller, action). Here's an example:
 
 ```xml
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -309,7 +313,8 @@ bin/magento setup:upgrade
 Magento 2 provides a robust framework for building and integrating APIs. To create a custom API endpoint in your module,
 follow these steps:
 
-1. Create a PHP class file for your API endpoint, e.g., `CustomApi.php`.
+1. Create a PHP interface for your API endpoint in `Api/CustomApiInterface.php`. The file name must match the
+   interface name.
 2. Implement the necessary logic inside the class. Here's an example:
 
 ```php
@@ -326,7 +331,7 @@ interface CustomApiInterface
 }
 ```
 
-3. Create a PHP class file for your API implementation, e.g., `CustomApiImpl.php`.
+3. Create a PHP class file for your API implementation, e.g., `Api/CustomApiImpl.php`.
 4. Implement the necessary logic inside the class. Here's an example:
 
 ```php
@@ -375,12 +380,22 @@ attribute refers to your service interface, and the `method` attribute specifies
 </config>
 ```
 
+Flush the cache and call the endpoint:
+
+```bash
+bin/magento cache:flush
+curl https://example.com/rest/V1/custom/5
+```
+
+The response is the return value of `getById()` as JSON, for example `"Item 5"` for `return 'Item ' . $id;`. The
+`anonymous` resource lets anyone call the endpoint without a token.
+
 ## Custom GraphQL Types
 
 Magento 2 supports GraphQL, a modern API query language. To create a custom GraphQL type in your module, follow these
 steps:
 
-1. Create a PHP class file for your custom GraphQL type, e.g., `CustomType.php`.
+1. Create a PHP class file for your custom GraphQL type, e.g., `Model/Resolver/CustomType.php`.
 2. Implement the necessary logic inside the class. Here's an example:
 
 ```php
@@ -417,6 +432,15 @@ In this example, we're defining a query field `customData` of type `CustomType`,
 the `Vendor\Module\Model\Resolver\CustomType` class. Every type you use must be declared in the schema, so the file
 also declares `CustomType`. The resolver returns an array with its fields, for example `['value' => 'Hello']`.
 
+After `bin/magento cache:flush`, query the field:
+
+```bash
+curl https://example.com/graphql -H 'Content-Type: application/json' \
+    -d '{"query": "{ customData { value } }"}'
+```
+
+With the example array, the response is `{"data":{"customData":{"value":"Hello"}}}`.
+
 ## Testing and Quality Assurance
 
 Magento 2 provides a testing framework for module testing and quality assurance. To create tests for your module, follow
@@ -448,17 +472,21 @@ class CustomTest extends TestCase
 }
 ```
 
-In this example, we're using the Magento 2 `ObjectManager` to initialize necessary dependencies for testing.
+In this example, we're using the `ObjectManager` test helper to initialize necessary dependencies for testing. The
+helper is deprecated: in new tests, create the class under test with `new` and pass its dependencies.
 
-4. Run your tests using the following command:
+4. Run your tests with PHPUnit from `dev/tests/unit`, the directory of the unit test configuration:
 
 ```shell
-bin/magento dev:tests:run unit --arguments='--filter=CustomTest'
+cd dev/tests/unit
+../../../vendor/bin/phpunit ../../../app/code/Vendor/Module/Test/Unit
 ```
 
-The `--arguments` (`-c`) option passes arguments to PHPUnit; `--filter` runs only the matching tests. The unit test
-configuration `dev/tests/unit/phpunit.xml.dist` collects module tests from `app/code/*/*/Test/Unit`, so a test
-directly in `Test/` is never run.
+From the project root, PHPUnit can't find the Allure configuration and exits with a warning. The configuration
+`dev/tests/unit/phpunit.xml.dist` collects module tests from `app/code/*/*/Test/Unit`, so keep your tests there. Don't
+use `bin/magento dev:tests:run unit --arguments='--filter=CustomTest'` for this: it also runs the core tests whose
+names contain `CustomTest`, and it reports `FAILED` for two framework test suites without a matching test, even when
+your test passes.
 
 ## Conclusion
 

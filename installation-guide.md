@@ -95,13 +95,13 @@ If you would prefer to use Magento instead of Mage-OS, you can do that by using 
 composer create-project --repository-url=https://mirror.mage-os.org/ magento/project-community-edition
 ```
 
-There are numerous mirror providers. You can see the full list and pick from others at
-[https://mage-os.org/distribution/#magento-mirrors](https://mage-os.org/distribution/#magento-mirrors).
+To host a mirror of your own, generate it with
+[generate-mirror-repo-js](https://github.com/mage-os/generate-mirror-repo-js).
 
 ### Option: Add Magento Marketplace support
 
 If you install Mage-OS, or Magento 2 using a
-[Magento mirror](https://mage-os.org/distribution/#magento-mirrors), you will not have automatic access to
+Magento mirror such as `mirror.mage-os.org`, you will not have automatic access to
 Magento / Adobe Commerce Marketplace. To install extensions from Marketplace, you need to configure
 `repo.magento.com` as a composer repository. This will let you install any of the modules you may have
 purchased from the Magento Marketplace.
@@ -175,8 +175,11 @@ search engine, Redis and RabbitMQ on common local and Docker host names and sugg
 can install Hyvä (recommended: enter your Hyvä project key and API token, and the installer adds
 `hyva-themes/magento2-default-theme` with Composer) or keep Luma, which is already installed. After a summary, it runs
 `setup:install`, then offers to install the cron jobs and configure email, sets the deploy mode, and switches the
-indexers to "Update by Schedule". If you cancel, your answers (without passwords) are saved in
-`var/.mageos-install-config.json`, and the next `bin/magento install` offers to resume.
+indexers to "Update by Schedule". In development mode, it also extends the admin session lifetime to 7 days and offers
+to disable 2FA. In Mage-OS 4.0 that step fails with "Could not disable 2FA automatically": run
+`bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth` instead. If you cancel or the installation fails,
+your answers (without passwords) are saved in `var/.mageos-install-config.json`, and the next `bin/magento install`
+offers to resume.
 
 > **Warning**
 > The installer runs `setup:install` with `--cleanup-database`, which drops and recreates the database you enter.
@@ -213,6 +216,10 @@ bin/magento setup:install \
     --opensearch-host=OPENSEARCH_HOST \
     --opensearch-port=OPENSEARCH_PORT
 ```
+
+`setup:install --help` marks `--base-url`, `--base-url-secure`, `--use-secure`, `--use-secure-admin`, `--use-rewrites`,
+and the store options `--language`, `--currency` and `--timezone` below as deprecated in favor of
+`bin/magento config:set`. They still work.
 
 ### Some additional parameters
 
@@ -332,7 +339,7 @@ You should see output like:
 
 ```shell
 #~ MAGENTO START 69dd2b02e1f3a65918182048ea4e29979a849d8942e8f53ed20a4bf10e529b36
-* * * * * /usr/bin/php /var/www/html/bin/magento cron:run 2>&1 | grep -v "Ran jobs by schedule" >> /var/www/html/var/log/magento.cron.log
+* * * * * /usr/bin/php /var/www/html/bin/magento cron:run >> /var/www/html/var/log/magento.cron.log 2>&1
 #~ MAGENTO END 69dd2b02e1f3a65918182048ea4e29979a849d8942e8f53ed20a4bf10e529b36
 ```
 
@@ -458,6 +465,9 @@ bin/magento cache:flush
 Magento requires admin users to use 2FA. Although the use of 2FA is highly recommended on production sites, developers
 often find it tedious to set it up locally. Mark Shust created a widely
 used [Magento Extension](https://github.com/markshust/magento2-module-disabletwofactorauth) to disable 2FA **locally**.
+In Mage-OS 4, you can also disable 2FA and passkeys with
+`bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth`. `Magento_TwoFactorAuth` can't be disabled alone,
+because `MageOS_PasskeyAuth` depends on it.
 
 > **Warning**
 > Don't disable 2FA in internet-facing installations. Your system's protection will suffer otherwise.
@@ -483,7 +493,8 @@ OTPAUTH_URL=$(printf "otpauth://totp/%s%%3Alocaladmin%%40example.com?issuer=%s&s
     "${TRAEFIK_SUBDOMAIN}.${TRAEFIK_DOMAIN}" "${TRAEFIK_SUBDOMAIN}.${TRAEFIK_DOMAIN}" "${TFA_SECRET}"
 )
 
-bin/magento config:set --lock-env twofactorauth/general/force_providers google
+# No --lock-env here: it saves this value as an array, and bin/magento then fails
+bin/magento config:set twofactorauth/general/force_providers google
 bin/magento security:tfa:google:set-secret "${ADMIN_USER}" "${TFA_SECRET}"
 
 printf "%s\n\n" "${OTPAUTH_URL}"

@@ -17,18 +17,17 @@ carrier configurations, and frontend integration.
 The first step in adding a custom shipping carrier is creating the necessary directory structure
 for the Mage-OS module:
 
-```bash
+```text
 app/code/Vendor/ShippingCarrier/
 ├── registration.php
-├── composer.json
 ├── etc
 │   ├── module.xml
 │   ├── config.xml
-│   ├── adminhtml
-        └── system.xml
-├── Model
-│   └── Carrier
-│       └── CustomCarrier.php
+│   └── adminhtml
+│       └── system.xml
+└── Model
+    └── Carrier
+        └── CustomCarrier.php
 ```
 
 Create register module file `app/code/Vendor/ShippingCarrier/registration.php`
@@ -137,7 +136,8 @@ To allow store administrators to configure the shipping method, we define settin
 ```
 
 This configuration allows administrators to enable the carrier, set a title, and configure the shipping
-cost through the Mage-OS admin panel.
+cost through the Mage-OS admin panel, under **Stores > Configuration > Sales > Delivery Methods > Custom Shipping
+Module**.
 
 ## Shipping Carrier Model
 
@@ -228,7 +228,7 @@ class CustomCarrier extends AbstractCarrier implements CarrierInterface
 Explanation:
 
 - collectRates(): Calculates shipping rates based on the quote request and returns them.
-  Here, a fixed rate of 10.00 is used.
+  Here, the rate is the configured Shipping Cost (`shipping_cost`, 10 by default).
 - getAllowedMethods(): Returns the allowed shipping methods for this carrier.
 
 ## Enable the Module
@@ -245,6 +245,9 @@ bin/magento cache:flush
 
 Once the backend logic is in place, the custom shipping carrier will automatically appear in the Mage-OS checkout
 if it's enabled and configured properly. The title and price will be displayed as defined in the carrier configuration.
+For a destination outside **Ship to Specific Countries**, the carrier is hidden. With **Show Method if not applicable**
+set to Yes, it's listed as unavailable with the message "Sorry, but we can't deliver to the destination country with
+this shipping module."
 
 ## Conclusion
 This guide walks through the basic setup of a custom shipping carrier in Mage-OS. The carrier integrates with Mage-OS’s shipping framework, allowing you to customize the shipping calculation and display it during the checkout process. You can extend this basic structure to integrate with third-party APIs, offer dynamic shipping rates, or introduce more complex shipping logic based on cart contents or customer information.

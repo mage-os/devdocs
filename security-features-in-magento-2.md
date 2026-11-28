@@ -22,7 +22,9 @@ Mage-OS.
 
 ### Admin Path
 
-Change the admin path from the default `admin`. The path is the `backend` `frontName` in `app/etc/env.php`:
+Don't use `admin` as the admin path. `setup:install` generates a random path such as `admin_x1y2z3a` when you leave out
+`--backend-frontname`, but the interactive `bin/magento install` suggests `admin`. The path is the `backend` `frontName`
+in `app/etc/env.php`:
 
 ```php
 'backend' => [
@@ -31,19 +33,28 @@ Change the admin path from the default `admin`. The path is the `backend` `front
 ```
 
 Set it with `bin/magento setup:config:set --backend-frontname=your_custom_admin_path`, or with the same option during
-`setup:install`. The `admin/url/custom` setting is something else: it moves the admin to a different base URL.
+`setup:install`. The new path works at once, and the old one returns 404. **Stores > Configuration > Advanced > Admin >
+Admin Base URL > Use Custom Admin Path** (`admin/url/use_custom_path` and `admin/url/custom_path`) overrides the value in
+`env.php`. **Use Custom Admin URL** (`admin/url/custom`) is something else: it moves the admin to a different base URL.
 
 Use strong, unique passwords for admin accounts, and restrict access to the admin path to known IP addresses in your web
 server configuration.
 
 ### Two-Factor Authentication
 
-Two-factor authentication (2FA) is mandatory for admin users. `Magento_TwoFactorAuth` is enabled by default, and each
-admin user sets up a provider at their first login. Choose the allowed providers under
-**Stores > Configuration > Security > 2FA** (`twofactorauth/general/force_providers`), for example Google
-Authenticator, Duo Security, or U2F security keys. Mage-OS 4 adds a Passkey provider with the `MageOS_PasskeyAuth`
-module, which also lets customers sign in with passkeys. Don't disable 2FA on an installation that can be reached from
-the internet.
+Two-factor authentication (2FA) is mandatory for admin users. `Magento_TwoFactorAuth` is enabled by default. Choose the
+providers admin users must use under **Stores > Configuration > Security > 2FA > Providers to use**
+(`twofactorauth/general/force_providers`): Google Authenticator, Duo Security, Authy, U2F security keys, or Passkey,
+which Mage-OS 4 adds with the `MageOS_PasskeyAuth` module. That module also lets customers sign in with passkeys. As
+long as no provider is selected, the first admin who signs in gets an email with a link to choose them. Each admin user
+then sets up a provider at their first login. Don't disable 2FA on an installation that can be reached from the
+internet.
+
+> **Warning**
+> Set the providers in the admin or with `bin/magento config:set twofactorauth/general/force_providers google`, without
+> `--lock-env`. With `--lock-env`, the value is saved as an array in `app/etc/env.php`, and every `bin/magento` command
+> and the admin then fail with a type error. Remove the entry from `env.php` and clear the cache storage directly, because
+> `bin/magento cache:flush` fails too.
 
 ## Secure Coding Practices
 
@@ -76,9 +87,12 @@ $query = $connection->select()->from('table')->where('column = ?', $value);
 
 ### Password Hashing
 
-Mage-OS hashes customer and admin passwords with Argon2id and a random salt; it doesn't use bcrypt. If your module
-stores a secret that it checks later, use the same API and pass `true` as the second argument of `getHash()`. Without
-it, `getHash()` returns an unsalted HMAC-SHA256 hash, which isn't safe for passwords.
+Mage-OS hashes customer and admin passwords with Argon2id and a random salt; it doesn't use bcrypt. The stored value has
+the form `<hash>:<salt>:3_32_2_67108864`: version 3 (Argon2id), the hash length, and the operations and memory limits.
+
+If your module stores a secret that it checks later, use the same API and pass `true` as the second argument of
+`getHash()`. Without it, `getHash()` returns an unsalted HMAC-SHA256 hash, keyed with the encryption key, which isn't
+safe for passwords.
 
 ```php
 $hash = $this->encryptor->getHash($password, true);
@@ -95,8 +109,15 @@ Here, `$this->encryptor` is an instance of `Magento\Framework\Encryption\Encrypt
 
 Restrict uploads to the file types you expect. Create the uploader with `Magento\MediaStorage\Model\File\UploaderFactory`
 and pass the allowed extensions to `setAllowedExtensions()`. This uploader also rejects the extensions listed in
-`general/file/protected_extensions`, such as `php` and `htaccess`. Store files that shouldn't be public outside
-`pub/`.
+`general/file/protected_extensions`, such as `php` and `htaccess`, even when you allow them. The check looks only at the
+file name: a PHP file named `image.jpg` passes. For images, also check the content, as the core image uploads do:
+
+```php
+$uploader->addValidateCallback('image', $this->imageAdapterFactory->create(), 'validateUploadFile');
+```
+
+Here, `$this->imageAdapterFactory` is an instance of `Magento\Framework\Image\AdapterFactory`. Store files that shouldn't
+be public outside `pub/`.
 
 ### File Inclusion
 
@@ -117,6 +138,11 @@ an account, the password lifetime, and whether a password change is forced. For 
 Customers > Customer Configuration > Password Options** sets the minimum password length and the number of required
 character classes.
 
+Mage-OS 4 also enables `Aligent_Pci4Compatibility` for PCI DSS 4.0. When an admin user is saved, it requires a password
+of at least 12 characters with letters and digits; `bin/magento admin:user:create` doesn't check this. In the admin,
+**Admin Session Lifetime** accepts at most 900 seconds, **Maximum Login Failures to Lockout Account** at most 10, and
+**Lockout Time** at least 30 minutes. A daily cron job deactivates admin accounts that haven't signed in for 90 days.
+
 ### Role-Based Access Control
 
 Assign admin users to roles under **System > Permissions > User Roles**, and give each role only the resources it
@@ -128,8 +154,9 @@ module's `etc/acl.xml`.
 There is no `cookie_secure` setting. The session cookie gets the `Secure` flag automatically when the secure and
 unsecure base URLs are the same HTTPS URL and the request uses HTTPS. The `HttpOnly` flag is set by
 **Stores > Configuration > General > Web > Default Cookie Settings > Use HTTP Only** (`web/cookie/cookie_httponly`,
-enabled by default), and the session cookie is sent with `SameSite=Lax`. Set the admin timeout with
-**Admin Session Lifetime (seconds)** (`admin/security/session_lifetime`).
+enabled by default), and the session cookie is sent with `SameSite=Lax`. The admin session cookie gets the same flags.
+Set the admin timeout with **Stores > Configuration > Advanced > Admin > Security > Admin Session Lifetime (seconds)**
+(`admin/security/session_lifetime`).
 
 ## Secure Communication
 
