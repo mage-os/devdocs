@@ -16,6 +16,9 @@ on:
   # A manual run checks every page, not only the changed ones.
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   validate:
     name: "✅ - Check XML samples against the Mage-OS XSD files"
