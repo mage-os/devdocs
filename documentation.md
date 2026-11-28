@@ -18,13 +18,12 @@
   - [Data interfaces and Models](/docs/{{version}}/data-interfaces-and-models)
 - ## Frontend Development
   - [Theme development](/docs/{{version}}/theme-development)
-  - [Layouts, Blocks, and Templates](/docs/{{version}}/layouts-blocks-and-templates)
-  - [JavaScript in Magento 2](/docs/{{version}}/javascript-in-magento-2)
-  - [CSS preprocessing](/docs/{{version}}/css-preprocessing)
+  - [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates)
   - [Widgets](/docs/{{version}}/widgets)
-  - [UI Components](/docs/{{version}}/ui-components)
-  - [KnockoutJS integration](/docs/{{version}}/knockoutjs-integration)
-  - [RequireJS](/docs/{{version}}/requirejs)
+- ## Luma
+  - [Styling Luma themes with LESS](/docs/{{version}}/css-preprocessing)
+  - [JavaScript in Luma themes](/docs/{{version}}/javascript-in-magento-2)
+  - [UI components and Knockout](/docs/{{version}}/ui-components)
 - ## Backend Development
   - [Module development](/docs/{{version}}/module-development)
   - [Database access & ORM](/docs/{{version}}/database-access-and-orm)

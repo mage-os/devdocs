@@ -1,192 +1,298 @@
-# JavaScript in Magento 2 Documentation
+---
+description: JavaScript in Luma-based Mage-OS themes - RequireJS modules, data-mage-init, text/x-magento-init, requirejs-config.js, mixins, jQuery widgets and CSP.
+keywords: Mage-OS JavaScript, Luma, RequireJS, requirejs-config.js, data-mage-init, x-magento-init, mixins, jQuery widget, CSP, secureRenderer
+---
+
+# JavaScript in Luma themes
 
 [TOC]
 
-## Introduction
+> **Note**
+> This page applies to Luma-based themes, that is themes that inherit from `Magento/blank` or `Magento/luma`.
+> Hyvä themes use Alpine.js instead of RequireJS; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack)
+> and [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components).
 
-Magento 2 is a powerful e-commerce platform that supports the use of JavaScript to enhance the user experience and add
-dynamic functionality to your storefront. This documentation provides a comprehensive guide to JavaScript in Magento 2,
-covering important concepts, best practices, and examples.
+Luma loads JavaScript as AMD modules through RequireJS. Mage-OS ships jQuery, jQuery UI widgets, Knockout and
+Underscore (not Lodash) as modules. You write your code as a module, and the template tells Mage-OS which module
+to run on which element.
 
-## JavaScript Libraries in Magento 2
+## JavaScript modules
 
-Magento 2 leverages several popular JavaScript libraries to facilitate development and provide a robust set of tools and
-features. The key libraries used in Magento 2 include:
+A module is a file that calls `define()` with its dependencies and returns what it exports. Its ID comes from its
+location:
 
-- [jQuery](https://jquery.com/): A fast and compact JavaScript library that simplifies HTML document traversing, event
-  handling, and Ajax interactions.
-- [RequireJS](https://requirejs.org/): A JavaScript file and module loader that allows modular development and optimizes
-  resource loading.
-- [KnockoutJS](https://knockoutjs.com/): A JavaScript library that enables the creation of responsive and dynamic user
-  interfaces with a clean and flexible MVVM architecture.
-- [Magento_Ui](https://devdocs.magento.com/guides/v2.4/javascript-dev-guide/javascript/js-coding-standard.html): A
-  Magento 2-specific JavaScript library that provides reusable UI components and widgets.
+| File | Module ID |
+|------|-----------|
+| `app/code/Vendor/Module/view/frontend/web/js/notice.js` | `Vendor_Module/js/notice` |
+| `app/design/frontend/Vendor/theme/web/js/menu.js` | `js/menu` |
+| `app/design/frontend/Vendor/theme/Vendor_Module/web/js/notice.js` | `Vendor_Module/js/notice` (replaces the module's file in this theme) |
 
-## Using JavaScript in Magento 2
-
-Magento 2 offers various ways to include and utilize JavaScript in your modules or themes. Here are a few key methods:
-
-### Adding JavaScript to Pages
-
-You can add JavaScript to specific pages by declaring dependencies in the `requirejs-config.js` file of your module or
-theme. Here's an example that adds a custom JavaScript file to a specific page:
+A module that should run on an element returns a function. Mage-OS calls it with the configuration from the
+template and the element:
 
 ```javascript
-// app/code/YourVendor/YourModule/view/frontend/requirejs-config.js
+define([
+    'jquery'
+], function ($) {
+    'use strict';
 
-var config = {
-    map: {
-        '*': {
-            'your-custom-js': 'YourVendor_YourModule/js/your-custom-js',
+    return function (config, element) {
+        $(element).find('[data-role="close"]').on('click', function () {
+            $(element).hide();
+        });
+
+        if (config.message) {
+            $(element).find('[data-role="message"]').text(config.message);
         }
-    }
-};
+    };
+});
 ```
 
-In the above example, 'your-custom-js' is the name of your custom JavaScript file, and '
-YourVendor_YourModule/js/your-custom-js' is the path to the JavaScript file relative to your module or theme.
+RequireJS loads all dependencies before it runs the callback; the order of the dependency array doesn't define a
+load order between them. Mage-OS sets the RequireJS `baseUrl` to the static files of the current theme and locale,
+so don't set `baseUrl` yourself and don't load a second jQuery from a CDN.
 
-### Using UI Components
+## Run a module on a page
 
-Magento 2 provides UI components that encapsulate JavaScript functionality and can be easily integrated into your
-modules or themes. You can create custom UI components or extend existing ones to meet your specific requirements.
-Here's an example of adding a custom UI component to a template file:
+Mage-OS loads `mage/bootstrap` on every Luma page (it is a `deps` entry of `Magento_Theme`). It looks for
+`data-mage-init` attributes and `text/x-magento-init` scripts, loads the named modules and calls them. Both ways
+work only in HTML rendered from `.phtml` templates.
+
+### data-mage-init
+
+The attribute holds a JSON object: module ID (or alias) as key, configuration as value:
 
 ```html
-<!-- app/code/YourVendor/YourModule/view/frontend/web/template/custom-component.html -->
-
-<div data-bind="scope: 'customScope'">
-    <!-- Your UI component markup here -->
+<div class="vendor-notice" data-mage-init='{"Vendor_Module/js/notice": {"message": "Welcome!"}}'>
+    <p data-role="message"></p>
+    <button type="button" data-role="close">Close</button>
 </div>
+```
 
+When the configuration comes from PHP, encode it with `json_encode()` and escape it as an attribute:
+
+```php
+<?php
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+$config = ['Vendor_Module/js/notice' => ['message' => (string) __('Welcome!')]];
+?>
+<div class="vendor-notice"
+     data-mage-init="<?= $escaper->escapeHtmlAttr(json_encode($config, JSON_THROW_ON_ERROR)) ?>">
+    <p data-role="message"></p>
+    <button type="button" data-role="close"><?= $escaper->escapeHtml(__('Close')) ?></button>
+</div>
+```
+
+### text/x-magento-init
+
+A `text/x-magento-init` script does the same for any CSS selector. The browser doesn't execute it; Mage-OS reads
+it as JSON:
+
+```html
 <script type="text/x-magento-init">
 {
-    "*": {
-        "Magento_Ui/js/core/app": {
-            "components": {
-                "customScope": {
-                    "component": "YourVendor_YourModule/js/custom-component"
-                }
-            }
-        }
+    ".vendor-notice": {
+        "Vendor_Module/js/notice": {"message": "Welcome!"}
     }
 }
-
 </script>
 ```
 
-In this example, 'custom-component.html' is the template file for your custom UI component, and '
-YourVendor_YourModule/js/custom-component' is the JavaScript file that defines the behavior of your UI component.
+- The module runs once for every element that matches the selector.
+- `"*"` runs the module once without an element (the second argument is `false`). Use it for code that isn't
+  tied to markup.
+- The content must be valid JSON: no comments, no functions. Build dynamic content with `json_encode()`, which
+  escapes `/` by default, so a value can't close the `<script>` tag.
 
-## JavaScript Best Practices in Magento 2
+Inside Knockout templates (`.html` files of UI components), neither of the two runs. Use the `mageInit` binding
+there, or a UI component (see [UI components and Knockout](/docs/{{version}}/ui-components)).
 
-To ensure efficient and maintainable JavaScript code, it is important to follow best practices when developing in
-Magento 2. Here are some key considerations:
+### Inline scripts and CSP
 
-### Use RequireJS for Module Loading
+Mage-OS sends a Content Security Policy. On most storefront pages it runs in report-only mode, but on the checkout
+(`checkout_index_index`) and the multishipping billing step it is enforced with inline scripts disabled (see
+`csp` in `Magento_Checkout` and `Magento_Multishipping` `etc/config.xml`). There, a plain
+`<script>require([...])</script>` is blocked; elsewhere it shows up as a CSP violation report.
 
-Magento 2 utilizes RequireJS for module loading. When developing custom JavaScript modules, make sure to define
-dependencies properly and use the `define` function to encapsulate module functionality. This ensures proper ordering of
-script loading and avoids conflicts.
+Use `data-mage-init` or `text/x-magento-init` instead; both are data, not executable script. If you really need
+inline JavaScript, render the tag with `$secureRenderer`. On pages that block inline scripts, it adds a CSP nonce
+to the tag:
 
-### Leverage KnockoutJS for UI Interactions
-
-KnockoutJS is the recommended library for handling user interactions and updating UI components in Magento 2. Use
-KnockoutJS observables and bindings to create responsive and dynamic user interfaces.
-
-### Minimize DOM Manipulation
-
-Excessive DOM manipulation can degrade performance. Instead, make use of KnockoutJS bindings and the Magento 2 UI
-component system to update UI elements efficiently.
-
-### Follow Magento 2 JavaScript Coding Standards
-
-Magento 2 has specific coding standards for JavaScript. Adhering to these standards ensures consistency and readability
-across your codebase. Familiarize yourself with the Magento 2 JavaScript coding standards described in the official
-documentation.
-
-## Code Examples
-
-Let's conclude this documentation with a few code examples that illustrate the concepts discussed above. Refer to these
-examples for practical implementation guidance:
-
-- [Example 1: Adding a Custom JavaScript File to a Page](#example-1-adding-a-custom-javascript-file-to-a-page)
-- [Example 2: Creating a Custom UI Component](#example-2-creating-a-custom-ui-component)
-
-### Example 1: Adding a Custom JavaScript File to a Page
-
-To add a custom JavaScript file to a specific page, follow these steps:
-
-1. Create the JavaScript file at the desired location (
-   e.g., `app/code/YourVendor/YourModule/view/frontend/web/js/your-custom-js.js`).
-
-2. Declare the JavaScript file as a dependency in the `requirejs-config.js` file of your module or theme:
-
-```javascript
-// app/code/YourVendor/YourModule/view/frontend/requirejs-config.js
-
-var config = {
-    map: {
-        '*': {
-            'your-custom-js': 'YourVendor_YourModule/js/your-custom-js',
-        }
-    }
-};
-```
-
-3. Use the JavaScript file in your page by adding the following code to the corresponding template file:
-
-```html
-<!-- app/code/YourVendor/YourModule/view/frontend/templates/custom-page.phtml -->
-
-<script>
-    require(['your-custom-js'], function () {
-        // Your JavaScript code here
+```php
+<?php
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ */
+$scriptString = <<<JS
+    require(['Vendor_Module/js/tracker'], function (tracker) {
+        tracker.start();
     });
-</script>
+JS;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', [], $scriptString, false) ?>
 ```
 
-### Example 2: Creating a Custom UI Component
+The last argument `false` means the content is not text to escape. Don't write inline event handlers such as
+`onclick="..."`; bind events in a module, or use `$secureRenderer->renderEventListenerAsTag()`.
 
-To create a custom UI component in Magento 2, follow these steps:
+## requirejs-config.js
 
-1. Create the UI component template file (
-   e.g., `app/code/YourVendor/YourModule/view/frontend/web/template/custom-component.html`) and define the UI component
-   markup.
+Each module and theme can add RequireJS configuration in a `requirejs-config.js` file:
 
-2. Create the JavaScript file that defines the behavior of the UI component (
-   e.g., `app/code/YourVendor/YourModule/view/frontend/web/js/custom-component.js`).
+- In a module: `view/frontend/requirejs-config.js` (or `view/base/` for both areas).
+- In a theme: `requirejs-config.js` in the theme root, or `<Vendor_Module>/requirejs-config.js`.
 
-3. In the template file where you want to use the custom UI component, add the following code:
+The file declares a `config` variable. Mage-OS wraps every file, passes `config` to `require.config()` and merges
+all of them into one `requirejs-config.js` per theme and locale in `pub/static`:
 
-```html
-<!-- app/code/YourVendor/YourModule/view/frontend/templates/custom-template.phtml -->
-
-<div data-bind="scope: 'customScope'">
-    <!-- Your UI component markup here -->
-</div>
-
-<script type="text/x-magento-init">
-{
-    "*": {
-        "Magento_Ui/js/core/app": {
-            "components": {
-                "customScope": {
-                    "component": "YourVendor_YourModule/js/custom-component"
-                }
+```javascript
+var config = {
+    map: {
+        '*': {
+            vendorNotice: 'Vendor_Module/js/notice'
+        }
+    },
+    paths: {
+        'vendor/slider': 'Vendor_Module/js/lib/slider.min'
+    },
+    shim: {
+        'vendor/slider': {
+            deps: ['jquery']
+        }
+    },
+    deps: [
+        'Vendor_Module/js/everywhere'
+    ],
+    config: {
+        mixins: {
+            'mage/validation': {
+                'Vendor_Module/js/validation-mixin': true
             }
         }
     }
-}
-
-</script>
+};
 ```
 
-These code examples should help you understand the practical implementation of JavaScript in Magento 2.
+| Key | Use |
+|-----|-----|
+| `map` | An alias for a module ID, so templates can write `data-mage-init='{"vendorNotice": {}}'`. An alias loads nothing on its own. |
+| `paths` | A module ID for a file at another location, typically a third-party library (without `.js`). |
+| `shim` | Dependencies and the exported global of a script that is not an AMD module. AMD modules need no shim. |
+| `deps` | Modules loaded on every page. Each one costs every page load; prefer initializing modules from templates. |
+| `config.mixins` | Mixins for other modules (see below). |
 
-## Conclusion
+In developer mode, Mage-OS regenerates the merged `requirejs-config.js` on every request. In production mode, run
+`bin/magento setup:static-content:deploy` after changes.
 
-This documentation has provided a comprehensive guide to JavaScript in Magento 2, covering important concepts, best
-practices, and practical examples. By leveraging JavaScript libraries, utilizing various methods of including
-JavaScript, and following best practices, you can enhance the functionality and user experience of your Magento 2
-storefront. Happy coding!
+## Mixins
+
+A mixin changes what another module returns, before any other code receives it. It is the upgrade-safe way to
+change core JavaScript without copying the file.
+
+Declare it under `config.mixins` with the full module ID of the target (not a `map` alias), as in the
+`requirejs-config.js` above. `true` enables the mixin; `false` disables a mixin that another module declared.
+
+The mixin returns a function. That function receives the target's return value and must return it, changed or
+not. This mixin for `mage/validation` adds a validation rule:
+
+```javascript
+define([
+    'jquery',
+    'mage/translate'
+], function ($, $t) {
+    'use strict';
+
+    return function (validation) {
+        $.validator.addMethod(
+            'validate-vendor-code',
+            function (value) {
+                return value === '' || /^[A-Z]{3}-\d{4}$/.test(value);
+            },
+            $t('Enter a code like ABC-1234.')
+        );
+
+        return validation;
+    };
+});
+```
+
+Save it as `view/frontend/web/js/validation-mixin.js`. Any form that uses Mage-OS validation can now use the rule:
+
+```html
+<form class="form" action="#" method="post" data-mage-init='{"validation": {}}'>
+    <input type="text" name="vendor_code" data-validate="{'validate-vendor-code':true}">
+    <button type="submit" class="action primary">Save</button>
+</form>
+```
+
+For a jQuery UI widget, the mixin redefines the widget on top of the original and returns the new constructor.
+`this._super()` calls the original method:
+
+```javascript
+define([
+    'jquery'
+], function ($) {
+    'use strict';
+
+    return function (widget) {
+        $.widget('mage.catalogAddToCart', widget, {
+            disableAddToCartButton: function (form) {
+                this._super(form);
+                $(form).addClass('vendor-adding');
+            },
+
+            enableAddToCartButton: function (form) {
+                this._super(form);
+                $(form).removeClass('vendor-adding');
+            }
+        });
+
+        return $.mage.catalogAddToCart;
+    };
+});
+```
+
+Its target is `Magento_Catalog/js/catalog-add-to-cart`.
+
+## jQuery UI widgets
+
+Many Luma components are jQuery UI widgets, and you can write your own. Define it with `$.widget()` and return the
+constructor; `data-mage-init` then creates the widget on the element with the configuration as options:
+
+```javascript
+define([
+    'jquery',
+    'jquery-ui-modules/widget'
+], function ($) {
+    'use strict';
+
+    $.widget('vendor.notice', {
+        options: {
+            closeSelector: '[data-role="close"]'
+        },
+
+        _create: function () {
+            this._on(this.element.find(this.options.closeSelector), {
+                click: function () {
+                    this.element.hide();
+                }
+            });
+        }
+    });
+
+    return $.vendor.notice;
+});
+```
+
+```html
+<div class="vendor-notice" data-mage-init='{"Vendor_Module/js/notice": {"closeSelector": ".close"}}'>
+    <button type="button" class="close">Close</button>
+</div>
+```
+
+Mage-OS's own widgets have short aliases in `Magento_Theme`'s `requirejs-config.js`, for example `collapsible`,
+`tabs`, `accordion`, `dropdownDialog`, `tooltip` and `validation`.

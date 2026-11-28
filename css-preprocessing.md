@@ -1,219 +1,182 @@
-# CSS Preprocessing Documentation
+---
+description: Style Luma-based Mage-OS themes with LESS - _theme.less, _extend.less, UI library variables, styles-m and styles-l, compilation and the Grunt workflow.
+keywords: Mage-OS LESS, Luma theme styles, _theme.less, _extend.less, UI library, styles-m.css, styles-l.css, Grunt, magento_import
+---
+
+# Styling Luma themes with LESS
 
 [TOC]
 
-## Introduction
+> **Note**
+> This page applies to Luma-based themes, that is themes that inherit from `Magento/blank` or `Magento/luma`.
+> Hyvä themes are styled with Tailwind CSS; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
 
-CSS preprocessing is a technique used to enhance the functionality and flexibility of CSS (Cascading Style Sheets). It
-involves using a preprocessor to write CSS in a more dynamic and efficient manner. This documentation will provide an
-overview of CSS preprocessing, explain its benefits, and discuss some popular CSS preprocessors such as Sass and Less.
-Additionally, we will explore how CSS preprocessing can be utilized in PHP and Magento 2 environments.
+Blank and Luma are written in LESS. Mage-OS compiles each theme's `web/css/styles-m.less` and
+`web/css/styles-l.less` into two stylesheets, which Blank's `Magento_Theme/layout/default_head_blocks.xml` loads:
 
-## What is CSS Preprocessing?
+- `css/styles-m.css`: all styles for all screen sizes, mobile first.
+- `css/styles-l.css`: additional desktop styles, loaded with `media="screen and (min-width: 768px)"`.
 
-CSS preprocessing is the process of writing CSS using a preprocessor, which is a tool that extends the capabilities of
-CSS by adding features like variables, mixins, nesting, and more. These features allow developers to write CSS in a more
-modular and reusable way, resulting in cleaner and more maintainable code.
+You don't edit these entry files. Your theme overrides variables and adds rules in a few files that the entry
+files already import.
 
-Preprocessors work by taking input files written in a preprocessor language and transforming them into valid CSS files
-that can be interpreted by browsers. This transformation is typically done using a command-line tool or a build system.
+## How the stylesheets are built
 
-## Benefits of CSS Preprocessing
+`styles-m.less` and `styles-l.less` import, in this order:
 
-CSS preprocessing offers several key benefits for web developers:
+1. `source/lib/_lib.less`: the Magento UI library from `lib/web/css/source/lib/` (mixins and variables).
+2. The theme's own styles (`source/_sources.less`, which also imports `source/_variables.less`).
+3. `//@magento_import 'source/_module.less'`: the `web/css/source/_module.less` of every module and every
+   `<Vendor_Module>/web/css/source/_module.less` in the theme chain.
+4. `//@magento_import 'source/_widgets.less'`.
+5. `source/_theme.less`: variable overrides.
+6. `//@magento_import 'source/_extend.less'`: additions.
+7. `source/lib/_responsive.less`: collects the media queries.
 
-### 1. Variables
+`//@magento_import` is a Mage-OS directive, commented out so that plain LESS ignores it. Mage-OS replaces it with
+one `@import` per matching file before compiling.
 
-CSS preprocessors allow the use of variables, which can be defined once and reused throughout the codebase. This makes
-it easier to maintain consistency in styling, as changes to a variable value will be automatically reflected across all
-instances.
+Every imported file goes through the theme fallback: a file with the same path in your theme replaces the
+parent's file. That decides which file you use for what.
 
-Example:
+## Where to put your styles
 
-```scss
-$primary-color: #007bff;
-.button {
-  background-color: $primary-color;
-}
-```
+| File in your theme | Use it to | Watch out |
+|--------------------|-----------|-----------|
+| `web/css/source/_theme.less` | Override existing variables of the UI library and the parent theme | Replaces the parent's `_theme.less`. In a Luma child, start from a copy of Luma's file. |
+| `web/css/source/_extend.less` | Add your own rules | Blank and Luma don't ship one, so nothing is replaced. |
+| `web/css/source/_variables.less` | Define theme variables | Replaces the parent's `_variables.less` (fonts and sidebar colors in Blank and Luma). |
+| `<Vendor_Module>/web/css/source/_module.less` | Rewrite all styles of one module | Replaces the parent's or module's file completely; avoid unless you restyle the whole module. |
 
-### 2. Mixins
+Luma's `_theme.less` sets values that Luma depends on, such as the path of its icon font. If your theme inherits
+from Luma, copy `vendor/mage-os/theme-frontend-luma/web/css/source/_theme.less` to your theme first and change
+the copy; an empty `_theme.less` would drop those values.
 
-Mixins are reusable blocks of CSS code that can be included in multiple selectors. They allow developers to define
-complex styles once and apply them wherever needed. This reduces code duplication and improves code organization.
+## The UI library and its variables
 
-Example:
+The UI library in `lib/web/css/source/lib/` provides mixins (for example `.lib-button()`, `.lib-css()`,
+`.lib-font-size()`) and the variables in `lib/web/css/source/lib/variables/`, grouped by component:
+`_colors.less`, `_typography.less`, `_buttons.less`, `_forms.less`, `_responsive.less` and more. Variable names
+follow the pattern `@<component>__<property>`:
 
-```scss
-@mixin button-styles {
-  padding: 10px;
-  background-color: $primary-color;
-  color: white;
-  border-radius: 5px;
-}
+| Variable | Default | Used for |
+|----------|---------|----------|
+| `@primary__color` | `@color-gray20` | text and many UI elements |
+| `@theme__color__primary` | `@color-blue1` | primary buttons and links |
+| `@link__color` | `@theme__color__primary` | links (Luma: `@theme__color__primary-alt`) |
+| `@font-family__base` | `@font-family__sans-serif` | body text (Blank and Luma: Open Sans) |
+| `@button-primary__background` | `@theme__color__primary` | primary buttons |
+| `@screen__m` | `768px` | the mobile/desktop breakpoint |
 
-.button {
-  @include button-styles;
-}
-
-.submit-button {
-  @include button-styles;
-  background-color: green;
-}
-```
-
-### 3. Nesting
-
-CSS preprocessors support nesting, allowing developers to nest selectors inside other selectors. This makes the code
-structure more intuitive and easier to read.
-
-Example:
-
-```scss
-.container {
-  background-color: #f1f1f1;
-
-  .button {
-    padding: 10px;
-    background-color: $primary-color;
-    color: white;
-  }
-}
-```
-
-### 4. Extending
-
-Preprocessors support extending, which enables the inheritance of styles from one selector to another. This promotes
-code reuse and reduces redundancy.
-
-Example:
-
-```scss
-.button {
-  padding: 10px;
-  background-color: $primary-color;
-  color: white;
-}
-
-.submit-button {
-  @extend .button;
-  background-color: green;
-}
-```
-
-### 5. Modularity
-
-CSS preprocessors allow developers to split their code into multiple files, making it easier to manage and organize
-styles. These files can then be imported into a single master file, which will be compiled into a single CSS file by the
-preprocessor.
-
-Example:
-
-```scss
-// base.scss
-$primary-color: #007bff;
-
-.button {
-  padding: 10px;
-  background-color: $primary-color;
-  color: white;
-}
-
-// main.scss
-@import 'base';
-
-.container {
-  ...
-}
-```
-
-## Popular CSS Preprocessors
-
-There are several popular CSS preprocessors available, but two of the most widely used are Sass (Syntactically Awesome
-Style Sheets) and Less. Both preprocessors offer similar features and are supported by a large community.
-
-### Sass
-
-Sass is a powerful and mature CSS preprocessor that provides a wide range of features. It has a large and active
-community, making it easy to find resources and support. Sass supports two syntaxes: SCSS (Sassy CSS), which is a
-superset of CSS, and the indented syntax.
-
-To compile Sass files into CSS, you can use the command line or build tools like Grunt, Gulp, or Webpack.
-
-Example of SCSS syntax:
-
-```scss
-$primary-color: #007bff;
-
-.button {
-  padding: 10px;
-  background-color: $primary-color;
-  color: white;
-}
-```
-
-Example of indented syntax:
-
-```sass
-$primary-color: #007bff
-
-.button
-  padding: 10px
-  background-color: $primary-color
-  color: white
-```
-
-### Less
-
-Less is another popular CSS preprocessor that provides similar features to Sass. It has a more concise syntax compared
-to Sass, resembling traditional CSS. Less also has a large community and can be compiled using command-line tools or
-build systems.
-
-Example:
+Override them in `_theme.less`. LESS uses the last definition of a variable everywhere, so a new value in
+`_theme.less` changes every rule that uses the variable:
 
 ```less
-@primary-color: #007bff;
+//  Colors
+@theme__color__primary: #0a5c8a;
+@primary__color: #1f2933;
 
-.button {
-  padding: 10px;
-  background-color: @primary-color;
-  color: white;
-}
+//  Buttons
+@button-primary__background: @theme__color__primary;
+@button-primary__border: 1px solid @theme__color__primary;
+@button-primary__hover__background: darken(@theme__color__primary, 10%);
 ```
 
-## Using CSS Preprocessing in PHP and Magento 2
+## Add your own rules
 
-CSS preprocessing can be integrated into PHP and Magento 2 projects to enhance the styling capabilities. To utilize CSS
-preprocessors in these environments, additional setup steps are required.
-
-1. **PHP**: To use CSS preprocessing in PHP projects, you need to set up a build system or task runner like Grunt, Gulp,
-   or Webpack. These tools can be configured to watch and compile your preprocessor files into CSS whenever changes are
-   made. The compiled CSS files can then be included in your PHP files as usual.
-
-2. **Magento 2**: Magento 2 utilizes the LESS preprocessor by default for its frontend styles. To customize and extend
-   styles in Magento 2, you can create a custom theme and override the default LESS files. This allows you to leverage
-   the power of LESS and its preprocessing features within the Magento 2 framework.
-
-Example of overriding a LESS file in a Magento 2 custom theme:
-
-```plaintext
-app/design/frontend/MyVendor/my-theme/web/css/source/_extend.less
-```
+Put new rules into `web/css/source/_extend.less` (or into partials that you `@import` from it). Follow the
+pattern Blank uses: wrap rules for all screen sizes in `& when (@media-common = true)` so they are written only
+to `styles-m.css`, and put desktop-only rules into the `.media-width()` mixin for `@screen__m`:
 
 ```less
-@primary-color: #007bff;
+//  All screen sizes
+& when (@media-common = true) {
+    .vendor-notice {
+        .lib-css(padding, @indent__s @indent__base);
+        border: 1px solid @theme__color__primary;
+        color: @primary__color;
+    }
+}
 
-.button {
-  padding: 10px;
-  background-color: @primary-color;
-  color: white;
+//  Desktop
+.media-width(@extremum, @break) when (@extremum = 'min') and (@break = @screen__m) {
+    .vendor-notice {
+        display: flex;
+    }
 }
 ```
 
-## Conclusion
+Without the `@media-common` guard, the rules end up in both `styles-m.css` and `styles-l.css`.
 
-CSS preprocessing is a powerful technique that enhances the capabilities of CSS by introducing features like variables,
-mixins, nesting, and more. By using CSS preprocessors like Sass or Less, developers can write cleaner and more
-maintainable code. In PHP and Magento 2 environments, CSS preprocessing can be integrated with build systems or custom
-themes to unlock the full potential of CSS preprocessing. Experiment with CSS preprocessors and experience the benefits
-of improved organization, modularity, and code reusability in your projects.
+## Compilation
+
+Mage-OS compiles LESS in one of two ways, set in **Stores > Configuration > Advanced > Developer > Frontend
+Development Workflow > Workflow type** (`dev/front_end_development_workflow/type`):
+
+- **Server side less compilation** (default, `server_side_compilation`): PHP compiles LESS with
+  `wikimedia/less.php`. In developer mode this happens on the first request for `styles-m.css`; in production
+  mode during `bin/magento setup:static-content:deploy`.
+- **Client side less compilation** (`client_side_compilation`): the browser compiles LESS with less.js on every
+  page load. It is slow, and the setting has no effect in production mode.
+
+With server-side compilation in developer mode, the compiled CSS stays in `pub/static` until you delete it. After
+changing LESS files, remove your theme's published and preprocessed files and reload the page:
+
+```bash
+rm -rf pub/static/frontend/Vendor/theme var/view_preprocessed/pub/static/frontend/Vendor/theme
+```
+
+## The Grunt workflow
+
+For day-to-day work, Grunt compiles faster and recompiles when you save a file. Mage-OS ships the setup as
+sample files in the project root.
+
+1. Copy the samples and install the Node.js packages:
+
+   ```bash
+   cp package.json.sample package.json
+   cp Gruntfile.js.sample Gruntfile.js
+   cp grunt-config.json.sample grunt-config.json
+   npm install
+   ```
+
+2. `grunt-config.json` points Grunt to `dev/tools/grunt/configs/local-themes.js`. Create that file from the
+   default list in `dev/tools/grunt/configs/themes.js` and add your theme. The key (`vendortheme`) is the name you
+   use in the Grunt commands:
+
+   ```javascript
+   module.exports = {
+       vendortheme: {
+           area: 'frontend',
+           name: 'Vendor/theme',
+           locale: 'en_US',
+           files: [
+               'css/styles-m',
+               'css/styles-l'
+           ],
+           dsl: 'less'
+       }
+   };
+   ```
+
+3. Publish the sources and compile:
+
+   ```bash
+   npx grunt exec:vendortheme
+   npx grunt less:vendortheme
+   npx grunt watch
+   ```
+
+| Command | What it does |
+|---------|--------------|
+| `grunt exec:<theme>` | Cleans the theme's files in `pub/static` and `var/view_preprocessed`, then runs `php bin/magento dev:source-theme:deploy`, which publishes symlinks to all LESS sources of the theme. |
+| `grunt less:<theme>` | Compiles `styles-m` and `styles-l` into `pub/static/frontend/<Vendor>/<theme>/<locale>/css/`, with source maps. |
+| `grunt watch` | Watches the published LESS files and recompiles the changed theme. |
+| `grunt clean:<theme>` | Deletes the theme's files in `pub/static` and `var/view_preprocessed`. |
+
+`grunt exec` calls `php bin/magento`, so run Grunt where PHP and the Mage-OS database are reachable; in a
+Docker setup that is usually the PHP container. Run `grunt exec:<theme>` again when you add or delete a LESS file:
+`watch` only sees files that were already published.
+
+Grunt is a development tool. Production builds compile the styles server side with
+`bin/magento setup:static-content:deploy`.
