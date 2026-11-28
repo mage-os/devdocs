@@ -395,12 +395,13 @@ bin/magento cache:flush
 
 In production mode, also run `bin/magento setup:di:compile`; see
 [Production deployment](/docs/{{version}}/production-deployment). Run `bin/magento cache:flush` after every later change
-to `webapi.xml`, `acl.xml` or `di.xml`.
+to `webapi.xml`, `acl.xml` or the preferences in `di.xml`.
 
 Then give a caller access:
 
-1. Go to **System > Extensions > Integrations**, add an integration, and select **Catalog > Product Summary API** on
-   its **API** tab. Admin roles with access to all resources include the new resource automatically.
+1. Go to **System > Extensions > Integrations**, add an integration, set **Resource Access** to **Custom** on its
+   **API** tab and select **Catalog > Product Summary API**. Admin roles with access to all resources include the new
+   resource automatically.
 2. Activate the integration and use its access token as described in
    [Integration tokens](/docs/{{version}}/overview-of-magento-2-apis#integration-tokens).
 
@@ -559,6 +560,9 @@ Declare the plugin in `etc/webapi_rest/di.xml`, not in `etc/di.xml`. That way th
 requests, not every time the admin or the storefront loads an order. Add the same file as `etc/webapi_soap/di.xml` if
 SOAP clients need the field too.
 
+> **Note**
+> Mage-OS compiles plugins into the generated interceptor classes, so `bin/magento cache:flush` alone doesn't pick up a plugin you add, change or remove. Run `bin/magento setup:upgrade`, which deletes the generated code, or delete `generated/code` and `generated/metadata` and then flush the cache.
+
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -572,8 +576,8 @@ SOAP clients need the field too.
 
 ### Test the new field
 
-`bin/magento setup:upgrade` removes the generated code, so the extension interfaces are generated again with the new
-methods. Then flush the cache and load an order:
+`bin/magento setup:upgrade` removes the generated code, so the extension interfaces and the interceptor of the order
+repository are generated again with the new methods and the plugin. Then flush the cache and load an order:
 
 ```bash
 bin/magento setup:upgrade
@@ -602,12 +606,12 @@ after plugin on `save()` that stores them.
 
 | Error | Fix |
 |---|---|
-| `Method's return type must be specified using @return annotation.` | Add `@return` (and `@param`) docblocks to every method of the interfaces. |
+| `Method's return type must be specified using @return annotation.` (HTTP 500) | Add `@return` (and `@param`) docblocks to every method of the interfaces. |
 | `"%fieldName" is required. Enter and try again.` | Name the JSON keys of the request body after the method parameters, here `skus`. |
-| `Cannot instantiate interface ...` | Add the missing `<preference>` to `etc/di.xml`, then run `bin/magento cache:flush`. |
+| `Cannot instantiate interface ...` (HTTP 500) | Add the missing `<preference>` to `etc/di.xml`, then run `bin/magento cache:flush`. |
 | `Request does not match any route.` (HTTP 404) | Check the URL and HTTP method against `etc/webapi.xml`, then run `bin/magento cache:flush`. |
 | `The consumer isn't authorized to access %resources.` (HTTP 401) | Grant the resource to the integration or admin role, and check that the token is valid. |
-| The extension attribute is missing from the response | Run `bin/magento setup:upgrade` to regenerate the extension classes. Attributes with a `null` value are left out of the response. |
+| The extension attribute is missing from the response | Run `bin/magento setup:upgrade` to regenerate the extension classes and the interceptors. Attributes with a `null` value are left out of the response. |
 
 To expose the same data in GraphQL, call the service contract from a resolver; see
 [GraphQL APIs](/docs/{{version}}/graphql-apis#add-your-own-query).

@@ -16,7 +16,7 @@ expose your own service over REST, see [Create a web API endpoint](/docs/{{versi
 - REST URLs have the form `https://example.com/rest/<store_code>/V1/<route>`. The store code is optional. The catalog
   examples below use `all` so that writes change the default values instead of creating store-view overrides.
 - Send `Content-Type: application/json` with every request that has a body. Without it, curl's `-d` sends
-  `application/x-www-form-urlencoded`, which Mage-OS rejects with
+  `application/x-www-form-urlencoded`, which Mage-OS rejects with HTTP 400 and
   `Server cannot understand Content-Type HTTP header media type application/x-www-form-urlencoded`.
 - Responses are JSON. Add `Accept: application/xml` to get XML instead.
 - Explore all routes of your installation, including those of installed extensions, in the Swagger UI at `/swagger`
@@ -38,6 +38,41 @@ Admin two-factor authentication is on by default, and then this endpoint doesn't
 the user's 2FA provider, for example `POST /V1/tfa/provider/google/authenticate` with an additional `"otp"` field. For
 integrations, use the access token of an integration instead. Both options are described in
 [Authentication](/docs/{{version}}/overview-of-magento-2-apis#authentication).
+
+## Create a product
+
+```bash
+curl -s -X POST "$BASE/all/V1/products" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "product": {
+      "sku": "TEST-001",
+      "name": "Test product",
+      "attribute_set_id": 4,
+      "type_id": "simple",
+      "price": 19.99,
+      "status": 1,
+      "visibility": 4,
+      "weight": 1,
+      "custom_attributes": [
+        {"attribute_code": "url_key", "value": "test-product"}
+      ]
+    }
+  }'
+```
+
+- The body wraps the product in `"product"` because the route calls
+  `Magento\Catalog\Api\ProductRepositoryInterface::save($product)`: top-level JSON keys are the parameter names of the
+  service method. A flat body fails with HTTP 400 and `"%fieldName" is required. Enter and try again.`
+  (`fieldName`: `product`).
+- `attribute_set_id` `4` is the default attribute set of a new installation. List yours with
+  `GET /V1/products/attribute-sets/sets/list`, which also takes `searchCriteria`.
+- `status` `1` means enabled; `visibility` `4` means "Catalog, Search".
+- Products created through `/rest/all/` are assigned to all websites. Through a store code, they are assigned to the
+  website of that store view.
+- The response is the saved product, in the same format as `GET /V1/products/:sku`.
+- If a product with the SKU already exists, the call doesn't fail: it updates that product.
 
 ## Read a product by SKU
 
@@ -87,42 +122,8 @@ curl -s -G "$BASE/all/V1/products" -H "Authorization: Bearer $TOKEN" \
 ```
 
 The response has the shape `{"items": [...], "search_criteria": {...}, "total_count": 42}`. Increase `currentPage`
-until you have fetched `total_count` items. `-G` makes curl append the `--data-urlencode` values to the URL as a query
-string.
-
-## Create a product
-
-```bash
-curl -s -X POST "$BASE/all/V1/products" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "product": {
-      "sku": "TEST-001",
-      "name": "Test product",
-      "attribute_set_id": 4,
-      "type_id": "simple",
-      "price": 19.99,
-      "status": 1,
-      "visibility": 4,
-      "weight": 1,
-      "custom_attributes": [
-        {"attribute_code": "url_key", "value": "test-product"}
-      ]
-    }
-  }'
-```
-
-- The body wraps the product in `"product"` because the route calls
-  `Magento\Catalog\Api\ProductRepositoryInterface::save($product)`: top-level JSON keys are the parameter names of the
-  service method. A flat body fails with HTTP 400 and `"%fieldName" is required. Enter and try again.`
-  (`fieldName`: `product`).
-- `attribute_set_id` `4` is the default attribute set of a new installation. List yours with
-  `GET /V1/products/attribute-sets/sets/list`, which also takes `searchCriteria`.
-- `status` `1` means enabled; `visibility` `4` means "Catalog, Search".
-- Products created through `/rest/all/` are assigned to all websites. Through a store code, they are assigned to the
-  website of that store view.
-- The response is the saved product, in the same format as `GET /V1/products/:sku`.
+until you have fetched `total_count` items; a page after the last one returns an empty `items` array. `-G` makes curl
+append the `--data-urlencode` values to the URL as a query string.
 
 ## Update a product
 
@@ -135,8 +136,8 @@ curl -s -X PUT "$BASE/all/V1/products/TEST-001" \
   -d '{"product": {"price": 17.99}}'
 ```
 
-Send the request to `/rest/all/` to change the default value. Send it to a store code, for example
-`/rest/german/V1/products/TEST-001` with `{"product": {"name": "Testprodukt"}}`, to save a store-view override.
+Send the request to `/rest/all/` to change the default value. Send it to a store view code, for example
+`/rest/default/V1/products/TEST-001` with `{"product": {"name": "Testprodukt"}}`, to save a store-view override.
 
 Delete a product with `DELETE /V1/products/:sku`; the response is `true`:
 
@@ -145,18 +146,6 @@ curl -s -X DELETE "$BASE/all/V1/products/TEST-001" -H "Authorization: Bearer $TO
 ```
 
 ## Customers
-
-Search customers with `GET /V1/customers/search`. It requires the `Magento_Customer::customer` resource:
-
-```bash
-curl -s -G "$BASE/V1/customers/search" -H "Authorization: Bearer $TOKEN" \
-  --data-urlencode "searchCriteria[filter_groups][0][filters][0][field]=email" \
-  --data-urlencode "searchCriteria[filter_groups][0][filters][0][value]=jane.doe@example.com" \
-  --data-urlencode "searchCriteria[pageSize]=1"
-```
-
-Read one customer by ID with `GET /V1/customers/:customerId`. A customer reads their own account with
-`GET /V1/customers/me` and a customer token.
 
 Create a customer account with `POST /V1/customers`. The route is anonymous, so a storefront can call it without a
 token. The body has two parameters, `customer` and `password`:
@@ -174,9 +163,24 @@ curl -s -X POST "$BASE/V1/customers" \
   }'
 ```
 
-To update a customer, send `PUT /V1/customers/:customerId` with `{"customer": {...}}`. It requires the
-`Magento_Customer::manage` resource. Start from the object that `GET /V1/customers/:customerId` returns and change the
-fields you need.
+The response is the new customer, including its `id`. An email address that is already registered fails with
+`A customer with the same email address already exists in an associated website.`
+
+Search customers with `GET /V1/customers/search`. It requires the `Magento_Customer::customer` resource:
+
+```bash
+curl -s -G "$BASE/V1/customers/search" -H "Authorization: Bearer $TOKEN" \
+  --data-urlencode "searchCriteria[filter_groups][0][filters][0][field]=email" \
+  --data-urlencode "searchCriteria[filter_groups][0][filters][0][value]=jane.doe@example.com" \
+  --data-urlencode "searchCriteria[pageSize]=1"
+```
+
+Read one customer by ID with `GET /V1/customers/:customerId`. A customer reads their own account with
+`GET /V1/customers/me` and a customer token.
+
+To update a customer, send `PUT /V1/customers/:customerId` with the fields to change, for example
+`{"customer": {"firstname": "Janet"}}`. Fields you leave out, including the addresses, keep their values. The route
+requires the `Magento_Customer::manage` resource.
 
 ## Errors and HTTP status codes
 
@@ -197,11 +201,12 @@ In developer mode the body also contains a `trace`.
 |---|---|
 | 200 | Success. Create calls also return 200, with the saved entity. |
 | 202 | The request was queued by an asynchronous or bulk endpoint. |
-| 400 | Invalid input: a missing `Content-Type: application/json` header, a body without its wrapper such as `"product"`, a missing `searchCriteria`, or a validation error. |
+| 400 | Invalid input: a missing `Content-Type: application/json` header, a body without its wrapper such as `"product"`, a missing `searchCriteria`, an unknown store code in the URL, or a validation error. |
 | 401 | No token, an expired or revoked token, wrong credentials, or a token without the route's ACL resource: `The consumer isn't authorized to access %resources.` |
-| 404 | The entity doesn't exist, or no route matches the URL and HTTP method. |
+| 404 | The entity doesn't exist, or no route matches the URL and HTTP method: `Request does not match any route.` |
+| 405 | An HTTP method the REST API doesn't support, such as `PATCH`. |
 | 429 | A rate limit was reached. |
-| 500 | An unexpected error. In production mode the message is replaced by `Internal Error. Details are available in Magento log file. Report ID: ...`; look up the report ID in `var/log/`. |
+| 500 | An unexpected error. In production mode the message is replaced by `Internal Error. Details are available in Magento log file. Report ID: ...`; look up the report ID in `var/log/exception.log`. |
 
 > **Note**
 > A 401 for a token that works on other routes means the token's admin role or integration lacks the ACL resource of this route. The resource of every route is in the module's `etc/webapi.xml`; see [webapi.xml](/docs/{{version}}/webapi_xml).

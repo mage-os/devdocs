@@ -98,7 +98,7 @@ you enable them in the configuration. The **Added in** column links to the relea
 | `/llms.txt`, `/llms-full.txt` and `/llms.jsonl` for AI assistants, and AI crawler rules in `robots.txt`. Off by default. | `MageOS_Aeo` | [4.0][r40] |
 | FAQ manager with a widget, a Page Builder content type and FAQPage structured data | `MageOS_Faq` | [4.0][r40] |
 | Product feeds for Google Shopping, Meta, Pinterest, TikTok and Microsoft Merchant Center | `MageOS_ShoppingFeed` | [4.0][r40] |
-| AI translation of products, categories, CMS pages and blocks with DeepL, OpenAI or Google Gemini | `MageOS_AutomaticTranslation` | [2.0][r20] |
+| AI translation of products, categories, CMS pages and blocks with DeepL, OpenAI or Google Gemini. Off by default. | `MageOS_AutomaticTranslation` | [2.0][r20] |
 | A "CMS Widget" content type for Page Builder | `MageOS_PageBuilderWidget` | [2.0][r20] |
 | Import and export of Page Builder templates between installations | `MageOS_PageBuilderTemplateImportExport` | [2.0][r20] |
 | Back/forward cache support, speculative preloading of links and page transitions | `MageOS_ThemeOptimization` | [2.0][r20] |
@@ -124,7 +124,7 @@ you enable them in the configuration. The **Added in** column links to the relea
 | Interactive installer: `bin/magento install` (`setup:install` still works) | `mage-os/magento2-base` | [3.0][r30] |
 | n98-magerun2, run as `vendor/bin/n98-magerun2` | `n98/magerun2-dist` | [3.0][r30] |
 | Ignition error pages in developer mode | `Swissup_Ignition` | [3.0][r30] |
-| Compiled interceptors, which make plugins faster | `Creatuity_Interception` | [1.1][r11] |
+| Compiled interceptors, which make plugins faster. After you add, change or remove a plugin, run `bin/magento setup:upgrade` or delete `generated/code` and `generated/metadata`; `cache:flush` alone isn't enough. | `Creatuity_Interception` | [1.1][r11] |
 | Extended Varnish support and configuration | `Elgentos_VarnishExtended` | [3.0][r30] |
 
 To see every module installed in your store and whether it's enabled, run `bin/magento module:status`.

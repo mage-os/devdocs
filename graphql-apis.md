@@ -14,7 +14,7 @@ the [Web API overview](/docs/{{version}}/overview-of-magento-2-apis) compares th
 ## Send a request
 
 Send a POST request with a JSON body that contains `query` and, optionally, `variables`. The
-`Content-Type: application/json` header is required; without it the request fails with
+`Content-Type: application/json` header is required; without it the request fails with HTTP 415 and
 `Request content type must be application/json`.
 
 ```bash
@@ -24,7 +24,7 @@ curl -s -X POST "https://example.com/graphql" \
 ```
 
 Queries can also be sent with GET, which is the only way to get cached responses. Mutations must use POST; a mutation
-sent with GET fails with `Mutation requests allowed only for POST requests`.
+sent with GET fails with HTTP 405 and `Mutation requests allowed only for POST requests`.
 
 ```bash
 curl -s -G "https://example.com/graphql" \
@@ -38,7 +38,7 @@ These request headers change the context of a query:
 |---|---|
 | `Authorization: Bearer <token>` | Runs the request as the customer the token belongs to |
 | `Store: <store_code>` | Uses that store view instead of the default store view |
-| `Content-Currency: <currency_code>` | Returns prices in that display currency, for example `EUR` |
+| `Content-Currency: <currency_code>` | Returns prices in that currency, for example `EUR`. It must be one of the store view's allowed currencies; otherwise the request fails with `Please correct the target currency`. |
 
 ## Query products
 
@@ -102,7 +102,9 @@ query ProductsBySku($skus: [String]) {
   `match`, and `price` takes `from` and `to`.
 - `sort` accepts `relevance`, `position` and attributes marked as used for sorting in product listings (`name` and
   `price` by default).
-- `pageSize` defaults to 20 and can be at most 300.
+- `pageSize` defaults to 20. There is no upper limit unless you enable **GraphQl Input Limits** under
+  **Stores > Configuration > Services > Magento Web API** (`graphql/validation/input_limit_enabled` and
+  `graphql/validation/maximum_page_size`).
 
 ## Customer accounts
 
@@ -147,8 +149,9 @@ curl -s -X POST "https://example.com/graphql" \
   -d '{"query": "{ customer { firstname lastname email } }"}'
 ```
 
-`mutation { revokeCustomerToken { result } }`, sent with the token, signs the customer out. If reCAPTCHA is enabled for
-customer login or account creation, these mutations also need an `X-ReCaptcha` header.
+`mutation { revokeCustomerToken { result } }`, sent with the token, signs the customer out. After that, every request
+that still sends the token fails with HTTP 401 and `User token has been revoked`. If reCAPTCHA is enabled for customer
+login or account creation, these mutations also need an `X-ReCaptcha` header.
 
 ## Errors
 
@@ -189,13 +192,15 @@ Mage-OS caches GraphQL responses in the full page cache, that is, in Varnish or 
 - Each query field decides with the `@cache` directive. A field with `@cache(cacheIdentity: "...")` adds cache tags to
   the response, so the response is purged when one of the tagged entities changes. A field with
   `@cache(cacheable: false)`, such as `customer`, makes the whole response uncacheable.
-- Cacheable responses carry `X-Magento-Tags` and public `Cache-Control` headers. The full page cache type must be
-  enabled.
+- Mage-OS sends cacheable responses to the cache with a public `Cache-Control` header and their cache tags in
+  `X-Magento-Tags`. The Varnish configuration of Mage-OS removes `X-Magento-Tags` and sends the client
+  `Cache-Control: no-store, no-cache, must-revalidate, max-age=0`; its `X-Magento-Cache-Debug` header shows `HIT` or
+  `MISS`. The full page cache type must be enabled.
 - Query responses carry an `X-Magento-Cache-Id` header that identifies the context: store, currency, customer group,
-  customer tax rate and login state. Store the latest value and send it back as a request header on later GET requests. Varnish adds it,
-  together with the `Store` and `Content-Currency` headers, to the cache key, so customers in different groups get
-  different cached responses. The Varnish configuration of Mage-OS 4.0 passes authenticated GraphQL requests without an
-  `X-Magento-Cache-Id` header to the backend uncached.
+  customer tax rate and login state. Store the latest value and send it back as a request header on later GET
+  requests. Varnish adds it, together with the `Store` and `Content-Currency` headers, to the cache key, so customers
+  in different groups get different cached responses. The Varnish configuration of Mage-OS 4.0 passes authenticated
+  GraphQL requests without an `X-Magento-Cache-Id` header to the backend uncached.
 
 ## Add your own query
 
@@ -399,13 +404,49 @@ Run `bin/magento cache:flush` again after every change to `schema.graphqls`. The
 ### Add a field to an existing type
 
 To add a field to every product type, extend `ProductInterface` in your `schema.graphqls`. Mage-OS copies interface
-fields to all types that implement the interface. The resolver receives the product model in `$value['model']`:
+fields to all types that implement the interface, such as `SimpleProduct` and `ConfigurableProduct`:
 
 ```graphql
 interface ProductInterface {
     vendor_badge: String
         @doc(description: "A badge label for product listings.")
         @resolver(class: "Vendor\\Module\\Model\\Resolver\\ProductBadge")
+}
+```
+
+The resolver receives the product model in `$value['model']`. `Model/Resolver/ProductBadge.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\Resolver;
+
+use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Framework\GraphQl\Config\Element\Field;
+use Magento\Framework\GraphQl\Query\ResolverInterface;
+use Magento\Framework\GraphQl\Schema\Type\ResolveInfo;
+
+class ProductBadge implements ResolverInterface
+{
+    /**
+     * @inheritdoc
+     */
+    public function resolve(
+        Field $field,
+        $context,
+        ResolveInfo $info,
+        ?array $value = null,
+        ?array $args = null
+    ): ?string {
+        $product = $value['model'] ?? null;
+        if (!$product instanceof ProductInterface) {
+            return null;
+        }
+
+        return $product->getTypeId() === 'configurable' ? 'More options' : null;
+    }
 }
 ```
 

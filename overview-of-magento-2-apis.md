@@ -41,9 +41,10 @@ Which token you need depends on who is calling:
 | Customer | `POST /V1/integration/customer/token`, or the GraphQL mutation `generateCustomerToken` | Routes with the `self` resource, such as `GET /V1/customers/me` |
 | Guest | No token | Routes with the `anonymous` resource, such as `POST /V1/guest-carts` |
 
-Admin and customer tokens are JSON Web Tokens. They expire after 4 hours (admin) and 1 hour (customer); change this
-under **Stores > Configuration > Services > OAuth > Access Token Expiration**
-(`oauth/access_token_lifetime/admin` and `oauth/access_token_lifetime/customer`).
+Admin and customer tokens are JSON Web Tokens. Both expire after 60 minutes. Change this under **Stores >
+Configuration > Services > Magento Web API > JWT Authentication** with **Admin User JWT Expires In** and **Customer JWT
+Expires In**, in minutes (`webapi/jwtauth/admin_expiration` and `webapi/jwtauth/customer_expiration`). The **OAuth >
+Access Token Expiration** settings don't apply to these tokens.
 
 ### Admin tokens and two-factor authentication
 
@@ -56,12 +57,14 @@ curl -X POST "https://example.com/rest/V1/integration/admin/token" \
 ```
 
 `Magento_TwoFactorAuth` is enabled by default and replaces this route. With 2FA on, the call checks the password but
-never returns a token:
+never returns a token. It fails with HTTP 400:
 
-- If the user has already set up 2FA, it fails with HTTP 400 and
-  `Please use the 2fa provider-specific endpoints to obtain a token.`
-- If not, it emails the user a setup link and fails with
+- If the user has already set up 2FA: `Please use the 2fa provider-specific endpoints to obtain a token.`
+- If not, Mage-OS emails the user a setup link and returns
   `You are required to configure personal Two-Factor Authorization in order to login. Please check your email.`
+- If no provider is selected under **Stores > Configuration > Security > 2FA > Providers to use**
+  (`twofactorauth/general/force_providers`, empty on a new installation):
+  `Please ask an administrator with sufficient access to configure 2FA first`.
 
 Request the token from the endpoint of the user's 2FA provider instead:
 
@@ -77,9 +80,10 @@ curl -X POST "https://example.com/rest/V1/tfa/provider/google/authenticate" \
   -d '{"username": "admin", "password": "your-password", "otp": "123456"}'
 ```
 
-A user who hasn't set up 2FA can do it over the API with the `tfaToken` from the setup email:
-`POST /V1/tfa/provider/google/configure` (body: `tfaToken`) returns the data for the authenticator app, and
-`POST /V1/tfa/provider/google/activate` (body: `tfaToken`, `otp`) confirms it.
+A user who hasn't set up 2FA can do it over the API with the `tfaToken` from the setup email, the last part of its
+link (`.../tfa/tfa/index/tfat/<tfaToken>/`): `POST /V1/tfa/provider/google/configure` (body: `tfaToken`) returns
+`secret_code` and `qr_code_base64` for the authenticator app, and `POST /V1/tfa/provider/google/activate` (body:
+`tfaToken`, `otp`) confirms it.
 
 > **Note**
 > Admin tokens are meant for people and scripts acting as an admin user. For system-to-system integrations, use an integration token: it has its own permissions and needs no one-time password.
@@ -89,11 +93,13 @@ A user who hasn't set up 2FA can do it over the API with the `tfaToken` from the
 
 ### Integration tokens
 
-1. Go to **System > Extensions > Integrations > Add New Integration**, enter a name, and on the **API** tab set
-   **Resource Access** to **Custom** and select only the resources the integration needs.
-2. Save the integration, then **Activate** it. Mage-OS shows its consumer key, consumer secret, access token and access
-   token secret.
-3. Either sign every request with OAuth 1.0a using all four values, or allow the access token to be used on its own.
+1. Go to **System > Extensions > Integrations > Add New Integration**, enter a name, and enter your own admin password
+   under **Current User Identity Verification**. On the **API** tab, set **Resource Access** to **Custom** and select
+   only the resources the integration needs.
+2. Save the integration, click **Activate** in the grid and confirm with **Allow**. Mage-OS shows the integration's
+   consumer key, consumer secret, access token and access token secret.
+3. Either sign every request with OAuth 1.0a using all four values and the `HMAC-SHA256` signature method
+   (`HMAC-SHA1` is rejected), or allow the access token to be used on its own.
    The setting is **Stores > Configuration > Services > OAuth > Consumer Settings > Allow OAuth Access Tokens to be
    used as standalone Bearer tokens** (`oauth/consumer/enable_integration_as_bearer`). It defaults to **No**:
 
@@ -113,9 +119,10 @@ curl -X POST "https://example.com/rest/V1/integration/customer/token" \
 ```
 
 Use the token for the customer's own data, for example `GET /V1/customers/me` or `GET /V1/carts/mine`, and revoke it
-with `POST /V1/integration/customer/revoke-customer-token`. Mage-OS also supports passwordless sign-in: the
-`MageOS_PasskeyAuth` routes `POST /V1/passkey/authentication/options` and `POST /V1/passkey/authentication/verify`
-return a regular customer token.
+with `POST /V1/integration/customer/revoke-customer-token`. Mage-OS also supports passwordless sign-in once passkeys
+are enabled for customers (they're off by default): the `MageOS_PasskeyAuth` routes
+`POST /V1/passkey/authentication/options` and `POST /V1/passkey/authentication/verify` sign the customer in, and the
+second one returns a regular customer token in `token`.
 
 If reCAPTCHA is enabled for customer login or account creation, those requests must also send an `X-ReCaptcha` header.
 
@@ -203,10 +210,10 @@ https://example.com/soap/<store_code>?wsdl&services=<service1>,<service2>
 https://example.com/soap/default?wsdl&services=catalogProductRepositoryV1
 ```
 
-`https://example.com/soap/default?wsdl_list=1` lists all services with their WSDL URLs. The service name is built
-from the module and interface name plus the version: `Magento\Catalog\Api\ProductRepositoryInterface` in version
-`V1` is `catalogProductRepositoryV1`. SOAP accepts the same Bearer tokens as REST, also when fetching the WSDL. Errors
-come back as SOAP faults, so PHP's `SoapClient` throws a `SoapFault`:
+`https://example.com/soap/default?wsdl_list=1` lists all services with their WSDL URLs, as JSON. The service name is
+built from the module and interface name plus the version: `Magento\Catalog\Api\ProductRepositoryInterface` in
+version `V1` is `catalogProductRepositoryV1`. SOAP accepts the same Bearer tokens as REST, also when fetching the WSDL.
+Errors come back as SOAP faults, so PHP's `SoapClient` throws a `SoapFault`:
 
 ```php
 <?php
@@ -239,8 +246,10 @@ Mage-OS ships `Magento_WebapiAsync`, which queues write requests instead of runn
 - **Asynchronous:** insert `async` after the store code, for example `POST /rest/all/async/V1/products`, with the same
   body as the synchronous call.
 - **Bulk:** insert `async/bulk` and send a JSON array of request bodies, for example
-  `POST /rest/all/async/bulk/V1/products`. Route parameters become `by<Parameter>`:
-  `PUT /rest/all/async/bulk/V1/products/bySku`, with the SKU inside each body.
+  `POST /rest/all/async/bulk/V1/products`. Routes with parameters get bulk URLs too, with `by<Parameter>` in place of
+  the parameter (`PUT /rest/all/async/bulk/V1/products/bySku`), but in Mage-OS 4.0.0 they reject every request with
+  HTTP 400 and `Request body must be an array`. Send those changes one by one to the asynchronous endpoint instead,
+  for example `PUT /rest/all/async/V1/products/<sku>`.
 - Only `POST`, `PUT` and `DELETE` routes are available; `GET` is not.
 
 Both return HTTP 202 with a `bulk_uuid`, one `request_items` entry per request (`accepted` or `rejected`) and an
