@@ -389,8 +389,8 @@ class ActiveItemList
 }
 ```
 
-The condition type defaults to `eq`. Others are `neq`, `like`, `in`, `nin`, `gt`, `gteq`, `lt`, `lteq`, `null`,
-`notnull` and `finset`.
+The condition type defaults to `eq`. Others include `neq`, `like`, `nlike`, `in`, `nin`, `gt`, `gteq`, `lt`,
+`lteq`, `null`, `notnull` and `finset`.
 
 ### Products and other EAV entities
 
@@ -507,7 +507,8 @@ try {
 ```
 
 Transactions nest: the adapter counts `beginTransaction()` calls, and only the outermost `commit()` writes to the
-database.
+database. If an inner level calls `rollBack()`, the outermost `commit()` throws the exception "Rolled back
+transaction has not been completed correctly." instead of writing, so the outer level must roll back too.
 
 ## Data patches
 

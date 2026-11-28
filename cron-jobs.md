@@ -29,6 +29,9 @@ that ran `cron:install` and appends the output to `var/log/magento.cron.log`:
 #~ MAGENTO END <hash of the installation path>
 ```
 
+The log usually stays empty: `cron:run` prints its "Ran jobs by schedule." message only in a terminal, so only
+errors end up there.
+
 If the block already exists, `cron:install` stops with "Crontab has already been generated and saved"; add
 `--force` to write it again. `bin/magento cron:remove` removes the block.
 
@@ -120,9 +123,10 @@ of their own, so they don't delay the jobs in `default`. A new group must be dec
 
 Set all seven values: an option you leave out counts as `0`, and with `schedule_ahead_for` at `0` the group
 never gets any runs. With `use_separate_process` at `1`, `cron:run` starts the group in its own background
-process. The [cron_groups.xml reference](/docs/{{version}}/cron_groups_xml) explains every option.
+process and writes that process's output to `var/log/magento.cron.<group>.log`. The
+[cron_groups.xml reference](/docs/{{version}}/cron_groups_xml) explains every option.
 
-Then assign jobs to the group in `etc/crontab.xml`:
+Then assign jobs to the group in `etc/crontab.xml`. One file can hold several `<group>` elements:
 
 ```xml
 <?xml version="1.0"?>
@@ -147,8 +151,16 @@ bin/magento cron:run --group=vendor_module
 bin/magento cron:run --exclude-group=index
 ```
 
-`cron:run` only runs jobs whose scheduled time has come. There is no command that runs a single job right away.
-During development, call `cron:run` a few times, a minute apart, or let the system crontab do it.
+`cron:run` only runs jobs whose scheduled time has come. For a group with `use_separate_process` set to `1`, it
+returns right away, also with `--group`, and the jobs run in the background. During development, call
+`cron:run` a few times, a minute apart, or let the system crontab do it.
+
+`bin/magento` has no command that runs a single job right away. n98-magerun2, which Mage-OS installs as a
+dependency, has one. It runs the job at once and records the run in `cron_schedule`:
+
+```bash
+vendor/bin/n98-magerun2 sys:cron:run vendor_module_cleanup_items
+```
 
 ## Check what ran
 
@@ -165,12 +177,13 @@ LIMIT 20;
 | Status | Meaning |
 |--------|---------|
 | `pending` | Planned, not started yet. |
-| `running` | Started and not finished. |
+| `running` | Started and not finished. If the process died, the next run of the same job sets this row to `error`. |
 | `success` | Finished without an exception. |
-| `missed` | Not started within the group's `schedule_lifetime` after its scheduled time, so it was skipped. |
+| `missed` | Not started within the group's `schedule_lifetime` after its scheduled time, so it was skipped. `messages` contains "Cron Job ... is missed at ...". |
 | `error` | The job threw an exception. `messages` contains the message. |
 
-A run doesn't start while the previous run of the same job still holds its lock. Old rows are deleted after the
+A run doesn't start while the previous run of the same job still holds its lock: it stays `pending`, and
+`var/log/cron.log` gets the warning "Could not acquire lock for cron job: ...". Old rows are deleted after the
 group's history lifetimes. Cron also logs to `var/log/cron.log`: when each job starts, when it finishes and the
 exceptions it throws. The output of the crontab entry itself goes to `var/log/magento.cron.log`.
 

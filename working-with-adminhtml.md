@@ -51,7 +51,8 @@ changes it. See [routes.xml](/docs/{{version}}/routes_xml) for the attributes.
 An Admin controller extends `Magento\Backend\App\Action` and implements one interface per HTTP method it answers,
 for example `Magento\Framework\App\Action\HttpGetActionInterface` and `HttpPostActionInterface`. Requests with any
 other method get a 404 response. Before `execute()` runs, Mage-OS checks that the Admin user is logged in and
-that their role grants the ACL resource in `ADMIN_RESOURCE`.
+that their role grants the ACL resource in `ADMIN_RESOURCE`. If it doesn't, the user gets the page "Sorry, you need
+permissions to view this content." with HTTP status 403.
 
 > **Warning**
 > Always set `ADMIN_RESOURCE`. The inherited value is `Magento_Backend::admin`, which every Admin user has, so a
@@ -184,7 +185,8 @@ with `Magento\Framework\AuthorizationInterface::isAllowed('Vendor_Module::items_
 ## Menu entry
 
 `etc/adminhtml/menu.xml` adds a "Vendor Items" heading with one link to the **Catalog** menu. `action` is
-`<route id>/<controller>/<action>`, and `resource` hides the entry from users without the permission:
+`<route id>/<controller>/<action>`, and `resource` hides the entry from users without the permission. The entry
+also stays hidden when the role lacks the resource of a parent menu item, here `Magento_Catalog::catalog`:
 
 ```xml
 <?xml version="1.0"?>
@@ -251,8 +253,9 @@ code reads it with `Magento\Framework\App\Config\ScopeConfigInterface`. See
   Security > Add Secret Key to URLs** is on (`admin/security/use_form_key`, the default). Build Admin URLs with
   `getUrl()` of an Admin block or of `Magento\Backend\Model\UrlInterface`, which add the key.
 
-A request that fails the check is redirected to the Admin startup page (the dashboard by default) with the message
-"Invalid security or form key. Please refresh the page." AJAX requests get an empty 401 response instead.
+A request that fails the check never reaches `execute()`. It's redirected to the Admin startup page (the dashboard
+by default) without an error message. If the request has the parameter `isAjax=true`, it gets a JSON response
+instead, for example `{"error":true,"message":"Invalid Form Key. Please refresh the page."}`.
 
 ## Grids and forms
 

@@ -161,7 +161,7 @@ under its `$_eventObject` name and under `data_object`:
 
 | Event | When |
 |-------|------|
-| `<prefix>_load_after` | After loading the model |
+| `<prefix>_load_before`, `<prefix>_load_after` | Around loading the model |
 | `<prefix>_save_before`, `<prefix>_save_after` | Around saving, inside the database transaction |
 | `<prefix>_save_commit_after` | After the transaction is committed |
 | `<prefix>_delete_before`, `<prefix>_delete_after`, `<prefix>_delete_commit_after` | Around deleting |

@@ -81,8 +81,10 @@ Directives are written in double curly braces. These are the ones you'll use mos
 | `customVar` | `{{customVar code="support_hours"}}` | A custom variable from **System > Other Settings > Custom Variables**. |
 | `css`, `inlinecss` | `{{inlinecss file="css/email-inline.css"}}` | Adds the CSS of a theme file to the email; `inlinecss` writes it into `style` attributes. |
 
-Templates are processed in strict mode: `{{var}}` reads data, but calls only `get` methods of data objects. Pass
-the values a template needs as variables instead of objects whose methods it would have to call.
+Templates are processed in strict mode: `{{var}}` never calls a method. `{{var order.increment_id}}` and
+`{{var order.getIncrementId()}}` both read `getData('increment_id')`, so a getter that computes its value, such
+as `order.getCustomerName()`, prints nothing, and so does any other method call. Pass the values a template
+needs as variables.
 
 ## Override a core template in a theme
 
@@ -106,7 +108,8 @@ Admins can change an email without a deployment:
 3. Enter a **Template Name**, change the **Template Subject** and **Template Content**, and save.
 4. Select the new template where the email is configured, for example **Stores > Configuration > Sales > Sales
    Emails > Order > New Order Confirmation Template** (`sales_email/order/template`), in the scope it should
-   apply to.
+   apply to. Guest orders use **New Order Confirmation Template for Guest** (`sales_email/order/guest_template`)
+   instead.
 
 Custom templates are stored in the `email_template` table. They replace the file only where they're selected, so
 a theme override still applies everywhere else.

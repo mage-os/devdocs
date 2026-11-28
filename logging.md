@@ -116,7 +116,7 @@ your class in place of the default:
             <argument name="fileName" xsi:type="string">var/log/vendor_module_import.log</argument>
         </arguments>
     </virtualType>
-    <virtualType name="Vendor\Module\Logger\ImportLogger" type="Magento\Framework\Logger\Monolog">
+    <virtualType name="Vendor\Module\Logger\ImportLogger" type="Monolog\Logger">
         <arguments>
             <argument name="name" xsi:type="string">vendor_module_import</argument>
             <argument name="handlers" xsi:type="array">
@@ -134,9 +134,13 @@ your class in place of the default:
 
 - `fileName` is relative to the Mage-OS root directory. The directory is created on the first write.
 - `name` is the channel shown in each line: `vendor_module_import.ERROR: ...`.
+- The logger is based on `Monolog\Logger`, not on `Magento\Framework\Logger\Monolog`. A virtual type inherits
+  the arguments of its class, and DI merges array arguments: `app/etc/di.xml` gives
+  `Magento\Framework\Logger\Monolog` the handlers `system`, `debug` and `syslog`, so a logger based on it would
+  write every message to `system.log`, `exception.log` and `debug.log` as well.
 - The `argument name` in the `<type>` must match the constructor parameter, here `$logger` of `ItemImporter`.
   The class keeps type-hinting `Psr\Log\LoggerInterface`.
-- To keep the messages in `system.log` as well, add
+- To keep the messages in `system.log` (and those with an exception in `exception.log`) as well, add
   `<item name="system" xsi:type="object">Magento\Framework\Logger\Handler\System</item>` to `handlers`.
 - Run `bin/magento cache:clean config` after changing `di.xml`. See [di.xml](/docs/{{version}}/di_xml) for
   virtual types and arguments.

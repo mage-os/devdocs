@@ -24,11 +24,12 @@ bin/magento help config:set   # arguments and options of a command
 | `bin/magento cache:enable [type ...]` | Enables the given cache types, or all of them. |
 | `bin/magento cache:disable [type ...]` | Disables the given cache types, or all of them. |
 | `bin/magento cache:clean [type ...]` | Removes the entries of the given cache types, or of all types. Disabled types are skipped. |
-| `bin/magento cache:flush [type ...]` | Empties the whole cache storage the given types use, including entries of disabled types and anything else stored there. |
+| `bin/magento cache:flush [type ...]` | Empties the whole cache storage the given types use, including the entries of disabled types and of all other types in the same storage. |
 
 Use `cache:clean` in daily work, for example `bin/magento cache:clean config layout full_page` after changing XML
-configuration or layouts. `cache:flush` is the bigger hammer: when other applications share the same Valkey or
-Redis database, it deletes their entries too.
+configuration or layouts. `cache:flush` is the bigger hammer. On Valkey or Redis it deletes only the keys with the
+cache prefix of the installation (`id_prefix` in `app/etc/env.php`), so other applications that share the database
+keep their entries.
 
 ## Configuration
 
@@ -45,7 +46,8 @@ bin/magento config:show general/locale/code --scope=stores --scope-code=default
 - `--lock-env` (`-e`) writes the value to `app/etc/env.php` instead, and `--lock-config` (`-c`) to
   `app/etc/config.php`. Either way the field becomes read-only in the Admin.
 - `config:show` without a path prints all saved values.
-- Run `bin/magento cache:clean config` afterwards if the value doesn't take effect.
+- `config:set` cleans the configuration cache itself. Pages that are already in the full page cache keep the old
+  output until you run `bin/magento cache:clean full_page`.
 
 ## Indexers
 
@@ -77,7 +79,7 @@ In `schedule` mode the cron job `indexer_update_all_views` processes the changes
 | `bin/magento setup:static-content:deploy [locale ...]` | Writes the static files of all themes to `pub/static/`. Options: `-j` for parallel jobs, `--area`, `--theme`. |
 | `bin/magento deploy:mode:show` | Shows the current mode. |
 | `bin/magento deploy:mode:set {developer\|production\|default}` | Switches the mode. Switching to `production` also compiles and deploys static content, unless you add `--skip-compilation`. |
-| `bin/magento maintenance:enable [--ip=<address>]` | Shows the maintenance page to every visitor except the given IP addresses. |
+| `bin/magento maintenance:enable [--ip=<address>]` | Shows the maintenance page (HTTP 503) to every visitor except the given IP addresses. In developer mode, visitors get the error "Unable to proceed: the maintenance mode is enabled." with HTTP 500 instead. |
 | `bin/magento maintenance:disable` | Ends maintenance mode. `maintenance:status` shows it. |
 
 - `setup:upgrade` deletes generated code. In production mode, run `setup:di:compile` afterwards, or add
@@ -94,7 +96,7 @@ In `schedule` mode the cron job `indexer_update_all_views` processes the changes
 | `bin/magento module:status [Vendor_Module]` | Lists enabled and disabled modules, or the status of one module. |
 | `bin/magento module:enable Vendor_Module [...]` | Enables modules in `app/etc/config.php`. |
 | `bin/magento module:disable Vendor_Module [...]` | Disables modules. Fails if an enabled module depends on them, unless you add `--force`. |
-| `bin/magento module:uninstall Vendor_Module` | Removes a module installed with Composer, and its data with `--remove-data`. Use `--non-composer` for a module in `app/code/`. |
+| `bin/magento module:uninstall Vendor_Module` | Removes a module installed with Composer, and its data with `--remove-data`. For a module in `app/code/`, `--non-composer` only reverts its data patches that implement `PatchRevertableInterface`: disable the module and delete its directory yourself. |
 
 After `module:enable` or `module:disable`, run `bin/magento setup:upgrade`. Add `-c` (`--clear-static-content`)
 to delete generated static files at the same time.
