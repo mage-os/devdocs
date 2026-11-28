@@ -9,8 +9,7 @@ keywords: Mage-OS, Magento 2, env.php, app/etc/env.php, basic configuration, dep
 ## Introduction
 
 Magento 2, a versatile eCommerce platform, offers extensive configurability to meet the needs of developers. This
-document discusses the fundamental configuration in Magento 2, focusing on `app/etc/env.php`, `app/etc/config.php`,
-`core_config_data` table, `config.xml`, and managing configuration programmatically.
+document covers `app/etc/env.php`, the file that holds the environment-specific settings of an installation.
 
 ## Environment Configuration in `app/etc/env.php`
 
@@ -51,7 +50,7 @@ return [
 ### Backend Front Name
 
 The `backend` section in `app/etc/env.php` contains the backend front name. It is used by Magento to access the backend
-area. The following snippet shows the default backend front name:
+area. The following snippet shows an example:
 
 ```php
 // app/etc/env.php
@@ -66,22 +65,24 @@ return [
 
 ### Cryptographic Key
 
-The `crypt` section in `app/etc/env.php` contains the cryptographic key. It is used by Magento to encrypt sensitive data
-such as passwords and credit card numbers. The following snippet shows the default cryptographic key:
+The `crypt` section in `app/etc/env.php` contains the cryptographic key. It is used by Magento to encrypt sensitive data,
+such as API credentials and other encrypted configuration values. The following snippet shows an example:
 
 ```php
 // app/etc/env.php
-return => [
+return [
+    // ...
     'crypt' => [
         'key' => 'YOUR_CRYPT_KEY'
-    ]
+    ],
+    // ...
 ];
 ```
 
 > **Note**  
-> You can use multiple versions of the cryptographic key. This is useful when you need to change the cryptographic key
-> without invalidating existing encrypted data. For more information,
-> see [Encryption key management](https://devdocs.mage-os.org/docs/main/best-practices-for-secure-development).
+> The `key` value can hold several keys, separated by line breaks. Magento encrypts new data with the last key and can
+> still decrypt data that was encrypted with an older one. This lets you change the key without losing access to
+> existing encrypted data.
 
 ### Directories
 
@@ -101,8 +102,10 @@ return [
 
 ### Downloadable Domains
 
-The `downloadable_domains` section in `app/etc/env.php` serves as a whitelist of domains from where users can download
-downloadable products after they purchese them. The following snippet shows the default value:
+The `downloadable_domains` section in `app/etc/env.php` lists the domains that may host the files of downloadable
+products when a link points to a URL instead of an uploaded file. Magento adds the domains of your store's base URLs
+during installation. Manage the list with `bin/magento downloadable:domains:add`, `downloadable:domains:remove`, and
+`downloadable:domains:show`. The following snippet shows an example:
 
 ```php
 // app/etc/env.php
@@ -117,8 +120,8 @@ return [
 
 ### Install Date
 
-The `install` section in `app/etc/env.php` contains the installation date. It is used by Magento to determine the
-installation date. The following snippet shows the default value:
+The `install` section in `app/etc/env.php` contains the installation date. Magento checks this value to determine
+whether the application is installed, so don't remove it. The following snippet shows an example:
 
 ```php
 // app/etc/env.php
