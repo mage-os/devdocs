@@ -24,7 +24,9 @@ vendor/bin/phpcs --standard=Magento2 app/code/Vendor/Module
 
 `vendor/bin/phpcs -i` lists the installed standards. Pass the path of the module you check, for example
 `extensions/module-example` for an extension in its own repository. The standard checks PHP, `.phtml`, `.graphqls`,
-LESS, XML, HTML and JavaScript files.
+LESS, XML and HTML files. PHP_CodeSniffer 3.13 prints deprecation notices for the GraphQL and LESS sniffs before the
+report; they don't change the result. JavaScript isn't checked by PHP_CodeSniffer: the package ships its JavaScript
+rules as an ESLint configuration in `vendor/mage-os/magento-coding-standard/eslint/`.
 
 Many violations, such as whitespace and brace placement, can be fixed automatically:
 
@@ -36,14 +38,15 @@ The standard reports errors and warnings. Add `-n` to see errors only, for examp
 
 ## Formatting
 
-- Indent with four spaces, no tabs. Keep lines under 120 characters.
+- Indent with four spaces, no tabs. Keep lines at most 120 characters long.
 - Put the opening brace of classes and methods on the next line, and the opening brace of control structures (`if`,
   `foreach`, ...) on the same line.
-- Use camelCase for method names, end interface names with `Interface`, and don't use PHP reserved words such as `List`
-  as a class or namespace name.
+- Use camelCase for method names, end interface names with `Interface`, and don't use reserved words such as
+  `Object`, `String` or `Match` in class or namespace names (`Magento2.NamingConvention.ReservedWords`).
 - Put one class per file, in the path its namespace defines (PSR-4).
-- Once a file has a PHPDoc block, the standard expects one on every method that follows, with an `@param` tag for each
-  argument (`Magento2.Annotation.MethodArguments`).
+- Give every method a PHPDoc block, even when all types are declared, with an `@param` tag for each argument. A missing
+  block is a warning (`Magento2.Annotation.MethodAnnotationStructure`), and so is a missing `@param` tag
+  (`Magento2.Annotation.MethodArguments`).
 
 ```php
 <?php
@@ -56,11 +59,22 @@ use Magento\Framework\Exception\LocalizedException;
 
 class PriceCalculator
 {
+    /**
+     * @param TaxRateProvider $taxRateProvider
+     */
     public function __construct(
         private readonly TaxRateProvider $taxRateProvider
     ) {
     }
 
+    /**
+     * Returns the price including tax, rounded to two decimals.
+     *
+     * @param float $netPrice
+     * @param int $storeId
+     * @return float
+     * @throws LocalizedException
+     */
     public function getGrossPrice(float $netPrice, int $storeId): float
     {
         if ($netPrice < 0) {
@@ -87,22 +101,23 @@ See [Directory structure](/docs/{{version}}/directory-structure) for the whole p
 
 ## Rules people hit most
 
-| Rule | What it reports | Fix |
-|------|-----------------|-----|
-| `Magento2.Security.XssTemplate` | Unescaped output in templates | Escape with `$escaper`. Mark output that is already safe with `/* @noEscape */`. |
-| `Magento2.Templates.ThisInTemplate` | `$this` and helpers in templates | Use `$block`, and move logic into a view model. |
-| `Magento2.Legacy.EscapeMethodsOnBlockClass` | `$block->escapeHtml()` and similar | Use `$escaper->escapeHtml()`. |
-| `Magento2.Security.Superglobal` | `$_GET`, `$_POST`, `$_SERVER` and the other superglobals | Use the request object. |
-| `Magento2.Security.LanguageConstruct` | `exit`, `die`, `echo`, `print` and backticks | Return a result, throw an exception, or use a logger. |
-| `Magento2.Security.InsecureFunction` | `eval()`, `exec()`, `shell_exec()`, `serialize()`, `unserialize()` and others | Use the replacement it names, such as `Magento\Framework\Serialize\SerializerInterface`. |
-| `Magento2.Functions.DiscouragedFunction` | PHP functions with a framework replacement, such as `file_get_contents()` | Use the replacement it names, such as `Magento\Framework\Filesystem\DriverInterface::fileGetContents()`. |
-| `Magento2.Exceptions.DirectThrow` | `throw new \Exception()` | Throw a specific exception, such as `LocalizedException`. |
-| `Magento2.Methods.DeprecatedModelMethod` | `load()`, `save()` and `delete()` on models | Use a repository or the resource model. |
-| `Magento2.SQL.RawQuery` | SQL written as a string | Build the query with `$connection->select()`. |
-| `Magento2.Performance.ForeachArrayMerge` | `array_merge()` inside a loop | Collect the arrays and merge them once after the loop. |
-| `Magento2.PHP.LiteralNamespaces` | Class names written as strings | Use `::class`. |
-| `Magento2.CodeAnalysis.EmptyBlock` | Empty `if`, `catch` and other blocks | Remove the block, or handle or log the case. |
-| `Magento2.Legacy.InstallUpgrade` | `InstallSchema`, `UpgradeData` and other setup scripts | Use `db_schema.xml` and patches. |
+| Rule | Type | What it reports | Fix |
+|------|------|-----------------|-----|
+| `Magento2.Security.XssTemplate` | Error | Unescaped output in templates | Escape with `$escaper`. Mark output that is already safe with `/* @noEscape */`. |
+| `Magento2.Templates.ThisInTemplate` | Warning | `$this` and `$this->helper()` in templates | Use `$block`, and move logic into a view model. |
+| `Magento2.Legacy.EscapeMethodsOnBlockClass` | Warning | `$block->escapeHtml()` and similar | Use `$escaper->escapeHtml()`. |
+| `Magento2.Security.Superglobal` | Error; warning for `$_SERVER` and `$_COOKIE` | `$_GET`, `$_POST`, `$_SERVER` and the other superglobals | Use the request object. |
+| `Magento2.Security.LanguageConstruct` | Error | `exit`, `die`, `echo`, `print` and backticks | Return a result, throw an exception, or use a logger. |
+| `Magento2.Security.InsecureFunction` | Error | `eval()`, `exec()`, `shell_exec()`, `serialize()`, `unserialize()`, `md5()` and others | Use the replacement it names, such as `Magento\Framework\Serialize\SerializerInterface`. |
+| `Magento2.Functions.DiscouragedFunction` | Warning | PHP functions with a framework replacement, such as `file_get_contents()` or `is_file()` | Use the framework replacement, such as `Magento\Framework\Filesystem\DriverInterface::fileGetContents()`. The message names it for some functions only. |
+| `Magento2.Exceptions.DirectThrow` | Warning | `throw new \Exception()` | Throw a specific exception, such as `LocalizedException`. |
+| `Magento2.Methods.DeprecatedModelMethod` | Warning | `load()`, `save()` and `delete()` called through a model's `getResource()` | Inject the resource model, or use a repository. |
+| `Magento2.SQL.RawQuery` | Warning | SQL written as a string | Build the query with `$connection->select()`. |
+| `Magento2.Performance.ForeachArrayMerge` | Warning | `array_merge()` inside a loop | Collect the arrays and merge them once after the loop. |
+| `Magento2.PHP.LiteralNamespaces` | Warning | Class names written as strings | Use `::class`. |
+| `Magento2.CodeAnalysis.EmptyBlock` | Warning | Empty `if`, `catch` and other blocks | Remove the block, or handle or log the case. |
+| `Magento2.PHP.FinalImplementation` | Error | `final` classes and methods | Remove `final`. Plugins and proxies extend your classes. |
+| `Magento2.Legacy.InstallUpgrade` | Error | `InstallSchema`, `UpgradeData` and other setup scripts | Use `db_schema.xml` and patches. |
 
 If a rule doesn't apply to one line, disable that rule for that line only, with the reason:
 

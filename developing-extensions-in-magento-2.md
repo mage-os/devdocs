@@ -132,8 +132,9 @@ bin/magento module:enable Vendor_Example
 bin/magento setup:upgrade
 ```
 
-`module:enable` adds the module to `app/etc/config.php`. `setup:upgrade` applies its database schema and patches.
-Check the result with `bin/magento module:status Vendor_Example`.
+A path repository installs the branch that is checked out in your working copy, as version `dev-<branch>`, so the
+require needs the `@dev` flag. `module:enable` adds the module to `app/etc/config.php`. `setup:upgrade` applies its
+database schema and patches. Check the result with `bin/magento module:status Vendor_Example`.
 
 A module that belongs to one project only can live in `app/code/Vendor/Example/` instead. It doesn't need a
 `composer.json`, and you skip the two `composer` commands.
@@ -156,8 +157,7 @@ Never edit files in `vendor/`. Use the extension point that fits the change:
 ### Add a block to the product page
 
 The layout file name is the layout handle: `catalog_product_view.xml` applies to product pages. `product.info.main`
-and `product.info.price` on that page are containers, not blocks, so you add to them with `<referenceContainer>`.
-`<referenceBlock>` only finds blocks.
+and `product.info.price` on that page are containers, not blocks, so reference them with `<referenceContainer>`.
 
 `view/frontend/layout/catalog_product_view.xml`:
 
@@ -186,8 +186,10 @@ and `product.info.price` on that page are containers, not blocks, so you add to 
 <p class="vendor-example-returns-note"><?= $escaper->escapeHtml(__('Free returns within 30 days.')) ?></p>
 ```
 
-Themes can move or remove containers, so check the layout of the theme you target. Put logic into a view model instead
-of the template, as described in [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates).
+Run `bin/magento cache:flush` after you add or change a layout file. Until then, the cached product page doesn't show
+the block. Themes can move or remove containers, so check the layout of the theme you target. Put logic into a view
+model instead of the template, as described in
+[Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates).
 
 ### Change core behavior with a plugin
 
@@ -226,6 +228,14 @@ class AddFreeShippingLabel
         return $result . ' - ' . __('Free shipping');
     }
 }
+```
+
+Mage-OS compiles plugins into the generated interceptor classes, so `cache:flush` alone doesn't pick up a new plugin.
+After you add, change or remove a plugin declaration, delete the generated code and flush the cache:
+
+```bash
+rm -rf generated/code/* generated/metadata/*
+bin/magento cache:flush
 ```
 
 If no plugin or event fits, a preference in `etc/di.xml` replaces a class or interface implementation everywhere. Only
@@ -291,6 +301,8 @@ Mage-OS 4.0 uses Symfony Console 7.4, where `execute()` must return an exit code
 bin/magento cache:clean config
 bin/magento vendor:example:hello Alice
 ```
+
+Until you clean the `config` cache, `bin/magento` doesn't know the new command.
 
 [CLI commands](/docs/{{version}}/cli-commands) covers dependencies, options and proxies.
 

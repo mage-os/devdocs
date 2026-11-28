@@ -14,16 +14,22 @@ password hashing, file uploads and session cookies, are described in
 
 ## Change data only through POST requests with a form key
 
-Mage-OS checks a form key on POST requests in the storefront and the Admin. Before a controller runs,
-`Magento\Framework\App\Request\CsrfValidator` compares the `form_key` request parameter with the form key in the
-session and rejects the request if they differ. Two kinds of requests skip this check:
+Before a controller runs, Mage-OS compares the `form_key` parameter of a POST request with the form key in the session.
+
+In the storefront, `Magento\Framework\App\Request\CsrfValidator` rejects a POST request without a valid form key: it
+redirects to the referring page, or to the home page, with the message "Invalid Form Key. Please refresh the page." Two
+kinds of storefront requests skip this check:
 
 - Requests with the `X-Requested-With: XMLHttpRequest` header.
 - Requests to actions that implement `Magento\Framework\App\CsrfAwareActionInterface` and return `true` or `false` from
   `validateForCsrf()`. Implement it only for endpoints that verify requests another way, such as a payment provider's
   callback with a signature, never just to get rid of an "Invalid Form Key" error.
 
-GET requests are never checked, so an action that changes data must not accept them. Implement
+In the Admin, controllers that extend `Magento\Backend\App\Action` check the form key on every POST request, with or
+without the `X-Requested-With` header. Without a valid form key, they redirect to the dashboard, or return
+`{"error":true,"message":"Invalid Form Key. Please refresh the page."}` when the URL has an `isAjax` parameter.
+
+The form key check doesn't cover GET requests, so an action that changes data must not accept them. Implement
 `Magento\Framework\App\Action\HttpPostActionInterface`: Mage-OS then answers every other method with a 404 page. An
 action that implements none of the `Http*ActionInterface` interfaces accepts every method, so a link in an email or an
 `<img>` tag on another site could trigger it.
@@ -98,8 +104,8 @@ declares:
 </form>
 ```
 
-Because requests with `X-Requested-With: XMLHttpRequest` skip the check, an AJAX action that changes data must check
-the form key itself: inject `Magento\Framework\Data\Form\FormKey\Validator` and call `validate($request)`. In the
+Because storefront requests with `X-Requested-With: XMLHttpRequest` skip the check, a storefront AJAX action that
+changes data must check the form key itself: inject `Magento\Framework\Data\Form\FormKey\Validator` and call `validate($request)`. In the
 storefront, JavaScript can read the form key from the `form_key` cookie and send it as the `form_key` parameter.
 
 In the Admin, URLs also carry a secret key while **Stores > Configuration > Advanced > Admin > Security > Add Secret
@@ -162,8 +168,9 @@ see it was a decision. [Security features](/docs/{{version}}/security-features-i
 
 ## Bind values in SQL
 
-Use repositories and collections where they exist. When you write a query, pass values as bound parameters, never by
-concatenating them into the SQL:
+Use repositories and collections where they exist. When you write a query, pass values through `?` placeholders, never
+by concatenating them into the SQL. `where()` quotes the value that replaces the placeholder, and an array becomes a
+quoted list for `IN (?)`:
 
 ```php
 $connection = $this->resourceConnection->getConnection();
@@ -175,14 +182,15 @@ $rows = $connection->fetchAll($select);
 ```
 
 Here, `$this->resourceConnection` is `Magento\Framework\App\ResourceConnection`. Placeholders work for values only.
-Column names and sort directions, for example from a grid's sort parameter, must come from an allowlist:
+Column names and sort directions, for example from a grid's sort parameter, must come from an allowlist, because
+`order()` passes expressions such as `IF(...)` into the SQL unchanged:
 
 ```php
 $sortField = in_array($sortField, ['frequency', 'created_at'], true) ? $sortField : 'created_at';
 $select->order($sortField . ' ' . ($sortDirection === 'ASC' ? 'ASC' : 'DESC'));
 ```
 
-The same applies to collections: `addFieldToFilter()` binds the value, but never pass a field name from the request.
+The same applies to collections: `addFieldToFilter()` quotes the value, but never pass a field name from the request.
 
 ## Read input from the request object
 
@@ -231,7 +239,9 @@ restrict mode.
 
 - Render inline scripts and event handlers with the `$secureRenderer` template variable
   (`Magento\Framework\View\Helper\SecureHtmlRenderer`) instead of writing `<script>` tags and `onclick` attributes.
-  It adds a nonce, so the browser runs the script under the enforced policy:
+  On pages whose policy doesn't allow inline scripts, such as the checkout, it adds a nonce to the `<script>` tag and
+  to the header, so the browser runs the script. The default storefront policy allows inline scripts, so other pages
+  get the tag without a nonce:
 
 ```php
 <?php
@@ -295,8 +305,9 @@ decrypted value; without it, you get the encrypted string:
 </config>
 ```
 
-Also list the path in the `sensitive` argument of `Magento\Config\Model\Config\TypePool` in `etc/di.xml`, so that
-`bin/magento app:config:dump` doesn't write it to `app/etc/config.php`, which is usually committed:
+Also list the path in the `sensitive` argument of `Magento\Config\Model\Config\TypePool` in `etc/di.xml`. Then
+`bin/magento app:config:dump` writes the value to `app/etc/env.php` instead of `app/etc/config.php`, which is usually
+committed:
 
 ```xml
 <?xml version="1.0"?>
