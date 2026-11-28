@@ -15,8 +15,8 @@ blocks, or in page regions through widget instances. Mage-OS ships widgets such 
 
 There are three ways to put a widget on a page:
 
-- **In CMS content.** While editing a CMS page or block, the editor's widget button inserts a `{{widget}}`
-  directive into the content.
+- **In CMS content.** While editing a CMS page or block in Page Builder, the **Insert Widget...** button of an
+  **HTML Code** element inserts a `{{widget}}` directive into the content.
 - **As a widget instance.** **Content > Elements > Widgets > Add Widget** places a widget into a container of
   selected pages (for example all product pages) for a theme and store views, without touching content.
 - **In layout XML.** A developer adds the widget's block class like any other block.
@@ -163,8 +163,9 @@ Layout XML can use a widget block directly. This adds a product grid of eight pr
 - `products_count` limits the number of products (default 10).
 - `conditions_encoded` holds the product conditions in the encoded format the admin writes (`^[` and `^]` stand
   for braces, backticks for quotes, `||` for a backslash). The value above is the empty rule, so it matches all
-  visible products. The block expects conditions, so always pass them. To get the value for specific categories
-  or attributes, configure the widget once in a CMS block and copy its `conditions_encoded`.
+  visible products. Always pass conditions: without them, the page fails with
+  `foreach() argument must be of type array|object, null given`. To get the value for specific categories or
+  attributes, configure the widget once in a CMS block and copy its `conditions_encoded`.
 
 The arguments are the same as the attributes of the widget's `{{widget}}` directive.
 

@@ -268,7 +268,7 @@ component. A grid of a custom table `vendor_module_item` needs three files.
     <dataSource name="vendor_module_item_listing_data_source" component="Magento_Ui/js/grid/provider">
         <settings>
             <storageConfig>
-                <param name="indexField" xsi:type="string">entity_id</param>
+                <param name="indexField" xsi:type="string">item_id</param>
             </storageConfig>
             <updateUrl path="mui/index/render"/>
         </settings>
@@ -277,7 +277,7 @@ component. A grid of a custom table `vendor_module_item` needs three files.
                       name="vendor_module_item_listing_data_source">
             <settings>
                 <requestFieldName>id</requestFieldName>
-                <primaryFieldName>entity_id</primaryFieldName>
+                <primaryFieldName>item_id</primaryFieldName>
             </settings>
         </dataProvider>
     </dataSource>
@@ -288,7 +288,7 @@ component. A grid of a custom table `vendor_module_item` needs three files.
         <paging name="listing_paging"/>
     </listingToolbar>
     <columns name="vendor_module_item_columns">
-        <column name="entity_id">
+        <column name="item_id">
             <settings>
                 <filter>textRange</filter>
                 <label translate="true">ID</label>
@@ -317,6 +317,11 @@ component. A grid of a custom table `vendor_module_item` needs three files.
 - `<settings>` configures the component: `spinner` names the columns component that shows the loader, `deps`
   makes the listing wait for its data source.
 - The data source loads its rows through `mui/index/render` and requires the ACL resource in `aclResource`.
+- `indexField`, `primaryFieldName` and the ID column use the table's primary key, here `item_id`. A column the
+  table doesn't have fails as soon as the grid sorts by it (`Unknown column ... in 'ORDER BY'`).
+- `bookmark` saves each admin user's grid view (columns, order, filters) in the `ui_bookmark` table. After you
+  change the columns, a saved view can still show the old layout; delete the listing's rows in `ui_bookmark`
+  (`namespace` = listing name) while you develop.
 - `Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider` is a generic data provider. It looks up
   the collection for the data source name in `etc/di.xml`.
 

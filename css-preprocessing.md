@@ -24,14 +24,15 @@ files already import.
 
 `styles-m.less` and `styles-l.less` import, in this order:
 
-1. `source/lib/_lib.less`: the Magento UI library from `lib/web/css/source/lib/` (mixins and variables).
-2. The theme's own styles (`source/_sources.less`, which also imports `source/_variables.less`).
-3. `//@magento_import 'source/_module.less'`: the `web/css/source/_module.less` of every module and every
+1. `_styles.less`, which imports `source/lib/_lib.less` (the Magento UI library from `lib/web/css/source/lib/`:
+   mixins and variables), the theme's own styles (`source/_sources.less`, which starts with
+   `source/_variables.less`) and `source/_components.less`. `styles-m.less` imports `source/_reset.less` first.
+2. `//@magento_import 'source/_module.less'`: the `web/css/source/_module.less` of every module and every
    `<Vendor_Module>/web/css/source/_module.less` in the theme chain.
-4. `//@magento_import 'source/_widgets.less'`.
-5. `source/_theme.less`: variable overrides.
-6. `//@magento_import 'source/_extend.less'`: additions.
-7. `source/lib/_responsive.less`: collects the media queries.
+3. `//@magento_import 'source/_widgets.less'`.
+4. `source/_theme.less`: variable overrides.
+5. `//@magento_import 'source/_extend.less'`: additions.
+6. `source/lib/_responsive.less`: collects the media queries.
 
 `//@magento_import` is a Mage-OS directive, commented out so that plain LESS ignores it. Mage-OS replaces it with
 one `@import` per matching file before compiling.
@@ -45,12 +46,14 @@ parent's file. That decides which file you use for what.
 |--------------------|-----------|-----------|
 | `web/css/source/_theme.less` | Override existing variables of the UI library and the parent theme | Replaces the parent's `_theme.less`. In a Luma child, start from a copy of Luma's file. |
 | `web/css/source/_extend.less` | Add your own rules | Blank and Luma don't ship one, so nothing is replaced. |
-| `web/css/source/_variables.less` | Define theme variables | Replaces the parent's `_variables.less` (fonts and sidebar colors in Blank and Luma). |
+| `web/css/source/_variables.less` | Define theme variables | Replaces the parent's `_variables.less`, which defines variables the parent's styles need. Start from a copy of the parent's file. |
 | `<Vendor_Module>/web/css/source/_module.less` | Rewrite all styles of one module | Replaces the parent's or module's file completely; avoid unless you restyle the whole module. |
 
 Luma's `_theme.less` sets values that Luma depends on, such as the path of its icon font. If your theme inherits
 from Luma, copy `vendor/mage-os/theme-frontend-luma/web/css/source/_theme.less` to your theme first and change
-the copy; an empty `_theme.less` would drop those values.
+the copy. A `_theme.less` with only your own variables breaks the compilation
+(`variable @copyright__background-color is undefined`), and the storefront loses its styles. The same happens with
+a `_variables.less` that isn't based on the parent's (`variable @sidebar__background-color is undefined`).
 
 ## The UI library and its variables
 
@@ -120,11 +123,16 @@ Development Workflow > Workflow type** (`dev/front_end_development_workflow/type
   page load. It is slow, and the setting has no effect in production mode.
 
 With server-side compilation in developer mode, the compiled CSS stays in `pub/static` until you delete it. After
-changing LESS files, remove your theme's published and preprocessed files and reload the page:
+changing LESS files, remove your theme's published and preprocessed files:
 
 ```bash
 rm -rf pub/static/frontend/Vendor/theme var/view_preprocessed/pub/static/frontend/Vendor/theme
 ```
+
+Then reload the page with the browser cache disabled (for example with the developer tools open and **Disable
+cache** checked). The stylesheet URL doesn't change, and the nginx configuration lets browsers cache static files
+for a year. If a compilation error occurs, the stylesheet request returns the LESS error message instead of CSS,
+and `var/log/system.log` logs it.
 
 ## The Grunt workflow
 

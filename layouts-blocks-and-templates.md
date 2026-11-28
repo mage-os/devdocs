@@ -76,7 +76,8 @@ You add new elements with `<block>` and `<container>`, and change existing ones 
 
 - `before` and `after` take a sibling's name; `-` means first (`before="-"`) or last (`after="-"`).
 - `<move element="..." destination="..."/>` puts an existing element into another parent.
-- `remove="true"` removes an element; `display="false"` hides it but keeps it in the structure.
+- On `referenceBlock` and `referenceContainer`, `remove="true"` removes the element; `display="false"` hides it
+  but keeps it in the structure.
 - `ifconfig="section/group/field"` on a block renders it only when that config flag is set.
 
 > **Warning**

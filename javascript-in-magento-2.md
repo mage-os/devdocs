@@ -55,8 +55,9 @@ so don't set `baseUrl` yourself and don't load a second jQuery from a CDN.
 ## Run a module on a page
 
 Mage-OS loads `mage/bootstrap` on every Luma page (it is a `deps` entry of `Magento_Theme`). It looks for
-`data-mage-init` attributes and `text/x-magento-init` scripts, loads the named modules and calls them. Both ways
-work only in HTML rendered from `.phtml` templates.
+`data-mage-init` attributes and `text/x-magento-init` scripts, loads the named modules and calls them. This works
+anywhere in the page's HTML, including CMS content. HTML that your code inserts later is processed only after you
+trigger `contentUpdated` on it: `$(element).trigger('contentUpdated')`.
 
 ### data-mage-init
 
@@ -115,7 +116,9 @@ there, or a UI component (see [UI components and Knockout](/docs/{{version}}/ui-
 Mage-OS sends a Content Security Policy. On most storefront pages it runs in report-only mode, but on the checkout
 (`checkout_index_index`) and the multishipping billing step it is enforced with inline scripts disabled (see
 `csp` in `Magento_Checkout` and `Magento_Multishipping` `etc/config.xml`). There, a plain
-`<script>require([...])</script>` is blocked; elsewhere it shows up as a CSP violation report.
+`<script>require([...])</script>` is blocked, and the console shows "Executing inline script violates the
+following Content Security Policy directive". On the other pages the report-only policy allows inline scripts, so
+the same tag runs without a report.
 
 Use `data-mage-init` or `text/x-magento-init` instead; both are data, not executable script. If you really need
 inline JavaScript, render the tag with `$secureRenderer`. On pages that block inline scripts, it adds a CSP nonce
@@ -185,8 +188,10 @@ var config = {
 | `deps` | Modules loaded on every page. Each one costs every page load; prefer initializing modules from templates. |
 | `config.mixins` | Mixins for other modules (see below). |
 
-In developer mode, Mage-OS regenerates the merged `requirejs-config.js` on every request. In production mode, run
-`bin/magento setup:static-content:deploy` after changes.
+In developer mode, Mage-OS writes the merged file
+(`pub/static/frontend/<Vendor>/<theme>/<locale>/requirejs-config.js`) again on every page request that the full
+page cache doesn't answer. Browsers cache it like every static file, so reload with the browser cache disabled. In
+production mode, run `bin/magento setup:static-content:deploy` after changes.
 
 ## Mixins
 
@@ -256,7 +261,7 @@ define([
 });
 ```
 
-Its target is `Magento_Catalog/js/catalog-add-to-cart`.
+Its target is `Magento_Catalog/js/catalog-add-to-cart`; register it under that key in `config.mixins`.
 
 ## jQuery UI widgets
 

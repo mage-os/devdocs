@@ -62,8 +62,9 @@ Module-specific files go into a directory named after the module (`<Vendor_Modul
 </theme>
 ```
 
-`<title>` is required. `<parent>` takes the parent's `<Vendor>/<theme>` code. `<media>` is optional; if you
-declare a preview image, ship the file at that path.
+`<title>` is required. `<parent>` takes the parent's `<Vendor>/<theme>` code. `<media>` is optional, but if you
+declare a preview image, the file must exist: otherwise `bin/magento setup:upgrade` stops with
+`File ".../media/preview.jpg" does not exist.`
 
 ### registration.php
 
@@ -148,18 +149,22 @@ really change, and compare them with the original after each upgrade. For data, 
 ### Layouts
 
 A layout file in your theme does not replace the original. `Magento_Theme/layout/default.xml` in your theme is
-merged with every other `default.xml` (from modules and parent themes), so it only contains your changes:
+merged with every other `default.xml` (from modules and parent themes), so it only contains your changes. This
+one removes the newsletter form from the footer and moves the copyright notice into the footer:
 
 ```xml
 <?xml version="1.0"?>
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceBlock name="report.bugs" remove="true"/>
-        <move element="copyright" destination="before.body.end"/>
+        <referenceBlock name="form.subscribe" remove="true"/>
+        <move element="copyright" destination="footer" after="-"/>
     </body>
 </page>
 ```
+
+Your theme's files are merged after the parent's, so they can also undo the parent's changes: Luma moves
+`copyright` to `before.body.end`, and the `move` above takes it back into the footer.
 
 In the rare case that you must replace a layout file completely, put it in
 `<Vendor_Module>/layout/override/base/<handle>.xml` (replaces the module's file) or
@@ -170,11 +175,12 @@ instructions.
 
 ## Set the logo
 
-There are two ways to set the logo, and the admin setting wins:
+There are two ways to set the logo, and the admin settings win:
 
 - **Admin:** **Content > Design > Configuration**, edit the scope, then **Other Settings > Header**. Upload
   **Logo Image** and set **Logo Attribute Width**, **Logo Attribute Height** and **Logo Image Alt**. Use this for
-  per-store logos.
+  per-store logos. An uploaded image replaces the theme's logo file, and the width, height and alt text set
+  here replace the layout arguments below.
 - **Theme:** without an uploaded logo, the `logo` block (`Magento\Theme\Block\Html\Header\Logo`) shows
   `web/images/logo.svg` from your theme. Put your logo there, or point the block to another file with
   layout arguments in `Magento_Theme/layout/default.xml`:
@@ -218,7 +224,8 @@ files, so it only needs the values you change:
 </view>
 ```
 
-After changing image sizes, generate the resized images with `bin/magento catalog:images:resize`. The
+Mage-OS creates a resized image the first time a page requests it in the new size. To create all of them ahead
+of time, for example after a deployment, run `bin/magento catalog:images:resize`. The
 [view.xml reference](/docs/{{version}}/view_xml) describes every element.
 
 ## Styles and JavaScript
@@ -240,10 +247,12 @@ Styling and JavaScript depend on the stack:
    bin/magento setup:upgrade
    ```
 
+   In developer and default mode, opening any admin page registers new themes as well.
+
 2. Apply it in the admin: **Content > Design > Configuration**, edit the global, website or store view row,
    select your theme in **Applied Theme** and save.
 
-3. Clear the caches so the storefront picks it up:
+3. Clear the caches. Until you do, the full page cache keeps serving pages with the old theme:
 
    ```bash
    bin/magento cache:flush
@@ -268,4 +277,5 @@ bin/magento setup:static-content:deploy en_US de_DE
 bin/magento setup:static-content:deploy -f --area frontend --theme Vendor/theme en_US
 ```
 
-Pass the locales of all your store views as arguments; `--theme` and `--area` limit the deployment to your theme.
+Pass the locales of all your store views as arguments. `--area` and `--theme` limit the deployment to your theme
+and its parent themes; add `--no-parent` to skip the parents when no store view uses them.
