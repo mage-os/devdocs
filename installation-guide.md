@@ -163,7 +163,7 @@ YourWorkingDirectory
 
 ### Option: Interactive installer
 
-Mage-OS 4 adds an interactive installer that you can run instead of the `setup:install` command below:
+Since Mage-OS 3.0, an interactive installer is available that you can run instead of the `setup:install` command below:
 
 ```shell
 bin/magento install
