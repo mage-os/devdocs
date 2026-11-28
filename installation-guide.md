@@ -16,28 +16,82 @@ you will be able to successfully install Mage-OS and start building your online 
 
 ## Prerequisites
 
-Please see the system requirements by version below.
+Please see the system requirements by version below. The
+[system requirements page](https://mage-os.org/get-started/system-requirements) on mage-os.org lists the full
+requirements of the latest release, including the required PHP extensions.
 
 ### Recommended software by version
 
-| Software      | 2.0.0                   |
-| ------------- |-------------------------|
-| PHP           | 8.4, 8.3                |
-| Composer      | 2.8.8                   |
-| Database      | mariadb:11.4, myqsl:8.4 |
+| Software      | 4.0.0                   |
+| ------------- | ----------------------- |
+| PHP           | 8.5, 8.4                |
+| Composer      | 2.10.2                  |
+| Database      | mariadb:11.4, mysql:8.4 |
 | Search engine | OS:3                    |
 | RabbitMQ      | 4.1                     |
 | Valkey        | 8                       |
 | Varnish       | 7.7                     |
 | Nginx         | 1.28                    |
-| OS            | ubuntu-latest           |
-| Release Date  | 2025-10-16              |
+| OS            | ubuntu-24.04            |
+| Release Date  | 2026-10-30              |
+
+| Software      | 3.6.0                   | 3.5.0                   | 3.4.0                   | 3.3.0                   | 3.2.0                   |
+| ------------- | ----------------------- | ----------------------- | ----------------------- | ----------------------- | ----------------------- |
+| PHP           | 8.5, 8.4                | 8.5, 8.4                | 8.5, 8.4                | 8.5, 8.4                | 8.5, 8.4                |
+| Composer      | 2.10.2                  | 2.10.2                  | 2.10.2                  | 2.10.2                  | 2.10.2                  |
+| Database      | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 |
+| Search engine | OS:3                    | OS:3                    | OS:3                    | OS:3                    | OS:3                    |
+| RabbitMQ      | 4.1                     | 4.1                     | 4.1                     | 4.1                     | 4.1                     |
+| Valkey        | 8                       | 8                       | 8                       | 8                       | 8                       |
+| Varnish       | 7.7                     | 7.7                     | 7.7                     | 7.7                     | 7.7                     |
+| Nginx         | 1.28                    | 1.28                    | 1.28                    | 1.28                    | 1.28                    |
+| OS            | ubuntu-24.04            | ubuntu-24.04            | ubuntu-24.04            | ubuntu-24.04            | ubuntu-24.04            |
+| Release Date  | 2026-10-13              | 2026-09-08              | 2026-08-11              | 2026-08-05              | 2026-07-14              |
+
+| Software      | 3.1.0                   | 3.0.0                   |
+| ------------- | ----------------------- | ----------------------- |
+| PHP           | 8.5, 8.4                | 8.5, 8.4                |
+| Composer      | 2.9                     | 2.9                     |
+| Database      | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 |
+| Search engine | OS:3                    | OS:3                    |
+| RabbitMQ      | 4.1                     | 4.1                     |
+| Valkey        | 8                       | 8                       |
+| Varnish       | 7.7                     | 7.7                     |
+| Nginx         | 1.28                    | 1.28                    |
+| OS            | ubuntu-24.04            | ubuntu-24.04            |
+| Release Date  | 2026-06-18              | 2026-05-19              |
+
+| Software      | 2.3.0                   | 2.2.2                   | 2.2.1                   | 2.2.0                   |
+| ------------- | ----------------------- | ----------------------- | ----------------------- | ----------------------- |
+| PHP           | 8.4, 8.3                | 8.4, 8.3                | 8.4, 8.3                | 8.4, 8.3                |
+| Composer      | 2.9                     | 2.9                     | 2.9                     | 2.9                     |
+| Database      | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 |
+| Search engine | OS:3                    | OS:3                    | OS:3                    | OS:3                    |
+| RabbitMQ      | 4.1                     | 4.1                     | 4.1                     | 4.1                     |
+| Valkey        | 8                       | 8                       | 8                       | 8                       |
+| Varnish       | 7.7                     | 7.7                     | 7.7                     | 7.7                     |
+| Nginx         | 1.28                    | 1.28                    | 1.28                    | 1.28                    |
+| OS            | ubuntu-latest           | ubuntu-latest           | ubuntu-latest           | ubuntu-latest           |
+| Release Date  | 2026-05-13              | 2026-04-15              | 2026-03-18              | 2026-03-10              |
+
+| Software      | 2.1.0                   | 2.0.0                   |
+| ------------- | ----------------------- | ----------------------- |
+| PHP           | 8.4, 8.3                | 8.4, 8.3                |
+| Composer      | 2.9.3                   | 2.8.8                   |
+| Database      | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 |
+| Search engine | OS:3                    | OS:3                    |
+| RabbitMQ      | 4.1                     | 4.1                     |
+| Valkey        | 8                       | 8                       |
+| Varnish       | 7.7                     | 7.7                     |
+| Nginx         | 1.28                    | 1.28                    |
+| OS            | ubuntu-latest           | ubuntu-latest           |
+| Release Date  | 2026-01-20              | 2025-10-16              |
 
 | Software      | 1.3.1                   | 1.3.0                   |
 | ------------- |-------------------------|-------------------------|
 | PHP           | 8.4, 8.3                | 8.4, 8.3                |
 | Composer      | 2.8.8                   | 2.8.8                   |
-| Database      | mariadb:11.4, myqsl:8.4 | mariadb:11.4, myqsl:8.4 |
+| Database      | mariadb:11.4, mysql:8.4 | mariadb:11.4, mysql:8.4 |
 | Search engine | OS:3                    | OS:3                    |
 | RabbitMQ      | 4.1                     | 4.1                     |
 | Valkey        | 8                       | 8                       |
