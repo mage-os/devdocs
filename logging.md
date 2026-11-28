@@ -1,124 +1,184 @@
-# Logging Documentation
+---
+description: Log from Mage-OS code with Psr\Log\LoggerInterface. Which file gets what, log levels, debug logging, and a custom log file through di.xml.
+keywords: Mage-OS, logging, LoggerInterface, PSR-3, Monolog, system.log, debug.log, exception.log, virtualType, Handler\Base, log levels
+---
+
+# Logging
 
 [TOC]
 
-## Introduction
+Inject `Psr\Log\LoggerInterface` into the constructor and call one of its eight level methods. Mage-OS maps the
+interface to `Magento\Framework\Logger\LoggerProxy`, which creates the Monolog logger `Magento\Framework\Logger\Monolog`
+(channel `main`) on first use and writes to the files in `var/log/`.
 
-Logging is an essential process in software development that allows developers to collect and record information about
-the execution of their code. It helps in troubleshooting, debugging, and monitoring applications. In this documentation,
-we will explore the concept of logging, its importance, and how to effectively implement logging in PHP and Magento 2.
-
-## What is Logging?
-
-Logging is the practice of recording information about the execution of software applications. It involves capturing
-relevant data and storing it in a structured format for analysis and reference. This information can include error
-messages, warnings, debug statements, performance metrics, and more.
-
-Logging provides developers with a detailed record of events that occur during the execution of their code. This record
-can be used to identify and diagnose issues, track user behavior, and monitor the health and performance of an
-application.
-
-## Why is Logging Important?
-
-Logging plays a crucial role in software development for several reasons:
-
-- **Debugging**: When errors or unexpected behavior occur, logging helps developers understand what went wrong by
-  providing valuable information about the context in which the error occurred.
-- **Troubleshooting**: Logging allows developers to trace the execution flow and identify potential bottlenecks or areas
-  of improvement.
-- **Monitoring**: By logging performance metrics, developers can analyze the behavior of their application over time,
-  identify areas for optimization, and ensure the application meets its performance goals.
-- **Compliance**: Logging can be essential for meeting regulatory requirements, such as tracking user actions or
-  maintaining an audit trail.
-
-Proper logging practices ensure that developers have the necessary information to diagnose and resolve issues quickly,
-leading to more reliable and maintainable software.
-
-## Logging Levels
-
-Logging levels provide a way to categorize and prioritize different types of log messages based on their significance.
-Common logging levels include:
-
-- **Debug**: Detailed information for debugging purposes, typically used during development.
-- **Info**: General information about the execution flow or significant events.
-- **Warning**: Indications that something unexpected happened, but the application can continue to function.
-- **Error**: Errors that prevent the application from functioning correctly.
-- **Critical**: Critical errors that require immediate attention and may result in the application's failure.
-
-By assigning appropriate logging levels to log messages, developers can filter and analyze logs based on their severity,
-making it easier to focus on critical issues.
-
-## Logging in PHP
-
-PHP provides several logging mechanisms to capture and store log information. One commonly used approach is to utilize
-the built-in logging functions provided by the PHP core, such as `error_log()` or `trigger_error()`.
-
-### Example: Basic Logging in PHP
+## Write log messages
 
 ```php
-// Log a message with the 'debug' level
-error_log("Debug message", 3, "/path/to/logfile.log");
+<?php
 
-// Log an error message with the 'error' level
-trigger_error("Something went wrong", E_USER_ERROR);
-```
+declare(strict_types=1);
 
-In the example above, the `error_log()` function is used to log a message with the level set to 'debug'. The log message
-is written to the specified log file `/path/to/logfile.log`. Similarly, the `trigger_error()` function is used to log an
-error message with the 'error' level.
+namespace Vendor\Module\Model;
 
-By adjusting the log levels and destinations, developers can control which messages are logged and where they are
-stored.
-
-## Logging in Magento 2
-
-Magento 2, a popular e-commerce platform, provides a robust logging system that allows developers to capture and manage
-log messages from various parts of the application.
-
-Magento 2 uses the Monolog library, a powerful logging library, as its logging framework. Developers can take advantage
-of Monolog's features, such as logging to different channels, formatting log messages, and filtering log levels.
-
-### Example: Logging in Magento 2
-
-```php
+use Magento\Framework\Exception\LocalizedException;
 use Psr\Log\LoggerInterface;
+use Vendor\Module\Api\Data\ItemInterfaceFactory;
+use Vendor\Module\Api\ItemRepositoryInterface;
 
-class CustomClass
+class ItemImporter
 {
-    protected $logger;
-
-    public function __construct(LoggerInterface $logger)
-    {
-        $this->logger = $logger;
+    public function __construct(
+        private readonly ItemRepositoryInterface $itemRepository,
+        private readonly ItemInterfaceFactory $itemFactory,
+        private readonly LoggerInterface $logger
+    ) {
     }
 
-    public function doSomething()
+    /**
+     * @param array<int, array{sku: string, title: string}> $rows
+     */
+    public function import(array $rows): int
     {
-        // Log an info message
-        $this->logger->info('Something happened');
-
-        try {
-            // Business logic
-        } catch (\Exception $e) {
-            // Log an error message with the exception details
-            $this->logger->error('An error occurred', ['exception' => $e]);
+        $imported = 0;
+        foreach ($rows as $row) {
+            try {
+                $item = $this->itemFactory->create();
+                $item->setSku($row['sku']);
+                $item->setTitle($row['title']);
+                $this->itemRepository->save($item);
+                $imported++;
+                $this->logger->debug('Item imported', ['sku' => $row['sku']]);
+            } catch (LocalizedException $e) {
+                $this->logger->error('Item import failed', ['sku' => $row['sku'], 'exception' => $e]);
+            }
         }
+        $this->logger->info('Item import finished', ['rows' => count($rows), 'imported' => $imported]);
+
+        return $imported;
     }
 }
 ```
 
-In the example above, we have a custom class that utilizes Magento 2's logging capabilities. The `LoggerInterface` is
-injected into the class's constructor, providing access to the logger instance.
+Put variable data into the context array, not into the message. Mage-OS doesn't replace `{placeholders}` in
+messages; it appends the context to the line as JSON. A line has the form
+`[<date and time>] <channel>.<LEVEL>: <message> <context> <extra>`, for example
+`main.INFO: Item import finished {"rows":120,"imported":118} []`.
 
-Inside the `doSomething()` method, an info message is logged using the `info()` method of the logger. Additionally, an
-error message is logged within a try-catch block, including the exception details as additional context information.
+## Log files
 
-By leveraging Magento 2's logging system, developers can easily capture relevant information throughout the application
-and analyze it using various tools and techniques.
+| File | Receives |
+|------|----------|
+| `var/log/system.log` | Messages of level `info` and above. |
+| `var/log/exception.log` | Messages of level `info` and above that carry an exception: the exception is the message, as in `$this->logger->critical($e)`, or the context has an `exception` key. These go here instead of `system.log`. |
+| `var/log/debug.log` | Messages of every level, `debug` included, while debug logging is on. |
 
-## Conclusion
+Debug logging is controlled by `dev/debug/debug_logging` in `app/etc/env.php`. Without that setting it's on in
+developer and default mode and off in production mode. Switch it explicitly with:
 
-Logging is an indispensable part of software development, allowing developers to track and analyze the execution of
-their code. By understanding the importance of logging, the different logging levels, and the available logging
-mechanisms in PHP and Magento 2, developers can effectively implement logging in their applications. Proper logging
-practices contribute to faster issue resolution, improved application performance, and enhanced debugging capabilities.
+```bash
+bin/magento setup:config:set --enable-debug-logging=true
+bin/magento setup:config:set --enable-debug-logging=false
+```
+
+Mage-OS also writes to syslog, with the identifier `Magento`, after
+`bin/magento setup:config:set --enable-syslog-logging=true`.
+
+When the storefront shows "There has been an error processing your request" with a report number, the details are
+in a file of that name in `var/report/`.
+
+## Log levels
+
+The levels come from PSR-3. In production mode, `debug` messages are dropped unless debug logging is switched on:
+
+| Method | Use for |
+|--------|---------|
+| `emergency()` | The shop is unusable. |
+| `alert()` | Someone must act immediately, for example the payment provider rejects all requests. |
+| `critical()` | Unexpected exceptions and unavailable components. |
+| `error()` | Errors that don't need immediate action, such as one failed import row. |
+| `warning()` | Unusual situations that aren't errors, such as a retry or a deprecated call. |
+| `notice()` | Normal but significant events. |
+| `info()` | Events worth keeping, such as a finished import. |
+| `debug()` | Details for troubleshooting. Written to `debug.log` only. |
+
+## Log to your own file
+
+A module that logs a lot, such as an import or an API integration, should write to its own file. You don't need
+any PHP classes for that: `etc/di.xml` declares a handler and a logger as virtual types and passes the logger to
+your class in place of the default:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <virtualType name="Vendor\Module\Logger\ImportHandler" type="Magento\Framework\Logger\Handler\Base">
+        <arguments>
+            <argument name="fileName" xsi:type="string">var/log/vendor_module_import.log</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="Vendor\Module\Logger\ImportLogger" type="Magento\Framework\Logger\Monolog">
+        <arguments>
+            <argument name="name" xsi:type="string">vendor_module_import</argument>
+            <argument name="handlers" xsi:type="array">
+                <item name="import" xsi:type="object">Vendor\Module\Logger\ImportHandler</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <type name="Vendor\Module\Model\ItemImporter">
+        <arguments>
+            <argument name="logger" xsi:type="object">Vendor\Module\Logger\ImportLogger</argument>
+        </arguments>
+    </type>
+</config>
+```
+
+- `fileName` is relative to the Mage-OS root directory. The directory is created on the first write.
+- `name` is the channel shown in each line: `vendor_module_import.ERROR: ...`.
+- The `argument name` in the `<type>` must match the constructor parameter, here `$logger` of `ItemImporter`.
+  The class keeps type-hinting `Psr\Log\LoggerInterface`.
+- To keep the messages in `system.log` as well, add
+  `<item name="system" xsi:type="object">Magento\Framework\Logger\Handler\System</item>` to `handlers`.
+- Run `bin/magento cache:clean config` after changing `di.xml`. See [di.xml](/docs/{{version}}/di_xml) for
+  virtual types and arguments.
+
+`Magento\Framework\Logger\Handler\Base` writes every level, `debug` included, whether debug logging is on or not.
+To write only from a certain level on, extend it and set `$loggerType`, then use your class as the `type` of the
+handler virtual type:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Logger;
+
+use Magento\Framework\Logger\Handler\Base;
+use Monolog\Level;
+
+class WarningHandler extends Base
+{
+    /**
+     * Lowest level this handler writes
+     *
+     * @var Level
+     */
+    protected $loggerType = Level::Warning;
+}
+```
+
+## Don't log secrets or personal data
+
+Log files are kept for a long time, copied to other systems and shared with support and agencies.
+
+- Never log passwords, API keys, access tokens, session IDs or payment data. Watch out for full request and
+  response bodies of external APIs: they often contain credentials.
+- Avoid personal data such as names, email addresses, postal addresses, phone numbers and IP addresses. Log
+  identifiers instead: the customer ID or the order increment ID.
+- Mage-OS doesn't rotate its log files. Set up log rotation on the server, for example with `logrotate`.
+
+## Related pages
+
+- [di.xml](/docs/{{version}}/di_xml)
+- [CLI commands](/docs/{{version}}/cli-commands)
+- [Security features](/docs/{{version}}/security-features-in-magento-2)
+- [Production deployment](/docs/{{version}}/production-deployment)
