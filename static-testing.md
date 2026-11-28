@@ -1,109 +1,110 @@
-# Static Testing Documentation
+---
+description: Check Mage-OS 4 modules with PHP_CodeSniffer and the Magento2 standard, PHPStan and PHPMD, using the configurations the core uses.
+keywords: Mage-OS, static testing, PHP_CodeSniffer, phpcs, phpcbf, Magento2 coding standard, mage-os/magento-coding-standard, PHPStan, PHPMD, dev:tests:run static
+---
+
+# Static testing
 
 [TOC]
 
-## Introduction
+Static analysis checks code without running it, so it's the cheapest test you can add to a pull request. A Mage-OS 4.0
+project already installs the tools: the project's `require-dev` contains `mage-os/magento-coding-standard` (the Magento2
+standard for PHP_CodeSniffer), `phpstan/phpstan`, `phpmd/phpmd` and `friendsofphp/php-cs-fixer`. The configurations that
+the core uses ship in `dev/tests/static`.
 
-Static testing is a crucial part of the software development process. It helps identify potential issues and improve the
-overall quality of the codebase. In this documentation, we will explore the concept of static testing, its benefits, and
-some best practices to follow when performing static testing in PHP and Magento 2.
+Run all commands from the project root. If you develop with Docker, run them inside the PHP container.
 
-## What is Static Testing?
-
-Static testing, also known as static code analysis, is a technique used to analyze code without executing it. It
-involves reviewing the source code to identify issues such as syntax errors, coding standards violations, potential
-bugs, and security vulnerabilities. The goal is to catch these issues early in the development cycle, ensuring that the
-software functions as intended and minimizing the need for manual testing and debugging.
-
-## Benefits of Static Testing
-
-### Early Detection of Issues
-
-One of the key advantages of static testing is its ability to detect issues at an early stage. By analyzing the code
-before it is executed, static testing can identify potential problems that might otherwise go unnoticed until runtime.
-This allows developers to address the issues promptly, reducing the cost and effort required to fix them later in the
-development process.
-
-### Improved Code Quality
-
-Static testing helps improve the overall code quality by enforcing coding standards and best practices. It ensures that
-the codebase is consistent and maintainable, making it easier for developers to understand, modify, and collaborate on
-the code. By adhering to coding standards, the code becomes more readable, reducing the chances of introducing bugs or
-errors.
-
-### Increased Security
-
-Security is a critical aspect of software development. Static testing can help identify security vulnerabilities in the
-code, such as SQL injection, cross-site scripting (XSS), or insecure data handling. By addressing these issues early on,
-developers can mitigate the risk of potential security breaches, protecting sensitive data and ensuring the software is
-robust against attacks.
-
-## Static Testing in PHP and Magento 2
-
-PHP is a popular programming language used in web development, including building Magento 2 applications. Magento 2, a
-widely-used e-commerce platform, has its own set of coding standards and best practices. When performing static testing
-in PHP and Magento 2, it is important to follow these guidelines to ensure the code is consistent, maintainable, and
-secure.
-
-### Examples of Static Testing Tools
-
-There are several static testing tools available for PHP and Magento 2 that can help automate the process and identify
-issues in the code. Let's take a look at a couple of popular tools:
-
-#### PHP_CodeSniffer
-
-PHP_CodeSniffer is a PHP library that checks code against a set of coding standards. It can detect violations and
-provide detailed reports on coding style, formatting, and potential errors. Here's an example of how to use
-PHP_CodeSniffer to analyze a PHP file:
+## PHP_CodeSniffer with the Magento2 standard
 
 ```bash
-$ vendor/bin/phpcs /path/to/file.php
+vendor/bin/phpcs --standard=Magento2 app/code/Vendor/Module
 ```
 
-#### Magento Static Tests
+The Magento2 standard checks PHP, PHTML, XML, GraphQL schema, Less, HTML and JavaScript files. It reports errors and
+warnings; add `-n` to show errors only. For a module that you develop outside `app/code`, pass the directory that contains
+its source.
 
-Magento provides its own set of static tests specifically designed for Magento 2 code. These tests check for coding
-standards violations, security issues, and other potential problems. Here's an example of how to run Magento static
-tests:
+Many findings, such as whitespace and import order, can be fixed automatically:
 
 ```bash
-$ vendor/bin/phpunit -c dev/tests/static/phpunit.xml.dist
+vendor/bin/phpcbf --standard=Magento2 app/code/Vendor/Module
 ```
 
-### Best Practices for Static Testing
+Composer registers the standards when it installs the packages. `vendor/bin/phpcs -i` lists them: `Magento2`,
+`Magento2Framework` and `PHPCompatibility` must be among them.
 
-To make the most of static testing in PHP and Magento 2, it is essential to follow some best practices. Here are a few
-recommendations:
+To avoid repeating the options, put a `phpcs.xml.dist` file into the project root. `vendor/bin/phpcs` without arguments
+then checks the listed directories:
 
-#### Automate the Process
+```xml
+<?xml version="1.0"?>
+<ruleset name="Project">
+    <description>Coding standard for the project's own modules</description>
+    <file>app/code/Vendor</file>
+    <rule ref="Magento2"/>
+</ruleset>
+```
 
-Static testing can be time-consuming, especially in large codebases. To streamline the process, it is advisable to
-automate static testing using tools like PHP_CodeSniffer or Magento Static Tests. By integrating these tools into your
-development workflow, you can ensure that the code is consistently analyzed, even in complex projects.
+The Magento2 standard includes PHPCompatibility sniffs, but its configuration targets PHP 8.1 and 8.2. To check your code
+against the PHP versions Mage-OS 4.0 supports, run the PHPCompatibility standard on its own:
 
-#### Create Custom Coding Standards
+```bash
+vendor/bin/phpcs --standard=PHPCompatibility --runtime-set testVersion 8.3- app/code/Vendor/Module
+```
 
-While PHP_CodeSniffer and Magento Static Tests provide default coding standards, it is often necessary to customize them
-to align with your project's requirements. By defining custom coding standards, you can enforce specific guidelines and
-conventions that are relevant to your codebase. These custom standards should be documented and communicated to the
-development team to maintain consistency.
+For the rules behind the standard, see [Coding standards](/docs/{{version}}/magento-2-coding-standards).
 
-#### Regularly Review and Refactor Code
+## PHPStan
 
-Static testing should not be a one-time activity. It is crucial to regularly review and refactor the codebase to address
-any issues identified during static testing. This ensures that the code remains clean, maintainable, and up to date with
-the latest coding standards and best practices.
+The core static test suite runs PHPStan 1 at level 1 with the configuration in
+`dev/tests/static/testsuite/Magento/Test/Php/_files/phpstan/phpstan.neon`. That configuration loads a Mage-OS extension
+that teaches PHPStan the magic getters and setters of `Magento\Framework\DataObject`. Use the same settings for your
+module:
 
-#### Integrate Static Testing into CI/CD Pipelines
+```bash
+vendor/bin/phpstan analyse --level 1 --memory-limit=4G \
+    --configuration dev/tests/static/testsuite/Magento/Test/Php/_files/phpstan/phpstan.neon \
+    app/code/Vendor/Module
+```
 
-To ensure that static testing is performed consistently, it is recommended to integrate it into your Continuous
-Integration/Continuous Deployment (CI/CD) pipelines. By including static testing as a step in the pipeline, you can
-catch issues early in the development process and prevent them from reaching production.
+Level 1 is a low bar. Raise `--level` for your own modules as they get cleaner.
 
-## Conclusion
+## PHPMD
 
-Static testing is a valuable technique for improving the quality and security of software. By analyzing the code before
-execution, static testing helps identify potential issues, enforce coding standards, and enhance the overall code
-quality. In PHP and Magento 2 development, tools like PHP_CodeSniffer and Magento Static Tests can automate the static
-testing process and provide actionable insights. By following best practices and integrating static testing into your
-development workflow, you can ensure that your code is consistent, maintainable, and secure.
+PHPMD finds overly complex, unused and badly named code. The core static test suite uses the ruleset in
+`dev/tests/static/testsuite/Magento/Test/Php/_files/phpmd/ruleset.xml`. It combines PHPMD's code size, unused code, design
+and naming rules with Magento rules such as `AllPurposeAction` and `CookieAndSessionMisuse`. The Magento rules live in
+`dev/tests/static/framework`, which the ruleset adds to PHP's include path.
+
+```bash
+vendor/bin/phpmd app/code/Vendor/Module text dev/tests/static/testsuite/Magento/Test/Php/_files/phpmd/ruleset.xml
+```
+
+To accept a finding on purpose, add `@SuppressWarnings(PHPMD.RuleName)` to the docblock of the class or method, as the
+core does with `@SuppressWarnings(PHPMD.CouplingBetweenObjects)`.
+
+## PHP-CS-Fixer
+
+The project root contains `.php-cs-fixer.dist.php`, a PSR-2 based rule set that also covers `.phtml` files. To see what
+it would change in your module without changing anything:
+
+```bash
+vendor/bin/php-cs-fixer fix --dry-run --diff app/code/Vendor/Module
+```
+
+## The core static test suite
+
+`bin/magento dev:tests:run static` runs the PHPUnit suite in `dev/tests/static`: Less, HTML, GraphQL, XML and PHP code
+style checks, plus code integrity tests. `dev:tests:run static-all` adds the legacy tests and the JavaScript exemplar
+tests, and `dev:tests:run legacy` runs only the legacy tests.
+
+The suite is built for the Mage-OS source repository, and two of its properties matter in a project:
+
+- The PHP checks (PHP_CodeSniffer, PHPMD and PHPStan) only analyze changed files. They read the list from files named
+  `changed_files*` in `dev/tests/static/testsuite/Magento/Test/_files`. Without such a file, they analyze the uncommitted
+  changes that `git diff --name-only` and `git diff --cached --name-only` report. The reports go to
+  `dev/tests/static/report`.
+- The integrity tests check the whole code base, including third-party modules, so they can fail on code you don't own.
+
+In a project's CI pipeline, run the tools directly on your own modules, as shown above. It's faster, and the results only
+contain your code.

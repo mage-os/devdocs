@@ -52,7 +52,6 @@
   - [Performance testing](/docs/{{version}}/performance-testing)
   - [Static testing](/docs/{{version}}/static-testing)
   - [JavaScript testing](/docs/{{version}}/javascript-testing)
-  - [Testing tools](/docs/{{version}}/testing-tools)
 - ## Extensions
   - [Developing extensions in Magento 2](/docs/{{version}}/developing-extensions-in-magento-2)
   - [Extension use cases](/docs/{{version}}/extension-use-cases)
