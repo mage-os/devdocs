@@ -1,3 +1,7 @@
+---
+description: Learn how Mage-OS stores environment-specific settings in app/etc/env.php, including the database connection, admin URL, encryption key, downloadable domains, and installation date.
+keywords: Mage-OS, Magento 2, env.php, app/etc/env.php, basic configuration, deployment configuration, database connection, admin URL, encryption key, crypt key, downloadable domains
+---
 # Basic Configuration
 
 [TOC]
