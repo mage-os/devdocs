@@ -1,31 +1,30 @@
-# Magento 2 Security Features Documentation
+---
+description: The security features built into Mage-OS, such as admin 2FA, passkeys and Argon2id hashing, and how to use them safely in your own code.
+keywords: Mage-OS security, admin 2FA, passkeys, password hashing, Argon2id, escaper, XSS, SQL injection, file upload, admin path, session cookie
+---
+
+# Security Features
 
 [TOC]
 
-## Introduction
-
-Welcome to the documentation for security features in Magento 2! This guide will provide you with essential information
-on how to secure your Magento 2 installation. It covers various security features and best practices that will help
-protect your Magento store from potential threats.
+Mage-OS ships with security features for the admin, for stored passwords, and for the code you write. This page shows
+how to configure and use them, and which common advice doesn't apply.
 
 ## Secure Configuration
 
 ### File Permissions
 
-File permissions play a vital role in protecting your Magento installation. Ensure that all directories have the
-appropriate permissions. For example, directories should have a permission of 755, and files should have a permission of
-644. Restricting write permissions only to necessary files and directories is crucial to prevent unauthorized
-modifications.
+Don't reset permissions with blanket commands such as `find . -type f -exec chmod 644 {} \;`. They remove the execute
+bit from `bin/magento` and make `app/etc/env.php`, which holds the database password and the encryption key, readable
+for every user on the server. Give the web server write access only to the directories Mage-OS writes to, such as
+`var/`, `generated/`, `pub/static/` and `pub/media/`, and keep `app/etc/env.php` readable only for the users that run
+Mage-OS.
 
-```bash
-find . -type f -exec chmod 644 {} \;
-find . -type d -exec chmod 755 {} \;
-```
+### Admin Path
 
-### Secure Admin Panel
-
-To secure your admin panel, change the default URL path from `/admin` to a custom one. You can achieve this by modifying
-the `admin/url/custom` configuration option in the `app/etc/env.php` file.
+Don't use `admin` as the admin path. `setup:install` generates a random path such as `admin_x1y2z3a` when you leave out
+`--backend-frontname`, but the interactive `bin/magento install` suggests `admin`. The path is the `backend` `frontName`
+in `app/etc/env.php`:
 
 ```php
 'backend' => [
@@ -33,84 +32,98 @@ the `admin/url/custom` configuration option in the `app/etc/env.php` file.
 ],
 ```
 
-Additionally, use strong usernames and passwords for admin accounts and enforce regular password changes. Restrict
-access to the admin panel to specific IP addresses using `.htaccess` or server configuration files.
+Set it with `bin/magento setup:config:set --backend-frontname=your_custom_admin_path`, or with the same option during
+`setup:install`. The new path works at once, and the old one returns 404. **Stores > Configuration > Advanced > Admin >
+Admin Base URL > Use Custom Admin Path** (`admin/url/use_custom_path` and `admin/url/custom_path`) overrides the value in
+`env.php`. **Use Custom Admin URL** (`admin/url/custom`) is something else: it moves the admin to a different base URL.
 
-### Enable Two-Factor Authentication
+Use strong, unique passwords for admin accounts, and restrict access to the admin path to known IP addresses in your web
+server configuration.
 
-Enable two-factor authentication (2FA) for admin users to provide an extra layer of security. Magento 2 supports
-multiple 2FA providers, such as Google Authenticator and Duo Security. Admin users can enable 2FA from their account
-settings in the admin panel.
+### Two-Factor Authentication
+
+Two-factor authentication (2FA) is mandatory for admin users. `Magento_TwoFactorAuth` is enabled by default. Choose the
+providers admin users must use under **Stores > Configuration > Security > 2FA > Providers to use**
+(`twofactorauth/general/force_providers`): Google Authenticator, Duo Security, Authy, U2F security keys, or Passkey,
+which Mage-OS 4 adds with the `MageOS_PasskeyAuth` module. The module also adds passkey sign-in for customers, which is
+off by default (**Stores > Configuration > Customers > Customer Configuration > Passkey Authentication**,
+`customer/passkey/enabled`). As long as no provider is selected, the first admin who signs in gets an email with a link
+to choose them. Each admin user then sets up a provider at their first login. Don't disable 2FA on an installation that can be reached from the
+internet.
+
+> **Warning**
+> Set the providers in the admin or with `bin/magento config:set twofactorauth/general/force_providers google`, without
+> `--lock-env`. With `--lock-env`, the value is saved as an array in `app/etc/env.php`, and every `bin/magento` command
+> and the admin then fail with a type error. Remove the entry from `env.php` and clear the cache storage directly, because
+> `bin/magento cache:flush` fails too.
 
 ## Secure Coding Practices
 
 ### Input Validation
 
-Always validate user inputs to prevent potential security vulnerabilities, such as cross-site scripting (XSS) attacks
-and SQL injections. Use Magento's built-in validation methods, such as `escapeHtml` or `validate-data`, to sanitize and
-validate user inputs before processing them.
-
-```php
-$validatedValue = $this->escapeHtml($value);
-```
+Escaping is not validation. Check input on the server before you use it: cast IDs with `(int)`, compare values against
+a list of allowed values, and reject everything else.
 
 ### Cross-Site Scripting (XSS) Prevention
 
-To prevent cross-site scripting attacks, make sure to escape user-generated content before displaying it in HTML
-templates or JavaScript. Magento provides different methods like `escapeHtml`, `escapeJs`, or `escapeUrl` to properly
-sanitize user data.
+Escape every value when you output it, with the method for its context: `escapeHtml()`, `escapeHtmlAttr()`,
+`escapeUrl()`, `escapeJs()`, or `escapeCss()`. In templates, use the `$escaper` variable
+(`Magento\Framework\Escaper`). The `escapeHtml()` method on blocks is deprecated.
 
 ```php
-$escapedContent = $this->escapeHtml($content);
+<a href="<?= $escaper->escapeUrl($block->getUrl('vendor_module/item/view')) ?>">
+    <?= $escaper->escapeHtml($block->getTitle()) ?>
+</a>
 ```
 
 ### SQL Injection Prevention
 
-When interacting with databases, always use Magento's built-in methods to prepare and execute SQL queries. This will
-help prevent SQL injection attacks by automatically escaping user inputs.
+Use repositories where they exist. When you write a query, bind values with placeholders instead of concatenating them
+into the SQL:
 
 ```php
 $connection = $this->resourceConnection->getConnection();
 $query = $connection->select()->from('table')->where('column = ?', $value);
 ```
 
-### Secure Password Storage
+### Password Hashing
 
-Ensure that passwords are securely stored by using Magento's password hashing methods. Never store plain text passwords
-in your database. Magento 2's password hashing algorithm uses bcrypt with a salt, which provides a strong level of
-security.
+Mage-OS hashes customer and admin passwords with Argon2id and a random salt; it doesn't use bcrypt. The stored value has
+the form `<hash>:<salt>:3_32_2_67108864`: version 3 (Argon2id), the hash length, and the operations and memory limits.
+
+If your module stores a secret that it checks later, use the same API and pass `true` as the second argument of
+`getHash()`. Without it, `getHash()` returns an unsalted HMAC-SHA256 hash, keyed with the encryption key, which isn't
+safe for passwords.
 
 ```php
-$hash = $this->encryptor->getHash($password);
-if ($this->encryptor->validateHash($password, $hash)) {
+$hash = $this->encryptor->getHash($password, true);
+if ($this->encryptor->isValidHash($password, $hash)) {
     // Password is valid
 }
 ```
+
+Here, `$this->encryptor` is an instance of `Magento\Framework\Encryption\EncryptorInterface`.
 
 ## Secure File Handling
 
 ### File Uploads
 
-Validate and sanitize file uploads to prevent potential security risks. Use Magento's built-in file validation methods,
-such as `isValid`, to ensure that uploaded files meet your requirements. Also, consider storing uploaded files outside
-of the web root directory to prevent direct access.
+Restrict uploads to the file types you expect. Create the uploader with `Magento\MediaStorage\Model\File\UploaderFactory`
+and pass the allowed extensions to `setAllowedExtensions()`. This uploader also rejects the extensions listed in
+`general/file/protected_extensions`, such as `php` and `htaccess`, even when you allow them. The check looks only at the
+file name: a PHP file named `image.jpg` passes. For images, also check the content, as the core image uploads do:
 
 ```php
-$fileUploader = $this->fileUploaderFactory->create(['fileId' => 'file']);
-if ($fileUploader->isValid()) {
-    $fileUploader->save('path/to/save');
-}
+$uploader->addValidateCallback('image', $this->imageAdapterFactory->create(), 'validateUploadFile');
 ```
+
+Here, `$this->imageAdapterFactory` is an instance of `Magento\Framework\Image\AdapterFactory`. Store files that shouldn't
+be public outside `pub/`.
 
 ### File Inclusion
 
-Avoid using user inputs directly in file inclusion functions to prevent directory traversal and remote file inclusion
-attacks. Always validate and sanitize user inputs before using them in file inclusion operations.
-
-```php
-$validatedFileName = $this->escapeHtml($fileName);
-include 'path/to/files/' . $validatedFileName;
-```
+Never build a path for `include` or `require` from user input. Escaping functions such as `escapeHtml()` don't remove
+`../`, so they don't prevent directory traversal. Map the input to a fixed list of known files and include only those.
 
 ### File Download
 
@@ -121,27 +134,37 @@ proper authentication and authorization checks before allowing file downloads.
 
 ### Password Policies
 
-Enforce strong password policies for all user accounts. Require password complexity, such as minimum length, the use of
-alphanumeric characters, and a mix of upper and lowercase letters. Periodically prompt users to change their passwords
-to enhance security.
+For admin users, **Stores > Configuration > Advanced > Admin > Security** sets the number of failed logins that locks
+an account, the password lifetime, and whether a password change is forced. For customers, **Stores > Configuration >
+Customers > Customer Configuration > Password Options** sets the minimum password length and the number of required
+character classes.
+
+Mage-OS 4 also enables `Aligent_Pci4Compatibility` for PCI DSS 4.0. When an admin user is saved, it requires a password
+of at least 12 characters with letters and digits; `bin/magento admin:user:create` doesn't check this. In the admin,
+**Admin Session Lifetime** accepts at most 900 seconds, **Maximum Login Failures to Lockout Account** at most 10, and
+**Lockout Time** at least 30 minutes. A daily cron job deactivates admin accounts that haven't signed in for 90 days.
 
 ### Role-Based Access Control
 
-Implement role-based access control (RBAC) to grant appropriate permissions to users based on their roles. Magento 2
-provides a robust RBAC system that allows you to define roles and assign permissions to restrict access to certain areas
-and resources.
+Assign admin users to roles under **System > Permissions > User Roles**, and give each role only the resources it
+needs. Protect your own admin controllers with an `ADMIN_RESOURCE` constant that names an ACL resource from your
+module's `etc/acl.xml`.
 
 ### Secure Session Management
 
-Ensure secure session management by using secure cookies, enabling secure session options, and enforcing session
-timeouts. Make sure to set the `cookie_secure` and `cookie_httponly` options to `true` in your Magento configuration.
+There is no `cookie_secure` setting. The session cookie gets the `Secure` flag automatically when the secure and
+unsecure base URLs are the same HTTPS URL and the request uses HTTPS. The `HttpOnly` flag is set by
+**Stores > Configuration > General > Web > Default Cookie Settings > Use HTTP Only** (`web/cookie/cookie_httponly`,
+enabled by default), and the session cookie is sent with `SameSite=Lax`. The admin session cookie gets the same flags.
+Set the admin timeout with **Stores > Configuration > Advanced > Admin > Security > Admin Session Lifetime (seconds)**
+(`admin/security/session_lifetime`).
 
 ## Secure Communication
 
 ### HTTPS Configuration
 
-Configure your Magento installation to use HTTPS for all communication to ensure secure data exchange between clients
-and the server. Obtain and install a valid SSL certificate and configure your web server accordingly.
+Serve the whole store over HTTPS: use `https://` for both the secure and unsecure base URLs, obtain and install a valid
+TLS certificate, and configure your web server accordingly.
 
 ### Secure APIs
 
@@ -154,9 +177,7 @@ When integrating payment gateways, choose trusted providers that adhere to PCI D
 Standard) compliance. Implement secure payment methods, such as tokenization, to prevent storing sensitive payment
 information in your database.
 
-## Conclusion
+## Security Updates and Reporting
 
-Congratulations! You have now learned about various security features and best practices to secure your Magento 2
-installation. By implementing these measures, you can protect your online store from potential security threats and
-ensure a safe shopping experience for your customers. Remember to keep your Magento installation updated with the latest
-security patches and follow Magento's security guidelines to stay ahead of evolving security risks.
+Only the latest Mage-OS release is supported, and Mage-OS security releases follow Adobe's security patches, so update
+promptly. To report a vulnerability, see [Reporting security issues](/docs/{{version}}/reporting-security-issues).
