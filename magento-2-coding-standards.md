@@ -35,6 +35,7 @@ vendor/bin/phpcbf --standard=Magento2 app/code/Vendor/Module
 ```
 
 The standard reports errors and warnings. Add `-n` to see errors only, for example to clean up old code step by step.
+`-n` also hides unescaped output in templates, which the standard reports as a warning.
 
 ## Formatting
 
@@ -103,7 +104,7 @@ See [Directory structure](/docs/{{version}}/directory-structure) for the whole p
 
 | Rule | Type | What it reports | Fix |
 |------|------|-----------------|-----|
-| `Magento2.Security.XssTemplate` | Error | Unescaped output in templates | Escape with `$escaper`. Mark output that is already safe with `/* @noEscape */`. |
+| `Magento2.Security.XssTemplate` | Warning | Unescaped output in templates | Escape with `$escaper`. Mark output that is already safe with `/* @noEscape */`. |
 | `Magento2.Templates.ThisInTemplate` | Warning | `$this` and `$this->helper()` in templates | Use `$block`, and move logic into a view model. |
 | `Magento2.Legacy.EscapeMethodsOnBlockClass` | Warning | `$block->escapeHtml()` and similar | Use `$escaper->escapeHtml()`. |
 | `Magento2.Security.Superglobal` | Error; warning for `$_SERVER` and `$_COOKIE` | `$_GET`, `$_POST`, `$_SERVER` and the other superglobals | Use the request object. |
