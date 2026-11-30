@@ -1,184 +1,296 @@
-# Adminhtml Documentation
+---
+description: Add Admin pages to Mage-OS. Admin routes, controllers with ADMIN_RESOURCE, ACL, menu and configuration, form keys, and grids and forms as UI components.
+keywords: Mage-OS, adminhtml, Admin, admin route, admin controller, ADMIN_RESOURCE, acl.xml, menu.xml, system.xml, form key, UI components
+---
+
+# Working with Adminhtml
 
 [TOC]
 
-This documentation provides a comprehensive guide to working with `adminhtml` in Magento 2. `adminhtml` is the
-administrative interface of Magento, which allows administrators to manage different aspects of the website, such as
-products, orders, customers, and more.
+`adminhtml` is the area of the Admin panel. Its configuration lives in `etc/adminhtml/`, its layouts, templates
+and UI components in `view/adminhtml/`, and its controllers in `Controller/Adminhtml/`. An Admin page for a
+module's own entity is made of these files:
 
-## Introduction <a name="introduction"></a>
+| File | Purpose |
+|------|---------|
+| `etc/adminhtml/routes.xml` | Connects a front name to the module's Admin controllers. |
+| `Controller/Adminhtml/<Controller>/<Action>.php` | One class per action. |
+| `etc/acl.xml` | Permissions that Admin user roles can grant. |
+| `etc/adminhtml/menu.xml` | The menu entry. |
+| `etc/adminhtml/system.xml` | Settings under **Stores > Configuration**. |
+| `view/adminhtml/layout/<route id>_<controller>_<action>.xml` | The layout of a page. |
+| `view/adminhtml/ui_component/<name>.xml` | Grids (listings) and forms. |
 
-The `adminhtml` area in Magento 2 follows the Model-View-Controller (MVC) architectural pattern, just like the frontend.
-Understanding the components of adminhtml and how they interact with each other is crucial for developing custom admin
-functionalities.
+The examples add Admin pages for the `vendor_module_item` table and the repository from
+[Database access and ORM](/docs/{{version}}/database-access-and-orm).
 
-## Creating a Custom Adminhtml Module <a name="creating-a-custom-adminhtml-module"></a>
+## Admin route
 
-To create a custom adminhtml module, you need to follow these steps:
-
-1. Create the required module directories and files.
-2. Declare the module in `app/etc/config.php`.
-3. Enable the module using the command line or the Magento Admin Panel.
-4. Create admin routes, controllers, layouts, blocks, grids, forms, and menus as per your requirements.
-
-## Admin Routes <a name="admin-routes"></a>
-
-Admin routes are used to map URLs to controllers in the admin area. They define the structure of the URL and the
-corresponding controller action.
-
-To create an admin route, define the route in `adminhtml/routes.xml` in your custom module:
+`etc/adminhtml/routes.xml` uses the `admin` router:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
     <router id="admin">
-        <route id="your_route_id" frontName="your_front_name">
-            <module name="Your_Module" before="Magento_Backend"/>
+        <route id="vendor_module" frontName="vendor_module">
+            <module name="Vendor_Module" before="Magento_Backend"/>
         </route>
     </router>
 </config>
 ```
 
-After defining the admin route, you can access it using the following
-URL: `/admin/adminhtml/your_front_name/controller/action`.
+Admin URLs have the form `https://example.com/<admin path>/<frontName>/<controller>/<action>`, so
+`https://example.com/<admin path>/vendor_module/item/index` runs
+`Vendor\Module\Controller\Adminhtml\Item\Index`. The admin path is the `backend/frontName` value in
+`app/etc/env.php`. `bin/magento info:adminuri` prints it, and `bin/magento setup:config:set --backend-frontname=<path>`
+changes it. See [routes.xml](/docs/{{version}}/routes_xml) for the attributes.
 
-## Controllers <a name="controllers"></a>
+## Controllers
 
-Controllers in adminhtml handle the request and response for a specific admin route. They execute the business logic and
-interact with models and other components to fulfill the request.
+An Admin controller extends `Magento\Backend\App\Action` and implements one interface per HTTP method it answers,
+for example `Magento\Framework\App\Action\HttpGetActionInterface` and `HttpPostActionInterface`. Requests with any
+other method get a 404 response. Before `execute()` runs, Mage-OS checks that the Admin user is logged in and
+that their role grants the ACL resource in `ADMIN_RESOURCE`. If it doesn't, the user gets the page "Sorry, you need
+permissions to view this content." with HTTP status 403.
 
-To create a controller, extend the `Magento\Backend\App\Action` class and define your actions:
+> **Warning**
+> Always set `ADMIN_RESOURCE`. The inherited value is `Magento_Backend::admin`, which every Admin user has, so a
+> controller without its own constant is open to all of them.
+
+`Controller/Adminhtml/Item/Index.php` shows the item list:
 
 ```php
-namespace Your\Module\Controller\Adminhtml\Controller;
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Controller\Adminhtml\Item;
 
 use Magento\Backend\App\Action;
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\Controller\ResultFactory;
+use Magento\Framework\Controller\ResultInterface;
 
-class YourController extends Action
+class Index extends Action implements HttpGetActionInterface
 {
-    public function execute()
+    public const ADMIN_RESOURCE = 'Vendor_Module::items_view';
+
+    public function execute(): ResultInterface
     {
-        // Your controller logic here
+        /** @var \Magento\Backend\Model\View\Result\Page $page */
+        $page = $this->resultFactory->create(ResultFactory::TYPE_PAGE);
+        $page->setActiveMenu('Vendor_Module::items_grid');
+        $page->getConfig()->getTitle()->prepend(__('Vendor Items'));
+
+        return $page;
     }
 }
 ```
 
-## Layouts <a name="layouts"></a>
+The content of the page comes from its layout file, `view/adminhtml/layout/vendor_module_item_index.xml` (route
+`id`, controller and action). `setActiveMenu()` highlights the menu item.
 
-Layouts define the structure and composition of the adminhtml pages. They control the placement of blocks and define the
-appearance of the page.
-
-To create a layout file, create `your_module_controller_action.xml` in `Your/Module/view/adminhtml/layout/`:
-
-```xml
-<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
-    <body>
-        <referenceContainer name="content">
-            <block class="Your\Module\Block\Adminhtml\YourBlock" name="your_block_name"
-                   template="Your_Module::your_template.phtml"/>
-        </referenceContainer>
-    </body>
-</page>
-```
-
-## Blocks <a name="blocks"></a>
-
-Blocks in adminhtml are responsible for generating and rendering HTML content. They contain the logic and data required
-to display the information on the admin page.
-
-To create a block, extend the `Magento\Backend\Block\Template` class and define your block:
+`Controller/Adminhtml/Item/Save.php` receives the form. It accepts only POST, needs its own permission, and saves
+through the repository:
 
 ```php
-namespace Your\Module\Block\Adminhtml;
+<?php
 
-use Magento\Backend\Block\Template;
+declare(strict_types=1);
 
-class YourBlock extends Template
+namespace Vendor\Module\Controller\Adminhtml\Item;
+
+use Magento\Backend\App\Action;
+use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
+use Magento\Framework\Controller\Result\Redirect;
+use Magento\Framework\Exception\LocalizedException;
+use Vendor\Module\Api\Data\ItemInterfaceFactory;
+use Vendor\Module\Api\ItemRepositoryInterface;
+
+class Save extends Action implements HttpPostActionInterface
 {
-    // Your block logic here
+    public const ADMIN_RESOURCE = 'Vendor_Module::items_save';
+
+    public function __construct(
+        Context $context,
+        private readonly ItemRepositoryInterface $itemRepository,
+        private readonly ItemInterfaceFactory $itemFactory
+    ) {
+        parent::__construct($context);
+    }
+
+    public function execute(): Redirect
+    {
+        $request = $this->getRequest();
+        $itemId = (int)$request->getParam('item_id');
+
+        try {
+            $item = $itemId ? $this->itemRepository->getById($itemId) : $this->itemFactory->create();
+            $item->setSku((string)$request->getParam('sku'));
+            $item->setTitle((string)$request->getParam('title'));
+            $item->setIsActive((bool)$request->getParam('is_active'));
+            $this->itemRepository->save($item);
+            $this->messageManager->addSuccessMessage(__('The item has been saved.'));
+        } catch (LocalizedException $e) {
+            $this->messageManager->addErrorMessage($e->getMessage());
+        }
+
+        return $this->resultRedirectFactory->create()->setPath('*/*/');
+    }
 }
 ```
 
-## Grids <a name="grids"></a>
+`setPath('*/*/')` redirects to the same route and controller with the default action, `index`. The redirect and
+message objects come from the parent class, along with `resultFactory` and `getRequest()`. Other dependencies are
+constructor arguments after `Context`.
 
-Grids are used to display tabular data in the adminhtml. They provide sorting, filtering, and pagination
-functionalities.
+## ACL resources
 
-To create a grid, extend the `Magento\Backend\Block\Widget\Grid\Container` class and define your grid:
-
-```php
-namespace Your\Module\Block\Adminhtml;
-
-use Magento\Backend\Block\Widget\Grid\Container;
-
-class YourGrid extends Container
-{
-    // Your grid logic here
-}
-```
-
-## Forms <a name="forms"></a>
-
-Forms in adminhtml are used to collect and save data. They allow administrators to enter and edit information through
-input fields, dropdowns, checkboxes, and more.
-
-To create a form, extend the `Magento\Backend\Block\Widget\Form\Container` class and define your form:
-
-```php
-namespace Your\Module\Block\Adminhtml;
-
-use Magento\Backend\Block\Widget\Form\Container;
-
-class YourForm extends Container
-{
-    // Your form logic here
-}
-```
-
-## Menus <a name="menus"></a>
-
-Menus in adminhtml provide navigation and organization of different sections and pages. They allow administrators to
-access different functionalities easily.
-
-To add a custom menu item, create `menu.xml` in `Your/Module/etc/adminhtml/`:
+`etc/acl.xml` declares the permissions. `Magento_Backend::admin` is the root of the tree; the core resources
+`Magento_Backend::stores`, `Magento_Backend::stores_settings` and `Magento_Config::config` only place the
+configuration permission below **Stores > Settings > Configuration**:
 
 ```xml
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
-    <menu>
-        <add id="Your_Module::your_menu_id" title="Your Menu Title" module="Your_Module" sortOrder="10"
-             resource="Your_Module::your_acl_resource"/>
-        <add id="Your_Module::your_submenu_id" title="Your Submenu Title" parent="Your_Module::your_menu_id"
-             module="Your_Module" sortOrder="10" action="your_route_id/controller/action"
-             resource="Your_Module::your_acl_resource"/>
-    </menu>
-</config>
-```
-
-## ACL (Access Control List) <a name="acl"></a>
-
-The ACL in adminhtml controls the access and permissions for different admin users. It defines which users can perform
-specific actions or access certain pages.
-
-To define an ACL, create `acl.xml` in `Your/Module/etc/adminhtml/`:
-
-```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
     <acl>
         <resources>
             <resource id="Magento_Backend::admin">
-                <resource id="Your_Module::your_acl_resource" title="Your ACL Title" sortOrder="10"/>
+                <resource id="Vendor_Module::items" title="Vendor Items" translate="title" sortOrder="100">
+                    <resource id="Vendor_Module::items_view" title="View Items" translate="title" sortOrder="10"/>
+                    <resource id="Vendor_Module::items_save" title="Edit Items" translate="title" sortOrder="20"/>
+                    <resource id="Vendor_Module::items_delete" title="Delete Items" translate="title" sortOrder="30"/>
+                </resource>
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="Vendor_Module::config" title="Vendor Items Section" translate="title"
+                                      sortOrder="200"/>
+                        </resource>
+                    </resource>
+                </resource>
             </resource>
         </resources>
     </acl>
 </config>
 ```
 
-## Conclusion <a name="conclusion"></a>
+The resources show up in **System > Permissions > User Roles > Role Resources**. Outside controllers, check them
+with `Magento\Framework\AuthorizationInterface::isAllowed('Vendor_Module::items_delete')`. See
+[acl.xml](/docs/{{version}}/acl_xml).
 
-Working with `adminhtml` in Magento 2 requires a good understanding of its components and their relationships. This
-documentation aimed to provide a comprehensive overview of creating a custom adminhtml module, including admin routes,
-controllers, layouts, blocks, grids, forms, menus, and ACL. By following the examples and guidelines provided, you
-should be able to develop custom admin functionalities with ease.
+## Menu entry
+
+`etc/adminhtml/menu.xml` adds a "Vendor Items" heading with one link to the **Catalog** menu. `action` is
+`<route id>/<controller>/<action>`, and `resource` hides the entry from users without the permission. The entry
+also stays hidden when the role lacks the resource of a parent menu item, here `Magento_Catalog::catalog`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="Vendor_Module::items" title="Vendor Items" translate="title" module="Vendor_Module"
+             sortOrder="100" parent="Magento_Catalog::catalog" resource="Vendor_Module::items"/>
+        <add id="Vendor_Module::items_grid" title="Manage Items" translate="title" module="Vendor_Module"
+             sortOrder="10" parent="Vendor_Module::items" action="vendor_module/item/index"
+             resource="Vendor_Module::items_view"/>
+    </menu>
+</config>
+```
+
+See [menu.xml](/docs/{{version}}/menu_xml).
+
+## Configuration settings
+
+`etc/adminhtml/system.xml` adds a section to **Stores > Configuration**. Its `<resource>` is the configuration
+permission from `acl.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="vendor_module" translate="label" type="text" sortOrder="200"
+                 showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>Vendor Items</label>
+            <tab>catalog</tab>
+            <resource>Vendor_Module::config</resource>
+            <group id="general" translate="label" type="text" sortOrder="10"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General</label>
+                <field id="enabled" translate="label" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable Vendor Items</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>
+```
+
+The value is stored under the path `vendor_module/general/enabled`, its default goes into `etc/config.xml`, and
+code reads it with `Magento\Framework\App\Config\ScopeConfigInterface`. See
+[system.xml](/docs/{{version}}/system_xml).
+
+## Form keys and secret URL keys
+
+`Magento\Backend\App\Request\BackendValidator` checks every Admin request before the action runs:
+
+- A POST request needs a valid `form_key` parameter. UI component forms send it automatically. In your own
+  templates, add it as a hidden field:
+
+  ```html
+  <input name="form_key" type="hidden" value="<?= $escaper->escapeHtmlAttr($block->getFormKey()) ?>">
+  ```
+
+  Admin pages also define the global JavaScript variable `FORM_KEY` for AJAX requests.
+- Other requests need the secret `key` parameter in the URL while **Stores > Configuration > Advanced > Admin >
+  Security > Add Secret Key to URLs** is on (`admin/security/use_form_key`, the default). Build Admin URLs with
+  `getUrl()` of an Admin block or of `Magento\Backend\Model\UrlInterface`, which add the key.
+
+A request that fails the check never reaches `execute()`. It's redirected to the Admin startup page (the dashboard
+by default) without an error message. If the request has the parameter `isAjax=true`, it gets a JSON response
+instead, for example `{"error":true,"message":"Invalid Form Key. Please refresh the page."}`.
+
+## Grids and forms
+
+Admin grids and forms are UI components. A listing is declared in
+`view/adminhtml/ui_component/vendor_module_item_listing.xml` with a data source and columns, and the layout file of
+the page renders it:
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <uiComponent name="vendor_module_item_listing"/>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+[UI components](/docs/{{version}}/ui-components) shows the listing, its data source and the `di.xml` that connects
+it to the collection. Forms follow the same pattern with a `<form>` component and a data provider class.
+
+> **Note**
+> The grid and form container blocks (`Magento\Backend\Block\Widget\Grid`, `Grid\Container`, `Grid\Extended` and
+> `Form\Container`) are deprecated in favor of UI components. Don't use them for new code.
+
+After adding or changing Admin XML files, run `bin/magento cache:flush`. New controller classes need
+`bin/magento setup:di:compile` in production mode.
+
+## Related pages
+
+- [routes.xml](/docs/{{version}}/routes_xml)
+- [acl.xml](/docs/{{version}}/acl_xml)
+- [menu.xml](/docs/{{version}}/menu_xml)
+- [system.xml](/docs/{{version}}/system_xml)
+- [UI components](/docs/{{version}}/ui-components)
+- [Layout XML](/docs/{{version}}/layout_xml)
+- [Database access and ORM](/docs/{{version}}/database-access-and-orm)

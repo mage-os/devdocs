@@ -1,188 +1,577 @@
-# Database Access and ORM Documentation
+---
+description: Read and write data in Mage-OS with models, resource models, collections, repositories and search criteria, direct SQL, transactions and data patches.
+keywords: Mage-OS, ORM, model, resource model, collection, repository, SearchCriteriaBuilder, FilterBuilder, ResourceConnection, transaction, data patch
+---
+
+# Database access and ORM
 
 [TOC]
 
-## Introduction
+Mage-OS code reaches the database in three ways. Pick the highest level that does the job:
 
-Database access and Object-Relational Mapping (ORM) are fundamental concepts in software development. In this
-documentation, we will explore the various aspects of database access and ORM, specifically in the context of PHP and
-Magento 2. We will discuss the importance of these concepts, their benefits, and provide concrete examples and code
-snippets to demonstrate their usage.
+| Use | For |
+|-----|-----|
+| Repositories (service contracts) | Entities of other modules (products, customers, orders) and the public API of your own entities. |
+| Models, resource models and collections | The persistence layer of your own module, behind its repository. |
+| `ResourceConnection` and SQL | Reports, bulk updates and lookups that would be slow through the ORM. |
 
-## Database Access
+The table structure itself is declared in `etc/db_schema.xml`, and fixed data goes into data patches. Never use
+the ObjectManager directly: inject what you need into the constructor.
 
-### Connecting to a Database
+## Declare the table
 
-To interact with a database in PHP, you need to establish a connection. In Magento 2, this can be achieved using
-the `Magento\Framework\App\ResourceConnection` class. Here's an example:
+The examples on this page use the `vendor_module_item` table from the
+[db_schema.xml example](/docs/{{version}}/db_schema_xml#example): `item_id` (auto-increment primary key),
+`store_id`, `sku`, `title`, `description`, `price`, `is_active`, `created_at` and `updated_at`. After every change
+to `db_schema.xml`, regenerate the whitelist and apply the schema:
 
-```php
-<?php
-use Magento\Framework\App\ResourceConnection;
-
-$connection = $objectManager->get(ResourceConnection::class)->getConnection();
+```bash
+bin/magento setup:db-declaration:generate-whitelist --module-name=Vendor_Module
+bin/magento setup:upgrade
 ```
 
-### Executing Queries
+## Model, resource model and collection
 
-Once you have a connection, you can execute SQL queries. The `Magento\Framework\DB\Adapter\AdapterInterface` interface
-provides methods like `query`, `fetchRow`, `fetchAll`, etc., to execute queries and retrieve results. Here's an example:
+An entity needs four classes:
+
+| File | Role |
+|------|------|
+| `Api/Data/ItemInterface.php` | Data interface: the getters and setters other code may rely on. |
+| `Model/Item.php` | Model: holds the data of one row. |
+| `Model/ResourceModel/Item.php` | Resource model: loads, saves and deletes rows of `vendor_module_item`. |
+| `Model/ResourceModel/Item/Collection.php` | Collection: loads a filtered, sorted list of models. |
+
+`Api/Data/ItemInterface.php`:
 
 ```php
 <?php
-use Magento\Framework\DB\Adapter\AdapterInterface;
 
-$select = $connection->select()
-    ->from('catalog_product_entity')
-    ->where('price > ?', 100);
+declare(strict_types=1);
 
-$result = $connection->fetchAll($select);
+namespace Vendor\Module\Api\Data;
+
+interface ItemInterface
+{
+    public const ITEM_ID = 'item_id';
+    public const SKU = 'sku';
+    public const TITLE = 'title';
+    public const IS_ACTIVE = 'is_active';
+
+    public function getItemId(): ?int;
+
+    public function getSku(): ?string;
+
+    public function setSku(string $sku): self;
+
+    public function getTitle(): ?string;
+
+    public function setTitle(?string $title): self;
+
+    public function isActive(): bool;
+
+    public function setIsActive(bool $isActive): self;
+}
 ```
 
-### Retrieving Data
-
-Fetching data from a database table involves executing a query and processing the results. You can use the `fetchRow`
-method to retrieve a single row, or `fetchAll` to get multiple rows as an array. Here's an example:
+`Model/Item.php` stores its values with `getData()` and `setData()` and names its resource model in
+`_construct()`:
 
 ```php
 <?php
-use Magento\Framework\DB\Adapter\AdapterInterface;
 
-$productId = 42;
+declare(strict_types=1);
 
-$select = $connection->select()
-    ->from('catalog_product_entity')
-    ->where('entity_id = ?', $productId);
-
-$product = $connection->fetchRow($select);
-
-echo $product['name'];
-```
-
-### Inserting Data
-
-To insert data into a database table, you can use the `insert` method provided by the `AdapterInterface`. Here's an
-example:
-
-```php
-<?php
-use Magento\Framework\DB\Adapter\AdapterInterface;
-
-$data = [
-    'name' => 'New Product',
-    'price' => 99.99,
-];
-
-$connection->insert('catalog_product_entity', $data);
-```
-
-### Updating Data
-
-Updating existing data in a database table is done using the `update` method. You specify the table name, the data to
-update, and any conditions. Here's an example:
-
-```php
-<?php
-use Magento\Framework\DB\Adapter\AdapterInterface;
-
-$data = [
-    'price' => 109.99,
-];
-
-$where = ['entity_id = ?' => 42];
-
-$connection->update('catalog_product_entity', $data, $where);
-```
-
-### Deleting Data
-
-To delete data from a database table, you can use the `delete` method. It requires the table name and any conditions to
-specify which rows to delete. Here's an example:
-
-```php
-<?php
-use Magento\Framework\DB\Adapter\AdapterInterface;
-
-$where = ['entity_id = ?' => 42];
-
-$connection->delete('catalog_product_entity', $where);
-```
-
-## ORM (Object-Relational Mapping)
-
-### Mapping Database Tables to PHP Classes
-
-ORM allows you to map database tables to PHP classes, making it easier to work with data in an object-oriented manner.
-In Magento 2, this is achieved using the Entity-Attribute-Value (EAV) system. Each database table corresponds to an
-entity, and each column represents an attribute. Here's an example:
-
-```php
-<?php
 namespace Vendor\Module\Model;
 
 use Magento\Framework\Model\AbstractModel;
+use Vendor\Module\Api\Data\ItemInterface;
+use Vendor\Module\Model\ResourceModel\Item as ItemResource;
 
-class Product extends AbstractModel
+class Item extends AbstractModel implements ItemInterface
 {
-    protected function _construct()
+    /**
+     * Prefix of the events dispatched on save and delete, for example vendor_module_item_save_after
+     *
+     * @var string
+     */
+    protected $_eventPrefix = 'vendor_module_item';
+
+    protected function _construct(): void
     {
-        $this->_init('Vendor\Module\Model\ResourceModel\Product');
+        $this->_init(ItemResource::class);
+    }
+
+    public function getItemId(): ?int
+    {
+        $itemId = $this->getData(self::ITEM_ID);
+
+        return $itemId === null ? null : (int)$itemId;
+    }
+
+    public function getSku(): ?string
+    {
+        return $this->getData(self::SKU);
+    }
+
+    public function setSku(string $sku): self
+    {
+        return $this->setData(self::SKU, $sku);
+    }
+
+    public function getTitle(): ?string
+    {
+        return $this->getData(self::TITLE);
+    }
+
+    public function setTitle(?string $title): self
+    {
+        return $this->setData(self::TITLE, $title);
+    }
+
+    public function isActive(): bool
+    {
+        return (bool)$this->getData(self::IS_ACTIVE);
+    }
+
+    public function setIsActive(bool $isActive): self
+    {
+        return $this->setData(self::IS_ACTIVE, $isActive);
     }
 }
 ```
 
-### CRUD Operations with ORM
-
-ORM simplifies CRUD (Create, Read, Update, Delete) operations by providing methods to perform these operations on
-entities. For example, to create a new entity, you can use the `create` method. Here's an example:
+`Model/ResourceModel/Item.php` maps the model to the table and its primary key:
 
 ```php
 <?php
-use Vendor\Module\Model\ProductFactory;
 
-$product = $objectManager->get(ProductFactory::class)->create();
-$product->setName('New Product');
-$product->setPrice(99.99);
-$product->save();
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\ResourceModel;
+
+use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
+
+class Item extends AbstractDb
+{
+    protected function _construct(): void
+    {
+        $this->_init('vendor_module_item', 'item_id');
+    }
+}
 ```
 
-### Fetching Related Data
-
-ORM allows you to easily fetch related data using relationships defined in the entity classes. For example, if
-a `Product` entity has a many-to-one relationship with a `Category` entity, you can fetch the category of a product
-using the `getCategory` method. Here's an example:
+`Model/ResourceModel/Item/Collection.php` connects the model and the resource model:
 
 ```php
 <?php
-$product = $objectManager->get(ProductFactory::class)->create()->load($productId);
-$category = $product->getCategory();
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\ResourceModel\Item;
+
+use Magento\Framework\Model\ResourceModel\Db\Collection\AbstractCollection;
+use Vendor\Module\Model\Item;
+use Vendor\Module\Model\ResourceModel\Item as ItemResource;
+
+class Collection extends AbstractCollection
+{
+    protected function _construct(): void
+    {
+        $this->_init(Item::class, ItemResource::class);
+    }
+}
 ```
 
-### Updating and Saving Entities
+Create models and collections with their factories, `Vendor\Module\Model\ItemFactory` and
+`Vendor\Module\Model\ResourceModel\Item\CollectionFactory`. You don't write these classes: Mage-OS generates them
+in `generated/code/`, on first use or during `bin/magento setup:di:compile`. Inside your module, a collection reads
+like this:
 
-Updating an entity is as simple as loading it and modifying its attributes. Once you've made the changes, you can save
-the entity back to the database using the `save` method. Here's an example:
+```php
+$collection = $this->collectionFactory->create();
+$collection->addFieldToFilter('is_active', 1)
+    ->addFieldToFilter('sku', ['like' => 'SHIRT-%'])
+    ->setOrder('title', 'ASC')
+    ->setPageSize(50);
+
+foreach ($collection as $item) {
+    // $item is a Vendor\Module\Model\Item
+}
+```
+
+> **Note**
+> The model methods `$item->load()` and `$item->save()` are deprecated. Load, save and delete through the
+> resource model (`$itemResource->load($item, $id)`, `save($item)`, `delete($item)`), and let other code use the
+> repository below.
+
+## Repository
+
+The repository is the service contract of the entity: the only class other modules, controllers and web APIs
+should call. `Api/ItemRepositoryInterface.php`:
 
 ```php
 <?php
-$product = $objectManager->get(ProductFactory::class)->create()->load($productId);
-$product->setName('Updated Product');
-$product->save();
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Api;
+
+use Magento\Framework\Api\SearchCriteriaInterface;
+use Magento\Framework\Api\SearchResultsInterface;
+use Magento\Framework\Exception\CouldNotDeleteException;
+use Magento\Framework\Exception\CouldNotSaveException;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Vendor\Module\Api\Data\ItemInterface;
+
+interface ItemRepositoryInterface
+{
+    /**
+     * @throws NoSuchEntityException
+     */
+    public function getById(int $itemId): ItemInterface;
+
+    /**
+     * @throws CouldNotSaveException
+     */
+    public function save(ItemInterface $item): ItemInterface;
+
+    /**
+     * @throws CouldNotDeleteException
+     */
+    public function delete(ItemInterface $item): void;
+
+    public function getList(SearchCriteriaInterface $searchCriteria): SearchResultsInterface;
+}
 ```
 
-### Deleting Entities
-
-To delete an entity, you can use the `delete` method. Here's an example:
+`Model/ItemRepository.php` implements it with the resource model and the collection. `CollectionProcessorInterface`
+applies the filters, sort orders and paging of the search criteria to the collection:
 
 ```php
 <?php
-$product = $objectManager->get(ProductFactory::class)->create()->load($productId);
-$product->delete();
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\Api\SearchCriteria\CollectionProcessorInterface;
+use Magento\Framework\Api\SearchCriteriaInterface;
+use Magento\Framework\Api\SearchResultsInterface;
+use Magento\Framework\Api\SearchResultsInterfaceFactory;
+use Magento\Framework\Exception\CouldNotDeleteException;
+use Magento\Framework\Exception\CouldNotSaveException;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Vendor\Module\Api\Data\ItemInterface;
+use Vendor\Module\Api\ItemRepositoryInterface;
+use Vendor\Module\Model\ResourceModel\Item as ItemResource;
+use Vendor\Module\Model\ResourceModel\Item\CollectionFactory;
+
+class ItemRepository implements ItemRepositoryInterface
+{
+    public function __construct(
+        private readonly ItemFactory $itemFactory,
+        private readonly ItemResource $itemResource,
+        private readonly CollectionFactory $collectionFactory,
+        private readonly CollectionProcessorInterface $collectionProcessor,
+        private readonly SearchResultsInterfaceFactory $searchResultsFactory
+    ) {
+    }
+
+    public function getById(int $itemId): ItemInterface
+    {
+        $item = $this->itemFactory->create();
+        $this->itemResource->load($item, $itemId);
+        if ($item->getItemId() === null) {
+            throw new NoSuchEntityException(__('The item with ID "%1" doesn\'t exist.', $itemId));
+        }
+
+        return $item;
+    }
+
+    public function save(ItemInterface $item): ItemInterface
+    {
+        try {
+            $this->itemResource->save($item);
+        } catch (\Exception $e) {
+            throw new CouldNotSaveException(__('Could not save the item: %1', $e->getMessage()), $e);
+        }
+
+        return $item;
+    }
+
+    public function delete(ItemInterface $item): void
+    {
+        try {
+            $this->itemResource->delete($item);
+        } catch (\Exception $e) {
+            throw new CouldNotDeleteException(__('Could not delete the item: %1', $e->getMessage()), $e);
+        }
+    }
+
+    public function getList(SearchCriteriaInterface $searchCriteria): SearchResultsInterface
+    {
+        $collection = $this->collectionFactory->create();
+        $this->collectionProcessor->process($searchCriteria, $collection);
+
+        $searchResults = $this->searchResultsFactory->create();
+        $searchResults->setSearchCriteria($searchCriteria);
+        $searchResults->setItems($collection->getItems());
+        $searchResults->setTotalCount($collection->getSize());
+
+        return $searchResults;
+    }
+}
 ```
 
-## Conclusion
+`etc/di.xml` maps the interfaces to the classes:
 
-In this documentation, we covered the concepts of database access and ORM in PHP and Magento 2. We discussed connecting
-to a database, executing queries, retrieving and manipulating data, and using ORM for simplified CRUD operations. By
-leveraging these concepts effectively, you can build robust and efficient applications that interact seamlessly with
-databases.
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Vendor\Module\Api\Data\ItemInterface" type="Vendor\Module\Model\Item"/>
+    <preference for="Vendor\Module\Api\ItemRepositoryInterface" type="Vendor\Module\Model\ItemRepository"/>
+</config>
+```
+
+To expose the repository as a REST endpoint, the interfaces also need complete docblocks and a typed search
+results interface. See [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint).
+
+### Search criteria
+
+Build the query for `getList()` with `Magento\Framework\Api\SearchCriteriaBuilder`. Each `addFilter()` call adds
+a filter group. Groups are combined with AND, and the filters inside one `addFilters()` group with OR:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\Api\FilterBuilder;
+use Magento\Framework\Api\SearchCriteriaBuilder;
+use Magento\Framework\Api\SortOrderBuilder;
+use Vendor\Module\Api\Data\ItemInterface;
+use Vendor\Module\Api\ItemRepositoryInterface;
+
+class ActiveItemList
+{
+    public function __construct(
+        private readonly ItemRepositoryInterface $itemRepository,
+        private readonly SearchCriteriaBuilder $searchCriteriaBuilder,
+        private readonly FilterBuilder $filterBuilder,
+        private readonly SortOrderBuilder $sortOrderBuilder
+    ) {
+    }
+
+    /**
+     * Active shirts and hoodies, sorted by title
+     *
+     * @return ItemInterface[]
+     */
+    public function getItems(int $page = 1): array
+    {
+        $shirts = $this->filterBuilder->setField('sku')->setValue('SHIRT-%')->setConditionType('like')->create();
+        $hoodies = $this->filterBuilder->setField('sku')->setValue('HOODIE-%')->setConditionType('like')->create();
+        $byTitle = $this->sortOrderBuilder->setField('title')->setAscendingDirection()->create();
+
+        $searchCriteria = $this->searchCriteriaBuilder
+            ->addFilters([$shirts, $hoodies])
+            ->addFilter('is_active', 1)
+            ->addSortOrder($byTitle)
+            ->setPageSize(20)
+            ->setCurrentPage($page)
+            ->create();
+
+        return $this->itemRepository->getList($searchCriteria)->getItems();
+    }
+}
+```
+
+The condition type defaults to `eq`. Others include `neq`, `like`, `nlike`, `in`, `nin`, `gt`, `gteq`, `lt`,
+`lteq`, `null`, `notnull` and `finset`.
+
+### Products and other EAV entities
+
+Core repositories take the same search criteria. Products are a good reason to use them: they're EAV entities, so
+`catalog_product_entity` holds only `entity_id`, `attribute_set_id`, `type_id`, `sku`, `has_options`,
+`required_options`, `created_at` and `updated_at`. Attributes such as `name` and `price` are rows in
+`catalog_product_entity_varchar`, `catalog_product_entity_decimal` and the other value tables, one per attribute
+and store view. `Magento\Catalog\Api\ProductRepositoryInterface` joins them for you:
+
+```php
+$searchCriteria = $this->searchCriteriaBuilder
+    ->addFilter('type_id', 'simple')
+    ->addFilter('price', 100, 'gt')
+    ->setPageSize(50)
+    ->create();
+
+foreach ($this->productRepository->getList($searchCriteria)->getItems() as $product) {
+    $rows[] = [$product->getSku(), $product->getName(), (float)$product->getPrice()];
+}
+```
+
+## Direct SQL with ResourceConnection
+
+For queries the ORM can't express efficiently, inject `Magento\Framework\App\ResourceConnection`, get the
+connection and build the query with `select()`. Two rules:
+
+- Wrap table names in `getTableName()`, which adds the table prefix if the installation uses one.
+- Never put values into the SQL string. Pass them as `?` placeholders in `where()`, which quotes them and expands
+  arrays for `IN (?)`.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\App\ResourceConnection;
+
+class ProductIdLookup
+{
+    public function __construct(
+        private readonly ResourceConnection $resourceConnection
+    ) {
+    }
+
+    /**
+     * @param string[] $skus
+     * @return array<string, int> Product IDs keyed by SKU
+     */
+    public function getIdsBySkus(array $skus): array
+    {
+        $connection = $this->resourceConnection->getConnection();
+        $select = $connection->select()
+            ->from($this->resourceConnection->getTableName('catalog_product_entity'), ['sku', 'entity_id'])
+            ->where('sku IN (?)', $skus);
+
+        return array_map('intval', $connection->fetchPairs($select));
+    }
+
+    /**
+     * @return array<string, int> Number of orders per status since $from (Y-m-d H:i:s, UTC)
+     */
+    public function countOrdersByStatus(string $from): array
+    {
+        $connection = $this->resourceConnection->getConnection();
+        $select = $connection->select()
+            ->from($this->resourceConnection->getTableName('sales_order'), ['status', 'orders' => 'COUNT(*)'])
+            ->where('created_at >= ?', $from)
+            ->group('status');
+
+        return array_map('intval', $connection->fetchPairs($select));
+    }
+}
+```
+
+The adapter (`Magento\Framework\DB\Adapter\AdapterInterface`) fetches with `fetchAll()`, `fetchRow()`,
+`fetchCol()`, `fetchPairs()` and `fetchOne()`, and writes with bound values too:
+
+```php
+$connection = $this->resourceConnection->getConnection();
+$table = $this->resourceConnection->getTableName('vendor_module_item');
+
+// Insert rows, or update title and price where the unique key (sku, store_id) already exists
+$connection->insertOnDuplicate($table, [
+    ['sku' => 'SHIRT-RED', 'store_id' => 0, 'title' => 'Red shirt', 'price' => 19.90],
+    ['sku' => 'SHIRT-BLUE', 'store_id' => 0, 'title' => 'Blue shirt', 'price' => 19.90],
+], ['title', 'price']);
+
+$connection->update($table, ['is_active' => 0], ['sku LIKE ?' => 'HOODIE-%']);
+$connection->delete($table, ['item_id IN (?)' => [12, 13]]);
+```
+
+> **Warning**
+> SQL skips everything the ORM does: model events, plugins on repositories, and cache invalidation. Write only
+> to your own tables this way. For core entities, use their repositories.
+
+## Transactions
+
+Resource models already wrap each `save()` and `delete()` in a transaction. To make several writes succeed or
+fail together, start one yourself:
+
+```php
+$connection = $this->resourceConnection->getConnection();
+$connection->beginTransaction();
+try {
+    $connection->update($table, ['is_active' => 0], ['store_id = ?' => $storeId]);
+    $connection->insertMultiple($table, $rows);
+    $connection->commit();
+} catch (\Throwable $e) {
+    $connection->rollBack();
+    throw $e;
+}
+```
+
+Transactions nest: the adapter counts `beginTransaction()` calls, and only the outermost `commit()` writes to the
+database. If an inner level calls `rollBack()`, the outermost `commit()` throws the exception "Rolled back
+transaction has not been completed correctly." instead of writing, so the outer level must roll back too.
+
+## Data patches
+
+Rows a module needs from the start, and migrations of existing data, go into data patches.
+`Setup/Patch/Data/AddDefaultItems.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Setup\Patch\Data;
+
+use Magento\Framework\Setup\ModuleDataSetupInterface;
+use Magento\Framework\Setup\Patch\DataPatchInterface;
+
+class AddDefaultItems implements DataPatchInterface
+{
+    public function __construct(
+        private readonly ModuleDataSetupInterface $moduleDataSetup
+    ) {
+    }
+
+    public function apply(): self
+    {
+        $this->moduleDataSetup->getConnection()->insertOnDuplicate(
+            $this->moduleDataSetup->getTable('vendor_module_item'),
+            [
+                ['sku' => 'SAMPLE-1', 'store_id' => 0, 'title' => 'Sample item 1'],
+                ['sku' => 'SAMPLE-2', 'store_id' => 0, 'title' => 'Sample item 2'],
+            ],
+            ['title']
+        );
+
+        return $this;
+    }
+
+    public static function getDependencies(): array
+    {
+        return [];
+    }
+
+    public function getAliases(): array
+    {
+        return [];
+    }
+}
+```
+
+- `bin/magento setup:upgrade` applies each patch once and records its class name in the `patch_list` table. Editing
+  an applied patch has no effect: write a new one.
+- `getDependencies()` returns the class names of patches that must run first. `getAliases()` returns earlier class
+  names of this patch, so a renamed patch doesn't run again.
+- Inject repositories or resource models instead of the connection when the data must go through their logic.
+- Schema changes that `db_schema.xml` can't express go into schema patches
+  (`Magento\Framework\Setup\Patch\SchemaPatchInterface`) in `Setup/Patch/Schema/`.
+
+## Related pages
+
+- [db_schema.xml](/docs/{{version}}/db_schema_xml)
+- [di.xml](/docs/{{version}}/di_xml)
+- [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml)
+- [Service contracts](/docs/{{version}}/service-contracts)
+- [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)
+- [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+- [Indexers](/docs/{{version}}/indexers)
