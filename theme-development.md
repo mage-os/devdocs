@@ -1,220 +1,281 @@
-# Theme Development Documentation
+---
+description: Create a Mage-OS storefront theme - theme.xml, registration.php, composer.json, parent themes, per-module overrides, logo, applying and deploying.
+keywords: Mage-OS theme, theme.xml, registration.php, theme inheritance, template override, layout override, logo, static content deploy, Luma, Hyvä
+---
+
+# Theme development
 
 [TOC]
 
-## Introduction
+A theme is a directory of layout files, templates, styles, scripts and images that changes how the storefront
+looks. You almost never build one from scratch: you create a child theme of an existing one and override only
+what you need. This page covers what is the same for every Mage-OS storefront. Styling and JavaScript depend on
+the frontend stack you choose, Luma or Hyvä; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
 
-This documentation provides a comprehensive guide to theme development in Magento 2. It covers the essential concepts,
-techniques, and best practices required to create custom themes for Magento 2 stores.
+## Theme directory structure
 
-Please note that this documentation assumes a familiarity with programming concepts, particularly PHP and Magento 2. If
-you are new to Magento 2 or programming, it is recommended to familiarize yourself with these topics before proceeding
-further.
+Storefront themes live in `app/design/frontend/<Vendor>/<theme>`. A typical child theme looks like this; every
+file is optional except `theme.xml` and `registration.php`:
 
-## Theme Anatomy
-
-Before diving into theme development, it is essential to understand the structure and components of a Magento 2 theme. A
-theme consists of the following main elements:
-
-1. **Theme Files**: These include layout XML files, template files (`.phtml`), CSS files, JavaScript files, and other
-   assets.
-2. **Theme Configuration**: Magento 2 uses XML configuration files to define theme-specific settings, such as logo,
-   colors, and fonts.
-3. **Theme Inheritance**: Themes can inherit from other themes, allowing for customization and extension of existing
-   themes.
-4. **Theme Layouts**: Layout XML files control the structure and composition of pages in a Magento 2 store.
-5. **Theme Templates**: Template files define the HTML structure and content of various components in a theme.
-6. **Theme CSS and JavaScript**: CSS and JavaScript files control the appearance and behavior of a theme.
-7. **Theme Deployment**: Themes need to be deployed to make them available to a Magento 2 store.
-
-## Creating a Custom Theme
-
-To create a custom theme in Magento 2, follow these steps:
-
-1. Create a new directory for your theme under `app/design/frontend/{Vendor}/{theme}`. For example, if your theme is
-   called "MyTheme" and your vendor is "Acme", the path would be `app/design/frontend/Acme/MyTheme`.
-2. Create a `theme.xml` file within your theme's directory. This file defines the theme's name, parent theme, and other
-   configuration options. Here's an example:
-
-```xml
-<theme xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-       xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/theme.xsd">
-    <title>MyTheme</title>
-    <parent>Magento/blank</parent>
-</theme>
+```text
+app/design/frontend/Vendor/theme/
+├── composer.json                  # only needed if you ship the theme as a package
+├── etc/
+│   └── view.xml                   # image sizes and theme variables
+├── i18n/
+│   └── en_US.csv                  # theme translations
+├── media/
+│   └── preview.jpg                # preview shown in the admin
+├── Magento_Theme/                 # overrides for the Magento_Theme module
+│   ├── layout/
+│   │   └── default.xml
+│   └── templates/
+│       └── html/header/logo.phtml
+├── Magento_Catalog/               # overrides for the Magento_Catalog module
+│   └── layout/
+│       └── catalog_product_view.xml
+├── registration.php
+├── theme.xml
+└── web/                           # static files: css, fonts, images, js
+    └── images/
+        └── logo.svg
 ```
 
-3. Create a `registration.php` file in your theme's directory. This file registers your theme and makes it available to
-   Magento 2. Here's an example:
+Module-specific files go into a directory named after the module (`<Vendor_Module>/`), with the same `layout/`,
+`templates/` and `web/` subdirectories the module has under `view/frontend/`.
 
-```php
-<?php
+## Create the theme
 
-use \Magento\Framework\Component\ComponentRegistrar;
+### theme.xml
 
-ComponentRegistrar::register(
-    ComponentRegistrar::THEME,
-    'frontend/Acme/MyTheme',
-    __DIR__
-);
-```
-
-4. To load the new theme, run the command `bin/magento setup:upgrade`.
-
-Your custom theme is now ready to be customized and extended as per your requirements.
-
-## Define a Preview Image (Optional)
-
-You can specify a preview image for your theme using the following XML configuration in your `theme.xml`:
+`theme.xml` names the theme and its parent:
 
 ```xml
+<?xml version="1.0"?>
 <theme xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
        xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/theme.xsd">
-    <title>MyTheme</title>
-    <parent>Magento/blank</parent>
+    <title>Vendor Theme</title>
+    <parent>Magento/luma</parent>
     <media>
         <preview_image>media/preview.jpg</preview_image>
     </media>
 </theme>
 ```
 
-Ensure that the specified image file exists in your theme directory. If it doesn't, running `bin/magento setup:upgrade` will produce an error:
+`<title>` is required. `<parent>` takes the parent's `<Vendor>/<theme>` code. `<media>` is optional, but if you
+declare a preview image, the file must exist: otherwise `bin/magento setup:upgrade` stops with
+`File ".../media/preview.jpg" does not exist.`
 
-```plaintext
-File "app/design/frontend/Acme/MyTheme/media/preview.jpg" does not exist.
+### registration.php
+
+`registration.php` registers the theme under `frontend/<Vendor>/<theme>`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Magento\Framework\Component\ComponentRegistrar;
+
+ComponentRegistrar::register(ComponentRegistrar::THEME, 'frontend/Vendor/theme', __DIR__);
 ```
 
-## Theme Inheritance
+Mage-OS picks up every `app/design/*/*/*/registration.php` on its own (`app/etc/registration_globlist.php`).
 
-Magento 2 supports theme inheritance, allowing you to extend and customize existing themes. This reduces duplication and
-makes it easier to maintain themes. To inherit from a parent theme, specify it in the `theme.xml` file of your custom
-theme using the `<parent>` tag. Here's an example:
+### composer.json
 
-```xml
-<parent>Magento/luma</parent>
+You need `composer.json` only when you distribute the theme as a Composer package. The package type is
+`magento2-theme`, and `autoload.files` loads `registration.php`, the same way the Luma package does:
+
+```json
+{
+    "name": "vendor/theme-frontend-theme",
+    "description": "Vendor storefront theme",
+    "type": "magento2-theme",
+    "license": "proprietary",
+    "require": {
+        "mage-os/theme-frontend-luma": "^4.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ]
+    }
+}
 ```
 
-By inheriting from a parent theme, you can override specific files, add new files, and modify theme settings to achieve
-the desired customization.
+## Choose a parent theme
 
-## Theme Layouts
+Mage-OS ships two storefront themes:
 
-Layouts in Magento 2 define the structure and composition of pages. A layout is defined using XML files located in
-the `app/design/frontend/{Vendor}/{theme}/Magento_Theme/layout` directory. Each layout file controls a specific page or
-block within a page. For example, the `default.xml` file controls the structure of the entire store, while
-the `cms_index_index.xml` file controls the homepage layout.
+- `Magento/blank`: a minimal, neutral design meant as a starting point.
+- `Magento/luma`: the demo design, itself a child of `Magento/blank`.
 
-Layout files consist of blocks, containers, and references, which define the structure of a page. Blocks represent
-individual components, such as header, footer, and sidebar, while containers act as placeholders for blocks. References
-are used to specify the location of blocks within containers.
+Hyvä themes inherit from Hyvä's own base theme instead; see [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started).
 
-Here's an example of a simple layout XML file that adds a block to the homepage:
+A child theme inherits everything from its parent chain. When Mage-OS looks for a file, it checks your theme
+first, then each parent, then the module:
+
+| File | Lookup order |
+|------|--------------|
+| Template `Magento_Catalog::product/list.phtml` | `<theme>/Magento_Catalog/templates/` → parent themes → `<module>/view/frontend/templates/` → `<module>/view/base/templates/` |
+| Module static file `Magento_Catalog::js/list.js` | `<theme>/Magento_Catalog/web/` → parent themes → `<module>/view/frontend/web/` → `<module>/view/base/web/` |
+| Theme static file `images/logo.svg` | `<theme>/web/` → parent themes → `lib/web/` |
+
+The first match wins, so a file in your theme replaces the parent's or module's file with the same path. Layout
+files are the exception: they are merged (see below).
+
+## Override templates and layouts
+
+### Templates
+
+To change a template, copy it into your theme under the module's directory, keeping the path below
+`templates/`. For example, to change the header logo markup, copy
+
+```text
+vendor/mage-os/module-theme/view/frontend/templates/html/header/logo.phtml
+```
+
+to
+
+```text
+app/design/frontend/Vendor/theme/Magento_Theme/templates/html/header/logo.phtml
+```
+
+A copied template no longer receives fixes from Mage-OS upgrades. Override only templates whose markup you
+really change, and compare them with the original after each upgrade. For data, prefer a view model (see
+[Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates)).
+
+### Layouts
+
+A layout file in your theme does not replace the original. `Magento_Theme/layout/default.xml` in your theme is
+merged with every other `default.xml` (from modules and parent themes), so it only contains your changes. This
+one removes the newsletter form from the footer and moves the copyright notice into the footer:
 
 ```xml
-<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" layout="1column"
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceContainer name="content">
-            <block class="Magento\Framework\View\Element\Template" name="custom.block"
-                   template="Magento_Theme::custom_template.phtml"/>
-        </referenceContainer>
+        <referenceBlock name="form.subscribe" remove="true"/>
+        <move element="copyright" destination="footer" after="-"/>
     </body>
 </page>
 ```
 
-This example adds a block named "custom.block" to the "content" container. The block uses the template
-file `custom_template.phtml` from the `Magento_Theme` module.
+Your theme's files are merged after the parent's, so they can also undo the parent's changes: Luma moves
+`copyright` to `before.body.end`, and the `move` above takes it back into the footer.
 
-You can create and customize layout XML files within your theme to control the structure of various pages in your
-Magento 2 store.
+In the rare case that you must replace a layout file completely, put it in
+`<Vendor_Module>/layout/override/base/<handle>.xml` (replaces the module's file) or
+`<Vendor_Module>/layout/override/theme/<ParentVendor>/<parent>/<handle>.xml` (replaces a parent theme's file).
+Replaced files miss every later change to the original, so use `referenceBlock`, `referenceContainer`, `move`
+and `remove="true"` wherever you can. The [layout.xml reference](/docs/{{version}}/layout_xml) lists all
+instructions.
 
-## Theme Templates
+## Set the logo
 
-Template files in Magento 2 define the HTML structure and content of various components within a theme. The template
-files have the extension `.phtml` and are located in the `app/design/frontend/{Vendor}/{theme}/Magento_Theme/templates`
-directory.
+There are two ways to set the logo, and the admin settings win:
 
-To customize a particular component, you can override its template file in your custom theme. For example, to override
-the header template, create a file called `header.phtml` within your theme's template directory and modify it as per
-your requirements.
-
-You can also use template files to display dynamic data or perform complex logic by using PHP code. However, it is
-recommended to keep the logic to a minimum and separate it from the presentation using blocks, which we will discuss in
-the next section.
-
-## Theme CSS and JavaScript
-
-CSS and JavaScript files control the appearance and behavior of a theme. In Magento 2, these files are located in
-the `app/design/frontend/{Vendor}/{theme}/web` directory.
-
-To add custom CSS or JavaScript to your theme, create a directory structure within the `web` directory that mirrors the
-file structure you want to override. For example, to override the default CSS file of a theme, create a file
-called `styles.css` within the `css` directory of your custom theme.
-
-You can also add new CSS or JavaScript files and reference them in your layout XML files. This allows for greater
-flexibility in customizing and extending the behavior of your theme.
-
-## Overriding Core Theme Files
-
-Magento 2 allows you to override core theme files without modifying the original files. By placing a file with the same
-name and location in your custom theme, Magento 2 will prioritize the file from your custom theme over the core file.
-
-For example, to override the default header template (`header.phtml`), create a file with the same name and location in
-your custom theme: `app/design/frontend/{Vendor}/{theme}/Magento_Theme/templates/html/header.phtml`. Any modifications
-made to this file will be reflected in your store, without touching the original core file.
-
-This approach ensures that your customizations remain separate from the core codebase, making it easier to upgrade
-Magento 2 in the future.
-
-## Theme Configuration
-
-Magento 2 allows you to configure various theme settings, such as logo, colors, fonts, etc., using theme configuration
-files. These files are located in the `app/design/frontend/{Vendor}/{theme}/etc` directory.
-
-To configure your theme, create a file called `view.xml` within your theme's `etc` directory. This file defines various
-settings, such as image sizes, color swatches, and other visual aspects of your theme. Here's an example:
+- **Admin:** **Content > Design > Configuration**, edit the scope, then **Other Settings > Header**. Upload
+  **Logo Image** and set **Logo Attribute Width**, **Logo Attribute Height** and **Logo Image Alt**. Use this for
+  per-store logos. An uploaded image replaces the theme's logo file, and the width, height and alt text set
+  here replace the layout arguments below.
+- **Theme:** without an uploaded logo, the `logo` block (`Magento\Theme\Block\Html\Header\Logo`) shows
+  `web/images/logo.svg` from your theme. Put your logo there, or point the block to another file with
+  layout arguments in `Magento_Theme/layout/default.xml`:
 
 ```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceBlock name="logo">
+            <arguments>
+                <argument name="logo_file" xsi:type="string">images/logo.png</argument>
+                <argument name="logo_width" xsi:type="number">180</argument>
+                <argument name="logo_height" xsi:type="number">48</argument>
+            </arguments>
+        </referenceBlock>
+    </body>
+</page>
+```
+
+`logo_file` is relative to your theme's `web/` directory.
+
+## Configure images and theme variables
+
+`etc/view.xml` sets the sizes of catalog images (by image ID, such as `category_page_grid`), theme variables
+(`<vars>`) and files excluded from JS bundling (`<exclude>`). Your theme's file is merged over its parents'
+files, so it only needs the values you change:
+
+```xml
+<?xml version="1.0"?>
 <view xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/view.xsd">
     <media>
         <images module="Magento_Catalog">
             <image id="category_page_grid" type="small_image">
-                <width>240</width>
-                <height>300</height>
+                <width>300</width>
+                <height>375</height>
             </image>
         </images>
     </media>
 </view>
 ```
 
-This example defines the dimensions for the category page grid image. You can customize this file to configure various
-aspects of your theme as per your requirements.
+Mage-OS creates a resized image the first time a page requests it in the new size. To create all of them ahead
+of time, for example after a deployment, run `bin/magento catalog:images:resize`. The
+[view.xml reference](/docs/{{version}}/view_xml) describes every element.
 
-## Theme Deployment
+## Styles and JavaScript
 
-Once you have developed and customized your theme, it needs to be deployed to make it available to your Magento 2 store.
-Magento 2 provides a set of commands to deploy themes and other assets.
+Styling and JavaScript depend on the stack:
 
-To deploy your theme, run the following command from your Magento 2 root directory:
+- **Luma-based themes** compile LESS from `web/css/source/` and load JavaScript with RequireJS. See
+  [Styling Luma themes with LESS](/docs/{{version}}/css-preprocessing),
+  [JavaScript in Luma themes](/docs/{{version}}/javascript-in-magento-2) and
+  [UI components and Knockout](/docs/{{version}}/ui-components).
+- **Hyvä themes** use Tailwind CSS and Alpine.js. See [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started)
+  and [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components).
+
+## Register, apply and deploy the theme
+
+1. Register the theme. `setup:upgrade` adds every theme it finds to the `theme` table:
+
+   ```bash
+   bin/magento setup:upgrade
+   ```
+
+   In developer and default mode, opening any admin page registers new themes as well.
+
+2. Apply it in the admin: **Content > Design > Configuration**, edit the global, website or store view row,
+   select your theme in **Applied Theme** and save.
+
+3. Clear the caches. Until you do, the full page cache keeps serving pages with the old theme:
+
+   ```bash
+   bin/magento cache:flush
+   ```
+
+In developer mode, Mage-OS publishes static files (CSS, JS, images) to `pub/static` on demand, so you don't run a
+deployment. If you add a file that overrides one that was already published, delete your theme's published and
+preprocessed files so they are generated again:
 
 ```bash
-bin/magento setup:static-content:deploy
+rm -rf pub/static/frontend/Vendor/theme var/view_preprocessed/pub/static/frontend/Vendor/theme
 ```
 
-This command generates static files for all enabled themes, including your custom theme, and places them in the
-appropriate directories to be served by the web server.
+In production mode, deploy static content as part of every deployment. Outside production mode the command
+refuses to run unless you add `-f`:
 
-After the deployment, your custom theme will be available for selection in the Magento 2 admin panel under **Content >
-Design > Configuration**.
+```bash
+# production mode
+bin/magento setup:static-content:deploy en_US de_DE
 
-## Conclusion
+# developer or default mode, for example to test a production build locally
+bin/magento setup:static-content:deploy -f --area frontend --theme Vendor/theme en_US
+```
 
-This documentation has covered the fundamental concepts and techniques required for theme development in Magento 2. By
-understanding the theme anatomy, creating custom themes, leveraging theme inheritance, working with layouts, templates,
-CSS, JavaScript, and overriding core theme files, you can create visually appealing and customized themes for your
-Magento 2 store.
-
-Remember to adhere to best practices, maintain separation between custom and core code, and regularly test your themes
-to ensure compatibility and performance. With these skills and knowledge, you are well-equipped to build stunning and
-engaging themes in Magento 2.
+Pass the locales of all your store views as arguments. `--area` and `--theme` limit the deployment to your theme
+and its parent themes; add `--no-parent` to skip the parents when no store view uses them.
