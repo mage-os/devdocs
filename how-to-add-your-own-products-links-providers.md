@@ -91,7 +91,7 @@ declare(strict_types=1);
 
 namespace Vendor\CustomProductLink\Model;
 
-final class AccessoryLink
+class AccessoryLink
 {
     public const TYPE_ID = 6;
     public const TYPE_CODE = 'accessory';
@@ -196,6 +196,8 @@ use Vendor\CustomProductLink\Model\AccessoryLink;
 
 class Accessory implements CollectionProviderInterface
 {
+    private const CACHE_KEY = 'accessory_products';
+
     public function __construct(
         private readonly LinkFactory $linkFactory
     ) {
@@ -206,21 +208,30 @@ class Accessory implements CollectionProviderInterface
      */
     public function getLinkedProducts(Product $product): array
     {
-        $link = $this->linkFactory->create();
-        $link->setLinkTypeId(AccessoryLink::TYPE_ID);
+        if (!$product->hasData(self::CACHE_KEY)) {
+            $link = $this->linkFactory->create();
+            $link->setLinkTypeId(AccessoryLink::TYPE_ID);
 
-        $collection = $link->getProductCollection()
-            ->setIsStrongMode()
-            ->setProduct($product);
+            $collection = $link->getProductCollection()
+                ->setIsStrongMode()
+                ->setProduct($product);
 
-        return array_values($collection->getItems());
+            $product->setData(self::CACHE_KEY, array_values($collection->getItems()));
+        }
+
+        return $product->getData(self::CACHE_KEY);
     }
 }
 ```
 
-The provider is shared between all products, so it creates a new link model on every call and keeps no
-results in properties. The link type ID must be set before `getProductCollection()`, because the collection
-reads it when it's created.
+The provider is shared between all products, so it keeps no results in its own properties: it creates a new
+link model on every call and caches the accessories on the product object, as the core link types do. The link
+type ID must be set before `getProductCollection()`, because the collection reads it when it's created.
+
+Don't leave the cache out. When a product is saved, Mage-OS deletes all its links and then writes back the links
+the product holds. If the save didn't set any links, for example a REST update of the price, the product loads
+them at that moment, after the delete. Without the cache, that load finds no accessories, and the save removes
+them.
 
 Enable the module and run the patch:
 
@@ -231,8 +242,9 @@ bin/magento setup:upgrade
 
 `SELECT * FROM catalog_product_link_type;` now also returns `6 | accessory`.
 
-The REST API already knows the new type: `GET /V1/products/links/types` lists it, and
-`POST /V1/products/{sku}/links` accepts it. For example, with this body:
+The REST API already knows the new type: `GET /V1/products/links/types` lists it,
+`POST /V1/products/{sku}/links` adds accessories, and `GET /V1/products/{sku}/links/accessory` returns them. For
+example, add an accessory with this body:
 
 ```json
 {
@@ -629,7 +641,7 @@ add the module to the theme's Tailwind content paths so the classes are built.
 
 ## Limitations
 
-- **Save & Duplicate** doesn't copy accessory links. Add them to the copy on its edit page or through the
-  REST API.
-- The link type ID is fixed. If you move the module to another database, check that the ID is still free
-  before you run `setup:upgrade`.
+- GraphQL doesn't return accessories: the `product_links` field of a product only lists related products,
+  up-sells and cross-sells.
+- The link type ID is fixed. If you install the module on another database, check that the ID is still free
+  before you run `setup:upgrade`. If it's taken, the data patch fails and `setup:upgrade` stops.

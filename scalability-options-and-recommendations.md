@@ -82,8 +82,9 @@ bin/magento setup:config:set -n \
 > **Warning**
 > Don't use `--session-save=valkey` in Mage-OS 4.0.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works with a Valkey server.
 
-The commands write to `app/etc/env.php`; copy that file to all nodes. With Varnish, the page cache backend
-(`--page-cache`) isn't used. See [server setup](/docs/{{version}}/server-setup-and-configuration) for installing Valkey.
+The commands write to `app/etc/env.php`; copy that file to all nodes. The cache command stops with an error if it can't
+reach the server, but the session command saves its settings without checking them. With Varnish, the page cache
+backend (`--page-cache`) isn't used. See [server setup](/docs/{{version}}/server-setup-and-configuration) for installing Valkey.
 
 ## Share media files
 
@@ -106,11 +107,15 @@ bin/magento setup:config:set -n \
 bin/magento remote-storage:sync
 ```
 
-`--remote-storage-prefix` stores the files under a folder in the bucket. For S3-compatible services, also pass
-`--remote-storage-endpoint` and, if the service needs path-style URLs, `--remote-storage-path-style`. Because the
-files are no longer on the web nodes, media URLs must reach the bucket: set the media base URL to the bucket or to a CDN
-in front of it (see "Use a CDN" below), or let the web server proxy `/media/` to the bucket. Test product
-images, image resizing and imports before you switch a live store.
+`setup:config:set` writes a test file to the bucket and stops with an error if it can't. `--remote-storage-prefix`
+stores the files under a folder in the bucket. `aws-s3` is the only remote driver; for S3-compatible services, also
+pass `--remote-storage-endpoint` and, if the service needs path-style URLs, `--remote-storage-path-style=1`.
+
+Media URLs don't change. With the `nginx.conf.sample` that ships with Mage-OS, a web node passes a request for an
+image under `/media/` that it doesn't have to `pub/get.php`, which copies the file from the bucket to the node and
+serves it. Other media files, such as PDFs, aren't passed on: proxy them to the bucket. A CDN (see "Use a CDN"
+below) keeps most media requests away from the web nodes. Test product images, image resizing and imports before you
+switch a live store.
 
 ## Use Varnish in front of all nodes
 
@@ -118,14 +123,30 @@ Varnish caches pages for all nodes, so a page is only rendered once. The VCL tha
 creates has a single backend: point `--backend-host` and `--backend-port` at an internal load balancer for the web
 nodes, or edit the VCL to balance between them yourself.
 
-Purge requests come from the node that saves a product, so all web nodes and the cron node must be allowed to purge,
-and Mage-OS must know every Varnish server:
+Purge requests come from the node that changes the data, so every node that runs Mage-OS must be allowed to purge (here
+the web nodes 10.0.0.11 and 10.0.0.12, and the cron and worker node 10.0.0.13), and Mage-OS must know every Varnish
+server:
 
 ```bash
-bin/magento varnish:vcl:generate --export-version=7 --backend-host=10.0.0.10 --backend-port=8080 \
-    --access-list=10.0.0.11 --access-list=10.0.0.12 --output-file=var/default.vcl
+bin/magento varnish:vcl:generate --backend-host=10.0.0.10 --backend-port=8080 \
+    --access-list=10.0.0.11 --access-list=10.0.0.12 --access-list=10.0.0.13 \
+    --grace-period=300 --output-file=var/default.vcl
+sed -i 's/&#123;/{/g' var/default.vcl
 bin/magento setup:config:set -n --http-cache-hosts=10.0.0.30:6081,10.0.0.31:6081
 ```
+
+Copy `var/default.vcl` to every Varnish server and check it with `varnishd -C -f <file>` before you load it.
+
+> **Warning**
+> In Mage-OS 4.0.0, pass all four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period` to
+> `varnish:vcl:generate`, and keep the default `--export-version`:
+> without them the command fails, and with `--export-version=7` the file keeps unfilled `{{ ... }}` placeholders. The
+> generated file contains `&#123;` in place of one `{`, which the `sed` command repairs.
+
+Mage-OS sends every purge to each server in the list. If one doesn't answer, the others are still purged and
+`var/log/system.log` gets an `Unresponsive cache server(s) hit` warning, but each purge request waits up to 10 seconds
+for the missing server, which slows down saves and cache cleans. Remove a Varnish server from `--http-cache-hosts`
+before you take it down.
 
 ## Run cron on one node
 
@@ -156,6 +177,11 @@ Stop cron from starting consumers by setting `cron_run` to `false` in the `cron_
     ],
 ],
 ```
+
+Cron starts consumers with a `--max-messages` limit. With `--consumers-wait-for-messages=0`
+(`queue/consumers_wait_for_messages` in `env.php`), such a consumer exits as soon as its queue is empty, and cron starts
+it again a minute later. Under a process manager, keep the default, `1`: otherwise a consumer started with
+`--max-messages` exits whenever its queue is empty, and the process manager restarts it over and over.
 
 ## Run OpenSearch as a cluster
 
