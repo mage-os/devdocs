@@ -83,8 +83,8 @@
 - ## File References
   - [acl.xml](/docs/{{version}}/acl_xml)
   - [cache.xml](/docs/{{version}}/cache_xml)
-  - [cron_jobs.xml](/docs/{{version}}/cron_jobs_xml)
   - [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
+  - [crontab.xml](/docs/{{version}}/crontab_xml)
   - [db_schema.xml](/docs/{{version}}/db_schema_xml)
   - [di.xml](/docs/{{version}}/di_xml)
   - [email_templates.xml](/docs/{{version}}/email_templates_xml)
@@ -92,7 +92,7 @@
   - [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml)
   - [fieldset.xml](/docs/{{version}}/fieldset_xml)
   - [indexer.xml](/docs/{{version}}/indexer_xml)
-  - [layout.xml](/docs/{{version}}/layout_xml)
+  - [Layout XML](/docs/{{version}}/layout_xml)
   - [menu.xml](/docs/{{version}}/menu_xml)
   - [routes.xml](/docs/{{version}}/routes_xml)
   - [system.xml](/docs/{{version}}/system_xml)

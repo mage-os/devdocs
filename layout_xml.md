@@ -1,113 +1,271 @@
-# `layout.xml` Reference Documentation
+---
+description: Layout XML reference for Mage-OS. Handles, page configuration, page layout and generic layout files, with block, container, move, arguments and head.
+keywords: Mage-OS, layout XML, layout handle, page_configuration.xsd, page_layout, block, container, referenceBlock, referenceContainer, move, arguments, view model
+---
+
+# Layout XML
 
 [TOC]
 
-## Introduction
+Layout XML files describe the structure of a page: its containers and blocks, the templates that render them, and the assets in `<head>`. There is no file called `layout.xml`. Each file is named after a layout handle, for example `catalog_product_view.xml`. For every request, `Magento\Framework\View\Model\Layout\Merge` merges the files of all modules and of the active theme (including its parents) for the handles of that request, and caches the result in the `layout` cache. Run `bin/magento cache:clean layout full_page` after a change.
 
-The layout.xml file is a crucial component of Magento 2's theming system. It provides a way to define the structure and
-presentation of a webpage by specifying the block hierarchy, container layout, and block templates. This reference
-documentation aims to explain the various elements and attributes that can be used in layout.xml files, along with their
-functionalities and how they interact with the overall page rendering process.
+## Location and merging
 
-## Layout File Structure
+There are three kinds of layout files, each with its own root element and schema:
 
-A layout.xml file is generally located in the `app/design/frontend/{Vendor}/{Theme}/Magento_Theme/layout` directory of a
-Magento 2 theme. It follows a hierarchical structure where the root element is typically `<page>` or `<body>`, and it
-can contain multiple nested elements like `<block>`, `<container>`, and `<referenceContainer>`. These elements describe
-the various sections, blocks, and containers within the page layout.
+| Kind | Path in a module | Root | Schema |
+|------|------------------|------|--------|
+| Page configuration | `view/<area>/layout/<handle>.xml` | `<page>` | `urn:magento:framework:View/Layout/etc/page_configuration.xsd` |
+| Generic layout | `view/<area>/layout/<handle>.xml` | `<layout>` | `urn:magento:framework:View/Layout/etc/layout_generic.xsd` |
+| Page layout | `view/<area>/page_layout/<layout id>.xml` | `<layout>` | `urn:magento:framework:View/Layout/etc/page_layout.xsd` |
 
-## Blocks
+- `<area>` is `frontend`, `adminhtml`, or `base` for both.
+- Page configuration files are the normal case: they change the `<head>` and `<body>` of full pages.
+- Generic layouts have no `<head>` or `<body>`. They're used for content without a page around it, for example Admin grids loaded with AJAX (`adminhtml_dashboard_customersmost.xml`), and for handles that code loads into a layout of its own, for example `catalog_product_prices.xml`, which the price renderer `Magento\Framework\Pricing\Render` loads.
+- Page layouts define the skeleton of the page: the containers for header, columns and footer. `Magento_Theme` ships `empty` (in `view/base`), `1column`, `2columns-left`, `2columns-right` and `3columns`. A page layout must also be declared in `view/<area>/layouts.xml` (`urn:magento:framework:View/PageLayout/etc/layouts.xsd`) to appear in the Admin.
 
-Blocks are the building blocks of a layout file. They represent discrete sections of content or functionality on a
-webpage. Each block is defined using the `<block>` element, which must have a unique name attribute and can have
-optional attributes like `class`, `template`, and `cacheable`.
+Themes use the same file names in a module directory:
 
-Example:
+| Theme path | Effect |
+|------------|--------|
+| `app/design/frontend/<Vendor>/<theme>/<Module_Name>/layout/<handle>.xml` | Merged with the module's file and the parent theme's file. |
+| `.../<Module_Name>/layout/override/base/<handle>.xml` | Replaces the module's file. |
+| `.../<Module_Name>/layout/override/theme/<Parent_Vendor>/<parent_theme>/<handle>.xml` | Replaces the parent theme's file. |
 
-```xml
-<block name="custom.block" class="Vendor\Namespace\Block\CustomBlock" template="Vendor_Namespace::custom_block.phtml"/>
-```
+The same pattern applies to `page_layout`. Prefer merging over overriding: an overridden file stops receiving changes from upgrades.
 
-In the above example:
+Mage-OS loads these handles for a storefront page:
 
-- `name` is a unique identifier for the block within the layout.
-- `class` is the PHP class that implements the block's behavior.
-- `template` specifies the template file used for rendering the block.
+- `default` on every page.
+- The full action name `<route id>_<controller>_<action>`, for example `catalog_product_view` or `cms_index_index`.
+- Page-specific handles, for example `catalog_product_view_type_simple` and `catalog_product_view_id_42` on product pages.
 
-## Containers
+The page layout (`1column`, ...) isn't one of these handles: a `layout/1column.xml` file has no effect. To change a page layout, add `view/<area>/page_layout/<layout id>.xml`; it merges with the core file of the same name.
 
-Containers are used to group blocks and define their layout within a section of a webpage. Similar to blocks, containers
-are represented by the `<container>` element, which also requires a unique name attribute. Containers can have optional
-attributes like `htmlTag`, `before`, `after`, and `label`.
+Files are merged in module load order, then the theme files from the top parent down to the active theme. An instruction that names a block or container that doesn't exist on the page is ignored.
 
-Example:
+> **Note**
+> Hyvä and Luma themes use the same layout XML, but block and container names can differ between themes. Check the layout files of the theme you build on before you reference a name.
 
-```xml
-<container name="custom.container" htmlTag="div" label="Custom Container">
-    <block name="custom.block" class="Vendor\Namespace\Block\CustomBlock"
-           template="Vendor_Namespace::custom_block.phtml"/>
-</container>
-```
+## Example
 
-In the above example, the `<container>` element defines a container named `custom.container`. The `htmlTag` attribute
-specifies the HTML tag to be used for rendering the container, and the `label` attribute provides a human-readable label
-for the container.
-
-## References
-
-References allow blocks and containers to be rearranged or modified within the layout. They are represented by
-the `<referenceContainer>` and `<referenceBlock>` elements. References are useful when a module needs to insert or
-modify blocks or containers defined by other modules.
-
-Example:
+`app/code/Vendor/Module/view/frontend/layout/catalog_product_view.xml` adds a block with a view model to the product page, moves the SKU to the top of the product info column, removes the "Email" link and loads a stylesheet:
 
 ```xml
-<referenceContainer name="header.container">
-    <container name="custom.container" htmlTag="div" label="Custom Container" after="logo"/>
-</referenceContainer>
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="Vendor_Module::css/delivery-info.css"/>
+    </head>
+    <body>
+        <referenceContainer name="product.info.main">
+            <block name="vendor.module.delivery.info"
+                   template="Vendor_Module::product/delivery-info.phtml"
+                   after="product.info.price">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Vendor\Module\ViewModel\DeliveryInfo</argument>
+                    <argument name="title" xsi:type="string" translate="true">Delivery</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+        <move element="product.info.sku" destination="product.info.main" before="-"/>
+        <referenceBlock name="product.info.mailto" remove="true"/>
+    </body>
+</page>
 ```
 
-In the above example, the `<referenceContainer>` element references the existing container named `header.container` and
-adds a new container named `custom.container` after the block named `logo` within the `header.container`.
+The block has no `class`, so it's a `Magento\Framework\View\Element\Template`. The logic lives in the view model, which must implement `Magento\Framework\View\Element\Block\ArgumentInterface`:
 
-## Attributes
+```php
+<?php
 
-Layout elements like blocks, containers, and references can have various attributes that provide additional control over
-their behavior and appearance. Some commonly used attributes
-include `htmlTag`, `before`, `after`, `label`, `as`, `output`, and `cacheable`.
+declare(strict_types=1);
 
-Example:
+namespace Vendor\Module\ViewModel;
 
-```xml
-<block name="custom.block" class="Vendor\Namespace\Block\CustomBlock" template="Vendor_Namespace::custom_block.phtml"
-       htmlTag="div" before="-" after="footer.container" label="Custom Block" as="custom.block.alias" output="toHtml"
-       cacheable="true"/>
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Magento\Store\Model\ScopeInterface;
+
+class DeliveryInfo implements ArgumentInterface
+{
+    public function __construct(
+        private readonly ScopeConfigInterface $scopeConfig
+    ) {
+    }
+
+    public function getDeliveryText(): string
+    {
+        return (string) $this->scopeConfig->getValue('vendor_delivery/general/text', ScopeInterface::SCOPE_STORE);
+    }
+}
 ```
 
-In the above example:
+The template, `view/frontend/templates/product/delivery-info.phtml`, reads the arguments with `getData()` and escapes everything it prints:
 
-- `htmlTag` specifies the HTML tag to be used for rendering the block.
-- `before` and `after` determine the block's position relative to other blocks or containers.
-- `label` provides a human-readable label for the block.
-- `as` allows the block to be referred to by an alias within the layout.
-- `output` specifies the method used to render the block's output.
-- `cacheable` controls whether the block's output is cacheable.
+```php
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Vendor\Module\ViewModel\DeliveryInfo $viewModel */
+$viewModel = $block->getData('view_model');
+?>
+<div class="vendor-delivery-info">
+    <strong><?= $escaper->escapeHtml($block->getData('title')) ?></strong>
+    <p><?= $escaper->escapeHtml($viewModel->getDeliveryText()) ?></p>
+</div>
+```
 
-## Examples
+## Reference
 
-To wrap up this reference documentation, here are a few examples that demonstrate the usage of layout.xml elements and
-attributes:
+Names of blocks and containers may contain `[a-zA-Z0-9-_.]` and start with a letter or digit. Aliases (`as`) and positions (`before`, `after`) start with a letter.
 
-- [Example 1: Adding a new block](examples/example1.xml)
-- [Example 2: Modifying an existing container](examples/example2.xml)
-- [Example 3: Rearranging blocks using references](examples/example3.xml)
+### page
 
-Please refer to the above examples for a more hands-on understanding of how the layout.xml file can be used to define
-the structure and presentation of a webpage in Magento 2.
+Root element of page configuration files. Contains `html`, `head`, `body` and `update` elements.
 
-## Conclusion
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `layout` | no | Page layout of the page, for example `1column` or `2columns-left`. |
+| `label` | no | Name of the handle in the Admin, used together with `design_abstraction`. |
+| `design_abstraction` | no | `custom` or `page_layout`. Lists the handle as a page that widget instances can be placed on (Content > Widgets). Core example: `customer_account.xml`. |
 
-The layout.xml file is a powerful tool for defining the layout and structure of a webpage in Magento 2. By understanding
-the elements, attributes, and their interactions, developers can create flexible and customizable page layouts. This
-reference documentation should serve as a comprehensive guide to help you harness the full potential of the layout.xml
-file in your Magento 2 theming endeavors.
+### layout
+
+Root element of page layout and generic layout files. A page layout contains `container`, `referenceContainer`, `move`, `update`, `head` and `body`; a generic layout contains `block`, `container`, `referenceBlock`, `referenceContainer`, `move`, `update` and `uiComponent`.
+
+### body
+
+Child of `page`. Contains `block`, `container`, `referenceBlock`, `referenceContainer`, `move`, `uiComponent` and `attribute`. `<attribute name="class" value="page-faq"/>` adds an attribute to the `<body>` tag; `<html>` takes the same `attribute` element for the `<html>` tag.
+
+### block
+
+Child of `body`, `container`, `block`, `referenceBlock`, `referenceContainer` or a generic `layout`. Contains `arguments`, `action`, `block`, `container`, `referenceBlock` and `uiComponent`.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | no | Unique name. Without a name, other files can't reference the block. |
+| `class` | no | Block class. Default: `Magento\Framework\View\Element\Template`. |
+| `template` | no | Template as `Vendor_Module::path/file.phtml`, relative to `view/<area>/templates/` of the module. |
+| `as` | no | Alias, used by the parent's template in `$block->getChildHtml('alias')`. |
+| `before`, `after` | no | Position among the siblings: the name of a sibling, or `-` for the first (`before="-"`) or last (`after="-"`) position. |
+| `ifconfig` | no | Config path. The block is rendered only if this flag is set. |
+| `aclResource` | no | ACL resource. The block is rendered only if the admin user is allowed it. `acl` is a deprecated alias. |
+| `group` | no | Adds the block to a named group of its parent, for example the `detailed_info` tabs of the product page. |
+| `cacheable` | no | Default `true`. `false` turns off the full page cache for every page that contains the block; avoid it on storefront pages. |
+| `ttl` | no | Integer cache lifetime in seconds, set on the block with `setTtl()`. |
+| `output` | no | Only `1`: render the element as a root output element. |
+
+### container
+
+Child of the same parents as `block`. A container has no class or template; it renders its children, optionally inside an HTML element. Contains `block`, `container`, `referenceBlock`, `referenceContainer` and `uiComponent`.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | no | Unique name. Without a name, other files can't reference the container. |
+| `label` | no | Name shown in the Admin. Only containers with a `label` can be chosen when a widget instance is placed. |
+| `htmlTag` | no | Wrapping element: `aside`, `article`, `dd`, `div`, `dl`, `fieldset`, `footer`, `h1` to `h6`, `header`, `main`, `nav`, `ol`, `p`, `section`, `table`, `tfoot` or `ul`. |
+| `htmlClass` | no | CSS classes of the wrapping element. |
+| `htmlId` | no | `id` of the wrapping element. |
+| `as`, `before`, `after`, `output` | no | As for `block`. |
+
+### referenceBlock and referenceContainer
+
+Change an element that another file declares. `referenceBlock` contains `arguments`, `action`, `block`, `container`, `referenceBlock`, `referenceContainer` and `uiComponent`; `referenceContainer` contains `block`, `container`, `referenceBlock`, `referenceContainer` and `uiComponent`.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Name of the existing element. |
+| `display` | no | `false` hides the element without removing it, so another file can show it again with `display="true"`. Default `true`. |
+| `remove` | no | `true` removes the element and its children. |
+| `template` | no | `referenceBlock` only: replace the template. |
+| `htmlTag`, `htmlClass`, `htmlId`, `label` | no | `referenceContainer` only: change the wrapping element or the label. |
+
+### move
+
+Moves an element to another parent. Allowed in `body`, in page layouts and in generic layouts.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `element` | yes | Name of the block or container to move. |
+| `destination` | yes | Name of the new parent. |
+| `as` | no | Alias in the new parent. |
+| `before`, `after` | no | Position in the new parent, as for `block`. |
+
+### Removing elements and assets
+
+- In `body`: `<referenceBlock name="..." remove="true"/>` or `<referenceContainer name="..." remove="true"/>`.
+- In `head`: `<remove src="..."/>` removes an asset that another file adds.
+
+A `<remove name="..."/>` element is only allowed in the merged layout schema; page configuration files can't use it in `<body>`.
+
+### update
+
+Includes the instructions of another handle. Allowed in `page`, page layouts and generic layouts.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `handle` | yes | Handle to include. Core example: `2columns-left.xml` starts with `<update handle="1column"/>`. |
+
+### arguments and argument
+
+`arguments` is a child of `block` or `referenceBlock` and contains `argument` elements. Each argument becomes data of the block: read it with `$block->getData('name')`.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Data key. Unique per block. |
+| `xsi:type` | yes | One of the types below. |
+| `translate` | no | `string` only: `true` translates the value. |
+| `shared` | no | `object` only: `false` creates a new instance instead of the shared one. |
+
+| `xsi:type` | Value |
+|------------|-------|
+| `string` | The text. |
+| `boolean` | `true` or `false`. |
+| `number` | A number. |
+| `null` | No value. |
+| `array` | `item` children, each with `name` and `xsi:type`; items can nest. |
+| `object` | A class name. The object must implement `Magento\Framework\View\Element\Block\ArgumentInterface`; this is how you pass view models. |
+| `options` | `model` attribute with a class implementing `Magento\Framework\Data\OptionSourceInterface`; the value is its option array. |
+| `url` | `path` attribute plus optional `param` children; the value is the URL. |
+| `helper` | `helper="Class::method"` plus optional `param` children; the value is the method's return value. |
+
+### action
+
+Calls a public method of the block. Child of `block` or `referenceBlock`; contains `argument` elements, passed to the method in order.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `method` | yes | Method name, for example `setTemplate`. |
+| `ifconfig` | no | Config path. The method is called only if this flag is set. |
+
+Prefer `arguments`: they work for every block and keep the logic out of XML.
+
+### head
+
+Child of `page` (and allowed in page layouts). Contains `title`, `css`, `script`, `link`, `font`, `meta`, `remove` and `attribute`.
+
+| Element | Attributes |
+|---------|------------|
+| `title` | Text: the page title. |
+| `css`, `link`, `font` | `src` (required), `media`, `rel`, `type`, `as` (`font`, `script` or `style`), `defer`, `integrity`, `crossorigin` (`anonymous` or `use-credentials`), `order`, `src_type`, `charset`, `hreflang`, `sizes`, `target`, `rev`, `ie_condition`. |
+| `script` | `src` (required), `async`, `defer`, `type`, `integrity`, `crossorigin`, `src_type`, `charset`, `ie_condition`. |
+| `meta` | `content` (required), `name`, `http-equiv`, `charset`, `scheme`. |
+| `remove` | `src` (required): asset to remove. |
+| `attribute` | `name`, `value`: an attribute of the `<head>` tag. |
+
+`src` is an asset path: `Vendor_Module::css/file.css` for `view/<area>/web/css/file.css` of a module, `css/file.css` for the theme's `web` directory, or a full URL with `src_type="url"`. `src_type` is `resource` (default), `controller` or `url`. In Hyvä themes, styles come from the Tailwind build instead of `css` elements.
+
+### uiComponent
+
+Renders a UI component declared in `view/<area>/ui_component/<name>.xml`, for example `<uiComponent name="vendor_faq_question_listing"/>`. Attributes: `name`, `component`, `as`, `before`, `after`, `output`, `aclResource`, `ifconfig`, `group`, `cacheable`, `ttl`. See [UI components](/docs/{{version}}/ui-components).
+
+## Related pages
+
+- [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates)
+- [Theme development](/docs/{{version}}/theme-development)
+- [view.xml](/docs/{{version}}/view_xml)
+- [widget.xml](/docs/{{version}}/widget_xml)
+- [routes.xml](/docs/{{version}}/routes_xml): the route id starts the handle name.
+- [UI components](/docs/{{version}}/ui-components)

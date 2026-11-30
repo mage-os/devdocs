@@ -1,0 +1,69 @@
+name: "✅ - Validate XML samples"
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "**.md"
+      - .github/scripts/validate_xml_samples.py
+      - .github/workflows/xml-samples.yml
+  pull_request:
+    paths:
+      - "**.md"
+      - .github/scripts/validate_xml_samples.py
+      - .github/workflows/xml-samples.yml
+  # A manual run checks every page, not only the changed ones.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: "✅ - Check XML samples against the Mage-OS XSD files"
+    runs-on: ubuntu-latest
+    env:
+      # The Mage-OS release whose XSD files the samples must match. Bump it with each major release.
+      MAGEOS_REF: "4.0.0"
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: "📥 - Fetch the XSD files of Mage-OS ${{ env.MAGEOS_REF }}"
+        run: |
+          git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$MAGEOS_REF" --filter=blob:none --sparse \
+            https://github.com/mage-os/mageos-magento2.git "$RUNNER_TEMP/mageos"
+          git -C "$RUNNER_TEMP/mageos" sparse-checkout set --no-cone '*.xsd'
+          echo "Fetched $(git -C "$RUNNER_TEMP/mageos" ls-files '*.xsd' | wc -l) XSD files."
+
+      - name: "🔧 - Install xmllint"
+        run: command -v xmllint || { sudo apt-get update -q && sudo apt-get install -yq libxml2-utils; }
+
+      # Pull requests and pushes check only the Markdown files they change, so pages
+      # that predate this check don't block unrelated work.
+      - name: "✅ - Validate"
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT" in
+            pull_request)
+              mapfile -t files < <(git diff --name-only --diff-filter=d "origin/$BASE_REF...HEAD" -- '*.md')
+              ;;
+            push)
+              git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=HEAD~1
+              mapfile -t files < <(git diff --name-only --diff-filter=d "$BEFORE" HEAD -- '*.md')
+              ;;
+            *)
+              mapfile -t files < <(git ls-files '*.md')
+              ;;
+          esac
+          if [ "${#files[@]}" -eq 0 ]; then
+            echo "No Markdown changes to check."
+            exit 0
+          fi
+          python3 .github/scripts/validate_xml_samples.py --source "$RUNNER_TEMP/mageos" "${files[@]}"
