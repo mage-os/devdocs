@@ -1,0 +1,76 @@
+---
+description: The 15 MageOS_ modules and the bundled third-party modules in Mage-OS 4.0.0, with what each one does and a link to its page.
+keywords: Mage-OS modules, MageOS_RMA, MageOS_PasskeyAuth, MageOS_Seo, MageOS_Aeo, MageOS_Faq, MageOS_ShoppingFeed, MageOS_AiBase, admin activity log, bundled modules
+---
+
+# Mage-OS modules
+
+[TOC]
+
+Mage-OS 4.0.0 adds 15 modules with the `MageOS_` prefix to Magento Open Source 2.4.9 and bundles a few third-party
+modules. Each `MageOS_` module lives in its own repository under [github.com/mage-os](https://github.com/mage-os) and
+is installed to `vendor/mage-os/module-<name>/`. The pages in this section describe what each module does, where its
+settings are, which commands, cron jobs and tables it has, how to extend it and how to turn it off. Every page was
+written from the module source and tested on a Mage-OS 4.0.0 store. Hyvä was not part of that testing, so each page
+says what to check before you rely on a module with a Hyvä theme.
+
+To list the modules of an installation, run:
+
+```shell
+bin/magento module:status | grep -E 'MageOS_|Creatuity_|Elgentos_|Aligent_|Swissup_|MagoAssistant_|Element119_'
+```
+
+[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers) lists where Mage-OS differs from
+stock Magento and links the known issues.
+
+## Storefront and customers
+
+| Module | What it does | Page |
+| ------ | ------------ | ---- |
+| `MageOS_RMA` | Return requests for customers, guests and the Admin, with statuses, comments, attachments, emails, REST and GraphQL. | [Returns (RMA)](/docs/{{version}}/mage-os-module-rma) |
+| `MageOS_PasskeyAuth` | Passwordless storefront sign-in with WebAuthn passkeys, and a Passkey provider for Admin two-factor login. | [Passkey authentication](/docs/{{version}}/mage-os-module-passkey-auth) |
+| `MageOS_ThemeOptimization` | Speculation rules, view transitions and bfcache headers for the storefront. | [Theme optimization](/docs/{{version}}/mage-os-module-theme-optimization) |
+| `MageOS_PageBuilderWidget`, `MageOS_PageBuilderTemplateImportExport` | A CMS Widget content type for Page Builder, and export, import and Dropbox sync of Page Builder templates. | [Page Builder modules](/docs/{{version}}/mage-os-module-page-builder-widget-and-template-import-export) |
+
+## SEO, AI visibility and feeds
+
+| Module | What it does | Page |
+| ------ | ------------ | ---- |
+| `MageOS_Seo` | JSON-LD, Open Graph tags, robots meta, hreflang and an XML sitemap generator, with the Organization record the other modules use. | [SEO](/docs/{{version}}/mage-os-module-seo) |
+| `MageOS_Aeo` | Per-store-view `llms.txt`, `llms-full.txt` and `llms.jsonl` documents and AI crawler rules in `robots.txt`, all off until switched on. | [AI engine optimization](/docs/{{version}}/mage-os-module-aeo) |
+| `MageOS_Faq` | An FAQ Manager, a widget and a Page Builder element that render FAQ groups with matching FAQPage JSON-LD. | [FAQ](/docs/{{version}}/mage-os-module-faq) |
+| `MageOS_ShoppingFeed` | Product feed files for Google, Meta, Pinterest, TikTok, Microsoft and OpenAI, built by command or cron. | [Shopping feeds](/docs/{{version}}/mage-os-module-shopping-feed) |
+
+## Admin and operations
+
+| Module | What it does | Page |
+| ------ | ------------ | ---- |
+| `MageOS_AdminActivityLog` | An audit log of Admin changes with field-level differences, a login and logout log, and a cleanup cron job. | [Admin activity log](/docs/{{version}}/mage-os-module-admin-activity-log) |
+| `MageOS_ThemeAdminhtmlSwitcher`, M137 Admin theme | A setting that selects the Admin theme, and the Mage-OS Admin look. | [Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher) |
+| `MageOS_InventoryReservationsGrid` | An Admin grid of stock reservations with a clean button and an opt-in mass delete. | [Reservations grid and Extension Directory](/docs/{{version}}/mage-os-module-inventory-reservations-grid-and-extension-directory) |
+| `MageOS_ExtensionDirectory` | Browse and shortlist Mage-OS modules in the Admin. It installs nothing. | [Reservations grid and Extension Directory](/docs/{{version}}/mage-os-module-inventory-reservations-grid-and-extension-directory) |
+
+## AI
+
+| Module | What it does | Page |
+| ------ | ------------ | ---- |
+| `MageOS_AiBase` | Stores AI provider credentials, gives modules one client and logs token usage. | [AI base and automatic translation](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) |
+| `MageOS_AutomaticTranslation` | Translates catalog and CMS content with DeepL, OpenAI or Gemini. It has its own settings and does not use `MageOS_AiBase`. | [AI base and automatic translation](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) |
+
+## Bundled third-party modules
+
+Mage-OS 4.0.0 also installs `Creatuity_Interception`, `Elgentos_VarnishExtended`, `Aligent_Pci4Compatibility`,
+`Swissup_Ignition`, `MagoAssistant_Mago`, `avstudnitz/scopehint2`, `element119/module-custom-admin-logo` and
+`n98/magerun2-dist`. [Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules) covers each
+one.
+
+## Things that apply to every module
+
+- **Disabling a module and running `setup:upgrade` drops its tables.** Magento's declarative schema removes tables that
+  no enabled module declares. Back up the data you want to keep first, and expect an empty module after you enable it
+  again. The pages for RMA, passkeys, the activity log, SEO, FAQ, shopping feeds, AI base and the Page Builder template
+  module show what is lost in each case.
+- **Data patches don't run again.** A module that seeds lookup rows with data patches (the RMA statuses, for example)
+  doesn't restore them when you enable it again, because the patch is still recorded in `patch_list`.
+- **Check the dependencies before you disable.** `bin/magento module:disable` lists the modules that depend on the one
+  you disable. `MageOS_PasskeyAuth` depends on `Magento_TwoFactorAuth`, so the two go together.
