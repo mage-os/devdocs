@@ -253,7 +253,7 @@ Child of `group` or `field`. Contains `field` elements; the element is shown onl
 
 ## Read the values
 
-Read values with `Magento\Framework\App\Config\ScopeConfigInterface`. Values of fields with the `Encrypted` backend model come back encrypted; decrypt them with `Magento\Framework\Encryption\EncryptorInterface::decrypt()`.
+Read values with `Magento\Framework\App\Config\ScopeConfigInterface`. The value of a field with the `Encrypted` backend model comes back decrypted if you declare the same backend model for its path in `etc/config.xml`, as [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development) shows. Without that declaration you get the encrypted string.
 
 ```php
 <?php
