@@ -1,120 +1,174 @@
-# Performance Testing Documentation
+---
+description: Generate realistic test data, profile requests with the built-in profiler and query log, and check full page cache hits in Mage-OS 4.
+keywords: Mage-OS, performance testing, generate-fixtures, performance toolkit, profiler, query log, full page cache, Varnish, X-Magento-Cache-Debug
+---
+
+# Performance testing
 
 [TOC]
 
-## Introduction
+Most performance problems only show up with a realistic amount of data. Mage-OS 4.0 ships the tools to create that data
+and to find out where a request spends its time: a data generator, a profiler, a database query log and cache debug
+headers. Use them on a test or staging instance, never on a production store.
 
-Performance testing is a critical aspect of software development, as it helps identify and eliminate bottlenecks that
-can impact the performance of an application. In this documentation, we will explore the concept of performance testing
-and discuss its relevance in the context of PHP and Magento 2. We will also provide instructions on how to conduct
-performance testing, along with some best practices and examples.
+## Generate a realistic catalog
 
-## What is Performance Testing?
+`bin/magento setup:performance:generate-fixtures` fills a store with generated websites, categories, products,
+customers, orders and price rules. A profile file defines the amounts. The profiles are in
+`setup/performance-toolkit/profiles/ce/`:
 
-Performance testing is a type of software testing that measures the performance, responsiveness, and stability of an
-application under specific workload conditions. It helps evaluate the system's ability to handle user interactions, data
-processing, and other tasks efficiently.
+| Profile | Websites | Store views | Simple products | Categories | Customers | Orders |
+|---------|---------:|------------:|----------------:|-----------:|----------:|-------:|
+| `small.xml` | 1 | 1 | 800 | 30 | 200 | 80 |
+| `medium.xml` | 3 | 3 | 24,000 | 300 | 2,000 | 50,000 |
+| `medium_msite.xml` | 25 | 50 | 4,000 | 100 | 2,000 | 50,000 |
+| `large.xml` | 5 | 5 | 300,000 | 3,000 | 5,000 | 100,000 |
+| `extra_large.xml` | 5 | 5 | 600,000 | 6,000 | 10,000 | 150,000 |
 
-## Why is Performance Testing Important in PHP and Magento 2?
+The profiles also create configurable products, product images, Admin users, attribute sets, catalog and cart price
+rules, coupon codes and tax rates.
 
-PHP is a popular programming language for building web applications, and Magento 2 is a widely used e-commerce platform
-developed in PHP. Both PHP and Magento 2 applications can become complex, with multiple dependencies, plugins, and
-customizations. Performance testing becomes crucial in such scenarios to ensure that the application can handle the
-expected load and deliver optimal performance to end users.
+> **Warning**
+> Run the generator only on an instance you can throw away. It adds its data to the existing store and changes the
+> configuration: the `small` profile, for example, turns off secret keys in Admin URLs (`admin/security/use_form_key`)
+> and allows Admin account sharing.
 
-### Performance Testing Goals in PHP and Magento 2
+Run the command from the project root, because the profile path is relative to the current directory. Stop cron while
+it runs.
 
-The primary goals of performance testing in PHP and Magento 2 include:
-
-1. **Identifying Performance Bottlenecks:** Performance testing helps identify bottlenecks, such as slow database
-   queries, inefficient code, or resource-intensive operations, that can degrade the application's performance.
-
-2. **Validating Scalability:** Performance testing ensures that the application can scale effectively with increasing
-   user load and data volume. It helps determine the system's limits and capacity to handle concurrent requests.
-
-3. **Optimizing Response Times:** Performance testing helps optimize response times by identifying opportunities for
-   code or configuration improvements. This leads to a better user experience and increased customer satisfaction.
-
-## Types of Performance Testing
-
-There are various types of performance testing that can be conducted. Let's explore a few commonly used ones:
-
-### Load Testing
-
-Load testing involves simulating user loads to evaluate the system's behavior under expected or peak workload
-conditions. It helps determine whether the application can handle the anticipated user load without performance
-degradation.
-
-Example code snippet for load testing using ApacheBench (ab):
+In Mage-OS 4.0, the shipped profiles stop at `Generating admin users... Your password must be at least 12 characters.`:
+Mage-OS requires Admin passwords of at least 12 characters, and the generator creates shorter ones. Generate the data
+without Admin users from a copy of the profile. Keep the copy in the same directory, because the profile includes other
+files by relative paths:
 
 ```bash
-ab -n 100 -c 10 http://example.com/
+cp setup/performance-toolkit/profiles/ce/small.xml setup/performance-toolkit/profiles/ce/small-no-admins.xml
+sed -i 's#<admin_users>[0-9]*</admin_users>#<admin_users>0</admin_users>#' \
+    setup/performance-toolkit/profiles/ce/small-no-admins.xml
+bin/magento setup:performance:generate-fixtures setup/performance-toolkit/profiles/ce/small-no-admins.xml
 ```
 
-### Stress Testing
+The command prints the planned amounts, generates the data, sets the indexer modes listed in the profile, runs
+`OPTIMIZE TABLE` on every table and reindexes. The `small` profile takes less than a minute on a fresh store; the larger
+profiles take much longer. With `--skip-reindex` (`-s`), it skips the reindex, and you run `bin/magento indexer:reindex`
+yourself later.
 
-Stress testing involves pushing the system beyond its normal operational limits to identify its breaking point. It helps
-determine how the system behaves under high-stress conditions and whether it can recover gracefully.
+The profiles only create data. Mage-OS 4.0 ships no load test scenarios, so drive traffic against the generated store
+with a load testing tool of your choice, such as JMeter, k6 or Gatling.
 
-Example code snippet for stress testing using Siege:
+## Profile requests with the built-in profiler
+
+The built-in profiler measures named timers around the main steps of a request: routing, layout generation, block
+rendering, events, and so on.
 
 ```bash
-siege -c 100 -r 10 http://example.com/
+bin/magento dev:profiler:enable
 ```
 
-### Performance Testing Tools
-
-There are several performance testing tools available that can help automate the testing process. Some popular ones
-include:
-
-- Apache JMeter
-- Gatling
-- Locust
-
-## Performance Fixtures
-
-Performance fixtures in Magento 2 are essential for generating a large set of data for performance testing. These fixtures allow you to simulate various scenarios that your Magento store might encounter in a real-world environment. This documentation aims to provide an in-depth guide on how to configure and use performance fixtures in Magento 2.
-
-### Understanding Performance Fixtures
-
-Performance fixtures are XML configurations that define the type and amount of data to be generated. They are located in the `<magento_root>/setup/performance-toolkit/profiles/` directory. You can choose between different profiles like **small**, **medium**, **medium_msite**,  **large** and **extra-large** based on your testing needs.
-
-### Running the Data Generator
-
-Before running the data generator, make sure to disable all cron jobs to avoid conflicts. Use the following command to generate data:
+The command writes `var/profiler.flag`. From now on, every page request whose `Accept` header contains `text/html` (a
+normal page load in a browser) gets a table of timers at the bottom of the page. To write the timers to a file instead,
+use the `csvfile` output; every profiled request overwrites `var/log/profiler.csv`:
 
 ```bash
-bin/magento setup:performance:generate-fixtures <path-to-profile>
+bin/magento dev:profiler:enable csvfile
 ```
 
-Here's a sample command to generate data using the small profile:
+Turn the profiler off when you're done:
 
 ```bash
-bin/magento setup:performance:generate-fixtures setup/performance-toolkit/profiles/ce/small.xml
+bin/magento dev:profiler:disable
 ```
 
-## Best Practices for Performance Testing in PHP and Magento 2
+Instead of the flag file, you can set the `MAGE_PROFILER` server variable to `html` or `csvfile`, for example with
+`fastcgi_param MAGE_PROFILER html;` in a test-only nginx configuration.
 
-To ensure effective performance testing, follow these best practices:
+A page that comes from the full page cache has little or nothing to show: with Varnish, the request doesn't even reach
+PHP. Profile pages that are never cached, such as the cart, or disable the full page cache. With Varnish, also flush it,
+so that Varnish drops the pages it already stores:
 
-1. **Define Realistic Workloads:** Create test scenarios that closely resemble real-world usage patterns. Consider
-   factors like the number of concurrent users, transaction volumes, and data sizes to achieve accurate results.
+```bash
+bin/magento cache:disable full_page
+bin/magento cache:flush full_page
+```
 
-2. **Monitor System Resources:** Monitor key system resources, such as CPU usage, memory consumption, and network
-   metrics, during performance testing. This helps identify resource bottlenecks and potential issues.
+Turn it back on with `bin/magento cache:enable full_page` when you're done.
 
-3. **Test with Realistic Data:** Use realistic data for performance testing, including representative product catalogs,
-   customer profiles, and order volumes. Realistic data helps simulate actual application usage accurately.
+To measure your own code, wrap it in a timer:
 
-4. **Isolate Performance Testing Environment:** Isolate the performance testing environment from production to prevent
-   interference or impact on live systems. Use dedicated servers or virtual machines for performance testing activities.
+```php
+\Magento\Framework\Profiler::start('vendor_module_export');
+// The code you want to measure
+\Magento\Framework\Profiler::stop('vendor_module_export');
+```
 
-5. **Test Early and Often:** Incorporate performance testing into the development lifecycle from the early stages.
-   Regularly test and analyze performance to catch and address performance issues early on.
+## Log database queries
 
-## Conclusion
+The query log writes the SQL queries of every request to `var/debug/db.log`:
 
-Performance testing is an essential part of developing high-performance PHP and Magento 2 applications. By following the
-best practices and utilizing suitable performance testing tools, you can identify and address potential performance
-bottlenecks, optimize response times, and ensure a smooth user experience. Regular performance testing is key to
-maintaining and improving the overall performance of your application.
+```bash
+bin/magento dev:query-log:enable
+```
+
+By default, it logs every query with its PHP call stack, which makes the file grow fast. The command's options limit the
+output:
+
+| Option | Default | Meaning |
+|--------|---------|---------|
+| `--include-all-queries` | `true` | Set to `false` to log only queries that take longer than the threshold |
+| `--query-time-threshold` | `0.001` | Threshold in seconds |
+| `--include-call-stack` | `true` | Set to `false` to leave out the call stack |
+| `--include-index-check` | `false` | Set to `true` to also check whether queries use indexes; slows down every query |
+
+To log only queries that take longer than 100 ms, with the call stack that shows where they come from:
+
+```bash
+bin/magento dev:query-log:enable --include-all-queries=false --query-time-threshold=0.1
+```
+
+The command stores these settings in the `db_logger` section of `app/etc/env.php`. Turn the log off again with:
+
+```bash
+bin/magento dev:query-log:disable
+```
+
+It sets `output` to `disabled` and keeps the other settings in `env.php`.
+
+## Check full page cache hits
+
+A page that the full page cache serves costs a fraction of an uncached one, so check that your pages are actually
+cached. Request a page twice and look at the `X-Magento-Cache-Debug` header. The first response should be a `MISS`, the
+second a `HIT`:
+
+```bash
+curl -s -o /dev/null -D - https://shop.example.test/ | grep -i '^x-magento-cache-debug'
+```
+
+- **Built-in cache:** Mage-OS sends the header only in developer mode.
+- **Varnish:** the VCL that Mage-OS generates (`bin/magento varnish:vcl:generate`) adds the header to every response,
+  with the value `HIT`, `MISS` or `UNCACHEABLE`. In developer mode, Varnish also keeps the `Age` header. Other VCLs use
+  other headers: the Varnish image of the Warden development environment, for example, sends `X-Cache: HIT` or `MISS`.
+
+On a new Mage-OS 4.0 installation, `bin/magento varnish:vcl:generate` fails with
+`explode(): Argument #2 ($string) must be of type string, null given`: it reads the Varnish settings from the
+configuration, where they have no default values. Pass all four settings as options, or set them once with
+`bin/magento config:set` (paths `system/full_page_cache/varnish/access_list`, `backend_host`, `backend_port` and
+`grace_period`):
+
+```bash
+bin/magento varnish:vcl:generate --access-list=localhost --backend-host=localhost --backend-port=8080 \
+    --grace-period=300 --output-file=var/default.vcl
+```
+
+Check which cache is active with `bin/magento config:show system/full_page_cache/caching_application` (`1` is the
+built-in cache, `2` is Varnish) and whether it's enabled with `bin/magento cache:status` (the `full_page` type).
+
+If a page never becomes a `HIT`, look for a block with `cacheable="false"` in the layout of that page. One such block
+makes the whole page uncacheable.
+
+## External profilers
+
+The built-in profiler shows timers, not function calls. To see where the time goes inside PHP, use a dedicated
+profiler such as Blackfire or Tideways on the test instance.
+
+For tuning advice once you have found the bottleneck, see
+[Performance best practices](/docs/{{version}}/performance-best-practices).
