@@ -1,130 +1,307 @@
-# Data Interfaces and Models Documentation
+---
+description: Write a Mage-OS data interface and the model that implements it, add extension attributes, and connect the model to its resource model and collection.
+keywords: Mage-OS data interface, model, AbstractModel, AbstractExtensibleModel, extension attributes, resource model, collection, getData, setData
+---
+
+# Data interfaces and models
 
 [TOC]
 
-## Introduction
+A data interface in `Api/Data/` describes the fields of an entity as getters and setters. A model implements it and
+holds the values of one database row. The resource model reads and writes the model's table, and a collection
+loads many models at once. This page builds all four for the `vendor_module_item` table of
+[Database access and ORM](/docs/{{version}}/database-access-and-orm):
 
-Data interfaces and models are essential components in Magento 2 development. They provide a structured way to represent
-and manipulate data, ensuring consistency and maintainability in your codebase. This documentation will explore the
-concepts of data interfaces and models in Magento 2, their purpose, and how to use them effectively.
+| File | Class | Extends |
+|------|-------|---------|
+| `Api/Data/ItemInterface.php` | Data interface | - |
+| `Model/Item.php` | Model | `Magento\Framework\Model\AbstractModel` |
+| `Model/ResourceModel/Item.php` | Resource model | `Magento\Framework\Model\ResourceModel\Db\AbstractDb` |
+| `Model/ResourceModel/Item/Collection.php` | Collection | `Magento\Framework\Model\ResourceModel\Db\Collection\AbstractCollection` |
 
-## Data Interfaces
+The repository that other code uses to load and save items is described in
+[Service contracts](/docs/{{version}}/service-contracts).
 
-Data interfaces define the structure and behavior of data objects in Magento 2. They act as contracts that enforce a set
-of methods that must be implemented by any class that wants to use or manipulate the data.
+## Data interface
 
-Data interfaces are typically defined in the `Api/Data` directory of a module and follow a naming convention
-of `EntityInterface`. For example, if you have a module called `Vendor_Module`, the data interface for a custom entity
-could be defined in `Vendor/Module/Api/Data/CustomEntityInterface.php`.
-
-Let's take a look at an example data interface for a `CustomEntity`:
+`Api/Data/ItemInterface.php` has one constant per field, holding the column name, and a getter and a setter per
+field:
 
 ```php
 <?php
+
+declare(strict_types=1);
 
 namespace Vendor\Module\Api\Data;
 
-interface CustomEntityInterface
+/**
+ * An item of Vendor_Module.
+ *
+ * @api
+ */
+interface ItemInterface
 {
+    public const ITEM_ID = 'item_id';
+    public const SKU = 'sku';
+    public const TITLE = 'title';
+    public const IS_ACTIVE = 'is_active';
+
     /**
-     * Get the entity ID.
-     *
      * @return int|null
      */
-    public function getId();
+    public function getItemId(): ?int;
 
     /**
-     * Set the entity ID.
-     *
-     * @param int $id
+     * @return string|null
+     */
+    public function getSku(): ?string;
+
+    /**
+     * @param string $sku
      * @return $this
      */
-    public function setId($id);
+    public function setSku(string $sku): self;
 
-    // Other methods...
+    /**
+     * @return string|null
+     */
+    public function getTitle(): ?string;
+
+    /**
+     * @param string|null $title
+     * @return $this
+     */
+    public function setTitle(?string $title): self;
+
+    /**
+     * @return bool
+     */
+    public function isActive(): bool;
+
+    /**
+     * @param bool $isActive
+     * @return $this
+     */
+    public function setIsActive(bool $isActive): self;
 }
 ```
 
-In this example, the `CustomEntityInterface` defines two methods: `getId()` and `setId()`. These methods define the
-getter and setter for the `id` field of the custom entity.
+- Getters of fields that are empty on a new, unsaved object return a nullable type.
+- Setters return `$this`, so calls can be chained.
+- The docblocks matter if you expose the interface in a web API: Mage-OS reads the types from `@param` and
+  `@return`. It names the fields after the getters, so `isActive()` is the field `active` in requests and responses,
+  not `is_active`.
 
-Data interfaces also define constants that represent the field names. For example, you could define a
-constant `FIRST_NAME` to represent the first name field of a customer entity.
+## Model
 
-By using data interfaces, you can ensure that any class that interacts with the custom entity adheres to a consistent
-contract, making your code more maintainable and testable.
-
-## Models
-
-Models in Magento 2 are the implementations of data interfaces. They are responsible for retrieving, manipulating, and
-persisting data. Models are typically located in the `Model` directory of a module and follow a naming convention
-of `Entity`.
-
-Continuing with our example, let's define a model for the `CustomEntity`:
+`Model/Item.php` implements the interface. It stores the values with `getData()` and `setData()` of
+`AbstractModel`, and names its resource model in `_construct()`:
 
 ```php
 <?php
+
+declare(strict_types=1);
 
 namespace Vendor\Module\Model;
 
 use Magento\Framework\Model\AbstractModel;
-use Vendor\Module\Api\Data\CustomEntityInterface;
+use Vendor\Module\Api\Data\ItemInterface;
+use Vendor\Module\Model\ResourceModel\Item as ItemResource;
 
-class CustomEntity extends AbstractModel implements CustomEntityInterface
+class Item extends AbstractModel implements ItemInterface
 {
     /**
-     * Initialize resource model.
-     */
-    protected function _construct()
-    {
-        $this->_init(\Vendor\Module\Model\ResourceModel\CustomEntity::class);
-    }
-
-    /**
-     * Get the entity ID.
+     * Prefix of the events dispatched on save and delete, for example vendor_module_item_save_after
      *
-     * @return int|null
+     * @var string
      */
-    public function getId()
+    protected $_eventPrefix = 'vendor_module_item';
+
+    protected function _construct(): void
     {
-        return $this->getData(self::ID);
+        $this->_init(ItemResource::class);
     }
 
-    /**
-     * Set the entity ID.
-     *
-     * @param int $id
-     * @return $this
-     */
-    public function setId($id)
+    public function getItemId(): ?int
     {
-        return $this->setData(self::ID, $id);
+        $itemId = $this->getData(self::ITEM_ID);
+
+        return $itemId === null ? null : (int)$itemId;
     }
 
-    // Other methods...
+    public function getSku(): ?string
+    {
+        return $this->getData(self::SKU);
+    }
+
+    public function setSku(string $sku): self
+    {
+        return $this->setData(self::SKU, $sku);
+    }
+
+    public function getTitle(): ?string
+    {
+        return $this->getData(self::TITLE);
+    }
+
+    public function setTitle(?string $title): self
+    {
+        return $this->setData(self::TITLE, $title);
+    }
+
+    public function isActive(): bool
+    {
+        return (bool)$this->getData(self::IS_ACTIVE);
+    }
+
+    public function setIsActive(bool $isActive): self
+    {
+        return $this->setData(self::IS_ACTIVE, $isActive);
+    }
 }
 ```
 
-In this example, the `CustomEntity` model extends the `AbstractModel` class provided by Magento 2. This abstract class
-provides common functionality for models, such as data storage and retrieval.
+- `self::SKU` works in the model because a class inherits the constants of the interfaces it implements. Every
+  constant you use must be defined in the class or one of its interfaces; an undefined constant such as `self::ID`
+  is a fatal error.
+- The database returns numbers as strings, so cast them in the getters, as `getItemId()` does.
+- `AbstractModel` already has `getId()` and `setId()`. They use the primary key column that the resource model
+  declares, here `item_id`.
+- Create models with the generated factory `Vendor\Module\Model\ItemFactory`, never with `new`.
 
-The model implements the `CustomEntityInterface`, which enforces the implementation of the methods defined in the
-interface. The implementation of the methods simply delegates the calls to the `getData()` and `setData()` methods
-provided by the `AbstractModel` class.
+## Resource model and collection
 
-Models should also define a constructor that initializes the resource model. The resource model is responsible for
-interacting with the database or other data storage mechanisms. In this example, the resource model for `CustomEntity`
-is defined in `Vendor/Module/Model/ResourceModel/CustomEntity.php`.
+`Model/ResourceModel/Item.php` maps the model to the table and its primary key:
 
-By utilizing models, you can encapsulate the logic for retrieving and manipulating data in a structured and consistent
-manner.
+```php
+<?php
 
-## Conclusion
+declare(strict_types=1);
 
-Data interfaces and models play a crucial role in Magento 2 development, providing a structured way to represent and
-manipulate data. By defining data interfaces, you can enforce a consistent contract for interacting with data objects.
-Models, on the other hand, are responsible for implementing these interfaces, encapsulating the logic for data retrieval
-and manipulation.
+namespace Vendor\Module\Model\ResourceModel;
 
-By following the conventions and best practices outlined in this documentation, you can ensure the maintainability and
-consistency of your Magento 2 codebase.
+use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
+
+class Item extends AbstractDb
+{
+    protected function _construct(): void
+    {
+        $this->_init('vendor_module_item', 'item_id');
+    }
+}
+```
+
+`Model/ResourceModel/Item/Collection.php` connects the model and the resource model:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\ResourceModel\Item;
+
+use Magento\Framework\Model\ResourceModel\Db\Collection\AbstractCollection;
+use Vendor\Module\Model\Item;
+use Vendor\Module\Model\ResourceModel\Item as ItemResource;
+
+class Collection extends AbstractCollection
+{
+    protected function _construct(): void
+    {
+        $this->_init(Item::class, ItemResource::class);
+    }
+}
+```
+
+The model methods `$item->load()` and `$item->save()` are deprecated. Load, save and delete with the resource model
+(`$itemResource->load($item, $itemId)`, `save($item)`, `delete($item)`) inside your module, and give other code
+the repository. [Database access and ORM](/docs/{{version}}/database-access-and-orm) shows how to filter
+collections and use search criteria.
+
+## Add extension attributes
+
+Extension attributes let other modules add fields to your data interface without changing it. To support them,
+the interface extends `Magento\Framework\Api\ExtensibleDataInterface` and gets two more methods. Mage-OS generates
+`ItemExtensionInterface` and its implementation from the interface name, so these files don't exist in your
+module:
+
+```php
+use Magento\Framework\Api\ExtensibleDataInterface;
+
+/**
+ * An item of Vendor_Module.
+ *
+ * @api
+ */
+interface ItemInterface extends ExtensibleDataInterface
+{
+    // The constants, getters and setters from above
+
+    /**
+     * @return \Vendor\Module\Api\Data\ItemExtensionInterface|null
+     */
+    public function getExtensionAttributes(): ?ItemExtensionInterface;
+
+    /**
+     * @param \Vendor\Module\Api\Data\ItemExtensionInterface $extensionAttributes
+     * @return $this
+     */
+    public function setExtensionAttributes(ItemExtensionInterface $extensionAttributes): self;
+}
+```
+
+The model extends `AbstractExtensibleModel` instead of `AbstractModel`. Its `_getExtensionAttributes()` creates
+an empty extension object on first use:
+
+```php
+use Magento\Framework\Model\AbstractExtensibleModel;
+use Vendor\Module\Api\Data\ItemExtensionInterface;
+use Vendor\Module\Api\Data\ItemInterface;
+use Vendor\Module\Model\ResourceModel\Item as ItemResource;
+
+class Item extends AbstractExtensibleModel implements ItemInterface
+{
+    // $_eventPrefix, _construct(), the getters and the setters from above
+
+    public function getExtensionAttributes(): ?ItemExtensionInterface
+    {
+        return $this->_getExtensionAttributes();
+    }
+
+    public function setExtensionAttributes(ItemExtensionInterface $extensionAttributes): self
+    {
+        return $this->_setExtensionAttributes($extensionAttributes);
+    }
+}
+```
+
+A module then declares its fields in `etc/extension_attributes.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Api/etc/extension_attributes.xsd">
+    <extension_attributes for="Vendor\Module\Api\Data\ItemInterface">
+        <attribute code="stock_note" type="string"/>
+    </extension_attributes>
+</config>
+```
+
+The generated interface now has `getStockNote()` and `setStockNote()`. Mage-OS doesn't load or save extension
+attributes for you: the module that declares one fills it and stores it itself, usually with plugins on the
+repository. After a change to `extension_attributes.xml`, delete `generated/code/Vendor/Module/` and run
+`bin/magento cache:flush`. See [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml).
+
+## Data objects without a table
+
+Not every data interface is a table row. For values that are only passed around, such as the request or response
+of a web API, implement the data interface on `Magento\Framework\Api\AbstractSimpleObject` instead of a model. It
+stores the values with `_get()` and `setData()` and has no resource model.
+
+## Related pages
+
+- [Service contracts](/docs/{{version}}/service-contracts)
+- [Database access and ORM](/docs/{{version}}/database-access-and-orm)
+- [db_schema.xml](/docs/{{version}}/db_schema_xml)
+- [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml)
+- [di.xml](/docs/{{version}}/di_xml)

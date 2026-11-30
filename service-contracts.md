@@ -1,162 +1,389 @@
-# Service Contracts Documentation
+---
+description: Define a Mage-OS service contract with data, repository and management interfaces, their implementations and the di.xml preferences.
+keywords: Mage-OS service contracts, @api, repository interface, management interface, data interface, di.xml preference, SearchCriteriaInterface, SearchResultsInterface
+---
+
+# Service contracts
 
 [TOC]
 
-Welcome to the Service Contracts documentation! In this guide, we will explore the concept of service contracts in the
-context of PHP and Magento 2. Service contracts provide a standardized way to define and interact with modules and their
-APIs. By adhering to service contracts, developers can ensure interoperability and maintainability of their codebase.
+A service contract is the public PHP API of a module: a set of interfaces that other modules, controllers, and the
+REST, SOAP and GraphQL APIs call instead of the module's classes. The classes behind the interfaces can change; the
+interfaces stay stable. Core modules work the same way: you load products through
+`Magento\Catalog\Api\ProductRepositoryInterface`, not through the product model.
 
-## Introduction to Service Contracts
+A service contract has three kinds of interfaces, each marked `@api`:
 
-In Magento 2, service contracts are interfaces that define a set of methods that can be used to interact with a specific
-module or component. By defining a service contract, you establish a clear and consistent API for your module, allowing
-other modules to interact with it in a standardized way.
+| Interface | Location | Purpose | Core example |
+|-----------|----------|---------|--------------|
+| Data interface | `Api/Data/` | Getters and setters of one entity | `Magento\Catalog\Api\Data\ProductInterface` |
+| Repository interface | `Api/` | Load, save, delete and search entities | `Magento\Customer\Api\CustomerRepositoryInterface` |
+| Management interface | `Api/` | Business operations that aren't simple saving and loading | `Magento\Quote\Api\CartManagementInterface` |
 
-Service contracts provide several benefits, such as:
+Every interface needs an implementation and a `<preference>` in `etc/di.xml` that maps the interface to it. Matching
+namespaces or file names are not enough: without the preference, PHP fails with `Cannot instantiate interface`.
 
-* **Interoperability**: By adhering to service contracts, your module can seamlessly integrate with other modules that
-  depend on your API. This reduces coupling and promotes modularity in the Magento ecosystem.
+The example on this page builds the service contract for the `vendor_module_item` table of
+[Database access and ORM](/docs/{{version}}/database-access-and-orm).
 
-* **Maintainability**: Service contracts act as a contract between your module and its consumers. This means that you
-  can make changes to the underlying implementation of your module without breaking other modules that depend on it, as
-  long as you don't change the service contract itself.
+## Data interface
 
-* **Testability**: Service contracts provide a clear interface that can be easily mocked and tested. This allows you to
-  write unit tests for your module and ensure its functionality in isolation.
-
-## Defining Service Contracts
-
-To define a service contract, you need to create an interface in your module. This interface will contain the methods
-that define the API for your module. Let's take a look at an example:
+`Api/Data/ItemInterface.php` describes one item. The constants name the database columns:
 
 ```php
 <?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Api\Data;
+
+/**
+ * An item of Vendor_Module.
+ *
+ * @api
+ */
+interface ItemInterface
+{
+    public const ITEM_ID = 'item_id';
+    public const SKU = 'sku';
+    public const TITLE = 'title';
+    public const IS_ACTIVE = 'is_active';
+
+    /**
+     * @return int|null
+     */
+    public function getItemId(): ?int;
+
+    /**
+     * @return string|null
+     */
+    public function getSku(): ?string;
+
+    /**
+     * @param string $sku
+     * @return $this
+     */
+    public function setSku(string $sku): self;
+
+    /**
+     * @return string|null
+     */
+    public function getTitle(): ?string;
+
+    /**
+     * @param string|null $title
+     * @return $this
+     */
+    public function setTitle(?string $title): self;
+
+    /**
+     * @return bool
+     */
+    public function isActive(): bool;
+
+    /**
+     * @param bool $isActive
+     * @return $this
+     */
+    public function setIsActive(bool $isActive): self;
+}
+```
+
+The model `Vendor\Module\Model\Item` implements it. See
+[Data interfaces and models](/docs/{{version}}/data-interfaces-and-models) for the model, the resource model and the
+collection.
+
+## Repository interface
+
+`Api/ItemRepositoryInterface.php` loads, saves, deletes and searches items. `getList()` takes the standard
+`Magento\Framework\Api\SearchCriteriaInterface` and returns a `Magento\Framework\Api\SearchResultsInterface`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
 namespace Vendor\Module\Api;
 
-interface MyServiceInterface
+use Magento\Framework\Api\SearchCriteriaInterface;
+use Magento\Framework\Api\SearchResultsInterface;
+use Vendor\Module\Api\Data\ItemInterface;
+
+/**
+ * Load, save, delete and search items.
+ *
+ * @api
+ */
+interface ItemRepositoryInterface
 {
     /**
-     * Get the greeting message.
-     *
-     * @param string $name
-     * @return string
+     * @param int $itemId
+     * @return \Vendor\Module\Api\Data\ItemInterface
+     * @throws \Magento\Framework\Exception\NoSuchEntityException
      */
-    public function getGreeting($name);
+    public function getById(int $itemId): ItemInterface;
+
+    /**
+     * @param \Vendor\Module\Api\Data\ItemInterface $item
+     * @return \Vendor\Module\Api\Data\ItemInterface
+     * @throws \Magento\Framework\Exception\CouldNotSaveException
+     */
+    public function save(ItemInterface $item): ItemInterface;
+
+    /**
+     * @param \Vendor\Module\Api\Data\ItemInterface $item
+     * @return void
+     * @throws \Magento\Framework\Exception\CouldNotDeleteException
+     */
+    public function delete(ItemInterface $item): void;
+
+    /**
+     * @param \Magento\Framework\Api\SearchCriteriaInterface $searchCriteria
+     * @return \Magento\Framework\Api\SearchResultsInterface
+     */
+    public function getList(SearchCriteriaInterface $searchCriteria): SearchResultsInterface;
 }
 ```
 
-In this example, we define a service contract called `MyServiceInterface` in the `Vendor\Module\Api` namespace. It has a
-single method called `getGreeting` that takes a `$name` parameter and returns a greeting message.
+## Management interface
 
-Remember to add appropriate PHPDoc annotations to document the parameters and return types of your methods. This helps
-other developers understand how to use your service contract correctly.
-
-## Implementing Service Contracts
-
-Once you have defined a service contract, you need to implement it in your module. To do this, create a class that
-implements the interface and provides the actual implementation of the methods. Here's an example:
+Operations with business rules go into a management interface. `Api/ItemManagementInterface.php`:
 
 ```php
 <?php
-namespace Vendor\Module\Model;
 
-use Vendor\Module\Api\MyServiceInterface;
+declare(strict_types=1);
 
-class MyService implements MyServiceInterface
+namespace Vendor\Module\Api;
+
+use Vendor\Module\Api\Data\ItemInterface;
+
+/**
+ * Business operations on items.
+ *
+ * @api
+ */
+interface ItemManagementInterface
 {
     /**
-     * Get the greeting message.
+     * Deactivate an item, so that it's no longer shown.
      *
-     * @param string $name
-     * @return string
+     * @param int $itemId
+     * @return \Vendor\Module\Api\Data\ItemInterface
+     * @throws \Magento\Framework\Exception\NoSuchEntityException
+     * @throws \Magento\Framework\Exception\CouldNotSaveException
      */
-    public function getGreeting($name)
-    {
-        return "Hello, " . $name . "!";
-    }
+    public function deactivate(int $itemId): ItemInterface;
 }
 ```
 
-In this example, we have a class `MyService` that implements the `MyServiceInterface`. It provides the implementation
-for the `getGreeting` method, which simply concatenates the name with a greeting message.
+## Implementations
 
-Remember to use the same namespace as your service contract when implementing it. This ensures that Magento can
-recognize the implementation and use it in the appropriate context.
-
-## Working with Service Contracts
-
-To use a service contract in your module or any other module that depends on it, you need to rely on dependency
-injection. This means that you inject the service contract interface into your class constructor or any other method
-that requires it.
-
-Here's an example of how to use the `MyServiceInterface` in a Magento 2 class:
+`Model/ItemRepository.php` implements the repository with the resource model and the collection.
+`CollectionProcessorInterface` applies the filters, sort orders and paging of the search criteria to the
+collection:
 
 ```php
 <?php
+
+declare(strict_types=1);
+
 namespace Vendor\Module\Model;
 
-use Vendor\Module\Api\MyServiceInterface;
+use Magento\Framework\Api\SearchCriteria\CollectionProcessorInterface;
+use Magento\Framework\Api\SearchCriteriaInterface;
+use Magento\Framework\Api\SearchResultsInterface;
+use Magento\Framework\Api\SearchResultsInterfaceFactory;
+use Magento\Framework\Exception\CouldNotDeleteException;
+use Magento\Framework\Exception\CouldNotSaveException;
+use Magento\Framework\Exception\NoSuchEntityException;
+use Vendor\Module\Api\Data\ItemInterface;
+use Vendor\Module\Api\ItemRepositoryInterface;
+use Vendor\Module\Model\ResourceModel\Item as ItemResource;
+use Vendor\Module\Model\ResourceModel\Item\CollectionFactory;
 
-class MyOtherClass
+class ItemRepository implements ItemRepositoryInterface
 {
-    /**
-     * @var MyServiceInterface
-     */
-    private $myService;
-
-    /**
-     * Constructor.
-     *
-     * @param MyServiceInterface $myService
-     */
-    public function __construct(MyServiceInterface $myService)
-    {
-        $this->myService = $myService;
+    public function __construct(
+        private readonly ItemFactory $itemFactory,
+        private readonly ItemResource $itemResource,
+        private readonly CollectionFactory $collectionFactory,
+        private readonly CollectionProcessorInterface $collectionProcessor,
+        private readonly SearchResultsInterfaceFactory $searchResultsFactory
+    ) {
     }
 
-    /**
-     * Example method that uses the service contract.
-     */
-    public function doSomething()
+    public function getById(int $itemId): ItemInterface
     {
-        $greeting = $this->myService->getGreeting("John");
-        // Do something with the greeting...
+        $item = $this->itemFactory->create();
+        $this->itemResource->load($item, $itemId);
+        if ($item->getItemId() === null) {
+            throw new NoSuchEntityException(__('The item with ID "%1" doesn\'t exist.', $itemId));
+        }
+
+        return $item;
+    }
+
+    public function save(ItemInterface $item): ItemInterface
+    {
+        try {
+            $this->itemResource->save($item);
+        } catch (\Exception $e) {
+            throw new CouldNotSaveException(__('Could not save the item: %1', $e->getMessage()), $e);
+        }
+
+        return $item;
+    }
+
+    public function delete(ItemInterface $item): void
+    {
+        try {
+            $this->itemResource->delete($item);
+        } catch (\Exception $e) {
+            throw new CouldNotDeleteException(__('Could not delete the item: %1', $e->getMessage()), $e);
+        }
+    }
+
+    public function getList(SearchCriteriaInterface $searchCriteria): SearchResultsInterface
+    {
+        $collection = $this->collectionFactory->create();
+        $this->collectionProcessor->process($searchCriteria, $collection);
+
+        $searchResults = $this->searchResultsFactory->create();
+        $searchResults->setSearchCriteria($searchCriteria);
+        $searchResults->setItems($collection->getItems());
+        $searchResults->setTotalCount($collection->getSize());
+
+        return $searchResults;
     }
 }
 ```
 
-In this example, we have a class `MyOtherClass` that has a dependency on the `MyServiceInterface`. We inject the service
-contract into the class constructor and store it in a private property. Then, we can use the methods defined in the
-service contract within the class methods.
+`ItemFactory`, `CollectionFactory` and `SearchResultsInterfaceFactory` don't need files: Mage-OS generates them.
 
-By using dependency injection, we ensure that the implementation of the service contract can be easily substituted or
-mocked during testing. It also enforces the principle of loose coupling between modules.
+`Model/ItemManagement.php` uses the repository, not the resource model, so plugins on the repository run for it
+too:
 
-## Best Practices
+```php
+<?php
 
-Here are some best practices to keep in mind when working with service contracts:
+declare(strict_types=1);
 
-1. **Keep service contracts focused**: Service contracts should be focused on a specific domain or functionality. Avoid
-   creating monolithic service contracts that encompass too many responsibilities.
+namespace Vendor\Module\Model;
 
-2. **Be consistent with naming**: Follow Magento's naming conventions when defining service contracts. This helps
-   maintain a standardized API across modules.
+use Vendor\Module\Api\Data\ItemInterface;
+use Vendor\Module\Api\ItemManagementInterface;
+use Vendor\Module\Api\ItemRepositoryInterface;
 
-3. **Document your service contracts**: Use PHPDoc annotations to document the parameters and return types of your
-   service contract methods. This makes it easier for developers to understand how to use your module.
+class ItemManagement implements ItemManagementInterface
+{
+    public function __construct(
+        private readonly ItemRepositoryInterface $itemRepository
+    ) {
+    }
 
-4. **Avoid breaking changes**: Once you have defined a service contract, avoid making breaking changes to it. If you
-   need to make changes, consider creating a new version of the service contract and mark the old one as deprecated.
+    public function deactivate(int $itemId): ItemInterface
+    {
+        $item = $this->itemRepository->getById($itemId);
+        $item->setIsActive(false);
 
-## Conclusion
+        return $this->itemRepository->save($item);
+    }
+}
+```
 
-In this documentation, we have explored the concept of service contracts in PHP and Magento 2. Service contracts provide
-a standardized way to define and interact with modules, promoting interoperability, maintainability, and testability.
+## Map the interfaces in di.xml
 
-By defining and implementing service contracts, you can create modular and extensible code that can be easily integrated
-with other modules in the Magento ecosystem.
+`etc/di.xml` tells the object manager which class to create for each interface:
 
-Remember to follow best practices, document your service contracts, and leverage dependency injection to ensure loose
-coupling and easy testing of your modules.
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Vendor\Module\Api\Data\ItemInterface" type="Vendor\Module\Model\Item"/>
+    <preference for="Vendor\Module\Api\ItemRepositoryInterface" type="Vendor\Module\Model\ItemRepository"/>
+    <preference for="Vendor\Module\Api\ItemManagementInterface" type="Vendor\Module\Model\ItemManagement"/>
+</config>
+```
 
-Happy coding with service contracts in Magento 2!
+Run `bin/magento cache:flush` after you change `di.xml`. See [di.xml](/docs/{{version}}/di_xml).
+
+## Use a service contract
+
+Inject the interface, never the implementation. To search, build the criteria with
+`Magento\Framework\Api\SearchCriteriaBuilder`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\Api\SearchCriteriaBuilder;
+use Vendor\Module\Api\Data\ItemInterface;
+use Vendor\Module\Api\ItemRepositoryInterface;
+
+class ActiveItemProvider
+{
+    public function __construct(
+        private readonly ItemRepositoryInterface $itemRepository,
+        private readonly SearchCriteriaBuilder $searchCriteriaBuilder
+    ) {
+    }
+
+    /**
+     * @return ItemInterface[]
+     */
+    public function getActiveItems(): array
+    {
+        $searchCriteria = $this->searchCriteriaBuilder
+            ->addFilter(ItemInterface::IS_ACTIVE, 1)
+            ->setPageSize(100)
+            ->create();
+
+        return $this->itemRepository->getList($searchCriteria)->getItems();
+    }
+}
+```
+
+Core entities work the same way, for example with `Magento\Catalog\Api\ProductRepositoryInterface`,
+`Magento\Customer\Api\CustomerRepositoryInterface` and `Magento\Sales\Api\OrderRepositoryInterface`.
+[Database access and ORM](/docs/{{version}}/database-access-and-orm) covers filter groups, condition types and
+sort orders.
+
+## Extend a service contract
+
+You extend service contracts of other modules without replacing them:
+
+- **Plugins** on the interface run for its implementation, for example
+  `<type name="Magento\Catalog\Api\ProductRepositoryInterface">` with a `<plugin>` in `di.xml`. See
+  [Plugins](/docs/{{version}}/plugins).
+- **Extension attributes** add fields to a data interface. See
+  [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml).
+- **Preferences** replace the implementation. Use them as a last resort: only one module can replace a type.
+
+## Rules
+
+- Mark each interface with `@api`. Other modules will depend on it, so don't change the signature of an existing
+  method; add a new method or interface instead.
+- Use data interfaces, scalar types and arrays in signatures, not models.
+- Write a complete docblock for every method: `@param`, `@return` and `@throws`, with fully qualified class names
+  and typed arrays such as `\Vendor\Module\Api\Data\ItemInterface[]`. The web API reads the types from these
+  docblocks.
+- Signal errors with the exceptions from `Magento\Framework\Exception`, such as `NoSuchEntityException`. The web
+  API turns them into error responses.
+
+To publish a method over REST or SOAP, map a URL to it in `etc/webapi.xml`. For `getList()`, also declare a typed
+results interface that extends `SearchResultsInterface` and documents `getItems()` with the item type, as
+`Magento\Catalog\Api\Data\ProductSearchResultsInterface` does. `SearchResultsInterface` itself only documents
+`\Magento\Framework\Api\ExtensibleDataInterface[]`, so REST returns every item as an empty array.
+See [webapi.xml](/docs/{{version}}/webapi_xml) and [REST APIs](/docs/{{version}}/rest-apis).
+
+## Related pages
+
+- [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models)
+- [Database access and ORM](/docs/{{version}}/database-access-and-orm)
+- [Architectural overview](/docs/{{version}}/overview-of-the-architectural-components)
+- [di.xml](/docs/{{version}}/di_xml)
+- [Overview of the APIs](/docs/{{version}}/overview-of-magento-2-apis)

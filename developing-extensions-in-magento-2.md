@@ -1,283 +1,366 @@
-# Magento 2 Extension Development Documentation
+---
+description: Create a Mage-OS extension with composer.json, registration.php and module.xml, enable it, and ship it as a versioned Composer package.
+keywords: Mage-OS extension, module, composer.json, magento2-module, registration.php, module.xml, sequence, module:enable, setup:upgrade, Composer, VCS repository, semantic versioning
+---
+
+# Create and package an extension
 
 [TOC]
 
-Welcome to the documentation for developing extensions in Magento 2. This guide will provide you with all the necessary
-information to get started with building extensions for the Magento 2 platform. Whether you are a seasoned Magento
-developer or just starting out, this documentation will help you understand the process and best practices for creating
-powerful extensions.
+An extension is a module, theme or language package that you install with Composer instead of copying it into the
+project. This page builds a minimal module, `Vendor_Example`, enables it, adds a few features the upgrade-safe way, and
+publishes it as a Composer package that installs on Mage-OS and on Magento Open Source. For controllers, models and
+database tables, continue with [Module development](/docs/{{version}}/module-development).
 
-## 1. Introduction <a name="introduction"></a>
+## Files of a minimal extension
 
-Magento 2 provides a robust and flexible architecture for building extensions that enhance the functionality of the
-platform. Extensions can modify existing features or introduce new ones, allowing merchants to customize their Magento
-stores to meet their specific business requirements.
-
-This documentation will cover various aspects of extension development, including extension structure, customizing
-Magento 2, working with events and observers, creating command line interface commands, packaging and installing
-extensions, and best practices to follow when developing extensions.
-
-## 2. Prerequisites <a name="prerequisites"></a>
-
-Before diving into extension development, it is important to have a good understanding of PHP and Magento 2. Familiarize
-yourself with the core concepts and architecture of Magento 2, as well as the programming language features of PHP.
-
-To get started with extension development, you will need the following:
-
-- A development environment with Magento 2 installed.
-- A code editor or IDE of your choice.
-- Knowledge of PHP, XML, and JavaScript (depending on the requirements of your extension).
-
-## 3. Extension Structure <a name="extension-structure"></a>
-
-A Magento 2 extension follows a specific directory structure that Magento recognizes. Below is an example structure for
-a basic extension called "MyExtension":
-
-```plaintext
-MyExtension/
+```text
+module-example/
+├── composer.json
+├── registration.php
+├── Console/
+│   └── Command/
+│       └── HelloCommand.php
+├── Plugin/
+│   └── AddFreeShippingLabel.php
 ├── etc/
-│   ├── module.xml
-│   └── ...
-├── Block/
-│   ├── MyBlock.php
-│   └── ...
-├── Controller/
-│   ├── Index/
-│   │   └── Index.php
-│   └── ...
-├── Model/
-│   ├── MyModel.php
-│   └── ...
-├── view/
-│   └── frontend/
-│       ├── layout/
-│       │   ├── myextension_index_index.xml
-│       │   └── ...
-│       ├── templates/
-│       │   ├── myextension.phtml
-│       │   └── ...
-│       └── ...
-└── ...
+│   ├── di.xml
+│   ├── frontend/
+│   │   └── di.xml
+│   └── module.xml
+└── view/
+    └── frontend/
+        ├── layout/
+        │   └── catalog_product_view.xml
+        └── templates/
+            └── product/
+                └── returns-note.phtml
 ```
 
-The `etc` directory contains the module configuration file `module.xml`, where you define the extension's name, version,
-and other important details.
+Only `composer.json`, `registration.php` and `etc/module.xml` are required. The repository root is the module root, so
+`Console/Command/HelloCommand.php` holds the class `Vendor\Example\Console\Command\HelloCommand`.
 
-The `Block`, `Controller`, and `Model` directories are where your PHP classes reside. These classes are responsible for
-the business logic of your extension.
+## composer.json
 
-The `view` directory is where you define the frontend and backend layouts, templates, and other view-related files for
-your extension.
-
-## 4. Creating an Extension <a name="creating-an-extension"></a>
-
-To create a new extension, follow these steps:
-
-1. Create a new directory inside the `app/code` directory of your Magento installation. For
-   example, `app/code/MyVendor/MyExtension`.
-2. Inside the extension directory, create the necessary subdirectories (`etc`, `Block`, `Controller`, `Model`, `view`,
-   etc.) as per your extension's requirements.
-3. Create the `module.xml` file inside the `etc` directory. This file should contain basic information about your
-   extension, such as its name, version, and dependencies.
-4. Start creating your PHP classes, templates, layout files, etc., as required by your extension.
-
-## 5. Customizing Magento 2 <a name="customizing-magento-2"></a>
-
-Magento 2 allows you to customize various aspects of the platform by overriding core files. Here are some examples of
-customizations you can make:
-
-### Overriding Templates <a name="overriding-templates"></a>
-
-To override a template file, create a new template file in your extension's directory and specify the original template
-file to override in your layout XML file. For example:
-
-```xml
-<!-- File: myextension_index_index.xml -->
-<referenceBlock name="product.info.price" template="MyVendor_MyExtension::product/price.phtml"/>
-```
-
-### Overriding Layouts <a name="overriding-layouts"></a>
-
-To override a layout file, create a new layout XML file in your extension's directory and specify the original layout
-file to override. For example:
-
-```xml
-<!-- File: myextension_index_index.xml -->
-<referenceBlock name="product.info.price">
-    <action method="setTemplate">
-        <argument name="template" xsi:type="string">MyVendor_MyExtension::product/price.phtml</argument>
-    </action>
-</referenceBlock>
-```
-
-### Overriding Controllers <a name="overriding-controllers"></a>
-
-To override a controller, create a new controller class in your extension's directory and extend the original controller
-class. For example:
-
-```php
-<?php
-namespace MyVendor\MyExtension\Controller\Index;
-
-class Index extends \Magento\Catalog\Controller\Product\View
+```json
 {
-    // Custom controller logic goes here
-}
-```
-
-### Overriding Models <a name="overriding-models"></a>
-
-To override a model, create a new model class in your extension's directory and extend the original model class. For
-example:
-
-```php
-<?php
-namespace MyVendor\MyExtension\Model;
-
-class MyModel extends \Magento\Catalog\Model\Product
-{
-    // Custom model logic goes here
-}
-```
-
-## 6. Events and Observers <a name="events-and-observers"></a>
-
-Magento 2 provides an event-driven architecture that allows you to listen for specific events and execute custom code.
-This is achieved using events and observers.
-
-### Creating an Observer <a name="creating-an-observer"></a>
-
-To create an observer, you need to define it in the `events.xml` file of your extension and create the corresponding
-observer class. For example:
-
-```xml
-<!-- File: events.xml -->
-<event name="checkout_cart_save_after">
-    <observer name="myextension_observer" instance="MyVendor\MyExtension\Observer\MyObserver"/>
-</event>
-```
-
-```php
-<?php
-namespace MyVendor\MyExtension\Observer;
-
-use Magento\Framework\Event\ObserverInterface;
-
-class MyObserver implements ObserverInterface
-{
-    public function execute(\Magento\Framework\Event\Observer $observer)
-    {
-        // Custom logic to be executed when the event is dispatched
+    "name": "vendor/module-example",
+    "description": "Example extension for Mage-OS",
+    "type": "magento2-module",
+    "license": "proprietary",
+    "require": {
+        "php": "~8.3.0||~8.4.0||~8.5.0",
+        "magento/framework": "^103.0",
+        "magento/module-catalog": "^104.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ],
+        "psr-4": {
+            "Vendor\\Example\\": ""
+        }
     }
 }
 ```
 
-### Dispatching an Event <a name="dispatching-an-event"></a>
+- `type` is `magento2-module` for modules. Themes use `magento2-theme`, language packages `magento2-language`.
+- `autoload.files` makes Composer load `registration.php`, which registers the module with Mage-OS.
+- `autoload.psr-4` maps the namespace `Vendor\Example\` to the package root.
+- `require` lists every package whose classes, layout handles or configuration your code uses.
+- There is no `version` field. Composer takes the version from your Git tags (see below).
 
-To dispatch an event, you can use the event manager instance in your code. For example:
+### Require magento/* package names
+
+Mage-OS packages declare that they replace the Magento Open Source package with the same code. In Mage-OS 4.0.0,
+`vendor/mage-os/module-catalog/composer.json` contains `"replace": {"magento/module-catalog": "104.0.9"}`, and
+`mage-os/framework` replaces `magento/framework` 103.0.9. Composer accepts a replacing package wherever the replaced one
+is required, so:
+
+- Require `magento/*` names with ranges such as `^103.0` or `^104.0`. The extension then installs on Mage-OS and on
+  Magento Open Source.
+- Require a `mage-os/*` package only for code that exists only in Mage-OS, such as `mage-os/module-passkey-auth`. That
+  makes the extension Mage-OS only.
+
+To find the `magento/*` version a Mage-OS package stands for, look at `replace` in its `composer.json` in
+`vendor/mage-os/`.
+
+## registration.php
 
 ```php
 <?php
-namespace MyVendor\MyExtension\Model;
 
-use Magento\Framework\Event\ManagerInterface as EventManager;
+declare(strict_types=1);
 
-class MyModel
+use Magento\Framework\Component\ComponentRegistrar;
+
+ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Example', __DIR__);
+```
+
+`register()` takes the component type, the component name and the path. The name must match the one in
+`etc/module.xml`. For a module in `app/code/Vendor/Example/`, Mage-OS finds `registration.php` itself, using the
+patterns in `app/etc/registration_globlist.php`.
+
+## etc/module.xml
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="Vendor_Example">
+        <sequence>
+            <module name="Magento_Catalog"/>
+        </sequence>
+    </module>
+</config>
+```
+
+`<sequence>` loads your module after `Magento_Catalog`, so your configuration, `di.xml` and layout files are merged after
+the catalog's and can change them. Add every module whose files you extend, and require its package in
+`composer.json` as well. The `setup_version` attribute is optional; leave it out when you use declarative schema and
+patches.
+
+## Install and enable it
+
+Keep the extension in its own Git repository and require it in your development project through a Composer path
+repository. With `"symlink": true`, the package in `vendor/` is a symlink to your working copy, so edits are live:
+
+```bash
+composer config repositories.vendor-example '{"type": "path", "url": "extensions/module-example", "options": {"symlink": true}}'
+composer require vendor/module-example:@dev
+bin/magento module:enable Vendor_Example
+bin/magento setup:upgrade
+```
+
+A path repository installs the branch that is checked out in your working copy, as version `dev-<branch>`, so the
+require needs the `@dev` flag. `module:enable` adds the module to `app/etc/config.php`. `setup:upgrade` applies its
+database schema and patches. Check the result with `bin/magento module:status Vendor_Example`.
+
+A module that belongs to one project only can live in `app/code/Vendor/Example/` instead. It doesn't need a
+`composer.json`, and you skip the two `composer` commands.
+
+## Add features
+
+Never edit files in `vendor/`. Use the extension point that fits the change:
+
+| To | Use | Details |
+|----|-----|---------|
+| Change the arguments or the result of a public method | A plugin | [Plugins](/docs/{{version}}/plugins) |
+| React when something happens, such as an order being placed | An observer | [Events](/docs/{{version}}/events) |
+| Add, move or remove blocks on a page | Layout XML | [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates) |
+| Replace a class everywhere | A preference (last resort) | [di.xml](/docs/{{version}}/di_xml) |
+| Add database tables or columns | Declarative schema | [db_schema.xml](/docs/{{version}}/db_schema_xml) |
+| Add Admin settings | `etc/adminhtml/system.xml` | [system.xml](/docs/{{version}}/system_xml) |
+| Run tasks on a schedule | Cron jobs | [Cron jobs](/docs/{{version}}/cron-jobs) |
+| Add a `bin/magento` command | A console command | [CLI commands](/docs/{{version}}/cli-commands) |
+
+### Add a block to the product page
+
+The layout file name is the layout handle: `catalog_product_view.xml` applies to product pages. `product.info.main`
+and `product.info.price` on that page are containers, not blocks, so reference them with `<referenceContainer>`.
+
+`view/frontend/layout/catalog_product_view.xml`:
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="product.info.main">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="vendor.example.returns.note"
+                   template="Vendor_Example::product/returns-note.phtml"
+                   after="product.info.price"/>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+`view/frontend/templates/product/returns-note.phtml`:
+
+```php
+<?php
+/** @var \Magento\Framework\View\Element\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<p class="vendor-example-returns-note"><?= $escaper->escapeHtml(__('Free returns within 30 days.')) ?></p>
+```
+
+Run `bin/magento cache:flush` after you add or change a layout file. Until then, the cached product page doesn't show
+the block. Themes can move or remove containers, so check the layout of the theme you target. Put logic into a view
+model instead of the template, as described in
+[Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates).
+
+### Change core behavior with a plugin
+
+A subclass of a core class changes nothing by itself, because Mage-OS keeps creating the original class. To change what
+a public method returns, write a plugin. Declared in `etc/frontend/di.xml`, it only applies to the storefront:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Catalog\Model\Product">
+        <plugin name="vendor_example_add_free_shipping_label" type="Vendor\Example\Plugin\AddFreeShippingLabel"/>
+    </type>
+</config>
+```
+
+`Plugin/AddFreeShippingLabel.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Example\Plugin;
+
+use Magento\Catalog\Model\Product;
+
+class AddFreeShippingLabel
 {
-    protected $eventManager;
-
-    public function __construct(EventManager $eventManager)
+    public function afterGetName(Product $subject, ?string $result): ?string
     {
-        $this->eventManager = $eventManager;
-    }
+        if ($result === null) {
+            return null;
+        }
 
-    public function someMethod()
-    {
-        // Dispatching the custom event
-        $this->eventManager->dispatch('myextension_custom_event', ['data' => $someData]);
+        return $result . ' - ' . __('Free shipping');
     }
 }
 ```
 
-### Listening to an Event <a name="listening-to-an-event"></a>
+Mage-OS compiles plugins into the generated interceptor classes, so `cache:flush` alone doesn't pick up a new plugin.
+After you add, change or remove a plugin declaration, delete the generated code and flush the cache:
 
-To listen to an event, create an observer class as shown in the previous example and define it in the `events.xml` file
-of your extension.
+```bash
+rm -rf generated/code/* generated/metadata/*
+bin/magento cache:flush
+```
 
-## 7. Creating a Command Line Interface (CLI) Command <a name="creating-a-cli-command"></a>
+If no plugin or event fits, a preference in `etc/di.xml` replaces a class or interface implementation everywhere. Only
+one preference per type can win, so two extensions that replace the same class conflict. Implementing an interface
+marked `@api` is safer than extending a class:
 
-Magento 2 allows you to create custom CLI commands that can be executed from the command line. To create a CLI command,
-follow these steps:
+```xml
+<preference for="Magento\Contact\Model\MailInterface" type="Vendor\Example\Model\ContactMail"/>
+```
 
-### 1. Create a PHP class 
+### Add a CLI command
 
-The PHP class extends the `Command` class from the `Symfony\Component\Console` namespace.
-
-Implement the necessary methods, including `configure` and `execute`, which define the command's configuration and
-behavior.
-
-Example:
+`Console/Command/HelloCommand.php`:
 
 ```php
 <?php
-namespace MyVendor\MyExtension\Console\Command;
+
+declare(strict_types=1);
+
+namespace Vendor\Example\Console\Command;
 
 use Symfony\Component\Console\Command\Command;
+use Symfony\Component\Console\Input\InputArgument;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 
-class MyCommand extends Command
+class HelloCommand extends Command
 {
-    protected function configure()
+    protected function configure(): void
     {
-        $this->setName('myextension:mycommand')
-            ->setDescription('My custom CLI command');
+        $this->setName('vendor:example:hello')
+            ->setDescription('Prints a greeting')
+            ->addArgument('name', InputArgument::OPTIONAL, 'Who to greet', 'world');
     }
 
-    protected function execute(InputInterface $input, OutputInterface $output)
+    protected function execute(InputInterface $input, OutputInterface $output): int
     {
-        // Custom command logic goes here
+        $output->writeln(sprintf('Hello, %s!', $input->getArgument('name')));
+
+        return Command::SUCCESS;
     }
 }
 ```
 
-### 2. Register your command in the `di.xml` file of your extension.
-
-Regular commands are registered in the `Magento\Framework\Console\CommandListInterface` class.
-
-Example:
+Mage-OS 4.0 uses Symfony Console 7.4, where `execute()` must return an exit code: `Command::SUCCESS`,
+`Command::FAILURE` or `Command::INVALID`. Register the command in `etc/di.xml`:
 
 ```xml
-<!-- file: di.xml -->
-<type name="Magento\Framework\Console\CommandListInterface">
-    <arguments>
-        <argument name="commands" xsi:type="array">
-            <item name="myextension_mycommand" xsi:type="object">MyVendor\MyExtension\Console\Command\MyCommand</item>
-        </argument>
-    </arguments>
-</type>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\Console\CommandListInterface">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="vendor_example_hello" xsi:type="object">Vendor\Example\Console\Command\HelloCommand</item>
+            </argument>
+        </arguments>
+    </type>
+</config>
 ```
 
+```bash
+bin/magento cache:clean config
+bin/magento vendor:example:hello Alice
+```
 
-## 8. Packaging and Installing Extensions <a name="packaging-and-installing-extensions"></a>
+Until you clean the `config` cache, `bin/magento` doesn't know the new command.
 
-To package and install your extension, you need to create a module package. This can be done using the Composer
-packaging mechanism. Refer to the official Magento 2 documentation for detailed instructions on how to package and
-install extensions.
+[CLI commands](/docs/{{version}}/cli-commands) covers dependencies, options and proxies.
 
-## 9. Testing Extensions <a name="testing-extensions"></a>
+## Distribute it with Composer
 
-Testing is an integral part of extension development. Magento 2 provides a testing framework that allows you to write
-unit tests, integration tests, and functional tests for your extensions. Follow the official Magento 2 testing
-documentation for guidelines on how to write tests for your extensions.
+### Tag versions
 
-## 10. Best Practices <a name="best-practices"></a>
+Composer reads versions from Git tags. Follow semantic versioning, so that projects can update safely:
 
-Here are some best practices to keep in mind when developing Magento 2 extensions:
+- Patch release (`1.3.1`): bug fixes only.
+- Minor release (`1.4.0`): new features; existing behavior keeps working.
+- Major release (`2.0.0`): changes that can break code or setups that depend on your extension, for example a changed
+  `@api` interface, a renamed configuration path or a removed event.
 
-- Follow Magento's coding standards and best practices.
-- Use dependency injection to decouple your classes and improve testability.
-- Leverage the Magento 2 cache system to improve performance.
-- Write clear and meaningful documentation for your extension.
-- Regularly update your extension to ensure compatibility with new Magento versions.
+```bash
+git tag 1.4.0
+git push origin 1.4.0
+```
 
-Congratulations! You now have a comprehensive understanding of Magento 2 extension development. Start exploring the vast
-possibilities of extending Magento 2 and creating powerful customizations for your clients or projects. Happy coding!
+### Install from a Git repository
+
+In the shop project, add the repository once and require a version range:
+
+```bash
+composer config repositories.vendor-example vcs git@github.com:vendor/module-example.git
+composer require vendor/module-example:^1.4
+bin/magento module:enable Vendor_Example
+bin/magento setup:upgrade
+```
+
+`^1.4` allows every `1.x` release from `1.4.0` on, so `composer update vendor/module-example` installs fixes and
+features but never `2.0.0`. `~1.4.0` allows only patch releases of `1.4`.
+
+### Use a private Composer repository
+
+With more than a few packages, serve them from one Composer repository instead of listing every Git repository, for
+example with Satis or Private Packagist. Mage-OS itself is installed the same way, from `https://repo.mage-os.org/`.
+Add the repository and its credentials once per project:
+
+```bash
+composer config repositories.vendor composer https://composer.example.com/
+composer config http-basic.composer.example.com USERNAME TOKEN
+```
+
+The second command stores the credentials in `auth.json` in the project root. Don't commit that file.
+
+### Before you tag a release
+
+- `composer validate` reports no errors.
+- The [coding standard](/docs/{{version}}/magento-2-coding-standards) and [static tests](/docs/{{version}}/static-testing)
+  pass.
+- [Unit tests](/docs/{{version}}/unit-testing) and [integration tests](/docs/{{version}}/integration-testing) pass.
+- `bin/magento setup:upgrade` and `bin/magento setup:di:compile` run without errors on a project with the supported
+  Mage-OS version.
+
+## Related pages
+
+- [Best practices for extension development](/docs/{{version}}/best-practices-for-extension-development)
+- [Module development](/docs/{{version}}/module-development)
+- [Plugins](/docs/{{version}}/plugins)
+- [di.xml](/docs/{{version}}/di_xml)
