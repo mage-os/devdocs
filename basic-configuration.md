@@ -1,125 +1,197 @@
 ---
-description: Explore the Mage-OS Basic Configuration guide for setting up system preferences, store settings, payment methods, and shipping options in Magento 2. Perfect for tailoring your eCommerce site to business needs.
-keywords: Mage-OS, Magento 2 configuration, basic settings, store setup, payment methods, shipping configuration, eCommerce, system settings, Magento 2 guide, Magento store customization, Magento basic setup
+description: The main sections of app/etc/env.php, such as the database connection and encryption key, and how to override values with environment variables.
+keywords: Mage-OS, env.php, app/etc/env.php, basic configuration, deployment configuration, database connection, environment variables, admin URL, encryption key, crypt key, downloadable domains
 ---
-# Basic Configuration Documentation
+# Basic Configuration
 
 [TOC]
 
-This document provides instructions on how to perform basic configuration in Magento 2. Magento 2 is a powerful
-e-commerce platform built on PHP, and understanding how to configure it is essential for creating a successful online
-store. In this guide, we will cover the most important configuration settings and provide concrete examples and code
-snippets to help you understand and implement them.
+Mage-OS keeps the settings that depend on the environment, such as the database connection, the Admin URL and the
+encryption key, in `app/etc/env.php`. This page describes its main sections and how to override values with
+[environment variables](#environment-variables). Settings you can also change in the Admin live in the database and in
+`app/etc/config.php`.
 
-## System Configuration
+## Environment Configuration in `app/etc/env.php`
 
-The system configuration in Magento 2 allows you to set up and manage various aspects of your e-commerce store.
+The `app/etc/env.php` file is written by the installer and by commands such as `bin/magento setup:config:set`. It's
+specific to one environment, so don't commit it.
 
-To access the system configuration, follow these steps:
+### Database Connection
 
-1. Log in to the Magento 2 admin panel.
-2. Navigate to **Stores** > **Configuration**.
+The `db` section in `app/etc/env.php` contains the database connection information. Mage-OS uses it to connect to the
+database. The following snippet shows the settings that the installer writes:
 
-### Example: Changing the Base URL
+```php
+// app/etc/env.php
+return [
+    // ...
+    'db' => [
+        'connection' => [
+            'default' => [
+                'host' => 'YOUR_DATABASE_HOST',
+                'dbname' => 'YOUR_DATABASE_NAME',
+                'username' => 'YOUR_DATABASE_USER',
+                'password' => 'YOUR_DATABASE_PASSWORD',
+                'model' => 'mysql4',
+                'engine' => 'innodb',
+                'active' => '1',
+                'driver_options' => [
+                    1014 => false // PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT. @see https://www.php.net/manual/en/ref.pdo-mysql.php
+                ]
+            ]
+        ],
+        'table_prefix' => '' // Add a table prefix here if you share this database with other applications. Not recommended.
+    ],
+    // ...
+];
+```
 
-One of the most crucial system configuration settings is the Base URL. This setting determines the URL that customers
-will use to access your store.
+> **Note**
+> Mage-OS 4.0.0 has no read replica support: it reads and writes through the `default` connection. A
+> `slave_connection` section under `db` is ignored, even when its host can't be reached. To scale the database, see
+> [Scalability options and recommendations](/docs/{{version}}/scalability-options-and-recommendations).
 
-To change the Base URL:
+### Backend Front Name
 
-1. Go to **Stores** > **Configuration**.
-2. In the left-hand menu, click on **General** > **Web**.
-3. Expand the **Base URLs (Secure)** or **Base URLs (Unsecure)** section, depending on your requirements.
-4. Enter the desired URL in the **Base URL** field.
-5. Click on **Save Config**.
+The `backend` section in `app/etc/env.php` contains the backend front name. Mage-OS uses it to build the URL of the Admin. The following snippet shows an example:
 
-## Store Configuration
+```php
+// app/etc/env.php
+return [
+    // ...
+    'backend' => [
+        'frontName' => 'admin' // To lower the risk of brute-force attacks, change this to something unique.
+    ],
+    // ...
+];
+```
 
-Store configuration settings in Magento 2 allow you to customize various aspects related to your store's appearance and
-functionality.
+### Cryptographic Key
 
-To access the store configuration, follow these steps:
+The `crypt` section in `app/etc/env.php` contains the cryptographic key. Mage-OS uses it to encrypt sensitive data,
+such as API credentials and other encrypted configuration values. The following snippet shows an example:
 
-1. Log in to the Magento 2 admin panel.
-2. Navigate to **Stores** > **Configuration**.
+```php
+// app/etc/env.php
+return [
+    // ...
+    'crypt' => [
+        'key' => 'YOUR_CRYPT_KEY'
+    ],
+    // ...
+];
+```
 
-### Example: Changing the Store Name
+> **Note**  
+> The `key` value can hold several keys, separated by line breaks. Mage-OS encrypts new data with the last key and can
+> still decrypt data that was encrypted with an older one. This lets you change the key without losing access to
+> existing encrypted data.
 
-The store name is displayed prominently on your website and should reflect your brand and business.
+### Directories
 
-To change the store name:
+The `directories` section in `app/etc/env.php` only has one child element, `document_root_is_pub`. Mage-OS uses it
+to determine whether the document root is the `pub` directory. The following snippet shows the default value:
 
-1. Go to **Stores** > **Configuration**.
-2. In the left-hand menu, click on **General** > **Store Information**.
-3. Enter the desired store name in the **Store Name** field.
-4. Click on **Save Config**.
+```php
+// app/etc/env.php
+return [
+    // ...
+    'directories' => [
+        'document_root_is_pub' => true
+    ],
+    // ...
+];
+```
 
-## Catalog Configuration
+### Downloadable Domains
 
-Catalog configuration settings in Magento 2 allow you to manage how your products are displayed, categorized, and
-priced.
+The `downloadable_domains` section in `app/etc/env.php` lists the domains that may host the files of downloadable
+products when a link points to a URL instead of an uploaded file. The installer adds the domains of your store's base URLs. Manage the list with `bin/magento downloadable:domains:add`, `downloadable:domains:remove`, and
+`downloadable:domains:show`. The following snippet shows an example:
 
-To access the catalog configuration, follow these steps:
+```php
+// app/etc/env.php
+return [
+    // ...
+    'downloadable_domains' => [
+        'localhost'
+    ],
+    // ...
+];
+```
 
-1. Log in to the Magento 2 admin panel.
-2. Navigate to **Stores** > **Configuration**.
+### Install Date
 
-### Example: Setting Up Product Categories
+The `install` section in `app/etc/env.php` contains the installation date. Mage-OS checks this value to determine
+whether the application is installed, so don't remove it. The following snippet shows an example:
 
-Product categories help customers navigate your store and find the products they are looking for. To set up product
-categories:
+```php
+// app/etc/env.php
+return [
+    // ...
+    'install' => [
+        'date' => 'Thu, 01 Jan 1970 00:00:00 +0000'
+    ],
+    // ...
+];
+```
 
-1. Go to **Stores** > **Configuration**.
-2. In the left-hand menu, click on **Catalog** > **Catalog**.
-3. Expand the **Category Top Navigation** section.
-4. Enable the **Enable Category Top Navigation Menu** option.
-5. Click on **Save Config**.
+## Environment Variables
 
-## Payment Configuration
+Four mechanisms let you set values from the environment, for example in a container or a deployment pipeline. They
+differ in what they can change:
 
-Payment configuration settings in Magento 2 allow you to set up and manage the payment methods available to your
-customers.
+| Mechanism | What it changes |
+|-----------|-----------------|
+| `CONFIG__<SCOPE>__<PATH>` | A system configuration value (**Stores > Configuration**), not `env.php`. |
+| `MAGENTO_DC__OVERRIDE` | Whole top-level sections of `env.php`, given as JSON. |
+| `#env(NAME, "default")` in `env.php` | A single value, if Mage-OS reads it by its own key. |
+| `MAGENTO_DC_<PATH>` | A single value, with the same limit and some more. |
 
-To access the payment configuration, follow these steps:
+### System configuration
 
-1. Log in to the Magento 2 admin panel.
-2. Navigate to **Stores** > **Configuration**.
+Set `CONFIG__DEFAULT__<PATH>` for the default scope, with the path in upper case and `/` written as `__`. The value
+overrides the one in the database. For websites and store views, use `CONFIG__WEBSITES__<WEBSITE CODE>__<PATH>` and
+`CONFIG__STORES__<STORE VIEW CODE>__<PATH>`:
 
-### Example: Enabling PayPal Express Checkout
+```bash
+bin/magento config:show general/store_information/name
+CONFIG__DEFAULT__GENERAL__STORE_INFORMATION__NAME="Example Shop" bin/magento config:show general/store_information/name
+```
 
-PayPal Express Checkout is a popular payment method. To enable PayPal Express Checkout:
+If the database holds `Old Name`, the first command prints `Old Name` and the second `Example Shop`.
 
-1. Go to **Stores** > **Configuration**.
-2. In the left-hand menu, click on **Sales** > **Payment Methods**.
-3. Expand the **PayPal Express Checkout** section.
-4. Set the **Enabled** option to **Yes**.
-5. Enter your PayPal API credentials in the appropriate fields.
-6. Click on **Save Config**.
+### Sections of env.php
 
-## Shipping Configuration
+`MAGENTO_DC__OVERRIDE` holds a JSON object. Each top-level key replaces the whole section of the same name in
+`env.php`, so repeat every setting of that section:
 
-Shipping configuration settings in Magento 2 allow you to manage how shipping is calculated and handled in your store.
+```bash
+MAGENTO_DC__OVERRIDE='{"backend":{"frontName":"admin-test"}}' bin/magento info:adminuri
+```
 
-To access the shipping configuration, follow these steps:
+This prints `Admin URI: /admin-test`. The same works for the `db` section, so you can set the whole connection from the
+environment.
 
-1. Log in to the Magento 2 admin panel.
-2. Navigate to **Stores** > **Configuration**.
+### Single values
 
-### Example: Configuring Flat Rate Shipping
+A string value in `env.php` can name an environment variable, with an optional default for when the variable is empty
+or missing:
 
-Flat rate shipping charges a fixed rate for shipping regardless of the order's weight or location. To configure flat
-rate shipping:
+```php
+'backend' => [
+    'frontName' => '#env(ADMIN_PATH, "admin")'
+],
+```
 
-1. Go to **Stores** > **Configuration**.
-2. In the left-hand menu, click on **Sales** > **Shipping Methods**.
-3. Expand the **Flat Rate** section.
-4. Set the **Enabled** option to **Yes**.
-5. Configure the **Title**, **Method Name**, **Price**, and other relevant fields.
-6. Click on **Save Config**.
+Mage-OS resolves the placeholder where it reads a setting by its own key, such as `backend/frontName`. With
+`ADMIN_PATH=shop-admin` the Admin URI is `/shop-admin`, and without the variable it's `/admin`.
 
-## Conclusion
+A variable named `MAGENTO_DC_<PATH>` does the same without touching `env.php`: write the path in upper case with `/`
+as `__`, for example `MAGENTO_DC_INSTALL__DATE`. Mage-OS lowercases the name, so it can't address a key with capital
+letters, such as `backend/frontName`.
 
-In this documentation, we have covered the basic configuration settings in Magento 2, including system, store, catalog,
-payment, and shipping configurations. By following the provided instructions and using the code snippets and examples,
-you can easily configure your Magento 2 store to meet your specific requirements. For more advanced configuration
-options, refer to the official Magento 2 documentation or consult with a Magento developer.
+> **Warning**
+> Neither mechanism reaches the database connection. Mage-OS reads `db/connection` as a whole, so `#env(DB_HOST, "db")`
+> stays a literal host name and the connection fails with "getaddrinfo for #env(DB_HOST, "db") failed", and
+> `MAGENTO_DC_DB__CONNECTION__DEFAULT__HOST` is ignored. Use `MAGENTO_DC__OVERRIDE` with the whole `db` section instead.
