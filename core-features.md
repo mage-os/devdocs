@@ -7,10 +7,11 @@ keywords: Mage-OS features, Magento Open Source, Page Builder, OpenSearch, Multi
 
 [TOC]
 
-Mage-OS 4.0 contains everything in Magento Open Source 2.4.9, plus modules and tools that the Mage-OS community adds.
-This page lists both, with the module behind each feature, so you can find its code and configuration. Adobe
-Commerce-only features, such as B2B, content staging, reward points, gift cards and customer segments, are not part of
-Mage-OS.
+Mage-OS 4.0 is built on Magento Open Source 2.4.9 and adds modules and tools from the Mage-OS community. This page
+lists both, with the module behind each feature, so you can find its code and configuration. Mage-OS leaves out the
+upstream modules that depend on Adobe services: Adobe IMS, Adobe Stock, Advanced Reporting (`Magento_Analytics`) and
+`Magento_Marketplace`. Adobe Commerce-only features, such as B2B, content staging, reward points, gift cards and
+customer segments, are not part of Mage-OS either.
 
 ## What Magento Open Source provides
 

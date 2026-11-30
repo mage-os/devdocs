@@ -280,11 +280,6 @@ set -euo pipefail
 RELEASE=/var/www/shop/releases/20261128-1200
 CURRENT=/var/www/shop/current
 
-switch_release() {
-    ln -sfn "$RELEASE" "$CURRENT.next"
-    mv -T "$CURRENT.next" "$CURRENT"
-}
-
 cd "$RELEASE"
 status=0
 bin/magento setup:db:status || status=$?
@@ -292,17 +287,20 @@ bin/magento setup:db:status || status=$?
 if [ "$status" -eq 2 ]; then
     bin/magento maintenance:enable
     bin/magento setup:upgrade --keep-generated --no-interaction
-    switch_release
-    bin/magento maintenance:disable
 elif [ "$status" -eq 0 ]; then
     bin/magento app:config:import --no-interaction
-    switch_release
 else
     exit "$status"
 fi
 
-bin/magento cache:flush
+ln -sfn "$RELEASE" "$CURRENT.next"
+mv -T "$CURRENT.next" "$CURRENT"
 sudo systemctl reload php8.4-fpm
+bin/magento cache:flush
+
+if [ "$status" -eq 2 ]; then
+    bin/magento maintenance:disable
+fi
 ```
 
 - `setup:db:status` exits with `0` when the database is up to date and `2` when `setup:upgrade` is needed: for new or
@@ -315,15 +313,20 @@ sudo systemctl reload php8.4-fpm
   `setup:upgrade` empties both directories.
 - `--no-interaction` lets the configuration import run without asking, as described above.
 - If a command fails, `set -e` stops the script. After a failed `setup:upgrade`, the store stays in maintenance mode
-  until you fix the cause and run `bin/magento maintenance:disable`.
-- `cache:flush` empties the cache storage and, when Varnish is the caching application, purges Varnish as well.
+  and on the old release until you fix the cause and run `bin/magento maintenance:disable`.
+- `ln` and `mv -T` replace the `current` symlink in one step, so the web server never sees a missing directory.
 - Reloading PHP-FPM clears OPcache. The production PHP settings that ship with Mage-OS
   (`vendor/mage-os/magento2-base/php-fpm.ini.dist`) turn off `opcache.validate_timestamps`, so PHP-FPM runs the old
   code until it's reloaded. The deploy user needs sudo rights for this command. The service name depends on the PHP
   version and the distribution.
+- `cache:flush` empties the cache storage and, when Varnish is the caching application, purges Varnish as well.
+- The order of the last steps matters. PHP-FPM is reloaded right after the switch, so no request runs the old code
+  against the upgraded database. The cache is flushed after the reload, so the old code can't fill it again.
+  Maintenance mode ends last, when the new code and an empty cache are in place.
 
 To roll back a release that didn't change the database, run the script again with the previous release as `RELEASE`:
-`setup:db:status` returns `0`, so the script imports that release's `config.php`, switches back and flushes the cache.
+`setup:db:status` returns `0`, so the script imports that release's `config.php`, switches back, reloads PHP-FPM and
+flushes the cache.
 
 Deployment tools automate release directories, shared paths and the symlink switch; Deployer, for example, ships a
 Magento 2 recipe. Whichever tool you use, check that it runs these steps in this order and passes `--keep-generated`

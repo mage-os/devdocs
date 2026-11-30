@@ -28,11 +28,14 @@ modules, documentation, testing new releases and answering questions on Discord.
 
 ## Mage-OS or Magento Open Source?
 
-Mage-OS is based on Magento Open Source, so a fix can go to either project:
+Mage-OS is based on Magento Open Source and adds its own modules, so a fix can go to one of three places:
 
-- **Mage-OS** ([mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2)): for changes to what Mage-OS adds,
-  such as its `MageOS_` modules and the installer, and for core fixes and improvements you want in the next Mage-OS
-  release. Mage-OS also merges changes that Magento Open Source hasn't merged.
+- **Mage-OS** ([mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2)): for changes to what Mage-OS adds
+  to the core, such as the installer, and for core fixes and improvements you want in the next Mage-OS release.
+  Mage-OS also merges changes that Magento Open Source hasn't merged.
+- **A Mage-OS module** (`MageOS_RMA`, `MageOS_PasskeyAuth` and the other `MageOS_` modules): each has its own
+  repository under [github.com/mage-os](https://github.com/mage-os), usually named after its Composer package, for example
+  [mage-os/module-rma](https://github.com/mage-os/module-rma).
 - **Magento Open Source** ([magento/magento2](https://github.com/magento/magento2)): for fixes that should reach every
   Magento installation. Adobe's [contribution guide](https://developer.adobe.com/commerce/contributor/guides/code-contributions/)
   describes its process. Mage-OS includes an upstream fix once Adobe releases it and Mage-OS ships a release based on
