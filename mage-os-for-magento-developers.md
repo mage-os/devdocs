@@ -29,8 +29,9 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2) exp
 - **An interactive installer** runs with `bin/magento install`. It asks for the environment, database, admin user,
   store, search engine, Redis, RabbitMQ and theme (Hyvä or Luma). `bin/magento setup:install` still works. See the
   [installation guide](/docs/{{version}}/installation-guide).
-- **There are no Adobe modules.** `bin/magento module:status` lists no module with "Adobe" in its name, so extensions
-  that need the Adobe IMS or Adobe Stock modules don't find them.
+- **Some upstream modules are missing.** Mage-OS 4.0.0 doesn't install the Adobe IMS and Adobe Stock modules,
+  Advanced Reporting (`Magento_Analytics`) or `Magento_Marketplace`. Check `bin/magento module:status` before you rely
+  on a core module you know from Magento.
 
 ## Services
 
@@ -44,29 +45,33 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2) exp
   `elgentos/magento2-varnish-extended`. Pass `--backend-host`, `--backend-port`, `--access-list` and `--grace-period`,
   keep the default `--export-version`, and fix the output with `sed`. See
   [Production deployment](/docs/{{version}}/production-deployment).
-- **No database replicas.** An `slave_connection` section in `app/etc/env.php` is ignored. See
+- **No database replicas.** A `slave_connection` section in `app/etc/env.php` is ignored. See
   [Basic configuration](/docs/{{version}}/basic-configuration).
 
 ## Code and caches
 
 - **Plugins are compiled.** `creatuity/magento2-interceptors` generates the plugin calls into the interceptor
   classes, and the plugin list is kept in `generated/metadata/`. After you add, change or remove a plugin
-  declaration, `bin/magento cache:flush` isn't enough:
+  declaration, `bin/magento cache:flush` isn't enough. In developer mode, delete the generated code as well:
 
   ```bash
   rm -rf generated/code/* generated/metadata/*
   bin/magento cache:flush
   ```
 
-  `setup:upgrade` and `setup:di:compile` work as well. See [Plugins](/docs/{{version}}/plugins).
+  `setup:upgrade` without `--keep-generated` deletes it too. In production mode, don't delete these directories on a
+  live store: build the new code with `bin/magento setup:di:compile` and deploy it. See
+  [Plugins](/docs/{{version}}/plugins).
 - **There are 16 cache types.** `compiled_plugins`, from the interceptor module, is the extra one.
-- **Objects can be lazy.** On PHP 8.4 and later, after `setup:di:compile`, most objects are created when you first use
-  them, so a constructor with side effects runs late. Mark such a class with
-  `#[\Magento\Framework\ObjectManager\Attribute\NonLazy]`, or set `'lazy_object_loading_disabled' => true` in
-  `app/etc/env.php`. See the
+- **Objects can be lazy.** On PHP 8.4 and later, after `setup:di:compile`, the object manager creates most core
+  objects only when they are first used. The same goes for your own classes if their constructor does nothing but
+  assign its parameters. So don't rely on a dependency's constructor having run.
+  `#[\Magento\Framework\ObjectManager\Attribute\NonLazy]` on a class makes it eager, and
+  `'lazy_object_loading_disabled' => true` in `app/etc/env.php` turns the feature off. See the
   [architectural overview](/docs/{{version}}/overview-of-the-architectural-components).
-- **The storefront has eight routers.** Besides `standard` and `cms`, Mage-OS adds routers for `robots.txt`,
-  `.well-known/security.txt` and `llms.txt`. CMS pages normally go through the URL rewrite router.
+- **The storefront has eight routers.** Mage-OS adds two to the six of Magento Open Source: one for `llms.txt`
+  (`MageOS_Aeo`) and one for the Ignition error page (`Swissup_Ignition`). CMS pages normally go through the URL
+  rewrite router.
 - **Language packages are empty.** The `mage-os/language-*` packages only contain `language.xml` and
   `registration.php`, no translations.
 - **Developer mode shows the Ignition error page.** `swissup/module-ignition` renders uncaught exceptions in the
@@ -87,7 +92,7 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2) exp
 - **Admin passwords need 12 characters.** `Aligent_Pci4Compatibility` replaces the password rules with a minimum of 12
   characters. `setup:install` accepts a shorter password, but code that validates one, such as the fixture generator,
   doesn't.
-- **API tokens expire after 60 minutes.** The settings are `webapi/jwtauth/admin_expiration` and
+- **Admin and customer tokens expire after 60 minutes.** The settings are `webapi/jwtauth/admin_expiration` and
   `webapi/jwtauth/customer_expiration`.
 
 ## Tools
@@ -95,8 +100,9 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2) exp
 - **Tests and standards:** PHPUnit 12, `mage-os/magento-coding-standard` for `phpcs --standard=Magento2`, and
   `mage-os/magento2-functional-testing-framework` 4.0.0. See [Unit testing](/docs/{{version}}/unit-testing) and
   [Coding standards](/docs/{{version}}/magento-2-coding-standards).
-- **magerun2** ships with Mage-OS: `vendor/bin/n98-magerun2`. It writes settings that `bin/magento config:set` rejects
-  to `app/etc/env.php`, with `config:env:set`.
+- **magerun2** ships with Mage-OS: `vendor/bin/n98-magerun2`. Its `config:env:set` writes a value to
+  `app/etc/env.php`, also for a path without a field in `system.xml`, which `bin/magento config:set` rejects (the
+  Content Security Policy settings, for example).
 - **Other bundled packages:** `swissup/module-ignition`, `avstudnitz/scopehint2`, `element119/module-custom-admin-logo`
   and `mago-assistant/magento2-mago`, an AI assistant for the Admin.
 
@@ -117,3 +123,4 @@ fixed. All issues are on [mage-os/mageos-magento2](https://github.com/mage-os/ma
 | [#444](https://github.com/mage-os/mageos-magento2/issues/444) | `grunt spec` hangs | Install jasmine-core 5. See [JavaScript testing](/docs/{{version}}/javascript-testing). |
 | [#445](https://github.com/mage-os/mageos-magento2/issues/445) | `dev:tests:run unit` exits with 1 even when every test passes | Run PHPUnit directly. See [Unit testing](/docs/{{version}}/unit-testing). |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. See [Troubleshooting](/docs/{{version}}/troubleshooting-common-installation-issues). |
+| [#450](https://github.com/mage-os/mageos-magento2/issues/450) | `#env()` placeholders and `MAGENTO_DC_` variables don't reach the database connection in `env.php` | Set the whole `db` section with `MAGENTO_DC__OVERRIDE`. See [Basic configuration](/docs/{{version}}/basic-configuration). |
