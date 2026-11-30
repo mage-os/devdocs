@@ -87,12 +87,14 @@ You add new elements with `<block>` and `<container>`, and change existing ones 
 ## Templates
 
 A template is a `.phtml` file in the module's `view/frontend/templates/` directory (or in the theme's
-`<Vendor_Module>/templates/`). Layout refers to it as `Vendor_Module::path/to/file.phtml`. Mage-OS makes three
+`<Vendor_Module>/templates/`). Layout refers to it as `Vendor_Module::path/to/file.phtml`. Mage-OS makes four
 variables available in every template:
 
 - `$block`: the block that renders the template.
 - `$escaper`: `Magento\Framework\Escaper`.
 - `$secureRenderer`: `Magento\Framework\View\Helper\SecureHtmlRenderer`, for `<script>` and `<style>` tags.
+- `$localeFormatter`: `Magento\Framework\Locale\LocaleFormatter`, which formats numbers for the store's locale
+  (`formatNumber()`).
 
 Escape every value you print, using the method that matches the context:
 
