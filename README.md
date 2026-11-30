@@ -19,6 +19,19 @@ issue! We're always on the lookout for topics that can add value to Mage-OS DevD
 Want to add a new page? Great! Make sure you reference it in the documentation.md which serves as our central
 navigation. This ensures everyone can find your valuable addition.
 
+## 🔀 Renaming & Removing Pages
+
+The file name of a page is its address on the website, so renaming or removing a page breaks the links and bookmarks
+that point to it. When you rename or remove a page, add a line to `redirects.yml` with the old file name and the page
+that covers the topic now, both without `.md`:
+
+```yaml
+old-page-name: new-page-name
+```
+
+The website then sends visitors of the old address to the new page. Leave a removed page out of the file if no other
+page covers its topic.
+
 ## 📄 Formatting & Structure
 
 Every document you create should start with a `# Headline` and be followed by a `[TOC]`. This helps in generating the
