@@ -45,9 +45,10 @@ server configuration.
 Two-factor authentication (2FA) is mandatory for admin users. `Magento_TwoFactorAuth` is enabled by default. Choose the
 providers admin users must use under **Stores > Configuration > Security > 2FA > Providers to use**
 (`twofactorauth/general/force_providers`): Google Authenticator, Duo Security, Authy, U2F security keys, or Passkey,
-which Mage-OS 4 adds with the `MageOS_PasskeyAuth` module. That module also lets customers sign in with passkeys. As
-long as no provider is selected, the first admin who signs in gets an email with a link to choose them. Each admin user
-then sets up a provider at their first login. Don't disable 2FA on an installation that can be reached from the
+which Mage-OS 4 adds with the `MageOS_PasskeyAuth` module. The module also adds passkey sign-in for customers, which is
+off by default (**Stores > Configuration > Customers > Customer Configuration > Passkey Authentication**,
+`customer/passkey/enabled`). As long as no provider is selected, the first admin who signs in gets an email with a link
+to choose them. Each admin user then sets up a provider at their first login. Don't disable 2FA on an installation that can be reached from the
 internet.
 
 > **Warning**

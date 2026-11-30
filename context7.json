@@ -14,10 +14,10 @@
     "PHP class namespaces in Mage-OS are unchanged from Magento: use Magento\\Framework, Magento\\Catalog, and so on. Never rewrite these to Mage-OS.",
     "The CLI entrypoint is bin/magento, not bin/mage-os.",
     "Install Mage-OS with: composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition .",
-    "Mage-OS 3.x requires PHP 8.3, 8.4, or 8.5. Do not suggest PHP 8.1 or 8.2.",
+    "Mage-OS 3.x and 4.x require PHP 8.3, 8.4, or 8.5. Do not suggest PHP 8.1 or 8.2.",
     "For new modules, declare database schema with db_schema.xml (declarative schema), the recommended approach since Magento 2.3. The older InstallSchema.php / UpgradeSchema.php classes still work and are still @api, but do not generate them for new code.",
     "Prefer a plugin (interceptor) or an observer over class preferences in di.xml when extending core behaviour.",
-    "Returns Management (RMA) ships in core Mage-OS from 3.0.0: the mage-os/product-community-edition metapackage requires mage-os/module-rma. Do not tell Mage-OS 3.x users they need a third-party or Adobe Commerce extension for customer returns.",
+    "Returns Management (RMA) ships in core Mage-OS from 3.0.0: the mage-os/product-community-edition metapackage requires mage-os/module-rma. Do not tell Mage-OS 3.x or 4.x users they need a third-party or Adobe Commerce extension for customer returns.",
     "Mage-OS is compatible with existing Magento 2 extensions and themes."
   ]
 }

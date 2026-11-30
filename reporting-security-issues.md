@@ -1,6 +1,6 @@
 ---
 description: How to report a security vulnerability in Mage-OS or in Magento Open Source code that Mage-OS shares, and how fixes reach Mage-OS releases.
-keywords: Mage-OS, security, vulnerability, responsible disclosure, bug bounty, HackerOne, security@mage-os.org
+keywords: Mage-OS, security, vulnerability, responsible disclosure, bug bounty, Intigriti, security@mage-os.org
 ---
 
 # Reporting Security Issues
@@ -17,7 +17,7 @@ Where you report depends on which code is affected:
 | The issue affects | Report it to |
 |---|---|
 | Only Mage-OS, or a Mage-OS Lab module | `security@mage-os.org` |
-| Code that Mage-OS shares with Magento Open Source | Adobe's bug bounty program on [HackerOne](https://hackerone.com/adobe), or `psirt@adobe.com` if you prefer not to use HackerOne |
+| Code that Mage-OS shares with Magento Open Source | Adobe's bug bounty program on [Intigriti](https://app.intigriti.com/programs/adobe/adobepublic/detail) (since 1 September 2026, Adobe no longer takes new reports on HackerOne), or `psirt@adobe.com` if you prefer not to use Intigriti |
 
 Mage-OS doesn't run a paid bug bounty program. Adobe runs a paid program for Magento Open Source and Adobe Commerce.
 Issues fixed through Adobe's program are released as Magento security patches and incorporated into Mage-OS as soon as
