@@ -1,0 +1,518 @@
+---
+description: Move a Magento Open Source 2.4.8 or 2.4.9 project to Mage-OS 4.0.0 with Composer, check it, undo it, and write extension requirements that install on both.
+keywords: migrate Magento to Mage-OS, Magento Open Source, Mage-OS 4.0.0, composer, product-community-edition, replace, magento/*, mage-os/*, extension requirements, rollback, Adobe IMS, Adobe Stock, Braintree, Magento_Analytics
+---
+
+# Migrate a Magento Open Source project to Mage-OS
+
+[TOC]
+
+Mage-OS 4.0.0 is Magento Open Source 2.4.9 plus community fixes, extra modules and changed defaults, and every
+`mage-os/*` package replaces its `magento/*` counterpart. A Magento Open Source project therefore moves to Mage-OS by
+changing its Composer requirements and running `setup:upgrade`. Your own modules, your database and your `env.php` stay
+as they are. This page lists what to check first, the exact commands, what changes afterwards, how to go back, and which
+packages an extension or theme should require so that it installs on both. For the differences in daily work, read
+[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).
+
+## What was tested
+
+The procedure was run on two Magento Open Source stores with Composer 2.11.1 and PHP 8.4.27, and the checks below are
+from those runs:
+
+- Magento Open Source 2.4.9 with Redis for the cache, the page cache and sessions, and OpenSearch 3.4. It was migrated
+  twice from the same state. The first run produced the numbers in the tables. Before the second run, a module in
+  `app/code` and a module from a Composer path repository were added. Both were still enabled afterwards, and the steps
+  on this page are the ones of that second run.
+- Magento Open Source 2.4.8-p5 with file cache and file sessions, and OpenSearch 3.4.
+
+Both stores had MariaDB 11.8 and the sample data of the `small.xml` performance profile: 1200 products, 32 categories,
+200 customers and 80 orders. The Magento packages came from `https://mirror.mage-os.org/`, a mirror of the Magento
+package repository that needs no Adobe keys. The commands were not run against `repo.magento.com`. Not tried: stores
+older than 2.4.8, PHP 8.2, a Hyvä theme, Varnish, RabbitMQ, multiple websites, and a full production-mode deployment
+(only `setup:di:compile` ran, on the first 2.4.9 run).
+
+## Which Mage-OS release matches which Magento release
+
+Each Mage-OS package replaces the `magento/*` package at one fixed version. `mage-os/framework` 4.0.0 replaces
+`magento/framework` 103.0.9, and that is the framework of Magento 2.4.9. Comparing the replaced versions of every
+package with the Magento product packages gives this table:
+
+| Magento Open Source | Mage-OS releases |
+|---------------------|------------------|
+| 2.4.6-p2            | 1.0.0            |
+| 2.4.6-p3            | 1.0.1, 1.0.2     |
+| 2.4.7-p1            | 1.0.3            |
+| 2.4.7-p2            | 1.0.4            |
+| 2.4.7-p3            | 1.0.5            |
+| 2.4.7-p4            | 1.0.6            |
+| 2.4.8               | 1.1.0, 1.1.1     |
+| 2.4.8-p1            | 1.2.0            |
+| 2.4.8-p2            | 1.3.0, 1.3.1     |
+| 2.4.8-p3            | 2.0.0, 2.1.0     |
+| 2.4.8-p4            | 2.2.0, 2.2.1, 2.2.2 |
+| 2.4.8-p5            | 2.3.0            |
+| 2.4.9               | 3.0.0 to 3.6.0, 4.0.0 |
+
+Mage-OS releases 3.0.0 to 4.0.0 all sit on Magento 2.4.9, because there was no 2.4.9 patch release when this page was
+written. Mage-OS only fixes the latest release (see [Versions and updates](/docs/{{version}}/versions-and-updates)),
+so migrate to the latest release. A 2.4.8-p5 store can go straight to 4.0.0, which includes the step up to the 2.4.9
+code base. Moving to the Mage-OS release in the table that matches your current Magento release was not tried.
+
+The PHP requirement comes from the package metadata: `mage-os/product-community-edition` 4.0.0 requires
+`~8.3.0||~8.4.0||~8.5.0`, while Magento 2.4.8 also allows 8.2. A store on PHP 8.2 needs a PHP upgrade first. See the
+[system requirements](/docs/{{version}}/system-requirements) for the services.
+
+## Check before you migrate
+
+### What Mage-OS does not install
+
+Mage-OS 4.0.0 installs 342 modules on a migrated 2.4.9 store, against 366 on Magento Open Source 2.4.9. 47 modules are
+gone and 23 are new. These are the 47 that go away:
+
+| Group | Modules |
+|-------|---------|
+| Adobe IMS | `Magento_AdobeIms`, `Magento_AdobeImsApi`, `Magento_AdminAdobeIms`, `Magento_AdminAdobeImsTwoFactorAuth` |
+| Adobe Stock | the eight `Magento_AdobeStock*` modules |
+| Advanced Reporting | `Magento_Analytics` and the nine `Magento_*Analytics` modules that depend on it (`Catalog`, `CatalogPageBuilder`, `CmsPageBuilder`, `Customer`, `PageBuilder`, `Quote`, `Review`, `Sales`, `Wishlist`) |
+| Marketplace | `Magento_Marketplace` |
+| Commerce services | `Magento_DataExporter`, `Magento_QueryXml`, `Magento_ServiceProxy`, `Magento_ServicesConnector`, `Magento_ServicesId`, `Magento_ServicesIdGraphQlServer`, `Magento_ServicesIdLayout`, `Magento_SaaSCommon`, `Magento_SalesDataExporter`, `Magento_StoreDataExporter`, `Magento_GraphQlServer`, `Magento_AdminGraphQlServer` |
+| Payment Services | `Magento_PaymentServicesBase`, `Magento_PaymentServicesDashboard`, `Magento_PaymentServicesPaypal`, `Magento_PaymentServicesPaypalGraphQl`, `Magento_PaymentServicesSaaSExport` |
+| PayPal Braintree | `PayPal_Braintree` and its six add-on modules (`CustomerBalance`, `GiftCard`, `GiftCardAccount`, `GiftWrapping`, `GraphQl`, `Reward`) |
+
+The last two groups matter most for a live shop. A store that takes payments through Braintree or Payment Services loses
+that payment method. Braintree can be added back, see [Packages Mage-OS does not
+install](#packages-mage-os-does-not-install). `Magento_AdminAnalytics`, `Magento_GoogleAnalytics` and
+`Magento_PageBuilderAdminAnalytics` stay.
+
+The 23 new modules are the 15 `MageOS_` modules (see [Mage-OS modules](/docs/{{version}}/mage-os-modules)) and eight
+bundled modules: `Magento_InventoryStockVisualizer`, `Aligent_Pci4Compatibility`, `AvS_ScopeHint`,
+`Creatuity_Interception`, `Element119_CustomAdminLogo`, `Elgentos_VarnishExtended`, `MagoAssistant_Mago` and
+`Swissup_Ignition`.
+
+### Which of your packages need them
+
+Ask Composer who requires the packages that go away. Anything other than a `magento/*`, `adobe-commerce/*` or
+`paypal/*` package in the output is an extension of yours that needs one of them:
+
+```shell
+for p in magento/module-adobe-ims-api magento/module-analytics magento/module-marketplace paypal/module-braintree; do
+    composer depends "$p"
+done
+```
+
+On the 2.4.9 store, only Magento's own packages showed up, for example:
+
+```text
+magento/module-catalog-analytics      100.4.6 requires magento/module-analytics (100.4.*)
+magento/module-customer-analytics     100.4.6 requires magento/module-analytics (100.4.*)
+magento/module-page-builder-analytics 1.6.6   requires magento/module-analytics (*)
+...
+magento/product-community-edition     2.4.9   requires magento/module-analytics (100.4.9)
+```
+
+### Record the baseline
+
+Write down what you compare against later. On the stock 2.4.9 store:
+
+```shell
+bin/magento --version
+php -r '$c = include "app/etc/config.php"; echo count($c["modules"]), " modules in config.php\n";'
+bin/magento cache:status | grep -c ': '
+bin/magento indexer:status | grep -c Ready
+bin/magento config:show catalog/search/engine
+composer show magento/product-community-edition | grep versions
+```
+
+```text
+Magento CLI 2.4.9
+366 modules in config.php
+15
+14
+opensearch
+versions : * 2.4.9
+```
+
+Also count the rows you care about, for example in `catalog_product_entity`, `customer_entity`, `sales_order` and
+`url_rewrite`, and the rows of `setup_module` and `patch_list`. The 2.4.9 store had these totals before the switch:
+
+```text
+products  categories  customers  orders  url_rewrites  setup_modules  patches
+1200      32          200        80      1234          8              188
+```
+
+## Back up
+
+Run the migration on a copy of the store first. Then, on the real one, take a database dump and keep the Composer and
+configuration files:
+
+```shell
+mkdir -p ../backup
+mariadb-dump --single-transaction -h db -u magento -p"$DB_PASSWORD" shop | gzip > ../backup/db.sql.gz
+cp composer.json composer.lock app/etc/config.php app/etc/env.php ../backup/
+bin/magento maintenance:enable
+```
+
+Use `mysqldump` instead of `mariadb-dump` on MySQL. The backup of `composer.json`, `composer.lock`, `config.php` and
+`env.php` is what [the way back](#the-way-back) needs. Keep the project in Git as well.
+
+## Switch to Mage-OS
+
+### 1. Change composer.json
+
+Four things change in the root `composer.json`: the repository, the plugin allow list, the product requirement and two
+autoload lines. Replace the Magento repository with `https://repo.mage-os.org/` by hand. The 2.4.9 project template
+stores `repositories` as a list, and `composer config --unset` can't remove an entry from a list:
+
+```json
+"repositories": [
+    {
+        "type": "composer",
+        "url": "https://repo.mage-os.org/"
+    }
+]
+```
+
+Then let Composer change the requirements. Run these in the project root, with `magento/composer` removed only if your
+project requires it (the 2.4.9 project did, the 2.4.8-p5 one did not):
+
+```shell
+composer config 'allow-plugins.mage-os/*' true
+composer remove magento/product-community-edition magento/composer-root-update-plugin \
+    magento/composer-dependency-version-audit-plugin magento/composer --no-update
+composer remove --dev magento/magento-coding-standard magento/magento2-functional-testing-framework --no-update
+composer require mage-os/product-community-edition:4.0.0 mage-os/composer-root-update-plugin:4.0.0 \
+    mage-os/composer-dependency-version-audit-plugin:4.0.0 --no-update
+composer require --dev mage-os/magento-coding-standard:4.0.0 mage-os/magento2-functional-testing-framework:4.0.0 \
+    --no-update
+```
+
+Mage-OS ships its own `MageOS\Installer` classes for `bin/magento install`, and the root `composer.json` has to
+autoload them. Nothing adds these lines for you: on the Magento project,
+`composer require-commerce mage-os/product-community-edition:4.0.0 --no-update` only added the requirement line to the
+root file. Without them every `bin/magento` call stops with
+`Class "MageOS\Installer\Console\Command\InstallCommand" not found`. Add one line each to `autoload` and `autoload-dev`:
+
+```json
+"autoload": {
+    "psr-4": {
+        "Magento\\": "app/code/Magento/",
+        "Magento\\Framework\\": "lib/internal/Magento/Framework/",
+        "Magento\\Setup\\": "setup/src/Magento/Setup/",
+        "MageOS\\Installer\\": "setup/src/MageOS/Installer/"
+    }
+},
+"autoload-dev": {
+    "psr-4": {
+        "MageOS\\Installer\\Test\\": "setup/tests/"
+    }
+}
+```
+
+Keep the other entries of both blocks. The `autoload-dev` block above shows only the new line.
+
+A project from Magento 2.4.8 or older has older `require-dev` pins, such as `phpunit/phpunit` `^10.5` and
+`symfony/finder` `^6.4`, that conflict with Mage-OS 4.0.0. The 2.4.8-p5 store stopped with
+`mage-os/magento2-base 4.0.0 requires symfony/finder ^7.4 -> ... conflicts with your root composer.json require (^6.4)`.
+Copy the `require-dev` block from the Mage-OS project template into your `composer.json`:
+
+```shell
+composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition:4.0.0 \
+    /tmp/mageos-template --no-install
+```
+
+The 2.4.9 store already had the right pins.
+
+### 2. Preview the change
+
+A dry run shows what Composer would do and fails early if an extension can't be resolved. Use the full update, not
+`composer update mage-os/product-community-edition --with-all-dependencies`: on the 2.4.8-p5 store the narrow command
+failed because the locked `magento/magento-allure-phpunit` required `phpunit/phpunit ^10`.
+
+```shell
+composer update --with-all-dependencies --dry-run
+```
+
+```text
+Lock file operations: 428 installs, 2 updates, 412 removals
+```
+
+That was the 2.4.9 store. The 2.4.8-p5 store printed `438 installs, 47 updates, 419 removals`. The removals are the
+`magento/*` packages, which `mage-os/*` replaces, and the packages from the table above. If an extension needs a package
+that Mage-OS doesn't have, the dry run stops here with a `Problem` section. See
+[Packages Mage-OS does not install](#packages-mage-os-does-not-install).
+
+### 3. Install
+
+Delete `vendor/` before you update. On the first run of the 2.4.9 store I ran
+`composer update mage-os/product-community-edition --with-all-dependencies` without doing that, and Composer stopped
+half-way with this error, after it had already removed the Magento packages:
+
+```text
+Plugin initialization failed (Library 'magento/framework' from '.../vendor/mage-os/framework' has been already defined
+in '.../vendor/magento/framework'.), uninstalling plugin
+    Install of mage-os/inventory-composer-installer failed
+```
+
+`composer install` finished the job on a second run. With `vendor/` deleted first, the update finished in one run, in
+22 seconds on the 2.4.8-p5 store and in 14 seconds on the second run of the 2.4.9 store:
+
+```shell
+rm -rf vendor
+composer update --with-all-dependencies
+```
+
+```text
+Lock file operations: 438 installs, 47 updates, 419 removals
+Writing lock file
+Installing dependencies from lock file (including require-dev)
+Package operations: 643 installs, 0 updates, 0 removals
+```
+
+That output is from the 2.4.8-p5 store.
+
+The Composer warnings about abandoned packages are normal. After the update, `composer show magento/framework` finds
+nothing, and `composer show mage-os/framework` lists `names : mage-os/framework, magento/framework`.
+
+### 4. Clear the old caches and generated code
+
+The caches still describe the Magento modules. On the 2.4.9 store with Redis, the first `bin/magento` call after the
+update stopped with this error, and so did `cache:flush`, because the cache lives in Redis and `cache:flush` itself
+needs a working `bin/magento`:
+
+```text
+Failed to load core Magento commands: Class "Magento\AdminAdobeIms\Console\Command\AdminAdobeImsEnableCommand" does not
+exist in .../vendor/mage-os/framework/Code/Reader/ClassReader.php:34
+```
+
+Delete the generated code and the file caches, and flush the Redis or Valkey databases listed under `cache` in
+`app/etc/env.php`. Deleting the files alone didn't help. For the database numbers 10 (cache) and 11 (page cache) of that
+store:
+
+```shell
+rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/* var/view_preprocessed/*
+redis-cli -h redis -n 10 flushdb
+redis-cli -h redis -n 11 flushdb
+```
+
+The 2.4.8-p5 store, which has file caches only, had nothing to flush. Check that the command line works:
+
+```shell
+bin/magento --version
+```
+
+```text
+Mage-OS CLI 4.0.0 (based on Magento 2.4.9)
+```
+
+### 5. Upgrade the database and rebuild
+
+`app/etc/config.php` still lists the Magento modules at this point. `setup:upgrade` rewrites it, runs the new schema and
+data patches, and deletes `generated/code` and `generated/metadata` itself. It took between 4.5 and 5.6 seconds on the
+three runs:
+
+```shell
+bin/magento setup:upgrade
+bin/magento setup:db:status
+bin/magento cache:enable compiled_plugins
+bin/magento indexer:reindex
+bin/magento maintenance:disable
+```
+
+```text
+Upgrade completed successfully.
+...
+All modules are up to date.
+```
+
+Don't run `setup:upgrade --dry-run=true` as a preview. It still rewrites `app/etc/config.php`. That is how Magento
+Open Source 2.4.9 behaves as well: it added a new module to `config.php` in a test. `bin/magento setup:db:status` lists
+the pending changes without touching anything.
+
+`compiled_plugins` is the cache type of the interceptor module Mage-OS adds. It is disabled after a migration because
+`env.php` lists only the 15 cache types of Magento. A new Mage-OS installation enables it.
+
+For a production store, then run `bin/magento setup:di:compile` (9 seconds on the test store) and
+`bin/magento setup:static-content:deploy`. See [Production deployment](/docs/{{version}}/production-deployment).
+
+## Check the result
+
+Compare against the baseline. These are the numbers from the 2.4.9 store:
+
+| Check | Before | After |
+|-------|--------|-------|
+| `bin/magento --version` | `Magento CLI 2.4.9` | `Mage-OS CLI 4.0.0 (based on Magento 2.4.9)` |
+| Modules in `config.php` | 366 | 342, none disabled |
+| Installed Composer packages | 622, of which 397 `magento/*` | 638, of which 0 `magento/*` and 371 `mage-os/*` |
+| Cache types | 15 | 16, `compiled_plugins` disabled until you enable it |
+| Indexers | 14 | 11 |
+| `setup_module` rows / patches | 8 / 188 | 9 / 210 |
+| Products, categories, customers, orders, URL rewrites | 1200, 32, 200, 80, 1234 | unchanged |
+| Search engine | `opensearch` | `opensearch`, same host and index prefix |
+
+What these numbers mean:
+
+- **Version.** `composer show mage-os/product-community-edition` prints `versions : * 4.0.0`. PHP code that asks
+  `Magento\Framework\App\ProductMetadataInterface` for the version still gets `2.4.9` from `getVersion()` and `Magento`
+  from `getName()`, so version checks in extensions keep working. `getDistributionName()` and
+  `getDistributionVersion()` of the same class return `Mage-OS` and `4.0.0`.
+- - **Modules.** `bin/magento module:status` lists 342 enabled modules and none disabled. The 47 removed modules are
+  gone from `config.php`, the 23 new ones are enabled. The 2.4.8-p5 store went from 365 to 342 modules. On the second
+  run of the 2.4.9 store, the two custom modules were still enabled and the count was 344.
+- **Indexers.** The three feeds of the removed commerce services are gone: `sales_order_data_exporter`,
+  `sales_order_status_data_exporter` and `store_data_exporter`.
+- **`env.php`.** `setup:upgrade` doesn't touch it. Database, Redis cache, page cache and session settings stay, and so
+  does the search configuration in the database. Only `cache:enable compiled_plugins` adds a line.
+- **Search.** `indexer:reindex` created a new index with the same prefix (`migtest_product_1_v3` became
+  `migtest_product_1_v4`), and the storefront search found 816 products as before.
+- **Leftovers.** `setup_module` keeps the rows of the removed modules, and 26 tables of the removed modules stay in the
+  database, for example `adobe_stock_asset`, `braintree_transaction_details`, `data_exporter_uuid`,
+  `payment_services_store_data_production_submitted_hash` and `sales_data_exporter_orders`. They did no harm in the
+  tests: `setup:db:status` stayed up to date. Drop them only when you are sure that you won't go back.
+
+Then test the store itself. The storefront home page, a search result page, `/admin` and the GraphQL endpoint answered
+on both stores, and a GraphQL product search returned `total_count` 816. Place a test order and run the cron jobs, and
+test each payment method that you use.
+
+## The way back
+
+Everything the procedure changes is in Composer, `app/etc/config.php`, the caches and the database. These steps put the
+2.4.9 store back to Magento Open Source:
+
+```shell
+bin/magento maintenance:enable
+cp ../backup/composer.json ../backup/composer.lock .
+composer config 'allow-plugins.mage-os/*' true
+rm -rf vendor generated/code/* generated/metadata/* var/cache/* var/page_cache/* var/view_preprocessed/*
+composer install
+cp ../backup/config.php ../backup/env.php app/etc/
+redis-cli -h redis -n 10 flushdb
+redis-cli -h redis -n 11 flushdb
+bin/magento --version
+bin/magento setup:upgrade
+bin/magento maintenance:disable
+```
+
+```text
+Magento CLI 2.4.9
+```
+
+Three details cost time during the test:
+
+- The old `composer.json` doesn't list `mage-os/*` under `allow-plugins`, so Composer refuses to run while the Mage-OS
+  plugins are still in `vendor/`: `mage-os/composer-dependency-version-audit-plugin contains a Composer plugin which is
+  blocked by your allow-plugins config`.
+- Delete `vendor/` here as well. A plain `composer install` on top of the Mage-OS `vendor/` stopped with the same
+  `Library 'magento/framework' ... has been already defined` error as the way forward. After a second run it failed with
+  `Higher matching version 0.5.0 of magento/magento-composer-installer was found in public repository packagist.org than
+  0.4.0 in private https://mirror.mage-os.org`, because the audit plugin was by then installed. With a clean `vendor/`
+  the same message is only a warning.
+- Restore `env.php` as well as `config.php`, otherwise it still lists `compiled_plugins`.
+
+The database doesn't have to go back. The restored Magento 2.4.9 store ran on the migrated database: `setup:db:status`
+reported all modules up to date, `setup:upgrade` completed, and the storefront, `/admin` and the search page answered
+with 200. The Mage-OS tables, patch rows and `setup_module` row (`MageOS_ShoppingFeed`) stayed in the database. To get
+the exact old state, drop the database, recreate it and import the dump. That also removes every order placed since the
+dump, so do it only while the store is in maintenance mode:
+
+```shell
+mariadb -h db -u magento -p"$DB_PASSWORD" -e "DROP DATABASE shop; CREATE DATABASE shop"
+gunzip -c ../backup/db.sql.gz | mariadb -h db -u magento -p"$DB_PASSWORD" shop
+bin/magento setup:db:status
+```
+
+After the import, the row counts of the baseline were back (8 `setup_module` rows, 188 patches) and `setup:db:status`
+reported `All modules are up to date.`
+
+## What an extension or theme should require
+
+Every `mage-os/*` package replaces its `magento/*` counterpart, and `repo.mage-os.org` also publishes 396 `magento/*`
+alias metapackages (type `metapackage`) that require the Mage-OS package. The alias `magento/framework` 103.0.9
+requires `mage-os/framework` 4.0.0. So a requirement on a `magento/*` package resolves on a Mage-OS project, except for
+the packages in [the next section](#packages-mage-os-does-not-install). A requirement on a `mage-os/*` package doesn't
+resolve on a Magento project.
+
+Throwaway modules and a theme were required against a real Mage-OS 4.0.0 project and against the Magento 2.4.9 project:
+
+| Extension requires | Mage-OS 4.0.0 project | Magento 2.4.9 project |
+|--------------------|-----------------------|-----------------------|
+| `magento/framework: ^103.0`, `magento/module-catalog: ^104.0` | installed, module enabled by `setup:upgrade` | installed, module enabled by `setup:upgrade` |
+| `magento/theme-frontend-luma: ^100.4`, `magento/framework: ^103.0` (a child theme) | resolves | resolves |
+| `mage-os/framework: ^4.0`, `mage-os/module-catalog: ^4.0` | resolves | fails: `mage-os/framework ^4.0 -> could not be found in any version` |
+| `magento/product-community-edition: >=2.4.7 <2.4.10` | resolves | resolves |
+| `magento/module-catalog: ^104.0.10` | fails: `found magento/module-catalog[104.0.6-p2, ..., 104.0.9] but it does not match the constraint` | fails: no stable version |
+
+The rule that follows:
+
+- **Require `magento/*` packages.** Use the module and framework packages you use, with ranges that contain the versions
+  of the Magento releases you support, for example `"magento/framework": "^103.0"` and
+  `"magento/module-catalog": "^104.0"`. That installs on both. Require `mage-os/*` packages only for the modules that
+  exist only in Mage-OS, such as `mage-os/module-rma`, and then the extension is for Mage-OS only.
+- **For a theme, require `magento/theme-frontend-luma: ^100.4`** and not `mage-os/theme-frontend-luma: ^4.0`. A child
+  theme with that requirement resolved on both projects.
+- **Don't rely on a newer patch version than the one Mage-OS replaces.** The `replace` entry names an exact version,
+  not the Mage-OS version: `mage-os/module-catalog` 4.0.0 replaces `magento/module-catalog` 104.0.9, so
+  `^104.0.10` can't be satisfied until Mage-OS publishes a release that replaces a newer one.
+- **Avoid `magento/product-community-edition` as a requirement.** It resolves on Mage-OS 4.0.0, whose product package
+  replaces 2.4.9, but the package metadata of Mage-OS 3.6.0 and earlier has no such `replace` entry. On a project pinned
+  to `mage-os/product-community-edition` `3.6.0`, Composer reported `magento/product-community-edition 2.4.9 requires
+  mage-os/product-community-edition 4.0.0 -> found mage-os/product-community-edition[4.0.0] but it conflicts with your
+  root composer.json require (3.6.0)`. Require the modules you need instead.
+- **Keep packages that Mage-OS doesn't install optional.** Put them under `suggest` instead of `require`, and let the
+  code check for them at runtime. See the next section. That is a recommendation. It was not run.
+
+## Packages Mage-OS does not install
+
+The product package of Mage-OS 4.0.0 doesn't require `adobe-commerce/adobe-ims-metapackage` or
+`adobe-commerce/os-extensions-metapackage`, and it requires 8 fewer `magento/*` module packages than Magento 2.4.9
+(`module-analytics`, `module-marketplace` and six `*-analytics` modules). What happens when an extension requires one of
+those depends on the package. On a Mage-OS 4.0.0 project, with only `repo.mage-os.org` configured:
+
+| Package | `composer require` result |
+|---------|---------------------------|
+| `magento/module-analytics`, `magento/module-marketplace` and the other `magento/*-analytics` modules | Installs `mage-os/module-analytics` 4.0.0 or `mage-os/module-marketplace` 4.0.0. The modules work: after `setup:upgrade`, `Magento_Analytics` and `Magento_Marketplace` were enabled and `setup:db:status` was up to date. |
+| `magento/module-adobe-stock-image-api` | Installs `mage-os/module-adobe-stock-image-api` 4.0.0. |
+| `magento/adobe-stock-integration` | Fails. `mage-os/module-adobe-stock-admin-ui` requires `mage-os/module-admin-adobe-ims`, which is not published. |
+| `magento/module-adobe-ims-api`, `magento/module-admin-adobe-ims`, `magento/module-adobe-ims` | Fails: `Could not find a matching version of package magento/module-adobe-ims-api`. |
+| `magento/services-connector` | Fails with the same message. `magento/module-services-id`, `magento/payment-services`, `magento/module-data-exporter` and the other commerce services packages are not in the package list of `repo.mage-os.org` either. |
+| `paypal/module-braintree` | Fails: `Could not find package paypal/module-braintree`. |
+| `magento/magento2-base` | Fails. `mage-os/magento2-base` exists but doesn't replace it. |
+
+In a full migration, an extension that requires `magento/module-adobe-ims-api` makes the dry run of the update fail:
+
+```text
+Root composer.json requires acme/module-needs-adobe-ims @dev -> satisfiable by acme/module-needs-adobe-ims[1.0.0].
+acme/module-needs-adobe-ims 1.0.0 requires magento/module-adobe-ims-api ^2.2 -> found
+magento/module-adobe-ims-api[2.2.3] in the lock file but not in remote repositories, make sure you avoid updating this
+package to keep the one from the lock file.
+```
+
+You have three options:
+
+- **Drop the extension**, or the part of it that needs Adobe IMS, Adobe Stock, Payment Services or the commerce
+  services. Mage-OS neither installs those modules nor publishes packages for most of them.
+- **Keep the Magento repository for those packages only.** Add it after the Mage-OS repository in `repositories`.
+  Composer takes a package from the first repository that has it, so the Mage-OS repository should still win for
+  everything it publishes, including the `magento/*` aliases. In a test, with `https://mirror.mage-os.org/` standing in
+  for the Magento repository, the dry run of the full update resolved with the extension kept, and
+  `composer require magento/module-adobe-ims-api` installed `magento/module-adobe-ims-api` 2.2.3 on a migrated store.
+  After `setup:upgrade`, `Magento_AdobeImsApi` was enabled and the database was up to date. The real Magento repository
+  needs your Adobe keys in `auth.json`, which was not tested.
+- **Install Braintree the same way.** With the Magento repository added, `composer require paypal/module-braintree`
+  installed version 4.8.0 and its dependencies, `setup:upgrade` ran, and the seven `PayPal_Braintree*` modules were
+  enabled on the Mage-OS store. I didn't test a payment.
+
+## Problems found while testing
+
+These are the places where the procedure didn't go the way the Magento or Mage-OS documentation suggests. The page's
+steps contain the workaround for each:
+
+- `composer update` from a project with Magento packages in `vendor/` stops with `Library 'magento/framework' ... has
+  been already defined`, and the way back does too. Deleting `vendor/` first avoids it.
+- The root `composer.json` isn't updated for the `MageOS\Installer` autoload lines, and `composer require-commerce` for
+  `mage-os/product-community-edition` leaves the file alone.
+- A migrated store with the cache in Redis can't run `bin/magento cache:flush`. Flush Redis directly.
+- `compiled_plugins` stays disabled after the migration.
+- `composer require magento/adobe-stock-integration` can't be resolved on Mage-OS 4.0.0, because a required Mage-OS
+  package, `mage-os/module-admin-adobe-ims`, doesn't exist.
+- A 2.4.8 project needs the `require-dev` block of the Mage-OS template, and the narrow
+  `composer update mage-os/product-community-edition --with-all-dependencies` fails there.
