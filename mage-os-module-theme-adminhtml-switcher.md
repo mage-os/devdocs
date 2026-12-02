@@ -182,7 +182,7 @@ installed on the test store.
 
 ## Known problems
 
-- **A theme path that does not exist takes the Admin down.** The plugin passes the configured value to the design object
+- **A theme path that does not exist takes the Admin down.** ([module-theme-adminhtml-switcher#12](https://github.com/mage-os/module-theme-adminhtml-switcher/issues/12)) The plugin passes the configured value to the design object
   without checking that the theme exists. Steps run on Mage-OS 4.0.0:
 
   1. `bin/magento config:set admin/system_admin_design/active_theme Foo/bar` (the command saves the value and prints

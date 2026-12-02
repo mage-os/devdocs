@@ -207,7 +207,7 @@ Google Ads event. The module's README states these, and they weren't all run her
 The feed files don't depend on a theme. The test store runs Luma, and only microdata was exercised there:
 
 - With `mageos_shopping_feed/google/microdata_enabled` at `1` and the feed marked **Use for microdata**, the product
-  page had **no** `itemprop` or `itemscope` attribute. `mageos_seo_general/structured_data/remove_theme_microdata`
+  page had **no** `itemprop` or `itemscope` attribute ([module-seo#65](https://github.com/mage-os/module-seo/issues/65)). `mageos_seo_general/structured_data/remove_theme_microdata`
   (default `1`) from [MageOS_Seo](/docs/{{version}}/mage-os-module-seo) removes all microdata from the page when the
   product has JSON-LD, and that included the microdata of this module.
 - With `remove_theme_microdata` at `0`, the page had 10 microdata attributes, against 8 from the Luma template alone

@@ -262,7 +262,7 @@ M137 Admin theme. They were not checked on the stock Magento Admin theme.
   `description` whose HTML was reported as changed although it wasn't edited. Expect to filter when you read the log.
 - **Direct URL of a detail page is unstyled.** `/adminactivity/activity/log/id/1` is the content of the modal that the
   grid opens. Open it through the grid.
-- **The README differs from the code:** the default retention is 30, not 90 days, and protected fields are masked, not
+- **The README differs from the code:** ([module-admin-activity-log#41](https://github.com/mage-os/module-admin-activity-log/issues/41)) the default retention is 30, not 90 days, and protected fields are masked, not
   left out.
 - **Only Admin requests are logged.** Changes through the REST API, GraphQL, CLI commands, cron jobs and imports are not
   in the log.

@@ -544,7 +544,7 @@ Both commands worked with the other module enabled, because the modules are inde
 
 ## Known problems
 
-- **ACL resource missing.** The **AI Integration** section uses `Magento_Backend::ai_integration`, which no `acl.xml` in
+- **ACL resource missing.** ([module-automatic-translation#81](https://github.com/mage-os/module-automatic-translation/issues/81)) The **AI Integration** section uses `Magento_Backend::ai_integration`, which no `acl.xml` in
   the installation declares (checked by walking the ACL resource tree). A role that does not have access to all
   resources has no checkbox for that section in the role editor.
 - **Two settings pages for AI.** AI Base (`Mage-OS` tab) and Automatic Translation (`Services` tab) keep separate

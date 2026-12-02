@@ -366,19 +366,19 @@ Findings from a test of both:
 
 ## Known problems
 
-- **Export crashes for a template without a preview image.** `bin/magento mage-os:pagebuilder_template:export --id=<id>`
+- **Export crashes for a template without a preview image.** ([module-pagebuilder-template-import-export#26](https://github.com/mage-os/module-pagebuilder-template-import-export/issues/26)) `bin/magento mage-os:pagebuilder_template:export --id=<id>`
   and the Admin export of a template whose `pagebuilder_template.preview_image` is `NULL` end with `Return value must be
   of type string, null returned` from `Magento\PageBuilder\Model\Template::getPreviewImage()`, called at
   `TemplateManagement.php` line 466. The CLI exits with code 1 and the Admin request returns HTTP 500. Templates saved
   from the Page Builder UI have a preview, so this appears only for templates created by code or by a database import. A
   zip that holds only `template.html` was left in `var/export`.
-- **A webhook call with an invalid signature returns HTTP 500, not 401.** `Controller/Template/Remote/Sync.php` throws
+- **A webhook call with an invalid signature returns HTTP 500, not 401.** ([module-pagebuilder-template-import-export#27](https://github.com/mage-os/module-pagebuilder-template-import-export/issues/27)) `Controller/Template/Remote/Sync.php` throws
   `Symfony\Component\HttpKernel\Exception\UnauthorizedHttpException` with the message as its first argument (which is
   the `WWW-Authenticate` challenge). Magento does not map it to a 401 response. The request is rejected either way, but
   every bad call produces an error report.
-- **`import` without `--filePath` fails with a PHP `TypeError`** instead of an error message: the option is declared
+- **`import` without `--filePath` fails with a PHP `TypeError`** ([module-pagebuilder-template-import-export#28](https://github.com/mage-os/module-pagebuilder-template-import-export/issues/28)) instead of an error message: the option is declared
   `VALUE_REQUIRED` but the command does not check that it was given.
-- **The Admin export names the file with an absolute path.** The `Content-Disposition` header of the response was
+- **The Admin export names the file with an absolute path.** ([module-pagebuilder-template-import-export#29](https://github.com/mage-os/module-pagebuilder-template-import-export/issues/29)) The `Content-Disposition` header of the response was
   `attachment; filename="/var/www/html/var/export/template.zip"`, which discloses the installation path.
 - **README mistakes.** The `previewJs` example in the Widget README ends with `</previewJS>`, which is not well-formed
   XML.

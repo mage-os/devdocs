@@ -413,7 +413,7 @@ remove the module for good, run `composer remove mage-os/module-seo mage-os/modu
 
 ## Known problems
 
-- **Organization nodes are missing, not empty.** The module's README says the Organization node renders with empty
+- **Organization nodes are missing, not empty.** ([module-seo#64](https://github.com/mage-os/module-seo/issues/64)) The module's README says the Organization node renders with empty
   values until you fill in the Organization. On Mage-OS 4.0.0 the node and the WebSite node are not output at all until
   one Organization is saved.
 - **`config:show` doesn't list the module's defaults.** `bin/magento config:show

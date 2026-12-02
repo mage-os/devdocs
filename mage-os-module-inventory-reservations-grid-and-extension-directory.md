@@ -169,9 +169,9 @@ with the data source `catalog_inventory_reservation_listing_data_source`, and th
 
 ### Known problems
 
-- The README says the mass delete action removes "uncompensated" reservations. The controller doesn't check that. It
-  deletes whatever rows you selected, balanced or not (read from the code, and an unbalanced row was deleted in the
-  test).
+- **Mass delete removes whatever you select.** The action deletes the selected rows, balanced or not. That is intended:
+  the Clean button removes only compensated reservations, and **Allow Delete Mass Action** exists so that an admin can
+  also delete uncompensated ones. An unbalanced row was deleted in the test. Use it with care.
 - Deleting a reservation doesn't re-index stock. After a mass delete the Admin showed the message "One or more
   indexers are invalid", which was not caused by the module. Check the salable quantity afterwards.
 - The Clean button shows no message when it finishes or when nothing was removed.

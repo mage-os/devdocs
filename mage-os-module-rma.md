@@ -435,16 +435,16 @@ customer isn't authorized." The customer mutations and queries with a token were
 
 ## Known problems
 
-- **`rma:cleanup` cancels RMAs but fails to send the status email.** The command runs without an area code, and the
+- **`rma:cleanup` cancels RMAs but fails to send the status email.** ([module-rma#69](https://github.com/mage-os/module-rma/issues/69)) The command runs without an area code, and the
   observer on `rma_status_change_after` logs `RMA: Failed to send status change email {"rma_id":1,"error":"Area code is
   not set"}` to `var/log/system.log` for every cancelled RMA. The status change is saved. The same change through the
   REST API logged no error.
-- **The module's README shows `RMA-000001`.** The real increment ID has nine digits (`RMA-000000001`), and `rma:status`
+- **The module's README shows `RMA-000001`.** ([module-rma#72](https://github.com/mage-os/module-rma/issues/72)) The real increment ID has nine digits (`RMA-000000001`), and `rma:status`
   needs exactly that. The README also lists `zip` in the default allowed extensions, which `config.xml` doesn't.
-- **No new-RMA email for RMAs created in the Admin or through REST.** Only `RmaSubmitService::createRma()` dispatches
+- **No new-RMA email for RMAs created in the Admin or through REST.** ([module-rma#70](https://github.com/mage-os/module-rma/issues/70)) Only `RmaSubmitService::createRma()` dispatches
   `rma_commit_after`, which triggers the emails. The README says the Admin form sends notification emails. This is from
   reading the code, the email itself was not tested.
-- **The REST API doesn't check eligibility.** `POST /V1/rma` accepted an RMA for an order with status `pending`, and
+- **The REST API doesn't check eligibility.** ([module-rma#71](https://github.com/mage-os/module-rma/issues/71)) `POST /V1/rma` accepted an RMA for an order with status `pending`, and
   `POST /V1/rma/:rmaId/items` accepted `qty_requested` 99 for a line with quantity 1.
 - **Email delivery was not verified.** The test store sends mail through `sendmail`, and no mail was captured. The
   customer email path logged no error when a guest created an RMA.

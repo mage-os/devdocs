@@ -227,7 +227,7 @@ run `composer remove mage-os/module-faq`.
 
 ## Known problems
 
-- **No preference for `FaqInterface`.** `Api\Data\FaqInterfaceFactory::create()` fails with "Cannot instantiate
+- **No preference for `FaqInterface`.** ([module-faq#9](https://github.com/mage-os/module-faq/issues/9)) `Api\Data\FaqInterfaceFactory::create()` fails with "Cannot instantiate
   interface MageOS\Faq\Api\Data\FaqInterface". Use `MageOS\Faq\Model\FaqFactory`.
 - **Disabling the module drops the table.** See above.
 - **Not tested:** the Page Builder element, the block cache behaviour, the grid mass actions, several store views.
