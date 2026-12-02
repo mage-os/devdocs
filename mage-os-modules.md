@@ -62,7 +62,7 @@ stock Magento and links the known issues.
 Mage-OS 4.0.0 also installs `Creatuity_Interception`, `Elgentos_VarnishExtended`, `Aligent_Pci4Compatibility`,
 `Swissup_Ignition`, `MagoAssistant_Mago`, `avstudnitz/scopehint2`, `element119/module-custom-admin-logo` and
 `n98/magerun2-dist`. [Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules) covers each
-one.
+one, and the AI assistant has a section of its own, starting with [Mago AI assistant](/docs/{{version}}/mago-ai-assistant).
 
 ## Things that apply to every module
 
