@@ -168,39 +168,16 @@ solution provider to `Swissup\Ignition\Model\IgnitionFactory`, argument `solutio
 **What it does.** Mago is an AI chat assistant in the Admin. It reads store data, answers questions from the Admin
 documentation, and changes settings after confirmation. It needs a provider, which you configure with `MageOS_AiBase`
 under **Stores > Configuration > Mage-OS > AI Configuration**. The provider calls go from your store to the provider you
-choose. Without a provider the assistant can't answer, and none was configured here.
+choose. Without a provider the assistant can't answer.
 
 **Active?** The module is enabled, and the assistant is off: `mago/general/enabled` is `0`. With it at `0`, the Admin
 dashboard had no Mago markup. Set to `1`, the dashboard contained the chat panel (`#mago-chat`).
 
-**Settings.** Under **Stores > Configuration > Mago Assistant**, with ACL `MagoAssistant_Mago::config`:
-
-| Path | Default |
-|------|---------|
-| `mago/general/enabled` | `0` |
-| `mago/api/ai_service`, `mago/api/max_tokens`, `mago/api/streaming` | automatic, `4096`, `1` |
-| `mago/chat/language`, `system_prompt`, `answer_widgets`, `max_tool_iterations`, `assistant_name`, `accent_color`, `text_color` | `answer_widgets` `1`, `max_tool_iterations` `10`, name `Mago` |
-| `mago/voice/enabled` | `0` |
-| `mago/tools/max_response_tokens`, `allow_reindex`, `customer_notification_interval` | `4000`, `0`, `60` |
-| `mago/privacy/history_retention_days` | `90` |
-| `mago/debug/debug`, `payload_retention_days` | `0`, `30` |
-| `mago/addons/enabled` | `0` (`1` fetches a list from `askmago.com`) |
-| `mago/docs/enabled` | `0` (`1` fetches the documentation from GitHub: `source_repo`, `ref`, `top_k`, `cron_expr`) |
-
-The menu is under **Stores**: Statistics, Conversations, Answer Feedback, Skills & Permissions and Configuration.
-
-**Commands, cron and tables.**
-
-| Item | Name |
-|------|------|
-| Commands | `mago:docs:index [-f]`, `mago:tool:create <tool> <module> --acl=... --access=read\|write`, `mago:tool:verify <tool> [<params>]` |
-| Cron | `mago_docs_sync` (from `mago/docs/cron_expr`, default `0 4 1 * *`), `mago_usage_clean_payloads` (`0 3 * * *`), `mago_prune_conversations` (`0 4 * * *`) |
-| Tables | `mago_conversation`, `mago_message`, `mago_flag`, `mago_skill_permission`, `mago_usage_log`, `mago_doc`, `mago_pii_token` |
-| REST | `POST /V1/mago/chat`, `GET /V1/mago/conversations`, `GET` and `DELETE /V1/mago/conversations/:conversationId`, `POST /V1/mago/confirm/:messageId`, `POST /V1/mago/reject/:messageId`, `POST /V1/mago/indexers/reindex` and `/reindex-all` |
-| ACL | `MagoAssistant_Mago::assistant_read`, `assistant_write`, `conversations`, `flags`, `statistics`, `skills`, `reindex_all` |
-
-Third-party skills are added through DI. The module's `docs/skills-architecture.md` describes it, and `mago:tool:create`
-scaffolds a module. Neither was tried here.
+**Details.** Mago has a section of its own. [Mago AI assistant](/docs/{{version}}/mago-ai-assistant) explains how a
+chat turn works. [Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions) lists the
+settings, ACL resources, REST routes, commands, cron jobs and tables.
+[Skills and commands](/docs/{{version}}/mago-skills-and-commands) lists the built-in tools, and
+[Build a tool](/docs/{{version}}/mago-build-a-tool) shows how to add one from your own module.
 
 **Turn it off.** Set `mago/general/enabled` to `0`, or disable the module. After `module:disable MagoAssistant_Mago` and
 `setup:upgrade`, the Admin worked and all seven `mago_*` tables were gone. Enabling it again created them empty, so
@@ -285,5 +262,5 @@ settings without a field in `system.xml`, such as the Content Security Policy on
 - **Elgentos `varnish:vcl:generate` needs every option.** See above.
 - **Disabling Mago drops its tables.** See above.
 - **`config:set` can't set the Element119 logo fields.** See above.
-- **Not tested:** the session expiry dialog, flareapp.io reporting, the Mago chat with a provider, and the VCL on a real
-  Varnish.
+- **Not tested:** the session expiry dialog, flareapp.io reporting, and the VCL on a real Varnish. The Mago chat was
+  run against a scripted provider, see [Mago AI assistant](/docs/{{version}}/mago-ai-assistant).
