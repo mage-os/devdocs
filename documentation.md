@@ -92,6 +92,11 @@
   - [Page Builder modules](/docs/{{version}}/mage-os-module-page-builder-widget-and-template-import-export)
   - [Reservations grid and Extension Directory](/docs/{{version}}/mage-os-module-inventory-reservations-grid-and-extension-directory)
   - [Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules)
+- ## Mago AI assistant
+  - [How Mago works](/docs/{{version}}/mago-ai-assistant)
+  - [Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions)
+  - [Skills and commands](/docs/{{version}}/mago-skills-and-commands)
+  - [Build a tool](/docs/{{version}}/mago-build-a-tool)
 - ## Community & Support
   - [Get help and support](/docs/{{version}}/how-to-get-help-and-support)
   - [Community Contribution](/docs/{{version}}/how-to-contribute-to-the-magento-2-community)
