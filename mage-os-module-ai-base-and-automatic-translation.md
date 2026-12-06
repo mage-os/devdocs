@@ -539,8 +539,6 @@ Both commands worked with the other module enabled, because the modules are inde
   `AiClientFactoryInterface`, is still enabled. In the test, every `bin/magento` command then failed with `Cannot
   instantiate interface MageOS\AiBase\Api\AiClientFactoryInterface`. Disable the consumer first. Flushing the cache from
   the CLI failed too, so delete the cache backend contents (Valkey or Redis) by hand to recover.
-- To remove the packages, use `composer remove mage-os/module-ai-base mage-os/module-automatic-translation`. This was
-  not run.
 
 ## Known problems
 

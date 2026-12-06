@@ -335,7 +335,7 @@ main.INFO: RMA saved {"entity_id":3,"status_id":3,"is_new":false} []
 
 Both XML files validate against the framework schemas and both PHP files pass `php -l`. Compiled plugins mean you must
 delete `generated/code` and `generated/metadata` after changing a plugin. See
-[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).
+[bundled interceptor module](/docs/{{version}}/mage-os-bundled-third-party-modules).
 
 ### Layout handles
 
@@ -431,7 +431,6 @@ customer isn't authorized." The customer mutations and queries with a token were
   case of this one. To get the default lookup rows back, run
   `DELETE FROM patch_list WHERE patch_name LIKE 'MageOS%RMA%'` and `bin/magento setup:upgrade` again. Back up the
   `rma_*` tables before you disable the module if you want to keep them.
-- **Remove the package** with `composer remove mage-os/module-rma` after disabling it.
 
 ## Known problems
 

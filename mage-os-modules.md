@@ -20,9 +20,6 @@ To list the modules of an installation, run:
 bin/magento module:status | grep -E 'MageOS_|Creatuity_|Elgentos_|Aligent_|Swissup_|MagoAssistant_|Element119_'
 ```
 
-[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers) lists where Mage-OS differs from
-stock Magento and links the known issues.
-
 ## Storefront and customers
 
 | Module | What it does | Page |
@@ -66,6 +63,10 @@ one.
 
 ## Things that apply to every module
 
+- **Keep the bundled packages installed.** The Mage-OS 4.0.0 product metapackage requires these modules directly
+  or through another package. To turn a module off, follow its page and use `bin/magento module:disable` after checking
+  its dependents and data. Composer keeps the package in `vendor/`. To see which package requires it, run
+  `composer why mage-os/module-rma`, substituting the package you want to check.
 - **Disabling a module and running `setup:upgrade` drops its tables.** Magento's declarative schema removes tables that
   no enabled module declares. Back up the data you want to keep first, and expect an empty module after you enable it
   again. The pages for RMA, passkeys, the activity log, SEO, FAQ, shopping feeds, AI base and the Page Builder template

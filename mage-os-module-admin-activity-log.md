@@ -221,7 +221,7 @@ Your own names are added to that list.
 The three XML files validate: `etc/adminactivity.xml` against the module's `adminactivity.xsd` and the other two against
 the framework schemas. After `module:enable Docs_ActivityDemo`, `setup:upgrade` and deleting `generated/code` and
 `generated/metadata` (compiled plugins, see
-[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers)), a change to a reason in **Sales >
+[bundled interceptor module](/docs/{{version}}/mage-os-bundled-third-party-modules)), a change to a reason in **Sales >
 RMA > RMA Reasons** (new label and sort order 15) wrote these rows:
 
 ```text
@@ -252,7 +252,6 @@ M137 Admin theme. They were not checked on the stock Magento Admin theme.
   `admin_activity`, `admin_activity_log`, `admin_activity_detail` and `admin_login_log` were gone, with the whole audit
   trail. Enabling the module again created them empty. If you need the history, export the tables before you disable
   the module.
-- **Remove the package** with `composer remove mage-os/module-admin-activity-log` after disabling it.
 
 ## Known problems
 

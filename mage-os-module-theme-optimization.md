@@ -202,8 +202,7 @@ bin/magento cache:flush
 With the module disabled the home page had no `speculationrules` script, no `@view-transition` rule and no
 `BFCacheHandler`, and `setup:upgrade` completed. The module has no tables, so nothing is dropped, and the saved settings
 stay in `core_config_data`. A module with `MageOS_ThemeOptimization` in its `sequence` and a plugin on its view model
-kept working with the module disabled. Enabling the module and running `setup:upgrade` restored the features. `composer
-remove mage-os/module-theme-optimization` was not run.
+kept working with the module disabled. Enabling the module and running `setup:upgrade` restored the features.
 
 ## Known problems
 

@@ -274,7 +274,7 @@ vendor/bin/n98-magerun2 sys:cron:list
 `config:env:set <key> <value>` writes to `app/etc/env.php`, also for keys that `config:set` refuses. This is how
 settings without a field in `system.xml`, such as the Content Security Policy ones, can be set.
 
-**Turn it off.** Don't run it. To remove it, run `composer remove n98/magerun2-dist`, which only deletes the tool.
+**Turn it off.** The tool runs only when invoked. Mage-OS 4.0.0 requires the Composer package.
 
 ## Known problems
 

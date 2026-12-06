@@ -177,8 +177,7 @@ installed on the test store.
   loaded `adminhtml/Magento/backend/en_US/css/styles.css`, even though the config row still named another theme, because
   nothing applies the setting any more. After `module:enable MageOS_ThemeAdminhtmlSwitcher` and `setup:upgrade` the
   saved theme applied again. The module creates no tables, so nothing is dropped.
-- **Remove the packages:** `mage-os/theme-adminhtml-m137` requires the switcher module, so remove the theme first. This
-  was not run. Read the first known problem before you do it.
+- Mage-OS 4.0.0 requires the M137 theme, which in turn requires the switcher. Both packages stay installed.
 
 ## Known problems
 

@@ -231,7 +231,7 @@ every feed definition and schedule was gone, and enabling the module again start
 first, or note the feed settings. The generated files in `pub/media/mageos-shopping-feed/` stayed in place and the store
 kept serving them (HTTP 200), so delete them by hand. Without disabling the module, you can stop the cron jobs with
 `mageos_shopping_feed/general/cron_enabled` at `0`, or disable single feeds with the mass action **Disable** in the
-grid. To remove it for good, run `composer remove mage-os/module-shopping-feed` after you have deleted the files.
+grid.
 
 ## Known problems
 

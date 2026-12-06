@@ -146,7 +146,7 @@ class FreezeDeletion
 ```
 
 After `module:enable Docs_ReservationDemo`, `setup:upgrade`, deleting `generated/code` and `generated/metadata`
-(compiled plugins, see [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers)) and
+(compiled plugins, see [bundled interceptor module](/docs/{{version}}/mage-os-bundled-third-party-modules)) and
 `vendor/bin/n98-magerun2 config:store:set docs/reservations/freeze 1`, the grid showed no Actions menu with a row
 selected, and a direct POST to `catalog_inventory/reservation/massDelete` deleted nothing. With the flag back at `0`
 the menu returned. The XML files validate against the framework schemas and the PHP file passes `php -l`.
@@ -165,7 +165,6 @@ with the data source `catalog_inventory_reservation_listing_data_source`, and th
 - **Disable the module:** `bin/magento module:disable MageOS_InventoryReservationsGrid` and `setup:upgrade`. The grid
   route answered 404 afterwards. The module owns no tables, so nothing is dropped: `inventory_reservation` kept its rows
   and the `allow_delete` value stayed in `core_config_data`. The core cleanup cron job is unaffected.
-- **Remove the package** with `composer remove mage-os/module-inventory-reservations-grid` after disabling it.
 
 ### Known problems
 
@@ -314,7 +313,6 @@ validate against the framework schemas and the PHP file passes `php -l`.
 - **Disable the module:** `bin/magento module:disable MageOS_ExtensionDirectory` and `setup:upgrade`. Nothing depends on
   it, and the module has no tables. Afterwards the route answered 404 and the dashboard tip was gone. The three settings
   stayed in `core_config_data` and apply again after `module:enable`.
-- **Remove the package** with `composer remove mage-os/module-extension-directory` and `bin/magento setup:upgrade`.
 
 ### Known problems
 

@@ -239,8 +239,8 @@ bin/magento cache:flush
 
 On the test store, after that `/llms.txt` and `/llms.jsonl` returned 404, the AI crawler rules were gone from
 `robots.txt`, and `seo:rebuild --help` listed `Feed groups: none`. The files in `var/mageos_aeo/` stayed on disk, and
-the settings stayed in `core_config_data`. Enabling the module again served the old files at once. Remove
-`var/mageos_aeo/` by hand if you remove the module for good, then run `composer remove mage-os/module-aeo`.
+the settings stayed in `core_config_data`. Enabling the module again served the old files at once. If retiring this feature, remove the generated files in
+`var/mageos_aeo/` after disabling it.
 
 ## Known problems
 

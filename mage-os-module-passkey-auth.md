@@ -15,8 +15,7 @@ with WebAuthn passkeys, built on `web-auth/webauthn-lib`:
   the same flow to headless storefronts.
 - **Admin users** get a fifth two-factor provider named "Passkey", next to Google Authenticator, Duo, Authy and U2F.
 
-[Core features](/docs/{{version}}/core-features) lists the other modules Mage-OS adds, and
-[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers) explains the 2FA defaults.
+See [Mage-OS modules](/docs/{{version}}/mage-os-modules) for the other bundled features.
 
 ## What the module does and whether it is active
 
@@ -60,8 +59,7 @@ controlled by the two-factor settings of `Magento_TwoFactorAuth`, for example `t
 bin/magento config:set twofactorauth/general/force_providers passkey
 ```
 
-Don't add `--lock-env` to that command. See the known issue about it in
-[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).
+Using `--lock-env` here can break the CLI and Admin. See [Mage-OS issue #441](https://github.com/mage-os/mageos-magento2/issues/441).
 
 ### Admin menu and ACL
 
@@ -209,7 +207,7 @@ main.INFO: Passkey event passkey_authentication_success {"customer_id":201,"enti
 
 The XML files validate against the framework schemas, the PHP files pass `php -l`, and generated code was deleted after
 enabling the module (compiled plugins, see
-[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers)).
+[bundled interceptor module](/docs/{{version}}/mage-os-bundled-third-party-modules)).
 
 ### Service contracts, web API and GraphQL
 
@@ -324,7 +322,6 @@ mail the user clicks the link in the email.
   re-created them empty, so every customer has to register again. Back up the tables first if that matters.
 - **With `force_providers` set to `passkey`, disabling the module** didn't produce an error. The Admin login showed the
   `requestconfig` page again, and `security:tfa:providers` no longer listed the provider.
-- **Remove the package** with `composer remove mage-os/module-passkey-auth` after disabling it.
 
 ## Known problems
 

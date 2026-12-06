@@ -362,7 +362,6 @@ Findings from a test of both:
   disable your module first or remove the nodes.
 - A CMS page that contains a widget element still rendered on the storefront while the module was off (HTTP 200). The
   page may have come from the full page cache.
-- To remove the packages, use `composer remove`. This was not run.
 
 ## Known problems
 

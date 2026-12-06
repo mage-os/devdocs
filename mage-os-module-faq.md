@@ -222,8 +222,7 @@ warden env exec -T db mysqldump -umagento -pmagento magento mageos_faq > mageos_
 
 With the module disabled, a CMS page that holds the widget directive still returned HTTP 200 and showed no questions and
 no `FAQPage` node. The setting `mageos_aeo/llms_txt/faq_groups` kept its value. After the rows were restored from the
-dump, the page showed the questions again. To remove the module for good, delete the widgets from your content first and
-run `composer remove mage-os/module-faq`.
+dump, the page showed the questions again. If retiring the FAQ feature, remove its widgets from your content before disabling the module.
 
 ## Known problems
 

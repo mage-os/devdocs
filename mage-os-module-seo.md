@@ -408,8 +408,7 @@ After that the storefront and Admin worked, the JSON-LD tags were gone and `/llm
 
 **Warning:** on the test store, `setup:upgrade` with the modules disabled dropped all `mageos_seo_*` tables, and
 re-enabling the modules created them empty. The saved Organization was gone. Export the Organization and the per-product
-and per-category overrides first (`mysqldump` of the four tables) if you want to turn the module off temporarily. To
-remove the module for good, run `composer remove mage-os/module-seo mage-os/module-faq mage-os/module-aeo`.
+and per-category overrides first (`mysqldump` of the four tables) if you want to turn the module off temporarily.
 
 ## Known problems
 
