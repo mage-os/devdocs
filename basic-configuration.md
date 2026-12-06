@@ -8,7 +8,7 @@ keywords: Mage-OS, env.php, app/etc/env.php, basic configuration, deployment con
 
 Mage-OS keeps the settings that depend on the environment, such as the database connection, the Admin URL and the
 encryption key, in `app/etc/env.php`. This page describes its main sections and how to override values with
-[environment variables](#environment-variables). Settings you can also change in the Admin live in the database and in
+[environment variables](#content-environment-variables). Settings you can also change in the Admin live in the database and in
 `app/etc/config.php`.
 
 ## Environment Configuration in `app/etc/env.php`
@@ -89,19 +89,9 @@ return [
 
 ### Directories
 
-The `directories` section in `app/etc/env.php` only has one child element, `document_root_is_pub`. Mage-OS uses it
-to determine whether the document root is the `pub` directory. The following snippet shows the default value:
-
-```php
-// app/etc/env.php
-return [
-    // ...
-    'directories' => [
-        'document_root_is_pub' => true
-    ],
-    // ...
-];
-```
+Point the document root in your web server configuration to the installation's `pub/` directory.
+Mage-OS 4 always uses `pub/`. The installer can still write the deprecated
+`directories/document_root_is_pub` flag to `env.php`, but changing it has no effect on the web server.
 
 ### Downloadable Domains
 
