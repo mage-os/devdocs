@@ -47,11 +47,11 @@ These are the defaults from `Magento_Csp` `etc/config.xml`:
 - The host lists come from the `csp_whitelist.xml` files of core modules: Adobe, PayPal, Google, New Relic, Cardinal
   Commerce, YouTube and Vimeo, and from Mage-OS modules such as `directory.mage-os.org`.
 - The mode is report-only on all storefront and Admin pages, except for the three pages in
-  [The stricter policy of the payment pages](#the-stricter-policy-of-the-payment-pages).
+  [The stricter policy of the payment pages](#content-the-stricter-policy-of-the-payment-pages).
 
 Report-only mode with these defaults rarely reports anything. A policy that allows `'unsafe-inline'` and
 `'unsafe-eval'` also stops little. If you want protection against injected scripts, you have to make the policy
-stricter, and that is mostly work on your templates (see [Inline scripts and styles](#inline-scripts-and-styles)).
+stricter, and that is mostly work on your templates (see [Inline scripts and styles](#content-inline-scripts-and-styles)).
 
 ## Configure the policy
 

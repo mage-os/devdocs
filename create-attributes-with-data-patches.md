@@ -45,7 +45,7 @@ Data patches are classes in `Setup/Patch/Data/` that implement `Magento\Framewor
 `bin/magento setup:upgrade` runs each patch once and records its class name in the `patch_list` table. The order of
 patches that don't depend on each other isn't defined: if one patch needs another, return its class name from
 `getDependencies()`. The patches below add `PatchRevertableInterface`, which is explained in
-[Remove an attribute](#remove-an-attribute).
+[Remove an attribute](#content-remove-an-attribute).
 
 ## Product attributes
 

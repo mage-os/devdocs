@@ -80,7 +80,7 @@ returns `null` without an error.
 A value is looked up from the most specific scope up: the store view, then its website, then the default scope, then
 the default in the module's `etc/config.xml`. The first one that exists wins. Values from environment variables,
 `app/etc/env.php` and `app/etc/config.php` come before the database at every scope (see
-[Environment variables](#environment-variables-and-locked-values)).
+[Environment variables](#content-environment-variables-and-locked-values)).
 
 `bin/magento config:set` takes `--scope` (`default`, `websites` or `stores`) and `--scope-code` (the code, not the ID):
 
@@ -207,7 +207,7 @@ getValue(path, SCOPE_STORE)                           'Base website shop'
 - **The scope code can be an ID or a code.** `Magento\Framework\App\Config::getValue()` also accepts a scope object.
   `store` and `stores`, `website` and `websites` are the same.
 - **`SCOPE_STORE` without a code uses the current store view.** What that is depends on the entry point: see
-  [Which scope code runs in](#which-scope-code-runs-in).
+  [Which scope code runs in](#content-which-scope-code-runs-in).
 - **Values are strings.** A number or a flag comes back as `'1'`. A missing value is `null`.
 - **A wrong scope type fails silently.** `group` and `bogus` returned `null`.
 

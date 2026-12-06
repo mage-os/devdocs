@@ -58,7 +58,7 @@ so migrate to the latest release. A 2.4.8-p5 store can go straight to 4.0.0, whi
 code base. Moving to the Mage-OS release in the table that matches your current Magento release was not tried.
 
 The PHP requirement comes from the package metadata: `mage-os/product-community-edition` 4.0.0 requires
-`~8.3.0||~8.4.0||~8.5.0`, while Magento 2.4.8 also allows 8.2. A store on PHP 8.2 needs a PHP upgrade first. The database, cache and search versions used here are listed under [What was tested](#what-was-tested).
+`~8.3.0||~8.4.0||~8.5.0`, while Magento 2.4.8 also allows 8.2. A store on PHP 8.2 needs a PHP upgrade first. The database, cache and search versions used here are listed under [What was tested](#content-what-was-tested).
 
 ## Check before you migrate
 
@@ -79,7 +79,7 @@ gone and 23 are new. These are the 47 that go away:
 
 The last two groups matter most for a live shop. A store that takes payments through Braintree or Payment Services loses
 that payment method. Braintree can be added back, see [Packages Mage-OS does not
-install](#packages-mage-os-does-not-install). `Magento_AdminAnalytics`, `Magento_GoogleAnalytics` and
+install](#content-packages-mage-os-does-not-install). `Magento_AdminAnalytics`, `Magento_GoogleAnalytics` and
 `Magento_PageBuilderAdminAnalytics` stay.
 
 The 23 new modules are the 15 `MageOS_` modules and eight
@@ -251,7 +251,7 @@ Lock file operations: 428 installs, 2 updates, 412 removals
 That was the 2.4.9 store. The 2.4.8-p5 store printed `438 installs, 47 updates, 419 removals`. The removals are the
 `magento/*` packages, which `mage-os/*` replaces, and the packages from the table above. If an extension needs a package
 that Mage-OS doesn't have, the dry run stops here with a `Problem` section. See
-[Packages Mage-OS does not install](#packages-mage-os-does-not-install).
+[Packages Mage-OS does not install](#content-packages-mage-os-does-not-install).
 
 ### 3. Install
 
@@ -448,7 +448,7 @@ on every web node and resume the paused writers.
 Every `mage-os/*` package replaces its `magento/*` counterpart, and `repo.mage-os.org` also publishes 396 `magento/*`
 alias metapackages (type `metapackage`) that require the Mage-OS package. The alias `magento/framework` 103.0.9
 requires `mage-os/framework` 4.0.0. So a requirement on a `magento/*` package resolves on a Mage-OS project, except for
-the packages in [the next section](#packages-mage-os-does-not-install). A requirement on a `mage-os/*` package doesn't
+the packages in [the next section](#content-packages-mage-os-does-not-install). A requirement on a `mage-os/*` package doesn't
 resolve on a Magento project.
 
 Throwaway modules and a theme were required against a real Mage-OS 4.0.0 project and against the Magento 2.4.9 project:

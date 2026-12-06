@@ -13,7 +13,7 @@ which plugins to attach. This page shows what each piece does in a module, how t
 and what to run after a change. [di.xml](/docs/{{version}}/di_xml) is the reference for the file format.
 
 The examples belong to a module `Vendor_Module`. Every output on this page was produced on Mage-OS 4.0.0 with PHP 8.4. Most of it comes from a console command that the
-module registers (see [Check what was injected](#check-what-was-injected)).
+module registers (see [Check what was injected](#content-check-what-was-injected)).
 
 ## Constructor injection
 
@@ -50,8 +50,8 @@ For each parameter, the object manager decides in this order:
 
 1. If `di.xml` configures an argument with the parameter's name for this class, it uses that value.
 2. If the parameter has a class or interface type, it takes the object for that type: the class itself, or the
-   implementation that a [preference](#preferences) names. It creates this object once and passes the same instance to
-   everyone who asks for it (see [Shared and non-shared objects](#shared-and-non-shared-objects)).
+   implementation that a [preference](#content-preferences) names. It creates this object once and passes the same instance to
+   everyone who asks for it (see [Shared and non-shared objects](#content-shared-and-non-shared-objects)).
 3. Otherwise it uses the default value of the parameter.
 
 Two cases fail or surprise you:
@@ -74,7 +74,7 @@ disappears from the constructor, tests can't replace it, and the class doesn't s
 
 Ask for the interface when other code may reasonably want to replace the implementation: API interfaces such as
 `Magento\Catalog\Api\ProductRepositoryInterface`, and your own `Api/` interfaces. The consumer then depends on the
-contract, and a [preference](#preferences) picks the implementation. See
+contract, and a [preference](#content-preferences) picks the implementation. See
 [Service contracts](/docs/{{version}}/service-contracts).
 
 Ask for the class when it is an implementation detail that you own and no interface exists. Don't type-hint a Magento
@@ -96,7 +96,7 @@ A preference maps an interface (or a class) to the class that the object manager
 Every class that asks for `GreeterInterface` now receives a `Greeter`. Change `type` to `LoudGreeter` and all of them
 receive that class instead. Only one preference per interface applies: the one from the module that loads last. For
 core classes prefer a [plugin](/docs/{{version}}/plugins) or an argument change, because a preference replaces the whole
-class and conflicts with every other module that does the same. See [di.xml](/docs/{{version}}/di_xml#preference).
+class and conflicts with every other module that does the same. See [di.xml](/docs/{{version}}/di_xml).
 
 ## Argument replacement
 
@@ -120,7 +120,7 @@ An `<argument>` inside a `<type>` sets a constructor parameter of that class. Th
 ```
 
 The same syntax replaces an argument of a core class, for example a different logger or another list of items in an
-array argument. Look up the exact parameter names with [`dev:di:info`](#inspect-the-configuration) first.
+array argument. Look up the exact parameter names with [`dev:di:info`](#content-inspect-the-configuration) first.
 
 ## Virtual types
 
@@ -323,7 +323,7 @@ For a virtual type, the output starts with `It is Virtual Type for the Class Ven
 without a configured value and with a requested type is resolved from that type.
 
 `dev:di:info` shows the configuration, not what the running code does. It listed a plugin that the application didn't
-call, because the generated interceptor was out of date (see [What to run after a change](#what-to-run-after-a-change)).
+call, because the generated interceptor was out of date (see [What to run after a change](#content-what-to-run-after-a-change)).
 If a plugin or an argument doesn't take effect, check the generated code and the caches before you check the XML.
 
 ## Check what was injected
@@ -406,7 +406,7 @@ class DemoCommand extends Command
 
 `Trace` is a class with one public static array, `$log`. `Counter` has a public `int $count`, `Item` takes a `$name`,
 `HeavyService` adds a line to `Trace::$log` in its constructor, and `LazyThing` and `EagerThing` are described in
-[Lazy objects](#lazy-objects). The command is registered in `etc/di.xml` with an item in the `commands` argument of
+[Lazy objects](#content-lazy-objects). The command is registered in `etc/di.xml` with an item in the `commands` argument of
 `Magento\Framework\Console\CommandListInterface`, as described in [CLI commands](/docs/{{version}}/cli-commands).
 In developer mode, without a compile step, the output is:
 
