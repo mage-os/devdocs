@@ -33,7 +33,7 @@ MageOS_ThemeOptimization : Module is enabled
 
 All three features are on by default (`config.xml`), so a fresh storefront already contains the speculation rules, the
 view transition style and the bfcache script. The bfcache header change applies only to the built-in full page cache
-(see [Back/forward cache and Varnish](#back-forward-cache-and-varnish)).
+(see [Back/forward cache and Varnish](#content-backforward-cache-and-varnish)).
 
 ## Configuration
 
