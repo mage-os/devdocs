@@ -21,7 +21,7 @@ the ObjectManager directly: inject what you need into the constructor.
 ## Declare the table
 
 Copy the [complete `vendor_module_item` schema](https://github.com/mage-os/devdocs/blob/74eb176d9e40985abbce5304ee2b840bb33d9ab6/db_schema_xml.md#example)
-into `Vendor/Module/etc/db_schema.xml`. Its primary key is `item_id`. The unique key on `sku` and `store_id` lets
+into `etc/db_schema.xml` in your `Vendor_Module` module. Its primary key is `item_id`. The unique key on `sku` and `store_id` lets
 the data patch below update an existing item. Apply the schema to your development database, then generate the
 whitelist there. See the [declarative schema reference](/docs/{{version}}/db_schema_xml).
 
