@@ -24,7 +24,7 @@ import tempfile
 from pathlib import Path
 
 OPENING_FENCE = re.compile(r"^(?P<indent> {0,3})(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
-SCHEMA_LOCATION = re.compile(r'xsi:noNamespaceSchemaLocation\s*=\s*"(?P<urn>[^"]+)"')
+SCHEMA_LOCATION = re.compile(r"""xsi:noNamespaceSchemaLocation\s*=\s*(?P<quote>["'])(?P<urn>[^"']+)(?P=quote)""")
 XMLLINT_ERROR = re.compile(r"^(?P<file>[^:]+):(?P<line>\d+): (?P<message>.+)$")
 
 # Library components that have their own URN prefix instead of urn:magento:framework.

@@ -7,11 +7,13 @@ on:
     paths:
       - "**.md"
       - .github/scripts/validate_xml_samples.py
+      - .github/scripts/test_validate_xml_samples.py
       - .github/workflows/xml-samples.yml
   pull_request:
     paths:
       - "**.md"
       - .github/scripts/validate_xml_samples.py
+      - .github/scripts/test_validate_xml_samples.py
       - .github/workflows/xml-samples.yml
   # A manual run checks every page, not only the changed ones.
   workflow_dispatch:
@@ -41,6 +43,9 @@ jobs:
 
       - name: "🔧 - Install xmllint"
         run: command -v xmllint || { sudo apt-get update -q && sudo apt-get install -yq libxml2-utils; }
+
+      - name: Test the XML sample validator
+        run: python3 -m unittest discover -s .github/scripts
 
       # Pull requests and pushes check only the Markdown files they change, so pages
       # that predate this check don't block unrelated work.
