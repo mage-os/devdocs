@@ -432,9 +432,7 @@ the static files for every theme and locale that customers use on the payment pa
 
 The standard Alpine.js build needs `'unsafe-eval'` in `script-src`. Hyvä loads a CSP build of Alpine.js when the policy
 doesn't allow it, and then needs templates written for that build. This page doesn't cover that part, and it was not
-verified here. See [Hyvä getting started](/docs/{{version}}/hyva-getting-started) for how to test a strict policy and
-use the CSP-compatible theme, and [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components) for
-components that work under both builds.
+verified here. See [Hyvä’s CSP guide](https://docs.hyva.io/hyva-themes/writing-code/csp/index.html) for the compatible theme and component syntax.
 
 ## Next steps
 
@@ -442,4 +440,3 @@ components that work under both builds.
   includes the CSP rules for your module.
 - [Security features](/docs/{{version}}/security-features-in-magento-2): the Admin and platform features around the
   policy.
-- [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers): magerun2 and `env.php`.

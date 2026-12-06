@@ -867,4 +867,4 @@ or for entities that aren't EAV, for example an ERP reference on an order. See
 - [db_schema.xml](/docs/{{version}}/db_schema_xml)
 - [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views)
 - [CLI commands](/docs/{{version}}/cli-commands)
-- [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)
+- [Overview of Magento APIs](/docs/{{version}}/overview-of-magento-2-apis)

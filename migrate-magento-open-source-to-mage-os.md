@@ -11,8 +11,7 @@ Mage-OS 4.0.0 is Magento Open Source 2.4.9 plus community fixes, extra modules a
 `mage-os/*` package replaces its `magento/*` counterpart. A Magento Open Source project therefore moves to Mage-OS by
 changing its Composer requirements and running `setup:upgrade`. Your own modules, your database and your `env.php` stay
 as they are. This page lists what to check first, the exact commands, what changes afterwards, how to go back, and which
-packages an extension or theme should require so that it installs on both. For the differences in daily work, read
-[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).
+packages an extension or theme should require so that it installs on both.
 
 ## What was tested
 
@@ -59,8 +58,7 @@ so migrate to the latest release. A 2.4.8-p5 store can go straight to 4.0.0, whi
 code base. Moving to the Mage-OS release in the table that matches your current Magento release was not tried.
 
 The PHP requirement comes from the package metadata: `mage-os/product-community-edition` 4.0.0 requires
-`~8.3.0||~8.4.0||~8.5.0`, while Magento 2.4.8 also allows 8.2. A store on PHP 8.2 needs a PHP upgrade first. See the
-[system requirements](/docs/{{version}}/system-requirements) for the services.
+`~8.3.0||~8.4.0||~8.5.0`, while Magento 2.4.8 also allows 8.2. A store on PHP 8.2 needs a PHP upgrade first. The database, cache and search versions used here are listed under [What was tested](#what-was-tested).
 
 ## Check before you migrate
 
@@ -84,7 +82,7 @@ that payment method. Braintree can be added back, see [Packages Mage-OS does not
 install](#packages-mage-os-does-not-install). `Magento_AdminAnalytics`, `Magento_GoogleAnalytics` and
 `Magento_PageBuilderAdminAnalytics` stay.
 
-The 23 new modules are the 15 `MageOS_` modules (see [Mage-OS modules](/docs/{{version}}/mage-os-modules)) and eight
+The 23 new modules are the 15 `MageOS_` modules and eight
 bundled modules: `Magento_InventoryStockVisualizer`, `Aligent_Pci4Compatibility`, `AvS_ScopeHint`,
 `Creatuity_Interception`, `Element119_CustomAdminLogo`, `Elgentos_VarnishExtended`, `MagoAssistant_Mago` and
 `Swissup_Ignition`.
@@ -142,18 +140,32 @@ products  categories  customers  orders  url_rewrites  setup_modules  patches
 
 ## Back up
 
-Run the migration on a copy of the store first. Then, on the real one, take a database dump and keep the Composer and
-configuration files:
+Rehearse the migration and a full restore on a copy first. For the live cutover, enable maintenance mode on every
+web node. Pause cron, queue consumers, imports and any integrations that write to the database. Drain in-flight
+requests and jobs before taking the snapshot. Keep writers paused until you finish validation or roll back.
 
 ```shell
-mkdir -p ../backup
-mariadb-dump --single-transaction -h db -u magento -p"$DB_PASSWORD" shop | gzip > ../backup/db.sql.gz
-cp composer.json composer.lock app/etc/config.php app/etc/env.php ../backup/
 bin/magento maintenance:enable
 ```
 
-Use `mysqldump` instead of `mariadb-dump` on MySQL. The backup of `composer.json`, `composer.lock`, `config.php` and
-`env.php` is what [the way back](#the-way-back) needs. Keep the project in Git as well.
+Once writes have stopped, take the backup in Bash. Use a fresh directory outside the web root on protected storage.
+The example uses `../backup` and stops if that directory already exists. The dump account must have the privileges
+needed to export the database, including its triggers. Use `mysqldump` on MySQL.
+
+```bash
+(
+    set -euo pipefail
+    umask 077
+    mkdir ../backup
+    cp composer.json composer.lock app/etc/config.php app/etc/env.php ../backup/
+    mariadb-dump --single-transaction -h db -u magento -p shop | gzip > ../backup/db.sql.gz.partial
+    gzip -t ../backup/db.sql.gz.partial
+    mv ../backup/db.sql.gz.partial ../backup/db.sql.gz
+)
+```
+
+Continue only after the block succeeds. Restore the dump to an empty database on an isolated instance and check its
+schema and baseline row counts. Keep that verified backup and the matching configuration files for rollback.
 
 ## Switch to Mage-OS
 
@@ -315,7 +327,6 @@ bin/magento setup:upgrade
 bin/magento setup:db:status
 bin/magento cache:enable compiled_plugins
 bin/magento indexer:reindex
-bin/magento maintenance:disable
 ```
 
 ```text
@@ -332,7 +343,7 @@ the pending changes without touching anything.
 `env.php` lists only the 15 cache types of Magento. A new Mage-OS installation enables it.
 
 For a production store, then run `bin/magento setup:di:compile` (9 seconds on the test store) and
-`bin/magento setup:static-content:deploy`. See [Production deployment](/docs/{{version}}/production-deployment).
+`bin/magento setup:static-content:deploy`. See [Adobe’s single-machine deployment guide](https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/deployment/single-machine).
 
 ## Check the result
 
@@ -371,12 +382,19 @@ What these numbers mean:
 
 Then test the store itself. The storefront home page, a search result page, `/admin` and the GraphQL endpoint answered
 on both stores, and a GraphQL product search returned `total_count` 816. Place a test order and run the cron jobs, and
-test each payment method that you use.
+test each payment method that you use on the rehearsal store. During cutover, run the read-only checks with maintenance
+access for the operator. When the checks pass, disable maintenance on every web node and resume the paused writers.
+Record the time writes resume so you can identify later orders and other changes if a rollback is needed.
 
 ## The way back
 
-Everything the procedure changes is in Composer, `app/etc/config.php`, the caches and the database. These steps put the
-2.4.9 store back to Magento Open Source:
+Enable maintenance on every web node, pause background and integration writers and drain in-flight work as before.
+Choose the database rollback before changing it. The stock 2.4.9 test store ran on the migrated database with the old
+code. Rehearse that option against your own extensions and data. For an exact rollback to the snapshot, confirm that
+the restored copy passed the baseline checks. If writes resumed after the snapshot, preserve the current database
+and reconcile subsequent orders, payments, stock changes and other writes before switching databases.
+
+Restore the project files and clear the caches. The Redis commands below use the test store’s cache databases.
 
 ```shell
 bin/magento maintenance:enable
@@ -388,8 +406,6 @@ cp ../backup/config.php ../backup/env.php app/etc/
 redis-cli -h redis -n 10 flushdb
 redis-cli -h redis -n 11 flushdb
 bin/magento --version
-bin/magento setup:upgrade
-bin/magento maintenance:disable
 ```
 
 ```text
@@ -408,20 +424,24 @@ Three details cost time during the test:
   the same message is only a warning.
 - Restore `env.php` as well as `config.php`, otherwise it still lists `compiled_plugins`.
 
-The database doesn't have to go back. The restored Magento 2.4.9 store ran on the migrated database: `setup:db:status`
-reported all modules up to date, `setup:upgrade` completed, and the storefront, `/admin` and the search page answered
-with 200. The Mage-OS tables, patch rows and `setup_module` row (`MageOS_ShoppingFeed`) stayed in the database. To get
-the exact old state, drop the database, recreate it and import the dump. That also removes every order placed since the
-dump, so do it only while the store is in maintenance mode:
+Choose the procedure you rehearsed while all writers are paused.
 
-```shell
-mariadb -h db -u magento -p"$DB_PASSWORD" -e "DROP DATABASE shop; CREATE DATABASE shop"
-gunzip -c ../backup/db.sql.gz | mariadb -h db -u magento -p"$DB_PASSWORD" shop
-bin/magento setup:db:status
-```
+- **Keep the migrated database.** On the 2.4.9 test store, `bin/magento setup:upgrade` completed and
+  `bin/magento setup:db:status` reported all modules up to date. The extra Mage-OS tables and patch rows remained.
+- **Restore the snapshot.** Provision a fresh, empty database on the production database service, for example
+  `shop_rollback`. Restore the verified dump into that database with the database credentials for the new target:
 
-After the import, the row counts of the baseline were back (8 `setup_module` rows, 188 patches) and `setup:db:status`
-reported `All modules are up to date.`
+  ```bash
+  (set -o pipefail; gzip -dc ../backup/db.sql.gz | mariadb -h db -u magento -p shop_rollback)
+  ```
+
+  After a successful import, point the restored project’s database connection at that database. Keep the migrated
+  database available until you have validated the switch. On the test store, the restored database contained the
+  original 8 `setup_module` rows and 188 patches, and `bin/magento setup:db:status` reported all modules up to date.
+
+Verify the database connection, baseline row counts and storefront, Admin and search checks with the old code.
+Only after those checks pass and any subsequent writes have been reconciled, run `bin/magento maintenance:disable`
+on every web node and resume the paused writers.
 
 ## What an extension or theme should require
 

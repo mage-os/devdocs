@@ -452,7 +452,7 @@ bin/magento cache:flush
 ```
 
 In production mode the compile step belongs to the build. Don't delete the generated files on a live store; see
-[Production deployment](/docs/{{version}}/production-deployment).
+[Adobe’s single-machine deployment guide](https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/deployment/single-machine).
 
 ### Lazy objects
 
@@ -556,7 +556,5 @@ the constructor of a class that has plugins.
 
 - [di.xml](/docs/{{version}}/di_xml): every element and argument type.
 - [Plugins](/docs/{{version}}/plugins): before, after and around methods, and how they are compiled.
-- [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers): compiled plugins and the other
-  differences from stock Magento.
 - [Overview of the architectural components](/docs/{{version}}/overview-of-the-architectural-components): where the
   object manager fits.
