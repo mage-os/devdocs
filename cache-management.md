@@ -53,8 +53,9 @@ bin/magento cache:flush
   layout XML or templates, and it's safe in production.
 - `cache:flush [<type>...]` empties the storage that the given types use. All types share one storage by
   default, so even `cache:flush layout` removes the entries of every type and the entries without a type tag.
-  With Valkey or Redis, it deletes only the keys of this installation (they start with its `id_prefix` from
-  `app/etc/env.php`); other data in the same database stays. Use it when `cache:clean` isn't enough.
+  With Valkey or Redis, Mage-OS 4.0.0 clears cache entries for the configured prefix and also deletes the
+  shared `cache:all_ids` index. Give each installation its own logical cache databases. Use `cache:flush`
+  when `cache:clean` isn't enough.
 
 When the list includes `full_page`, or when you give no list, both commands also purge Varnish if it serves the
 full-page cache.

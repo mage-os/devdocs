@@ -20,14 +20,14 @@ the ObjectManager directly: inject what you need into the constructor.
 
 ## Declare the table
 
-The examples on this page use the `vendor_module_item` table from the
-[db_schema.xml example](/docs/{{version}}/db_schema_xml#example): `item_id` (auto-increment primary key),
-`store_id`, `sku`, `title`, `description`, `price`, `is_active`, `created_at` and `updated_at`. After every change
-to `db_schema.xml`, regenerate the whitelist and apply the schema:
+Copy the [complete `vendor_module_item` schema](https://github.com/mage-os/devdocs/blob/74eb176d9e40985abbce5304ee2b840bb33d9ab6/db_schema_xml.md#example)
+into `Vendor/Module/etc/db_schema.xml`. Its primary key is `item_id`. The unique key on `sku` and `store_id` lets
+the data patch below update an existing item. Apply the schema to your development database, then generate the
+whitelist there. See the [declarative schema reference](/docs/{{version}}/db_schema_xml).
 
 ```bash
-bin/magento setup:db-declaration:generate-whitelist --module-name=Vendor_Module
 bin/magento setup:upgrade
+bin/magento setup:db-declaration:generate-whitelist --module-name=Vendor_Module
 ```
 
 ## Model, resource model and collection
