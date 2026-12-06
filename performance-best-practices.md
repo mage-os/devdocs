@@ -90,9 +90,12 @@ page that contains it uncacheable, so never use it in layouts that load on many 
 
 ## Keep the cache and sessions in Valkey
 
-By default, the cache lives in `var/cache/` and `var/page_cache/`. In production, use Valkey (or Redis), and give the
-cache, the page cache and the sessions a database number each, so you can inspect, flush or evict one without touching
-the others. `bin/magento cache:flush` deletes only this store's keys, not the whole database.
+By default, the cache lives in `var/cache/` and `var/page_cache/`. In production, use Valkey (or Redis).
+Give the cache, page cache and sessions separate logical databases. Give each installation its own cache databases
+as well. In 4.0.0, a flush clears the shared `cache:all_ids` index even when installations have different prefixes.
+
+The memory limit and eviction policy apply to the entire server. Use a separate instance for sessions if they
+need an independent memory limit or eviction policy.
 
 ```bash
 bin/magento setup:config:set -n \

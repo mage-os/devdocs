@@ -256,11 +256,18 @@ As soon as `app/etc/env.php` contains an installation date, `bin/magento` create
 modules when it starts. Some of them, including commands that ship with Mage-OS 4.0.0, read the store configuration
 while they're created, which fails while the database is empty. This happens when you install into a new, empty
 database and the `app/etc/env.php` of an earlier installation is still there: every command fails, `setup:install`
-included. Move the old file out of the way, then run `setup:install`, which writes a new one:
+included. Back up the old configuration outside the checkout before the new installation. Run these commands as the
+file owner, with a home directory outside the project. The backup contains credentials and the encryption key.
 
 ```bash
-mv app/etc/env.php app/etc/env.php.old
+backup_dir=$(mktemp -d "$HOME/mage-os-config.XXXXXXXX") &&
+    install -m 600 app/etc/env.php "$backup_dir/env.php" &&
+    rm app/etc/env.php
 ```
+
+Keep the backup path for recovery. Run `setup:install` against the new, empty database to create its own
+`app/etc/env.php`. If you return to the previous installation and its database, restore its configuration with
+`install -m 600 "$backup_dir/env.php" app/etc/env.php`.
 
 In developer mode, the error stops every command. In default and production mode, `bin/magento` logs it to
 `var/log/system.log` and runs without the module commands, so the command you call may be missing.
