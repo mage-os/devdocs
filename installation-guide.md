@@ -181,6 +181,10 @@ to disable 2FA. In Mage-OS 4.0 that step fails with "Could not disable 2FA autom
 your answers (without passwords) are saved in `var/.mageos-install-config.json`, and the next `bin/magento install`
 offers to resume.
 
+If the Hyvä installation fails at Composer authentication, the Mage-OS 4.0.0 wizard writes the project key as the
+HTTP Basic username. Follow [Hyvä’s manual Composer installation instructions](https://docs.hyva.io/hyva-themes/getting-started/index.html#installing-hyva-theme-with-composer)
+to set the username to `token`, use the authentication key as the password and put the project name in the repository URL.
+
 > **Warning**
 > The installer runs `setup:install` with `--cleanup-database`, which drops and recreates the database you enter.
 
