@@ -38,7 +38,8 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2) exp
 - **Search is OpenSearch.** `--search-engine` accepts `opensearch` and `elasticsearch8`. There is no MySQL search
   engine: `bin/magento setup:upgrade` stops on a store that still uses it.
 - **Valkey works as cache and page cache.** `setup:config:set --cache-backend` and `--page-cache` accept `redis` and
-  `valkey`. `cache:flush` removes only the keys of this installation, not the whole Valkey or Redis database.
+  `valkey`. Give each installation separate logical databases for its caches. In 4.0.0, `cache:flush` clears the
+  shared `cache:all_ids` index even when installations in the same database have different cache prefixes.
 - **Sessions in Valkey need the Redis handler.** `--session-save=valkey` is accepted but stores sessions in PHP's
   file storage (mage-os/mageos-magento2#435). Use `--session-save=redis` with the Valkey host instead.
 - **Varnish configuration comes from a bundled module.** `bin/magento varnish:vcl:generate` belongs to
