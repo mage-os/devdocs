@@ -8,7 +8,8 @@ communityNote: false
 
 [TOC]
 
-The tables below list the recommended software for each Mage-OS release. ES stands for Elasticsearch and OS for
+The PHP row lists the versions allowed by each release’s `composer.json`. The remaining software rows list the
+recommended stack. ES stands for Elasticsearch and OS for
 OpenSearch. The [system requirements page](https://mage-os.org/get-started/system-requirements) on mage-os.org lists
 the full requirements of the latest release, including the required PHP extensions.
 
@@ -100,7 +101,7 @@ the full requirements of the latest release, including the required PHP extensio
 
 | Software      | 1.2.0         | 1.1.1         | 1.1.0         | 1.0.6         | 1.0.5         |
 | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- |
-| PHP           | 8.4           | 8.4           | 8.4           | 8.3           | 8.3           |
+| PHP           | 8.4, 8.3, 8.2 | 8.4, 8.3, 8.2 | 8.4, 8.3, 8.2 | 8.3, 8.2, 8.1 | 8.3, 8.2, 8.1 |
 | Composer      | 2.8.8         | 2.8.8         | 2.8.8         | 2.7.4         | 2.7.4         |
 | Database      | mariadb:10.6  | mariadb:10.6  | mariadb:10.6  | mariadb:10.6  | mariadb:10.6  |
 | Search engine | OS:2.19.1     | OS:2.19.1     | OS:2.19.1     | ES 8.11.4     | ES 8.11.4     |
@@ -109,11 +110,11 @@ the full requirements of the latest release, including the required PHP extensio
 | Varnish       | 7.6           | 7.6           | 7.6           | 7.5           | 7.5           |
 | Nginx         | 1.26          | 1.26          | 1.26          | 1.26          | 1.26          |
 | OS            | ubuntu-latest | ubuntu-latest | ubuntu-latest | ubuntu-latest | ubuntu-latest |
-| Release Date  | 2025-06-17    | 2025-04-22    | 2025-04-15    | 2025-02-12    | 2024-10-09    |
+| Release Date  | 2025-06-17    | 2025-04-22    | 2025-04-15    | 2025-02-12    | 2024-11-06    |
 
 | Software      | 1.0.4         | 1.0.3         | 1.0.2         | 1.0.1         | 1.0.0         |
 | ------------- | ------------- | ------------- | ------------- | ------------- | ------------- |
-| PHP           | 8.3           | 8.3           | 8.3           | 8.1           | 8.1           |
+| PHP           | 8.3, 8.2, 8.1 | 8.3, 8.2, 8.1 | 8.3, 8.2, 8.1 | 8.2, 8.1      | 8.2, 8.1      |
 | Composer      | 2.7.4         | 2.7.4         | 2.7.4         | 2.2.21        | 2.2.21        |
 | Database      | mariadb:10.6  | mariadb:10.6  | mariadb:10.6  | mysql:8.0     | mysql:8.0     |
 | Search engine | ES 8.11.4     | ES 8.11.4     | ES 8.11.4     | ES 8.5.3      | ES 8.5.3      |
