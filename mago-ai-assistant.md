@@ -122,7 +122,7 @@ Chat panel (browser)    Mage-OS (PHP, Admin)              AI provider
    reached."
 
 7. **A write call waits.** Nothing runs. The panel gets a `confirm` event and shows a card, and the proposal is stored
-   on the message with `pending_confirmation` set. See [Changes need a confirmation](#changes-need-a-confirmation).
+   on the message with `pending_confirmation` set. See [Changes need a confirmation](#content-changes-need-a-confirmation).
 
 8. **The answer is stored and the stream ends** with a `done` event.
 
@@ -208,7 +208,7 @@ instructions. They are left out of the first request to keep it small.
 
 The model answers with the tokens, and the panel puts the real values back in the browser. The Admin user reads "Order
 000000001 was placed by Veronica Costello (roni_cost@example.com)" and gets a working link to the order.
-[Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions#privacy-and-stored-data) describes
+[Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions#content-privacy-and-stored-data) describes
 the rules.
 
 ## Changes need a confirmation
@@ -261,7 +261,7 @@ the model.
   bytes per token) is replaced by a shortened version with a note for the model to narrow the query.
 - **The model sees what the Admin user may see, minus personal data.** A tool the role does not allow is refused in
   PHP, whatever the model asks for. See
-  [Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions#who-can-do-what).
+  [Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions#content-who-can-do-what).
 - **Text from the store can try to give orders.** Product descriptions, reviews or order comments reach the model as
   tool results. The fence and the prompt rules above reduce the risk that the model follows such text, and the
   confirmation card is what stops an unwanted write. Read the card before you click **Allow**.

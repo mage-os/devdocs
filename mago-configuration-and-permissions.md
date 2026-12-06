@@ -90,7 +90,7 @@ The **General** group also shows a read-only **Version** field. On the test stor
 ## Admin screens
 
 The menu group is **Stores > Admin Assistant**. The screens use the Admin route `mago`, for example
-`mago/conversations/index`. [Who can do what](#who-can-do-what) lists the ACL resource of each screen.
+`mago/conversations/index`. [Who can do what](#content-who-can-do-what) lists the ACL resource of each screen.
 
 | Menu item | Shows |
 |-----------|-------|
@@ -254,7 +254,7 @@ Things that differ from the panel:
 - **A write returns `pending_confirmation: true`** and the proposed `tool_calls`. Confirm it with
   `POST /V1/mago/confirm/<message_id>`. An action that cannot be undone needs `{"acknowledged": true}` in the body,
   otherwise it is refused as described under
-  [Changes need a confirmation](/docs/{{version}}/mago-ai-assistant#changes-need-a-confirmation).
+  [Changes need a confirmation](/docs/{{version}}/mago-ai-assistant#content-changes-need-a-confirmation).
 - **A refused confirmation comes back with HTTP 200** and an `error` key, for example "This action has already been
   handled. Nothing was run again."
 - **The content holds the real values**, not tokens. It can contain text a customer wrote, such as a review. Show it as

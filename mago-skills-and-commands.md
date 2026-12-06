@@ -15,7 +15,7 @@ lists were read from a running Mage-OS 4.0.0 store with Mago 1.1.0, through the 
 
 Mago 1.1.0 registers 24 tools. A model is offered 23 of them on a 4.0.0 store, because only one of the two stock tools
 is active. In the tables, an action in **bold** is a write: it needs `MagoAssistant_Mago::assistant_write` and a
-confirmation. [Magento resources](#magento-resources) lists the ACL resource each tool needs in addition.
+confirmation. [Magento resources](#content-magento-resources) lists the ACL resource each tool needs in addition.
 
 ### Sales, customers and stock
 
