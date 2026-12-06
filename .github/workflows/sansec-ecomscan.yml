@@ -2,41 +2,79 @@ name: Sansec eComscan Security Scan
 
 on:
   push:
-  pull_request_target:
   workflow_dispatch:
+  # Fork pull_request jobs cannot access the scanner license. Run from the
+  # default branch after the fork's unprivileged Markdown workflow finishes.
+  workflow_run:
+    workflows: ["Lint changed Markdown"]
+    types: [completed]
+
+permissions: {}
 
 jobs:
   run-ecomscan:
-    # Skip if it's a push event on a PR (it can't access secrets)
-    if: github.event.pull_request == null || github.event_name != 'push'
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.event == 'pull_request' &&
+       github.event.workflow_run.head_repository.full_name != github.repository)
     name: Run Sansec eComscan
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      pull-requests: read
-
     steps:
-      - name: Checkout repository
+      - name: Download eComscan
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location https://ecomscan.com/downloads/linux-amd64/ecomscan -o ecomscan
+          chmod +x ecomscan
+
+      - name: Check out scan input
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          allow-unsafe-pr-checkout: true
+          repository: ${{ github.event.workflow_run.head_repository.full_name || github.repository }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          path: scan-input
           persist-credentials: false
+          # Only scan checked-out files. Run the vendor binary outside the
+          # checkout and skip symlinks so the input cannot redirect the scan.
+          allow-unsafe-pr-checkout: true
 
-      - name: Download eComscan
-        run: wget https://ecomscan.com/downloads/linux-amd64/ecomscan
-
-      - name: Fix permissions
-        run: chmod +x ecomscan
-
-      - name: Run eComscan
+      - name: Scan files
+        working-directory: ${{ runner.temp }}
         env:
           ECOMSCAN_KEY: ${{ secrets.SANSEC_LICENSE_KEY }}
           ECOMSCAN_SKIP_SERVER_CHECKS: 1
         run: |
-          output=$(./ecomscan --no-auto-update --skip-database --deep --format=csv .)
-          if [ -n "$output" ]; then
+          # Findings can contain text from the scanned files.
+          marker=$(cat /proc/sys/kernel/random/uuid)
+          echo "::stop-commands::$marker"
+          trap 'echo "::$marker::"' EXIT
+          ./ecomscan --no-auto-update --skip-database --skip-symlinks --deep --format=csv "$GITHUB_WORKSPACE/scan-input" > findings.csv
+          if [[ -s findings.csv ]]; then
             echo "Security issues found:"
-            echo "$output"
+            cat findings.csv
             exit 1
           fi
+
+  report-fork-result:
+    # workflow_run checks belong to the default branch. Report the result on
+    # the fork PR's exact commit, using a separate job that never reads its files.
+    if: always() && github.event_name == 'workflow_run' && needs.run-ecomscan.result != 'skipped'
+    needs: run-ecomscan
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Publish scan status
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          RESULT: ${{ needs.run-ecomscan.result }}
+        run: |
+          state=error
+          case "$RESULT" in
+            success|failure) state=$RESULT ;;
+          esac
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$HEAD_SHA" \
+            -f state="$state" -f context="Sansec eComscan" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
