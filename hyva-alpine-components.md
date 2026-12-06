@@ -129,7 +129,7 @@ that implements `Magento\Framework\View\Element\Block\ArgumentInterface`, so you
 block arguments in layout XML. It throws an exception if the class doesn't exist or isn't a view model. Keep the logic
 in the view model and the template limited to output.
 
-`ViewModel/FreeShipping.php`:
+`ViewModel/CartSummary.php`:
 
 ```php
 <?php
@@ -142,28 +142,21 @@ use Magento\Framework\App\Config\ScopeConfigInterface;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Store\Model\ScopeInterface;
 
-class FreeShipping implements ArgumentInterface
+class CartSummary implements ArgumentInterface
 {
     public function __construct(
         private readonly ScopeConfigInterface $scopeConfig
     ) {
     }
 
-    public function getThreshold(): float
+    public function isEnabled(): bool
     {
-        if (!$this->scopeConfig->isSetFlag('carriers/freeshipping/active', ScopeInterface::SCOPE_STORE)) {
-            return 0.0;
-        }
-
-        return (float) $this->scopeConfig->getValue(
-            'carriers/freeshipping/free_shipping_subtotal',
-            ScopeInterface::SCOPE_STORE
-        );
+        return $this->scopeConfig->isSetFlag('checkout/sidebar/display', ScopeInterface::SCOPE_STORE);
     }
 }
 ```
 
-The template in the next section loads it with `$viewModels->require(FreeShipping::class)`. The method has an
+The next template loads this view model to respect the store’s **Display Mini Cart** setting. `$viewModels->require()` has an
 optional second parameter, `$block`. Pass it only for a view model that adds cache tags and is used in a block that
 Varnish caches as an ESI section (a block with a `ttl` attribute in layout XML, or a child of one).
 
@@ -181,7 +174,7 @@ loads it as customer section data, like Luma, but handles it differently:
   (`this.$store.privateContent.cart`), with `$store.privateContent.loaded` set to `true` once it has arrived. Use it
   for components that are initialized after the event.
 
-`view/frontend/templates/free-shipping-bar.phtml` shows how much is missing for free shipping. Add it with a `<block>`
+`view/frontend/templates/cart-summary.phtml` shows the current cart subtotal when the cart contains items. Add it with a `<block>`
 in a `hyva_*` layout file as in the first example, for example to the `page.top` container in `hyva_default.xml` to
 show it on every page:
 
@@ -194,52 +187,44 @@ use Hyva\Theme\Model\ViewModelRegistry;
 use Hyva\Theme\ViewModel\HyvaCsp;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
-use Vendor\Module\ViewModel\FreeShipping;
+use Vendor\Module\ViewModel\CartSummary;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
 /** @var ViewModelRegistry $viewModels */
 /** @var HyvaCsp $hyvaCsp */
 
-$freeShipping = $viewModels->require(FreeShipping::class);
+if (!$viewModels->require(CartSummary::class)->isEnabled()) {
+    return;
+}
 ?>
-<div x-data="vendorFreeShippingBar"
-     x-show="isVisible"
+<div x-data="vendorCartSummary"
+     x-cloak
+     x-show="hasItems"
      @private-content-loaded.window="receiveCustomerData"
-     data-threshold="<?= $escaper->escapeHtmlAttr((string) $freeShipping->getThreshold()) ?>"
-     data-message="<?= $escaper->escapeHtmlAttr(__('Add %1 more to your cart to get free shipping.')) ?>"
+     data-message="<?= $escaper->escapeHtmlAttr(__('Cart subtotal: %1')) ?>"
      class="p-2 text-center">
     <span x-text="message"></span>
 </div>
 <script>
-    function vendorFreeShippingBar() {
+    function vendorCartSummary() {
         return {
-            threshold: 0,
             subtotal: 0,
             hasItems: false,
-            init() {
-                this.threshold = Number(this.$root.dataset.threshold);
-            },
             receiveCustomerData(event) {
                 const cart = event.detail.data.cart || {};
                 this.hasItems = cart.summary_count > 0;
                 this.subtotal = Number(cart.subtotalAmount || 0);
             },
-            missingAmount() {
-                return Math.max(this.threshold - this.subtotal, 0);
-            },
-            isVisible() {
-                return this.hasItems && this.missingAmount() > 0;
-            },
             message() {
-                return hyva.str(this.$root.dataset.message, hyva.formatPrice(this.missingAmount()));
+                return hyva.str(this.$root.dataset.message, hyva.formatPrice(this.subtotal));
             }
         };
     }
 
     window.addEventListener(
         'alpine:init',
-        () => Alpine.data('vendorFreeShippingBar', vendorFreeShippingBar),
+        () => Alpine.data('vendorCartSummary', vendorCartSummary),
         {once: true}
     );
 </script>
@@ -247,7 +232,8 @@ $freeShipping = $viewModels->require(FreeShipping::class);
 ```
 
 The event handler gets the event as its first argument, so `@private-content-loaded.window="receiveCustomerData"`
-needs no expression. `hyva.formatPrice()` formats the amount in the current currency. Code outside Alpine.js listens
+needs no expression. The cart section supplies `subtotalAmount` in the quote currency, and `hyva.formatPrice()`
+formats it for display. Code outside Alpine.js listens
 with `window.addEventListener('private-content-loaded', handler)`; add `{once: true}` as the third argument if it
 should run only for the first load. See
 [Working with sectionData](https://docs.hyva.io/hyva-themes/writing-code/working-with-sectiondata.html) for forcing a
