@@ -110,7 +110,7 @@ Chat panel (browser)    Mage-OS (PHP, Admin)              AI provider
    the message to `mago_message`. Personal data in it is already replaced by tokens.
 
 4. **The request is built.** `MagoAssistant\Mago\Service\Ai\ChatService` puts together the system prompt, the
-   conversation so far and the definitions of the tools this Admin user may use.
+   conversation so far and the tool definitions available under this user’s Mago skill permissions.
 
 5. **The provider is called** through `MageOS\AiBase\Api\AiClientFactoryInterface` with the consumer name
    `mago_assistant`, so the calls show up under that name in the AI base usage report. Mago sets `max_tokens` from
@@ -166,8 +166,9 @@ The first request of the turn above was 55.7 kB of JSON. Its keys were `model`, 
   after it and does not replace it. Three sections follow: `[Store scope]` lists the websites and store views,
   `[Answer widgets]` describes the charts and tables the panel can draw, and a guidance section holds advice from the
   tools.
-- **The tool definitions** were 41.8 kB for 23 tools: name, description and a JSON Schema of the parameters. Only tools
-  the Admin user may use are in the list.
+- **The tool definitions** were 41.8 kB for 23 tools: name, description and a JSON Schema of the parameters. Mago skill permissions filter the list and
+  can narrow it to read actions. The provider can still see a tool definition when the Admin role lacks the Magento
+  ACL resource for its data. Mago checks that resource when the tool is called, before returning the data.
 - **The same prompt and tool list go out with every provider call** of a conversation. A question answered with one
   tool call costs two provider calls of this size. Plan your costs with that in mind, and check the token counts under
   **Stores > Admin Assistant > Statistics**.

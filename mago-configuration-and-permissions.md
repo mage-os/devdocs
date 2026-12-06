@@ -209,8 +209,10 @@ debug-mode conversation about an order, the debug log did not contain the custom
 
 ## REST API
 
-The routes need an **Admin user** token, which `POST /V1/integration/admin/token` returns. According to the source,
-integration tokens are refused. Resources without a module name belong to `MagoAssistant_Mago`.
+The routes need an **Admin user** token. With two-factor authentication enabled, use the authentication endpoint for
+the Admin user’s configured provider (for Google Authenticator, `POST /V1/tfa/provider/google/authenticate`).
+On installations with the two-factor module disabled, `POST /V1/integration/admin/token` issues the token.
+According to the source, integration tokens are refused. Resources without a module name belong to `MagoAssistant_Mago`.
 
 ```text
 Route                                           ACL resource

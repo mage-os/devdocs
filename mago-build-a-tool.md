@@ -279,14 +279,11 @@ so no provider was paid and every answer was predictable. To do the same:
 
 1. Install the bridge for local runtimes, `symfony/ai-lm-studio-platform`, with Composer.
 
-2. Register your script as a service. The bridge sends its requests to `/v1/chat/completions` below the base URL:
-
-   ```shell
-   SERVICE='{"_test_row_1":{"lmstudio":{"base_url":"http://127.0.0.1:8099",'
-   SERVICE+='"model":"fake-model","_label":"Fake provider","_enabled":"1"}}}'
-   bin/magento config:set mageos_ai/services/configuration "$SERVICE"
-   bin/magento cache:flush config
-   ```
+2. On the test store, open **Stores > Configuration > Mage-OS > AI Configuration** and add an **LM Studio** service
+   alongside any existing providers. Give it the label `Fake provider`, the model `fake-model` and the base URL of the
+   script as seen from PHP (for example `http://127.0.0.1:8099` when both run in the same container). Enable and save
+   the new row. Under **Mago Assistant > API Settings > AI Service**, select **Fake provider** and save. The bridge
+   sends its requests to `/v1/chat/completions` below the base URL.
 
 3. Let the script answer the first request of a question with a tool call:
 
