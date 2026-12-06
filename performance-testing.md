@@ -83,12 +83,12 @@ Instead of the flag file, you can set the `MAGE_PROFILER` server variable to `ht
 `fastcgi_param MAGE_PROFILER html;` in a test-only nginx configuration.
 
 A page that comes from the full page cache has little or nothing to show: with Varnish, the request doesn't even reach
-PHP. Profile pages that are never cached, such as the cart, or disable the full page cache. With Varnish, also flush it,
-so that Varnish drops the pages it already stores:
+PHP. Profile pages that are never cached, such as the cart, or disable the full page cache. Flush it first while
+the cache type is enabled so the Varnish observer purges pages it already stores:
 
 ```bash
-bin/magento cache:disable full_page
 bin/magento cache:flush full_page
+bin/magento cache:disable full_page
 ```
 
 Turn it back on with `bin/magento cache:enable full_page` when you're done.

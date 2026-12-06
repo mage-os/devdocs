@@ -167,15 +167,15 @@ VCL read the header named in `web/secure/offloader_header` (default `X-Forwarded
 
 ### Cron
 
-```bash
-bin/magento cron:install
-crontab -l
+For the release layout below, use `crontab -e` as the file owner. Replace any previous Mage-OS entry for this
+store with one that follows the `current` symlink. Adjust the PHP CLI path to your installation.
+
+```cron
+* * * * * /usr/bin/php /var/www/shop/current/bin/magento cron:run >> /var/www/shop/current/var/log/magento.cron.log 2>&1
 ```
 
-`cron:install` adds an entry to the current user's crontab that runs `bin/magento cron:run` every minute, with the PHP
-binary you ran the command with, and logs to `var/log/magento.cron.log`. Run it as the user that owns the files. If
-an entry already exists, the command stops with an error; `--force` (`-f`) replaces it, for example after you switch
-PHP versions. To add your own jobs, see [Cron jobs](/docs/{{version}}/cron-jobs).
+`bin/magento cron:install` writes the absolute directory of the release that runs it. Check with `crontab -l` after
+switching releases that the entry still uses `current/bin/magento`. To add jobs, see [Cron jobs](/docs/{{version}}/cron-jobs).
 
 ### Production mode
 
@@ -281,11 +281,22 @@ RELEASE=/var/www/shop/releases/20261128-1200
 CURRENT=/var/www/shop/current
 
 cd "$RELEASE"
+exec 9>var/.deploy.lock
+flock -n 9 || { echo "Another deployment is running" >&2; exit 1; }
+maintenance_marker="var/.deploy-maintenance-${RELEASE##*/}"
+
 status=0
-bin/magento setup:db:status || status=$?
+db_status=$(bin/magento setup:db:status) || status=$?
+printf '%s\n' "$db_status"
+if grep -Fq 'Treating as upgrade required due to validation error.' <<<"$db_status"; then
+    exit 1
+fi
 
 if [ "$status" -eq 2 ]; then
-    bin/magento maintenance:enable
+    if [ ! -e var/.maintenance.flag ]; then
+        touch "$maintenance_marker"
+        bin/magento maintenance:enable
+    fi
     bin/magento setup:upgrade --keep-generated --no-interaction
 elif [ "$status" -eq 0 ]; then
     bin/magento app:config:import --no-interaction
@@ -298,22 +309,24 @@ mv -T "$CURRENT.next" "$CURRENT"
 sudo systemctl reload php8.4-fpm
 bin/magento cache:flush
 
-if [ "$status" -eq 2 ]; then
+if [ -e "$maintenance_marker" ]; then
     bin/magento maintenance:disable
+    rm "$maintenance_marker"
 fi
 ```
 
 - `setup:db:status` exits with `0` when the database is up to date and `2` when `setup:upgrade` is needed: for new or
   changed `db_schema.xml` files and for new schema or data patches. A new module without database changes keeps it at
-  `0`. Any other exit code is an error, for example `1` when Mage-OS isn't installed and `255` when the database can't
-  be reached.
+  `0`. In 4.0.0 a validator that throws an exception also returns status `2`. The script checks the command's
+  diagnostic and stops before enabling maintenance in that case. Any other nonzero status also stops the deploy.
 - Only when an upgrade is needed, `maintenance:enable` shows visitors a 503 page (`--ip=<address>` lets you in to check
   the store); Varnish keeps serving the pages it has cached. `setup:upgrade --keep-generated` updates the schema and
   data and imports `config.php`. `--keep-generated` keeps `generated/` and `pub/static/` from the build. Without it,
   `setup:upgrade` empties both directories.
 - `--no-interaction` lets the configuration import run without asking, as described above.
-- If a command fails, `set -e` stops the script. After a failed `setup:upgrade`, the store stays in maintenance mode
-  and on the old release until you fix the cause and run `bin/magento maintenance:disable`.
+- If a command fails, fix the cause and rerun the same release. The marker in shared `var/` records that this
+  deployment enabled maintenance. A successful retry removes its flag even if the database upgrade already finished.
+  A store that was already in maintenance stays there. The shared lock serializes deployments from this script.
 - `ln` and `mv -T` replace the `current` symlink in one step, so the web server never sees a missing directory.
 - Reloading PHP-FPM clears OPcache. The production PHP settings that ship with Mage-OS
   (`vendor/mage-os/magento2-base/php-fpm.ini.dist`) turn off `opcache.validate_timestamps`, so PHP-FPM runs the old

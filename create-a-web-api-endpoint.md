@@ -577,7 +577,9 @@ SOAP clients need the field too.
 ### Test the new field
 
 `bin/magento setup:upgrade` removes the generated code, so the extension interfaces and the interceptor of the order
-repository are generated again with the new methods and the plugin. Then flush the cache and load an order:
+repository are generated again with the new methods and the plugin. The order endpoint requires
+`Magento_Sales::actions_view`. Grant **Sales > Operations > Orders > Actions > View** to the integration used for
+`$TOKEN`, reauthorize it after the permission change, and use an order ID from your test store:
 
 ```bash
 bin/magento setup:upgrade
