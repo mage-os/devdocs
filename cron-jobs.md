@@ -1,147 +1,206 @@
-# Cron Jobs in Magento 2
+---
+description: Schedule tasks in Mage-OS. Install the system crontab, declare jobs in crontab.xml, add a cron group and check the cron_schedule table.
+keywords: Mage-OS, cron, cron jobs, crontab.xml, cron_groups.xml, cron:run, cron:install, cron_schedule
+---
+
+# Cron jobs
 
 [TOC]
 
-## Introduction
-Cron jobs are scheduled tasks that run automatically at specified intervals. Magento uses cron jobs to run tasks such as
-reindexing, generating reports, sending newsletters, and many more. Cron jobs are essential to keep your Magento 2 store
-functioning correctly.
+Mage-OS runs its scheduled tasks through a single system cron entry. Every minute, `bin/magento cron:run`
+plans the upcoming runs of all jobs in the `cron_schedule` table and executes the runs that are due. Core
+depends on it for indexing, sending emails, cleaning caches and sessions, running message queue consumers and
+more, so every installation needs a working cron.
 
-## Setting up a Cron Job
-Setting up a cron job in Magento involves two main steps: declaring the cron job in the `crontab.xml` file, and defining
-the method that will be executed when the cron job runs.
+## Install the system crontab
 
-### Step 1: Declare the Cron Job in `crontab.xml`
-First, we need to declare our cron job in a `crontab.xml` file. This file should be located in the `etc` directory of
-your module. If it doesn't exist, create one.
+Run this once per installation, as the system user that owns the Mage-OS files (not as root):
 
-The syntax of the `crontab.xml` file is as follows:
+```bash
+bin/magento cron:install
+```
+
+The command adds a block to that user's crontab. It runs `bin/magento cron:run` every minute with the PHP binary
+that ran `cron:install` and appends the output to `var/log/magento.cron.log`:
+
+```text
+#~ MAGENTO START <hash of the installation path>
+* * * * * /usr/bin/php /var/www/html/bin/magento cron:run >> /var/www/html/var/log/magento.cron.log 2>&1
+#~ MAGENTO END <hash of the installation path>
+```
+
+The log usually stays empty: `cron:run` prints its "Ran jobs by schedule." message only in a terminal, so only
+errors end up there.
+
+If the block already exists, `cron:install` stops with "Crontab has already been generated and saved"; add
+`--force` to write it again. `bin/magento cron:remove` removes the block.
+
+To switch cron off for an installation, for example on a copy of the production database, set
+`'cron' => ['enabled' => 0]` in `app/etc/env.php`. `cron:run` then prints "Cron is disabled. Jobs were not run."
+
+## Create a cron job
+
+A job needs a class and an entry in `etc/crontab.xml`. The `instance` attribute must name the class exactly,
+including its namespace:
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
     <group id="default">
-        <job name="my_cronjob" instance="Vendor\Module\Cron\Test" method="execute">
-            <schedule>* * * * *</schedule>
+        <job name="vendor_module_cleanup_items" instance="Vendor\Module\Cron\CleanupItems" method="execute">
+            <schedule>15 3 * * *</schedule>
         </job>
     </group>
 </config>
 ```
 
-In the above code:
-
-- `job name`: It's an identifier for your cron job.
-- `instance`: This is the class in your module that will be invoked when the cron job runs.
-- `method`: This is the method in your class that will be called.
-- `schedule`: This determines how often your cron job will run, based on cron syntax.
-
-### Step 2: Define the Cron Job Method
-Now, we need to create the cron class in the `Vendor\Module\Cron` directory and define the `execute()` method. This is
-the method that will be executed when the cron job runs.
-
-Here is an example of how to define this method:
+`Vendor/Module/Cron/CleanupItems.php`:
 
 ```php
 <?php
+declare(strict_types=1);
+
 namespace Vendor\Module\Cron;
 
-use \Psr\Log\LoggerInterface;
+use Psr\Log\LoggerInterface;
+use Vendor\Module\Model\ItemCleaner;
 
-class CronLogger
+class CleanupItems
 {
-    protected $logger;
-
-    public function __construct(LoggerInterface $logger) {
-        $this->logger = $logger;
+    public function __construct(
+        private readonly ItemCleaner $itemCleaner,
+        private readonly LoggerInterface $logger
+    ) {
     }
 
-    public function execute() {
-        $this->logger->info('Cron job has executed successfully!');
-        return $this;
+    public function execute(): void
+    {
+        $deleted = $this->itemCleaner->deleteExpired();
+        $this->logger->info(sprintf('Vendor_Module: deleted %d expired items', $deleted));
     }
 }
 ```
 
-In this class:
+`ItemCleaner` stands for your own class that does the work.
 
-The `LoggerInterface` is used to log messages. The `execute()` method logs a message when the cron job runs
-successfully.
+| Part | Description |
+|------|-------------|
+| `group id` | The cron group. Use `default` unless the job needs its own group (see below). |
+| `job name` | Job code, unique across all modules. Start it with your module name. It is stored in `cron_schedule.job_code`. |
+| `instance`, `method` | The class and its public method. The object manager creates the class, so constructor injection works. The method receives the `Magento\Cron\Model\Schedule` of the run as its only argument; declare the parameter only if you need it. Its return value is ignored. |
+| `<schedule>` | A cron expression with five fields: minute, hour, day of month, month, day of week. `15 3 * * *` runs daily at 03:15, in the timezone configured for the store (`general/locale/timezone`). |
+| `<config_path>` | Optional. A configuration path whose value is the cron expression, for example a field in your [system.xml](/docs/{{version}}/system_xml). When the value is set, it wins over `<schedule>`; when neither gives an expression, the job doesn't run. |
 
-## Executing a Cron Job
-To execute all Magento cron jobs, you run the following command in the terminal:
+Run `bin/magento cache:flush` after you add or change a job. `cron:run` only adds new runs to `cron_schedule`
+every 15 minutes in the `default` group and remembers the last time in the cache, so the flush also makes the
+next `cron:run` schedule the new job.
 
-```bash
-php bin/magento cron:run
+A job that throws an exception is marked `error` and the message is saved with the run. If you catch an
+exception and only log it, the run counts as `success`.
+
+## Use your own cron group
+
+Jobs of one group run one after the other. Put long-running jobs, such as feed exports or imports, into a group
+of their own, so they don't delay the jobs in `default`. A new group must be declared in
+`etc/cron_groups.xml`, or its jobs are never scheduled and never run:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/cron_groups.xsd">
+    <group id="vendor_module">
+        <schedule_generate_every>15</schedule_generate_every>
+        <schedule_ahead_for>20</schedule_ahead_for>
+        <schedule_lifetime>15</schedule_lifetime>
+        <history_cleanup_every>10</history_cleanup_every>
+        <history_success_lifetime>60</history_success_lifetime>
+        <history_failure_lifetime>4320</history_failure_lifetime>
+        <use_separate_process>1</use_separate_process>
+    </group>
+</config>
 ```
 
-This command will execute all cron jobs that are scheduled to run at the time the command is executed.
+Set all seven values: an option you leave out counts as `0`, and with `schedule_ahead_for` at `0` the group
+never gets any runs. With `use_separate_process` at `1`, `cron:run` starts the group in its own background
+process and writes that process's output to `var/log/magento.cron.<group>.log`. The
+[cron_groups.xml reference](/docs/{{version}}/cron_groups_xml) explains every option.
 
-## Viewing and Managing Cron Tasks
-To view a list of all scheduled cron jobs and their status, you can use the following command:
-
-```bash
-php bin/magento cron:status
-```
-
-This command will display a table containing information about each cron job, including the job code, status, created
-date, scheduled date, executed date, and finished date.
-
-If you need to remove the tasks from crontab, you can do so with the following command:
-
-```bash
-php bin/magento cron:remove
-```
-
-## Cron Groups
-Magento 2 uses cron groups to manage related tasks together. A cron group is a set of cron jobs that are managed as a
-unit. All cron jobs in a group will run in the same process to ensure the resources are effectively used.
-
-### Defining a Cron Group
-Cron groups are defined in the `crontab.xml` file in the same way as individual cron jobs. The `group id` attribute is
-used to define the group. Jobs within the same group are enclosed within the same `group` tags.
-
-Here is an example of how to define a cron group:
+Then assign jobs to the group in `etc/crontab.xml`. One file can hold several `<group>` elements:
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
-    <group id="my_cron_group">
-        <job name="my_cronjob1" instance="Vendor\Module\Cron\Test1" method="execute">
-            <schedule>* * * * *</schedule>
-        </job>
-        <job name="my_cronjob2" instance="Vendor\Module\Cron\Test2" method="execute">
-            <schedule>* * * * *</schedule>
+    <group id="vendor_module">
+        <job name="vendor_module_export_feed" instance="Vendor\Module\Cron\ExportFeed" method="execute">
+            <schedule>0 * * * *</schedule>
         </job>
     </group>
 </config>
 ```
 
-In this example, both `my_cronjob1` and `my_cronjob2` are part of `the my_cron_group group`.
+## Run cron manually
 
-### Running a Specific Cron Group
-To run all jobs in a specific cron group, use the following command:
+```bash
+# Everything that is due
+bin/magento cron:run
 
-```bash 
-php bin/magento cron:run --group="my_cron_group"
+# Only one group, or everything except one group
+bin/magento cron:run --group=vendor_module
+bin/magento cron:run --exclude-group=index
 ```
 
-This command will run all cron jobs in `the my_cron_group group`.
+`cron:run` only runs jobs whose scheduled time has come. For a group with `use_separate_process` set to `1`, it
+returns right away, also with `--group`, and the jobs run in the background. During development, call
+`cron:run` a few times, a minute apart, or let the system crontab do it.
 
-### Benefits of Using Cron Groups
-Using cron groups provides a few benefits:
+`bin/magento` has no command that runs a single job right away. n98-magerun2, which Mage-OS installs as a
+dependency, has one. It runs the job at once and records the run in `cron_schedule`:
 
-You can manage related cron jobs together, making your cron configuration easier to understand and maintain.
-You can run all jobs in a group simultaneously, which can lead to more efficient use of server resources.
-If an error occurs in one job, it won't affect the other jobs in the group.
-Remember, the effective management of cron jobs, including the use of cron groups, is vital for maintaining the
-performance and functionality of your Magento 2 store.
+```bash
+vendor/bin/n98-magerun2 sys:cron:run vendor_module_cleanup_items
+```
 
-## Best Practices for Cron Jobs
-- Always log the start, end, and any exceptions in your cron jobs. This will help in debugging issues later.
-- Always return $this at the end of your cron job method to ensure that the method chain isn't broken.
-- Don't overload your server with too many simultaneous cron jobs. Schedule your jobs efficiently to avoid high server
-  load.
-- Keep the execution time of your cron jobs as short as possible. Long-running jobs can slow down the overall
-  performance of your Magento store.
+## Check what ran
+
+There is no `cron:status` command. Every planned and executed run is a row in the `cron_schedule` table:
+
+```sql
+SELECT job_code, status, scheduled_at, executed_at, finished_at, messages
+FROM cron_schedule
+WHERE job_code = 'vendor_module_cleanup_items'
+ORDER BY scheduled_at DESC
+LIMIT 20;
+```
+
+| Status | Meaning |
+|--------|---------|
+| `pending` | Planned, not started yet. |
+| `running` | Started and not finished. If the process died, the next run of the same job sets this row to `error`. |
+| `success` | Finished without an exception. |
+| `missed` | Not started within the group's `schedule_lifetime` after its scheduled time, so it was skipped. `messages` contains "Cron Job ... is missed at ...". |
+| `error` | The job threw an exception. `messages` contains the message. |
+
+A run doesn't start while the previous run of the same job still holds its lock: it stays `pending`, and
+`var/log/cron.log` gets the warning "Could not acquire lock for cron job: ...". Old rows are deleted after the
+group's history lifetimes. Cron also logs to `var/log/cron.log`: when each job starts, when it finishes and the
+exceptions it throws. The output of the crontab entry itself goes to `var/log/magento.cron.log`.
+
+If nothing appears in `cron_schedule` at all, check `crontab -l` as the file owner and the cron setting in
+`app/etc/env.php`. If only your job is missing, check its group, flush the cache and check `var/log/cron.log`.
+
+## Best practices
+
+- Keep each run short and safe to repeat. Process large amounts of data in batches, or publish messages to a
+  queue from the job and do the work in a consumer.
+- Let exceptions that mean "this run failed" reach cron, so the run is marked `error`.
+- Give long-running jobs their own group with `use_separate_process` set to `1`.
+- Make schedules configurable with `<config_path>` when shop owners need to change them.
+
+## Related pages
+
+- [cron_groups.xml reference](/docs/{{version}}/cron_groups_xml)
+- [system.xml reference](/docs/{{version}}/system_xml)
+- [Indexers](/docs/{{version}}/indexers)
+- [CLI commands](/docs/{{version}}/cli-commands)
