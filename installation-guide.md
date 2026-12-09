@@ -1,7 +1,6 @@
 ---
 description: Install Mage-OS 4 with Composer and setup:install or the bin/magento install wizard, then set up cron, 2FA and a local Warden environment.
 keywords: Mage-OS installation, install Mage-OS, composer create-project, repo.mage-os.org, setup:install, bin/magento install, OpenSearch, Valkey, Redis, cron, two-factor authentication, Warden, sample data
-communityNote: false
 ---
 
 # Installation guide
