@@ -1,0 +1,33 @@
+# Redirects for pages that were removed or renamed.
+#
+# One redirect per line: "old-page: new-page", both without the .md extension.
+#
+# The website sends a request for the old page to the new page, as long as no
+# page with the old name exists. See "Renaming & Removing Pages" in README.md.
+
+acl: acl_xml
+api-reference: overview-of-magento-2-apis
+continious-integration-continious-deployment: production-deployment
+cron_groups: cron_groups_xml
+cron_jobs_xml: crontab_xml
+db_schema: db_schema_xml
+di: di_xml
+diagrams-to-visually-represent-the-architecture: overview-of-the-architectural-components
+extension-use-cases: developing-extensions-in-magento-2
+extension_attributes: extension_attributes_xml
+fieldset: fieldset_xml
+how-to-use-and-extend-apis: create-a-web-api-endpoint
+indexer: indexer_xml
+knockoutjs-integration: ui-components
+menu: menu_xml
+observers: events
+requirejs: javascript-in-magento-2
+rest-apis-soap-apis: overview-of-magento-2-apis
+routes: routes_xml
+soap-apis: overview-of-magento-2-apis
+testing-tools: unit-testing
+the-magento-application: overview-of-the-architectural-components
+the-magento-application-and-service-contracts: service-contracts
+web-api: overview-of-magento-2-apis
+webapi: webapi_xml
+widget: widget_xml
