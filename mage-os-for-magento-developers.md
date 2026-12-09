@@ -19,7 +19,8 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 - PHP namespaces and module names (`Magento\Catalog`, `Magento_Catalog`), `bin/magento`, `app/code`, `di.xml`, layout
   XML, `db_schema.xml` and the web APIs work as in Magento 2.4.9.
 - Every `mage-os/*` package replaces its `magento/*` counterpart, so a package that requires `magento/framework` or
-  `magento/module-catalog` installs without changes.
+  `magento/module-catalog` installs without changes. Require the `magento/*` names in your own extensions too: a
+  requirement on `mage-os/*` doesn't resolve on Magento Open Source.
 
 ## Install and requirements
 
@@ -31,6 +32,13 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 - **An interactive installer** runs with `bin/magento install`. It asks for the environment, database, admin user,
   store, search engine, Redis, RabbitMQ and theme (Hyvä or Luma). `bin/magento setup:install` still works. See the
   [installation guide](/docs/{{version}}/installation-guide).
+- **Hyvä isn't bundled.** A project starts with Luma; no `hyva-themes/*` package is installed unless you choose Hyvä in
+  the installer or require it yourself. See [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
+- **The project template requires two Composer plugins.** `mage-os/composer-root-update-plugin` adds
+  `composer require-commerce`, which moves the pinned Mage-OS versions in the root `composer.json` to a new release.
+  `mage-os/composer-dependency-version-audit-plugin` warns during `composer install` and `composer update` when
+  packagist.org has a higher version of a package than your other repositories, and stops when the package is required
+  with a version range. See [Versions and updates](/docs/{{version}}/versions-and-updates).
 - **Some upstream modules are missing.** Mage-OS 4.1.0 doesn't install the Adobe IMS and Adobe Stock modules, Advanced
   Reporting (`Magento_Analytics`) or `Magento_Marketplace`. Check `bin/magento module:status` before you rely on a core
   module you know from Magento.
@@ -47,9 +55,9 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 - **Sessions in Valkey need the Redis handler.** `--session-save=valkey` is accepted but stores sessions in PHP's
   file storage (mage-os/mageos-magento2#435). Use `--session-save=redis` with the Valkey host instead.
 - **Varnish configuration comes from a bundled module.** `bin/magento varnish:vcl:generate` belongs to
-  `elgentos/magento2-varnish-extended`. Pass `--backend-host`, `--backend-port`, `--access-list` and `--grace-period`,
-  keep the default `--export-version`, and fix the output with `sed`. See
-  [Production deployment](/docs/{{version}}/production-deployment).
+  `elgentos/magento2-varnish-extended`. In 4.0.0 and 4.1.0 it needs all of its options and a fix of the generated file
+  before Varnish accepts it (mage-os/mageos-magento2#439).
+  [Production deployment](/docs/{{version}}/production-deployment#content-full-page-cache-varnish) has the command.
 - **No database replicas.** A `slave_connection` section in `app/etc/env.php` is ignored. See
   [Basic configuration](/docs/{{version}}/basic-configuration).
 
@@ -74,6 +82,17 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 - **Developer mode shows the Ignition error page.** `swissup/module-ignition` renders uncaught exceptions in the
   browser, and developer mode doesn't write them to `var/log/exception.log`. In default and production mode, the error
   page shows a report number and the report is in `var/report/`.
+
+## Storefront and Admin
+
+- **The Admin uses the M137 theme.** `admin/system_admin_design/active_theme` is `MageOS/m137-admin-theme`, a child of
+  `Magento/backend` with its own fonts, colors and icons. Admin CSS, screenshots and MFTF selectors made on Magento
+  can differ. See [Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher).
+- **The storefront keeps pages in the back/forward cache, prefetches links and animates page changes.**
+  `MageOS_ThemeOptimization` turns all three on by default. A page restored from the back/forward cache doesn't run its
+  load handlers again; the module refreshes only the customer data. Switch the features off with
+  `system/bfcache/general/enable`, `system/speculation_rules/enable` and `system/view_transitions/enable`. See
+  [Theme optimization](/docs/{{version}}/mage-os-module-theme-optimization).
 
 ## Admin and API security
 
