@@ -37,7 +37,7 @@ TOKEN=$(curl -s -X POST "$BASE/V1/integration/admin/token" \
 Admin two-factor authentication is on by default, and then this endpoint doesn't return a token. Use the endpoint of
 the user's 2FA provider, for example `POST /V1/tfa/provider/google/authenticate` with an additional `"otp"` field. For
 integrations, use the access token of an integration instead. Both options are described in
-[Authentication](/docs/{{version}}/web-api-overview#authentication).
+[Authentication](/docs/{{version}}/web-api-overview#content-authentication).
 
 ## Create a product
 

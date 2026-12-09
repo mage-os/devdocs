@@ -128,8 +128,8 @@ The module also shows a session expiry warning dialog in the Admin and adds the 
 The limits apply when the Admin saves **Stores > Configuration > Advanced > Admin > Security**, and the 12 characters
 when the Admin form checks a password. They don't apply to other ways of setting the values. On the test store:
 
-- `admin/security/session_lifetime` was `7200` (Magento's default), above the limit of 900. The module doesn't change
-  stored values, so you have to lower it.
+- `admin/security/session_lifetime` was stored as `7200`, above the limit of 900 (Magento's default is 900). The module
+  doesn't change stored values, so a lifetime raised before it was installed stays in effect until you lower it.
 - `bin/magento admin:user:create` accepted the password `Abc12345`, with 8 characters.
 - The cron job's code, run from a script, disabled a user whose `logdate` was 100 days old and kept one with 10 days.
 

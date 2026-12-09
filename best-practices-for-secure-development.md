@@ -126,7 +126,7 @@ variable (`Magento\Framework\Escaper`) and the method for its context:
 
 Don't use the `escape*()` methods of blocks; they are deprecated, and the coding standard reports them. Mark output
 that is already safe, such as rendered child blocks, with `/* @noEscape */`, so reviewers and the coding standard can
-see it was a decision. [Security features](/docs/{{version}}/security-features) has an example.
+see it was a decision.
 
 ## Check authorization
 
