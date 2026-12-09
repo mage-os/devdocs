@@ -248,12 +248,31 @@ Also check older tests for these patterns:
 - Data providers that use `$this` must become static. PHPUnit 12 reports a non-static provider as an error
   (`Data Provider method ...() is not static`) and doesn't run the test. Build the test doubles inside the test method
   instead of in the provider.
+- `MockBuilder::addMethods()`, `getMockForAbstractClass()` and `getMockForTrait()` are gone. For magic methods such as
+  the getters and setters of a `DataObject`, and for abstract classes, use `createPartialMockWithReflection()` from
+  `Magento\Framework\TestFramework\Unit\Helper\MockCreationTrait`, which Mage-OS ships for this: it mocks the listed
+  methods, whether the class declares them or not, plus the abstract ones.
+- `$this->returnValue()`, `returnCallback()`, `returnSelf()` and `onConsecutiveCalls()` are gone, and so is `at()`. Use
+  `willReturn()`, `willReturnCallback()`, `willReturnSelf()` and `willReturnOnConsecutiveCalls()` on the method stub.
+- `expectException()` still works: call it before the code that throws.
+
+Many existing module tests create the class under test with
+`Magento\Framework\TestFramework\Unit\Helper\ObjectManager`. The helper is deprecated: create the class with `new`
+and pass the doubles, as in the example above.
 
 ## Factories and other generated classes
 
 Factories such as `Magento\Catalog\Api\Data\ProductInterfaceFactory`, proxies and extension attribute interfaces are
 generated code. The unit test bootstrap generates them on demand into `dev/tests/unit/tmp/generated/code`, so a test can
-call `$this->createStub(ProductInterfaceFactory::class)` without running `bin/magento setup:di:compile` first.
+call `$this->createStub(ProductInterfaceFactory::class)` without running `bin/magento setup:di:compile` first. Stub its
+`create()` method to hand the class under test the object you want:
+
+```php
+$product = $this->createStub(ProductInterface::class);
+$product->method('getPrice')->willReturn(20.0);
+$productFactory = $this->createStub(ProductInterfaceFactory::class);
+$productFactory->method('create')->willReturn($product);
+```
 
 ## Code coverage
 
@@ -273,3 +292,9 @@ or web server.
 
 Unit tests can't prove that your `di.xml`, plugins or database queries work together. Cover those with
 [integration tests](/docs/{{version}}/integration-testing).
+
+## Related pages
+
+- [Integration testing](/docs/{{version}}/integration-testing)
+- [Static testing](/docs/{{version}}/static-testing)
+- [Coding standards](/docs/{{version}}/coding-standards)
