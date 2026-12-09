@@ -40,13 +40,13 @@ If you would prefer to use Magento instead of Mage-OS, you can do that by using 
 composer create-project --repository-url=https://mirror.mage-os.org/ magento/project-community-edition
 ```
 
-There are numerous mirror providers. You can see the full list and pick from others at
-[https://mage-os.org/distribution/#magento-mirrors](https://mage-os.org/distribution/#magento-mirrors).
+To host a mirror of your own, generate it with
+[generate-mirror-repo-js](https://github.com/mage-os/generate-mirror-repo-js).
 
 ### Option: Add Magento Marketplace support
 
 If you install Mage-OS, or Magento 2 using a
-[Magento mirror](https://mage-os.org/distribution/#magento-mirrors), you will not have automatic access to
+Magento mirror such as `mirror.mage-os.org`, you will not have automatic access to
 Magento / Adobe Commerce Marketplace. To install extensions from Marketplace, you need to configure
 `repo.magento.com` as a composer repository. This will let you install any of the modules you may have
 purchased from the Magento Marketplace.
@@ -71,7 +71,7 @@ An example Composer repository configuration, adding repo.magento.com for `vendo
             "vendorC/module-d",
             "vendorE/*"
         ]
-    },
+    }
 },
 ```
 
@@ -106,12 +106,44 @@ YourWorkingDirectory
 |- var/
 ```
 
+### Option: Interactive installer
+
+Since Mage-OS 3.0, an interactive installer is available that you can run instead of the `setup:install` command below:
+
+```shell
+bin/magento install
+```
+
+It asks for the environment (development or production), the database, the admin account, the store URL, language,
+timezone and currency, the admin path, the search engine, Redis, RabbitMQ, logging, and sample data. It looks for a
+search engine, Redis and RabbitMQ on common local and Docker host names and suggests what it finds. For the theme, you
+can install Hyvä (recommended: enter your Hyvä project key and API token, and the installer adds
+`hyva-themes/magento2-default-theme` with Composer) or keep Luma, which is already installed. After a summary, it runs
+`setup:install`, then offers to install the cron jobs and configure email, sets the deploy mode, and switches the
+indexers to "Update by Schedule". In development mode, it also extends the admin session lifetime to 7 days and offers
+to disable 2FA. In Mage-OS 4.0 that step fails with "Could not disable 2FA automatically": run
+`bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth` instead. If you cancel or the installation fails,
+your answers (without passwords) are saved in `var/.mageos-install-config.json`, and the next `bin/magento install`
+offers to resume.
+
+If the Hyvä installation fails at Composer authentication, the Mage-OS 4.0.0 wizard writes the project key as the
+HTTP Basic username. Follow [Hyvä’s manual Composer installation instructions](https://docs.hyva.io/hyva-themes/getting-started/index.html#installing-hyva-theme-with-composer)
+to set the username to `token`, use the authentication key as the password and put the project name in the repository URL.
+
+> **Warning**
+> The installer runs `setup:install` with `--cleanup-database`, which drops and recreates the database you enter.
+
+For scripted or repeatable installations, use `bin/magento setup:install` as described below.
+
+### Install with `setup:install`
+
 You can now install Magento's Database and set up the connected services, like Elasticsearch/OpenSearch or Redis.
 Although Magento doesn't require Redis, it is highly recommended to use it up front for your Session and Config Cache
 Storage. To install Magento, we can use Magento's built-in Command-Line-Tool `bin/magento`.
 
-The following command installs the Magento Database, configures Elasticsearch as the Search Engine, RabbitMQ for async
-processes, and uses Redis to store sessions, config cache, and the full page cache in separate internal databases.
+The following command installs the Magento Database and connects OpenSearch as the search engine, which Mage-OS
+requires. The parameters below add RabbitMQ for async processes, and Redis to store sessions, config cache, and the full
+page cache in separate internal databases.
 All configuration can be adjusted later. Run `bin/magento setup:install --help` to see the full list of available
 parameters.
 
@@ -128,8 +160,15 @@ bin/magento setup:install \
     --backend-frontname=BACKEND_FRONTNAME \
     --use-secure=1 \
     --use-secure-admin=1 \
-    --use-rewrites=1
+    --use-rewrites=1 \
+    --search-engine=opensearch \
+    --opensearch-host=OPENSEARCH_HOST \
+    --opensearch-port=OPENSEARCH_PORT
 ```
+
+`setup:install --help` marks `--base-url`, `--base-url-secure`, `--use-secure`, `--use-secure-admin`, `--use-rewrites`,
+and the store options `--language`, `--currency` and `--timezone` below as deprecated in favor of
+`bin/magento config:set`. They still work.
 
 ### Some additional parameters
 
@@ -164,27 +203,22 @@ If you have installed RabbitMQ, you can add the following parameters to the abov
     --amqp-password=RABBIT_MQ_PASSWORD
 ```
 
-#### Elasticsearch
-
-If you have installed Elasticsearch, you can add the following parameters to the above `bin/magento setup:install` command
-
-```shell
-    --search-engine=elasticsearch7 \
-    --elasticsearch-host=ELASTICSEARCH_HOST \
-    --elasticsearch-port=ELASTICSEARCH_PORT
-```
-
 #### Opensearch
 
-If you have installed Opensearch, you can add the following parameters to the above `bin/magento setup:install` command
+The search engine is not optional: `setup:install` stops with an error if it can't connect to it. To set an index
+prefix, a timeout, or HTTP authentication, you can add the following parameters to the above `bin/magento setup:install`
+command
 
 ```shell
-    --search-engine=opensearch \
-    --opensearch-host=OPENSEARCH_HOST \
-    --opensearch-port=OPENSEARCH_PORT \
     --opensearch-index-prefix=OPENSEARCH_INDEX_PREFIX \
-    --opensearch-timeout=15
+    --opensearch-timeout=15 \
+    --opensearch-enable-auth=1 \
+    --opensearch-username=OPENSEARCH_USER \
+    --opensearch-password=OPENSEARCH_PASSWORD
 ```
+
+Elasticsearch 8 still works but is deprecated: use `--search-engine=elasticsearch8` with the matching
+`--elasticsearch-*` parameters. `elasticsearch7` is rejected.
 
 #### Admin User
 
@@ -254,7 +288,7 @@ You should see output like:
 
 ```shell
 #~ MAGENTO START 69dd2b02e1f3a65918182048ea4e29979a849d8942e8f53ed20a4bf10e529b36
-* * * * * /usr/bin/php /var/www/html/bin/magento cron:run 2>&1 | grep -v "Ran jobs by schedule" >> /var/www/html/var/log/magento.cron.log
+* * * * * /usr/bin/php /var/www/html/bin/magento cron:run >> /var/www/html/var/log/magento.cron.log 2>&1
 #~ MAGENTO END 69dd2b02e1f3a65918182048ea4e29979a849d8942e8f53ed20a4bf10e529b36
 ```
 
@@ -301,6 +335,18 @@ warden env up
 
 ```shell
 warden shell
+```
+
+**Download Mage-OS**
+
+Composer only creates a project in an empty directory, and `warden env-init` has already written a `.env` file to it.
+Download Mage-OS to a temporary directory and move the files into place:
+
+```shell
+composer create-project --repository-url=https://repo.mage-os.org/ \
+    mage-os/project-community-edition /tmp/YOUR_PROJECTNAME
+rsync -a /tmp/YOUR_PROJECTNAME/ /var/www/html/
+rm -rf /tmp/YOUR_PROJECTNAME/
 ```
 
 **Ensure `pub/static` is available**
@@ -361,7 +407,6 @@ bin/magento deploy:mode:set -s developer
 bin/magento cache:disable block_html full_page
 bin/magento indexer:reindex
 bin/magento cache:flush
-bin/magento cache:enable
 ```
 
 **Set up an admin user incl. 2FA**
@@ -369,6 +414,9 @@ bin/magento cache:enable
 Magento requires admin users to use 2FA. Although the use of 2FA is highly recommended on production sites, developers
 often find it tedious to set it up locally. Mark Shust created a widely
 used [Magento Extension](https://github.com/markshust/magento2-module-disabletwofactorauth) to disable 2FA **locally**.
+In Mage-OS 4, you can also disable 2FA and passkeys with
+`bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth`. `Magento_TwoFactorAuth` can't be disabled alone,
+because `MageOS_PasskeyAuth` depends on it.
 
 > **Warning**
 > Don't disable 2FA in internet-facing installations. Your system's protection will suffer otherwise.
@@ -394,7 +442,8 @@ OTPAUTH_URL=$(printf "otpauth://totp/%s%%3Alocaladmin%%40example.com?issuer=%s&s
     "${TRAEFIK_SUBDOMAIN}.${TRAEFIK_DOMAIN}" "${TRAEFIK_SUBDOMAIN}.${TRAEFIK_DOMAIN}" "${TFA_SECRET}"
 )
 
-bin/magento config:set --lock-env twofactorauth/general/force_providers google
+# No --lock-env here: it saves this value as an array, and bin/magento then fails
+bin/magento config:set twofactorauth/general/force_providers google
 bin/magento security:tfa:google:set-secret "${ADMIN_USER}" "${TFA_SECRET}"
 
 printf "%s\n\n" "${OTPAUTH_URL}"
