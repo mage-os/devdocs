@@ -10,12 +10,24 @@ keywords: Mage-OS, di.xml, dependency injection, preference, virtualType, plugin
 `etc/di.xml` configures the object manager: which class implements an interface (`<preference>`), which
 values a class receives in its constructor (`<arguments>`), named variants of a class (`<virtualType>`) and
 plugins that intercept public methods (`<plugin>`). The files are read by
-`Magento\Framework\ObjectManager\Config\Reader\Dom`. In developer mode, `bin/magento cache:flush` applies
-changed preferences and arguments. After you add, change or remove a plugin, or change a constructor, also
-delete the generated classes with `rm -rf generated/code/* generated/metadata/*` (or run
-`bin/magento setup:upgrade`): Mage-OS compiles the plugin calls into the generated interceptors
-(`Creatuity_Interception`), and `cache:flush` doesn't update them. In production mode run
-`bin/magento setup:di:compile`.
+`Magento\Framework\ObjectManager\Config\Reader\Dom`.
+[Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice) explains factories, proxies and
+lazy objects, which need no `di.xml` entry of their own.
+
+## Apply a change
+
+- In developer mode, `bin/magento cache:flush` applies changed preferences and arguments.
+- After you add, change or remove a plugin, or change a constructor, also delete the generated classes with
+  `rm -rf generated/code/* generated/metadata/*`, or run `bin/magento setup:upgrade`. Mage-OS compiles the plugin
+  calls into the generated interceptors (`Creatuity_Interception`), and `cache:flush` doesn't update them. In
+  Magento Open Source, a cache flush is enough.
+- In production mode, run `bin/magento setup:di:compile`.
+
+`bin/magento dev:di:info "<class>" [<area>]` shows the preference, the constructor arguments and the plugins that the
+object manager uses for a class; see
+[Inspect the configuration](/docs/{{version}}/dependency-injection-in-practice#content-inspect-the-configuration). If a
+plugin doesn't run, check there that it's listed for the area of the request, then delete the generated code as
+above. Plugins on a method that the interceptor can't override, listed at the end of this page, never run.
 
 ## Location and merging
 
@@ -24,6 +36,10 @@ delete the generated classes with `rm -rf generated/code/* generated/metadata/*`
 | `app/etc/di.xml` | Framework defaults. Part of the core; don't edit it. |
 | `<module>/etc/di.xml` | All areas. |
 | `<module>/etc/<area>/di.xml` | One area, on top of the global configuration. Areas: `frontend`, `adminhtml`, `webapi_rest`, `webapi_soap`, `graphql`, `crontab`. |
+
+REST requests load `webapi_rest`, SOAP requests `webapi_soap` and GraphQL requests `graphql`, each on top of the
+global files; none of them loads `frontend`. Cron loads `crontab`. `bin/magento` commands load only the global files,
+unless a command sets an area itself.
 
 Files are merged in module load order (`<sequence>` in `module.xml`). Elements are matched by these keys:
 `<preference>` by `for`; `<type>` and `<virtualType>` by `name`; `<plugin>` and `<argument>` by `name`;
@@ -190,7 +206,7 @@ items by `name`. Contains `<arguments>` and `<plugin>` like `<type>`.
 | `null` | Nothing (empty element) | `null`. |
 | `const` | `Class::CONSTANT` | The value of the constant. |
 | `init_parameter` | `Class::CONSTANT` | The value of the application init parameter (a top-level `app/etc/env.php` key or a bootstrap parameter) named by the constant. Core example: `Magento\Store\Model\StoreManager::PARAM_RUN_CODE`. |
-| `object` | Class or virtual type name | An instance, the shared one by default. Optional `shared="false"` creates a new instance for this argument only. The parameter needs a class or interface type: an untyped or `mixed` parameter receives the array `['instance' => '...']` instead. Items of an `array` argument are always instantiated. |
+| `object` | Class or virtual type name | An instance, the shared one by default. Optional `shared="false"` creates a new instance for this argument only. The parameter needs a class or interface type: an untyped or `mixed` parameter receives the array `['instance' => '...']` instead. Items of an `array` argument are always instantiated. A generated proxy, such as `Vendor\Module\Model\Export\Proxy`, delays creating an expensive dependency until it's used. |
 | `array` | `<item>` elements | An array keyed by the item names. |
 
 ### item
@@ -222,6 +238,14 @@ The plugin class decides which methods it intercepts; the declaration names none
 
 Plugins can't intercept constructors, static, final or non-public methods, final classes, or objects created
 with `new` instead of the object manager.
+
+`shared="false"` gives each class that requests the type its own instance when that class is created. A class that
+needs a new object every time, for example one per loop iteration, injects the generated factory (`ItemFactory`) and
+calls `create()`; see [Factories](/docs/{{version}}/dependency-injection-in-practice#content-factories).
+
+`Magento\Config\Model\Config\TypePool` takes configuration paths as `sensitive` and `environment` array arguments;
+[Store secrets encrypted](/docs/{{version}}/best-practices-for-secure-development#content-store-secrets-encrypted)
+shows the `sensitive` case.
 
 ## Related pages
 
