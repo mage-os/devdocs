@@ -35,7 +35,12 @@ page covers its topic.
 ## 📄 Formatting & Structure
 
 Every document you create should start with a `# Headline` and be followed by a `[TOC]`. This helps in generating the
-Table of Contents. We plan to add help in the form of GitHub Actions to point out potential Layout Flaws, misspellings,
+Table of Contents.
+
+XML samples that show a whole file, with an `xsi:noNamespaceSchemaLocation`, are validated in CI against the XSD files
+of the current Mage-OS release. Run the same check locally with
+`python3 .github/scripts/validate_xml_samples.py --source <mageos-magento2 checkout> <page>.md`. To skip a sample on
+purpose, for example one that shows a mistake, open its code fence with ` ```xml no-validate `. We plan to add help in the form of GitHub Actions to point out potential Layout Flaws, misspellings,
 toxic language, non-inclusive language, or similar issues.
 
 ## 🗣 Tone & Voice

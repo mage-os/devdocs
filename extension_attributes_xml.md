@@ -1,89 +1,206 @@
-# `extension_attributes.xml` Reference Documentation
+---
+description: Reference for extension_attributes.xml in Mage-OS. Add fields to service contract data interfaces, restrict them by ACL and join them from a table.
+keywords: Mage-OS, extension_attributes.xml, extension attributes, ExtensibleDataInterface, service contracts, join, ACL resources, getExtensionAttributes
+---
+
+# extension_attributes.xml
 
 [TOC]
 
-The `extension_attributes.xml` file is an essential part of Magento 2, providing a robust way to extend Magento service
-contracts' data. Extension attributes are custom attributes that are added to entities such as products, orders,
-customers, etc.
+`etc/extension_attributes.xml` adds fields to a data interface of a service contract, such as
+`Magento\Catalog\Api\Data\ProductInterface`, without changing the interface. For every extended interface
+Mage-OS generates an extension interface and class in `generated/code/` (for `ProductInterface`:
+`ProductExtensionInterface` and `ProductExtension`) with a getter and a setter per attribute. REST and SOAP
+include the values under `extension_attributes`. The files are read by
+`Magento\Framework\Api\ExtensionAttribute\Config\Reader`. After a change, run `bin/magento setup:upgrade`,
+which clears `generated/code/`, or delete the generated `*Extension*` files of the extended interface and run
+`bin/magento cache:flush`. In production mode, run `bin/magento setup:di:compile`.
 
-## Overview
+## Location and merging
 
-The `extension_attributes.xml` file is typically located under the `etc` directory in a module:
+- Path: `<module>/etc/extension_attributes.xml`. There are no area-specific variants.
+- Files are merged by the `for` attribute and by attribute `code`, so several modules can extend the same
+  interface.
+- Schema: `urn:magento:framework:Api/etc/extension_attributes.xsd`.
 
-```plaintext
-app
-└── code
-    └── Vendor
-        └── Module
-            └── etc
-                ├── extension_attributes.xml
-                └── ...
-```
-
-## File Structure
-
-The structure of the `extension_attributes.xml` file in Magento 2 follows this pattern:
+## Example
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Api/etc/extension_attributes.xsd">
     <extension_attributes for="Magento\Catalog\Api\Data\ProductInterface">
-        <attribute code="custom_attribute" type="string"/>
+        <attribute code="warranty_months" type="int"/>
+    </extension_attributes>
+    <extension_attributes for="Magento\Sales\Api\Data\OrderInterface">
+        <attribute code="erp_reference" type="string">
+            <resources>
+                <resource ref="Magento_Sales::actions_view"/>
+            </resources>
+            <join reference_table="vendor_module_order_erp" join_on_field="entity_id" reference_field="order_id">
+                <field column="erp_reference">erp_reference</field>
+            </join>
+        </attribute>
     </extension_attributes>
 </config>
 ```
 
-- `for` specifies the interface for which the extension attribute is added.
-- `code` is the unique name for the extension attribute.
-- `type` is the data type for the extension attribute.
+The code `warranty_months` becomes `getWarrantyMonths()` and `setWarrantyMonths()` on
+`Magento\Catalog\Api\Data\ProductExtensionInterface`, and `warranty_months` in API payloads.
+`vendor_module_order_erp` is a table of the module, declared in its `db_schema.xml`, with the columns `order_id`
+and `erp_reference`.
 
-## Defining Extension Attributes
+## Reference
 
-Defining an extension attribute requires specifying the `for` attribute, which mentions the Interface against which we
-are defining the attribute. The `code` and `type` define the attribute itself.
+### config
 
-Here is an example of adding a custom attribute to the Product entity:
+Root element. Contains one or more `<extension_attributes>` elements.
 
-```xml
-<extension_attributes for="Magento\Catalog\Api\Data\ProductInterface">
-    <attribute code="custom_attribute" type="string"/>
-</extension_attributes>
-```
+### extension_attributes
 
-## Accessing Extension Attributes
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `for` | yes | Fully qualified name of the data interface to extend. It must extend `Magento\Framework\Api\ExtensibleDataInterface`; see [Make your own interface extensible](#make-your-own-interface-extensible). |
 
-Extension attributes can be accessed and set via the entity's extension attributes object. Here's an example using the
-product entity:
+Contains any number of `<attribute>` elements.
+
+### attribute
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `code` | yes | Attribute code in snake_case. It's the field name in API payloads; the getter and setter use it in camel case. |
+| `type` | yes | A scalar type (`string`, `int`, `float`, `bool`), a data interface such as `Vendor\Module\Api\Data\WarrantyInterface`, or an array of either with `[]`, such as `string[]`. |
+
+Child elements, both optional, in this order: `<resources>` and `<join>`.
+
+### resources and resource
+
+`<resources>` contains one or more `<resource>` elements.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `ref` | yes | ACL resource id from an [acl.xml](/docs/{{version}}/acl_xml). REST and SOAP responses include the attribute only when the caller is allowed every listed resource. PHP code sees the attribute regardless. |
+
+### join
+
+Fills the attribute from another table with a `LEFT JOIN` when a repository loads a list. It works when the
+repository's `getList()` passes its collection to
+`Magento\Framework\Api\ExtensionAttribute\JoinProcessorInterface::process()`, as for example
+`Magento\Sales\Model\OrderRepository` does. `get()` doesn't join: `GET /V1/orders` returns `erp_reference`,
+`GET /V1/orders/:id` doesn't. Fill single entities with a plugin as described below. A join only reads; saving
+the value is up to you. Join directives don't support array types.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `reference_table` | yes | Table to join. |
+| `join_on_field` | yes | Column of the collection's main table. |
+| `reference_field` | yes | Column of `reference_table` that must equal `join_on_field`. |
+
+Contains one or more `<field>` elements. The text of `<field>` is the field to fill: for a scalar type use the
+attribute code; for a data interface, the property whose setter receives the value. The optional `column`
+attribute names the column in `reference_table` when it differs from the text. The joined table gets the alias
+`extension_attribute_<code>`, and search criteria can filter on the attribute code.
+
+## Load and save the values
+
+Extension attributes are not stored automatically. Without a `<join>`, add them with plugins on the
+repository of the extended interface: fill them after `get()`, `getById()` and `getList()`, and store them
+after `save()`. `WarrantyStorage` stands for your own resource model or repository:
 
 ```php
 <?php
-$product = $this->productRepository->get('product_sku');
-$extensionAttributes = $product->getExtensionAttributes();
+declare(strict_types=1);
 
-// Get the value of the custom_attribute
-$customAttributeValue = $extensionAttributes->getCustomAttribute();
+namespace Vendor\Module\Plugin;
 
-// Set a value for the custom_attribute
-$extensionAttributes->setCustomAttribute('New Value');
-$product->setExtensionAttributes($extensionAttributes);
+use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Catalog\Api\ProductRepositoryInterface;
+use Vendor\Module\Model\WarrantyStorage;
 
-$this->productRepository->save($product);
+class ProductWarrantyPlugin
+{
+    public function __construct(
+        private readonly WarrantyStorage $warrantyStorage
+    ) {
+    }
+
+    public function afterGet(ProductRepositoryInterface $subject, ProductInterface $result): ProductInterface
+    {
+        $result->getExtensionAttributes()?->setWarrantyMonths(
+            $this->warrantyStorage->getMonths((int) $result->getId())
+        );
+
+        return $result;
+    }
+
+    public function afterSave(
+        ProductRepositoryInterface $subject,
+        ProductInterface $result,
+        ProductInterface $product
+    ): ProductInterface {
+        $months = $product->getExtensionAttributes()?->getWarrantyMonths();
+        if ($months !== null) {
+            $this->warrantyStorage->save((int) $result->getId(), $months);
+            $result->getExtensionAttributes()?->setWarrantyMonths($months);
+        }
+
+        return $result;
+    }
+}
 ```
 
-## Best Practices
+`save()` returns the product reloaded with `get()`, before `afterSave()` has stored the value, so `afterSave()`
+also sets it on the result. Register the plugin in `etc/di.xml`:
 
-1. Extension attributes should be added for service contract interfaces only. Do not use them for other classes or
-   interfaces.
+```xml
+<type name="Magento\Catalog\Api\ProductRepositoryInterface">
+    <plugin name="vendor_module_product_warranty" type="Vendor\Module\Plugin\ProductWarrantyPlugin"/>
+</type>
+```
 
-2. It's best not to use extension attributes as a substitute for custom attributes. Use them when you need to add data
-   to an entity that does not naturally belong to it.
+Use extension attributes for data that lives outside the entity, such as a value from your own table or an
+external system. Data that belongs to an EAV entity, such as a product attribute that merchants edit, is a
+custom attribute instead.
 
-3. Keep in mind that extension attributes are not persisted automatically. Developers need to handle the persistence (
-   saving/loading) of these attributes manually.
+## Make your own interface extensible
 
-## Conclusion
+`for` only works with an interface that extends `Magento\Framework\Api\ExtensibleDataInterface` and overrides
+`getExtensionAttributes()`. The `@return` tag must name the generated extension interface with its fully
+qualified name, including the leading backslash; Mage-OS checks this tag when it creates the extension
+object. The generated names are the interface name with `Interface` replaced by `ExtensionInterface` and by
+`Extension`.
 
-The `extension_attributes.xml` file is a powerful tool in Magento 2, enabling developers to extend data for service
-contract interfaces. Proper understanding and usage of extension attributes contribute to building flexible and
-extendable custom modules.
+```php
+<?php
+declare(strict_types=1);
+
+namespace Vendor\Module\Api\Data;
+
+use Magento\Framework\Api\ExtensibleDataInterface;
+
+interface ItemInterface extends ExtensibleDataInterface
+{
+    /**
+     * @return \Vendor\Module\Api\Data\ItemExtensionInterface|null
+     */
+    public function getExtensionAttributes(): ?ItemExtensionInterface;
+
+    /**
+     * @param \Vendor\Module\Api\Data\ItemExtensionInterface $extensionAttributes
+     * @return $this
+     */
+    public function setExtensionAttributes(ItemExtensionInterface $extensionAttributes): static;
+}
+```
+
+The model that implements the interface usually extends `Magento\Framework\Model\AbstractExtensibleModel`
+and returns `$this->_getExtensionAttributes()` and `$this->_setExtensionAttributes($extensionAttributes)`.
+
+## Related pages
+
+- [Service contracts](/docs/{{version}}/service-contracts)
+- [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models)
+- [di.xml](/docs/{{version}}/di_xml)
+- [webapi.xml](/docs/{{version}}/webapi_xml)
+- [acl.xml](/docs/{{version}}/acl_xml)
+- [Plugins](/docs/{{version}}/plugins)
