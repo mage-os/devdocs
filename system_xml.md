@@ -171,7 +171,7 @@ A heading in the left column of the configuration page. Contains one `label`.
 | `showInDefault` | no | `1` shows the element in the Default Config scope. |
 | `showInWebsite` | no | `1` shows the element in website scope. |
 | `showInStore` | no | `1` shows the element in store view scope. |
-| `canRestore` | no | `1` adds the "Use system value" checkbox, which falls back to the value from `config.xml`. |
+| `canRestore` | no | Fields only. `1` adds the "Use system value" checkbox, which falls back to the value from `config.xml`. |
 | `extends` | no | Path of another element whose definition this one copies and extends. |
 | `advanced` | no | Boolean. No core `system.xml` uses it. |
 
@@ -230,6 +230,10 @@ Child of `group`. Child elements:
 | `hide_in_single_store_mode` | `1` hides the field in single-store mode. |
 | `source_service`, `attribute`, `requires` | Options from a service, extra renderer data and required fields. |
 
+To validate a value on save, give the field a backend model that extends `Magento\Framework\App\Config\Value` and
+throw a `Magento\Framework\Exception\LocalizedException` from `beforeSave()`. The Admin shows the message and doesn't
+save the section.
+
 ### depends
 
 Child of `group` or `field`. Contains
@@ -249,8 +253,11 @@ Child of `group` or `field`. Contains
 
 ## Read the values
 
-Read values with `Magento\Framework\App\Config\ScopeConfigInterface`. The value of a field with the `Encrypted` backend
-model comes back decrypted if you declare the same backend model for its path in `etc/config.xml`, as
+Read values with `Magento\Framework\App\Config\ScopeConfigInterface`. A store view without its own value gets the value
+of its website, and a website without one gets the default value, so `SCOPE_STORE` with a store ID returns the value
+that applies to that store view. To read a website value, pass `ScopeInterface::SCOPE_WEBSITE` and a website ID or code.
+The value of a field with the `Encrypted` backend model comes back decrypted if you declare the same backend model for
+its path in `etc/config.xml`, as
 [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development) shows. Without that
 declaration you get the encrypted string.
 
@@ -298,7 +305,10 @@ bin/magento config:show vendor_faq/general/enabled
 `config_path`, the value is stored under that path. `config:set --lock-env` writes the value to `app/etc/env.php` and
 `--lock-config` to `app/etc/config.php`; locked fields can't be changed in the Admin.
 [Lock a setting in a file](/docs/{{version}}/basic-configuration#content-lock-a-setting-in-a-file) explains the options
-and their known bugs.
+and their known bugs. Values can also come from `CONFIG__DEFAULT__<PATH>` environment variables, and
+`bin/magento app:config:dump` exports them to the files; see
+[Environment variables](/docs/{{version}}/basic-configuration#content-environment-variables) and
+[Which value wins](/docs/{{version}}/basic-configuration#content-which-value-wins).
 
 ## Related pages
 
