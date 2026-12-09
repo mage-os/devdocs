@@ -61,7 +61,10 @@ bin/magento indexer:reindex catalogsearch_fulltext
 
 Mage-OS 4.1 accepts `valkey` as a cache backend, with its own `--cache-backend-valkey-*` and `--page-cache-valkey-*`
 options. For a Redis server, use `redis` with the matching `--cache-backend-redis-*` and `--page-cache-redis-*`
-options. Use a separate database number for the cache, the page cache and the sessions:
+options. Use a separate database number for the cache, the page cache and the sessions. The numbers share the
+server's memory limit and eviction policy; see
+[Keep the cache and sessions in Valkey](/docs/{{version}}/performance-best-practices#content-keep-the-cache-and-sessions-in-valkey)
+for when sessions need their own instance:
 
 ```bash
 bin/magento setup:config:set -n \
@@ -238,7 +241,7 @@ every section of `env.php` and which value wins when a setting is in several pla
 bin/magento app:config:dump scopes themes
 ```
 
-This writes your websites, stores and store views (`scopes`) and theme assignments (`themes`) to `config.php`. The
+This writes your websites, stores and store views (`scopes`) and theme assignments (`themes`) to `config.php`; the
 build below needs `scopes`. The available types are `scopes`, `system` (the settings), `themes` and `i18n`
 (translations saved in the database). Without arguments, the command exports every type, including the default value of
 every module setting: shared settings go to `config.php`, sensitive and environment-specific ones to `env.php`, and all
@@ -254,9 +257,9 @@ the same way without `-n`. `bin/magento app:config:status` exits with `2` when a
 
 Build once, then deploy the result. The build needs the code, `composer.lock` and `app/etc/config.php` but no
 database, so it can run on a CI server or in a new directory on the production server. Never build in the directory
-that serves the live store. Without a database, `config.php` must contain your websites and stores: run
-`bin/magento app:config:dump scopes` once on an installed store and commit `config.php`. Otherwise
-`setup:static-content:deploy` fails with "The default website isn't defined."
+that serves the live store. Without a database, `config.php` must contain your websites and stores: dump `scopes` once
+on an installed store, as shown above, and commit `config.php`. Otherwise `setup:static-content:deploy` fails with "The
+default website isn't defined."
 
 ### Build
 
@@ -287,7 +290,22 @@ The result is the project directory, including `vendor/`, `generated/` and `pub/
 The script below assumes that each build is unpacked into its own release directory and that the web server serves a
 `current` symlink. In every release, `app/etc/env.php`, `pub/media` and `var` are symlinks to a shared directory, so
 the maintenance flag (`var/.maintenance.flag`) applies to the live store. The database steps run from the new release
-before the switch, so the new code never runs against an old database:
+before the switch, so the new code never runs against an old database.
+
+The web server's document root is then `/var/www/shop/current/pub`, not `/var/www/shop/pub` as in
+[Server setup and configuration](/docs/{{version}}/server-setup-and-configuration). For the first release, move
+`app/etc/env.php`, `pub/media` and `var` of the installed store to `/var/www/shop/shared`. After unpacking each build,
+link them into the release:
+
+```bash
+RELEASE=/var/www/shop/releases/20261128-1200
+SHARED=/var/www/shop/shared
+ln -sfn "$SHARED/app/etc/env.php" "$RELEASE/app/etc/env.php"
+ln -sfn "$SHARED/pub/media" "$RELEASE/pub/media"
+ln -sfn "$SHARED/var" "$RELEASE/var"
+```
+
+The deploy script:
 
 ```bash
 #!/usr/bin/env bash
@@ -349,6 +367,14 @@ fi
   code until it's reloaded. The deploy user needs sudo rights for this command. The service name depends on the PHP
   version and the distribution.
 - `cache:flush` empties the cache storage and, when Varnish is the caching application, purges Varnish as well.
+- Back up the database before a deployment that runs `setup:upgrade`, for example with
+  `vendor/bin/n98-magerun2 db:dump`. The script can only roll back code.
+- Cron keeps running during maintenance mode: `cron:run` doesn't check the flag. `setup:upgrade` stops the consumers
+  that cron started; consumers that a process manager runs keep the old code until you restart them after the switch.
+  See the FAQ of
+  [Message queues](/docs/{{version}}/message-queues#content-why-does-my-consumer-still-run-the-old-code-after-a-deployment).
+- After the switch, `https://shop.example.com/health_check.php` answers 200 when the database and the cache storage
+  respond, and 500 otherwise.
 - The order of the last steps matters. PHP-FPM is reloaded right after the switch, so no request runs the old code
   against the upgraded database. The cache is flushed after the reload, so the old code can't fill it again.
   Maintenance mode ends last, when the new code and an empty cache are in place.
@@ -399,3 +425,13 @@ The job has no database, so the committed `app/etc/config.php` must contain the 
 `COMPOSER_AUTH` is a repository secret with the content of your `auth.json`; you only need it for private package
 repositories, such as Hyvä's. To deploy the result of this job, upload the workspace as an artifact and unpack it into
 a new release directory.
+
+## Related pages
+
+- [Server setup and configuration](/docs/{{version}}/server-setup-and-configuration)
+- [Security features](/docs/{{version}}/security-features): HTTPS, the Admin path, 2FA and other settings to check
+  before going live
+- [Scalability options and recommendations](/docs/{{version}}/scalability-options-and-recommendations): more than one
+  web server
+- [Performance best practices](/docs/{{version}}/performance-best-practices)
+- [Message queues](/docs/{{version}}/message-queues)
