@@ -42,7 +42,17 @@ change.
 </config>
 ```
 
-Jobs join the group with `<group id="vendor_module">` in `crontab.xml`.
+Jobs join the group with `<group id="vendor_module">` in `crontab.xml`. A group that a `crontab.xml` uses but no
+`cron_groups.xml` declares has no settings, so its jobs are never scheduled; see
+[crontab.xml](/docs/{{version}}/crontab_xml#content-group).
+
+After `bin/magento cache:flush`, **Stores > Configuration > Advanced > System > Cron (Scheduled Tasks)** shows a block
+for the group. `bin/magento cron:run --group=vendor_module` then adds `pending` rows for the group's jobs to
+`cron_schedule`, and runs them once they're due. [Check what ran](/docs/{{version}}/cron-jobs#content-check-what-ran)
+has the query.
+
+`bin/magento cron:install` adds one crontab entry that runs `cron:run` for all groups every minute. A group with
+`use_separate_process` set to `1` gets its own background process from that entry.
 
 ## Reference
 
@@ -56,9 +66,11 @@ Root element. Contains one or more `<group>` elements with unique ids.
 |-----------|----------|-------------|
 | `id` | yes | Group id. Lowercase letters, digits and underscores only (`[a-z0-9_]+`). |
 
-The child elements are optional in the XSD but must appear in this order. Set all seven: an option you leave
-out has no default and counts as `0`, and with `schedule_ahead_for` at `0` no job of the group is ever
-scheduled. All times are in minutes.
+The child elements are optional in the XSD but must appear in this order. All times are in minutes.
+
+> **Warning**
+> Set all seven options. An option you leave out has no default and counts as `0`, and with `schedule_ahead_for` at
+> `0` no job of the group is ever scheduled.
 
 | Element | Description |
 |---------|-------------|
@@ -87,7 +99,9 @@ The groups declared by core modules in Mage-OS 4.1.0:
 Modules bundled with Mage-OS 4.1.0 declare more groups: `translate_products` and
 `translate_select_attributes` (`MageOS_AutomaticTranslation`) and `mageos_shopping_feed`
 (`MageOS_ShoppingFeed`) use the values of `index` with a `history_failure_lifetime` of 600; `mago` and
-`mago_docs` (`MagoAssistant_Mago`) use 15, 20, 20, 60, 60, 600 and 0.
+`mago_docs` use 15, 20, 20, 60, 60, 600 and 0. They belong to `MagoAssistant_Mago` from the third-party package
+`mago-assistant/magento2-mago`, an AI assistant for the Admin that Mage-OS bundles; see
+[Mago AI assistant](/docs/{{version}}/mago-ai-assistant).
 
 ## Change the settings of an existing group
 
