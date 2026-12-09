@@ -118,7 +118,9 @@ that storefront queries are fast. An indexer runs on save (`realtime`) or by cro
 and OAuth credentials.
 
 **Interceptor**: A generated subclass named `<ClassName>\Interceptor` that Mage-OS creates instead of a class with
-plugins. It calls the plugins around the original methods.
+plugins. It calls the plugins around the original methods. Mage-OS compiles the plugin calls into the interceptor
+(module `Creatuity_Interception`), so a changed plugin needs the generated code deleted, not only a cache flush. See
+[di.xml](/docs/{{version}}/di_xml).
 
 ## L
 
@@ -165,35 +167,8 @@ directly; use constructor injection, factories and proxies.
 **Page layout**: The column structure of a page, such as `1column`, `2columns-left`, `2columns-right` or `3columns`.
 
 **Plugin**: A class whose `before`, `after` or `around` methods run when a public method of another class is called,
-declared with `<plugin>` in `di.xml`. A `before` method can only change the method's arguments, so it can't change
-anything for `getName()`, which takes none. To change the returned name, use an `after` method. It receives the
-result and returns the new one:
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace Vendor\Module\Plugin;
-
-use Magento\Catalog\Model\Product;
-
-class AddFreeShippingLabel
-{
-    public function afterGetName(Product $subject, ?string $result): ?string
-    {
-        return $result === null ? null : $result . ' - ' . __('Free shipping');
-    }
-}
-```
-
-```xml
-<type name="Magento\Catalog\Model\Product">
-    <plugin name="vendor_module_add_free_shipping_label" type="Vendor\Module\Plugin\AddFreeShippingLabel"/>
-</type>
-```
-
-See [Plugins](/docs/{{version}}/plugins).
+declared with `<plugin>` in `di.xml`. A `before` method changes the arguments, an `after` method the result, and an
+`around` method wraps the call. See [Plugins](/docs/{{version}}/plugins).
 
 **Preference**: A `di.xml` rule, `<preference for="..." type="..."/>`, that tells the object manager which class to
 create for an interface or class. The core uses preferences to choose interface implementations. Replacing a core class
@@ -231,6 +206,12 @@ directory (data interfaces). Other modules and the web APIs use them, and they a
 **Static content deployment**: `bin/magento setup:static-content:deploy` copies and compiles the CSS, JavaScript, fonts
 and images of themes and modules to `pub/static/`, which production mode requires.
 
+**Store**: A level between website and store view that groups store views and sets their root category. See
+**Scope**.
+
+**Store view**: The most specific scope, usually one language of a store; `stores` in code and in `core_config_data`.
+See **Scope**.
+
 ## T
 
 **Theme**: A component that defines the look of the storefront or the Admin: `theme.xml`, `registration.php`
@@ -251,6 +232,9 @@ template needs. Layout XML passes it to a block as an argument, and the template
 arguments, without writing a PHP class. See [di.xml](/docs/{{version}}/di_xml).
 
 ## W
+
+**Website**: The top level below the global scope, with its own payment and shipping settings and, if configured, its
+own customers and prices. See **Scope**.
 
 **Web API**: The REST, SOAP and GraphQL endpoints of Mage-OS. See
 [Overview of the APIs](/docs/{{version}}/web-api-overview).
