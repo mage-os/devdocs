@@ -23,6 +23,12 @@ every change, and regenerate `db_schema_whitelist.json` when you add, rename or 
   lists it. This protects tables and columns that weren't created by declarative schema.
 - Schema: `urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd`.
 
+> **Warning**
+> `setup:upgrade` reads the `db_schema.xml` files of enabled modules only, but the whitelists of all installed modules.
+> After `bin/magento module:disable Vendor_Module`, the next `setup:upgrade` therefore drops the tables and columns
+> that `Vendor_Module` declared and whitelisted, with their data. Back up the database, or run
+> `setup:upgrade --safe-mode=1` (see below), before you disable a module that has tables of its own.
+
 ## Example
 
 `etc/db_schema.xml` with one table, a primary key, a unique key, a foreign key to the core `store` table and
@@ -203,22 +209,50 @@ database names, not the `referenceId`:
 }
 ```
 
+## Add a column to a core table
+
+Declare the core table again in your module with only the elements you add. This module adds a column and an index to
+`sales_order`. `etc/db_schema.xml`:
+
+```xml
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="sales_order" resource="sales" comment="Sales Flat Order">
+        <column xsi:type="varchar" name="vendor_delivery_note" length="255" nullable="true" comment="Delivery Note"/>
+        <index referenceId="SALES_ORDER_VENDOR_DELIVERY_NOTE" indexType="btree">
+            <column name="vendor_delivery_note"/>
+        </index>
+    </table>
+</schema>
+```
+
+- Add `Magento_Sales` to the `<sequence>` in your `etc/module.xml`, so your declaration is merged after the core one.
+- Run `bin/magento setup:db-declaration:generate-whitelist --module-name=Vendor_Module`. Your module's whitelist then
+  lists the column and the index under `sales_order`, so `setup:upgrade` can drop them when you remove them from your
+  file.
+- Prefix the column with your vendor name, so it can't collide with a column that a later release adds.
+
 ## Apply changes with setup:upgrade
+
+> **Warning**
+> `--dry-run`, `--safe-mode` and `--data-restore` need a value. Without one (`--dry-run` alone) the option is ignored
+> and the upgrade runs for real.
 
 | Command | Effect |
 |---------|--------|
 | `bin/magento setup:upgrade --dry-run=1` | Changes nothing. Writes the DDL it would run to `var/log/dry-run-installation.log` (no file if there's nothing to change) and skips schema and data patches. The data copies of `onCreate` aren't logged. |
 | `bin/magento setup:upgrade --safe-mode=1` | Before a table or column is dropped, dumps its data to CSV files in `var/declarative_dumps_csv/`, for a column `<table>_column_<column>.csv` with the primary key and the value. |
 | `bin/magento setup:upgrade --data-restore=1` | When a dropped table or column is created again, restores its data from those dumps. |
-| `bin/magento setup:db:status` | Reports whether the database is up to date with the code. |
+| `bin/magento setup:db:status` | Reports whether the database is up to date with the code: `All modules are up to date.`, or `Run 'setup:upgrade' to update your DB schema and data.` |
 
-> **Warning**
-> These three options need a value. Without one (`--dry-run` alone) the option is ignored and the upgrade
-> runs for real.
+To check the result in the database, compare `SHOW CREATE TABLE vendor_module_item;` with your declaration.
 
 Data that a schema can't express, such as default rows or data migrations, goes into data patches.
 `bin/magento setup:db-declaration:generate-patch Vendor_Module AddDefaultItems` creates the skeleton of a data
-patch in `Setup/Patch/Data/AddDefaultItems.php`.
+patch in `Setup/Patch/Data/AddDefaultItems.php`. Schema changes that `db_schema.xml` can't express, such as triggers,
+go into schema patches in `Setup/Patch/Schema/`. A `Setup\Recurring` (schema) or `Setup\RecurringData` (data) class
+in your module runs on every `setup:upgrade`, not only once.
 
 ## Rename a table or column
 
