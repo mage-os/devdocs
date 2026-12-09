@@ -11,7 +11,8 @@ keywords: Mage-OS, routes.xml, router, route, frontName, controller, standard ro
 `Magento\Framework\App\Route\Config` reads it separately for each area and caches it in the `config` cache, so run
 `bin/magento cache:clean config` after a change. The list of controller classes is cached in the `compiled_config`
 cache: after you add a controller class to an installed module, run `bin/magento cache:clean compiled_config`, or its
-URL returns 404.
+URL returns 404. In production mode, Mage-OS reads the list from `generated/metadata/` instead, which
+`bin/magento setup:di:compile` writes, so a new controller needs a new build.
 
 ## Location and merging
 
@@ -34,10 +35,18 @@ A request is matched like this:
 | `https://example.com/<frontName>/<controller>/<action>` | `<Vendor>\<Module>\Controller\<Controller>\<Action>` |
 | `https://example.com/<admin path>/<frontName>/<controller>/<action>` | `<Vendor>\<Module>\Controller\Adminhtml\<Controller>\<Action>` |
 
-A missing controller or action segment defaults to `index`. The route `id` is used in two other places: URLs are
-generated from it (`$urlBuilder->getUrl('<route id>/<controller>/<action>')` replaces the route
-`id` with the `frontName`), and it starts the layout handle of the page (`<route id>_<controller>_<action>`, see
-[Layout XML](/docs/{{version}}/layout_xml)).
+A missing controller or action segment defaults to `index`. Segments after the action are read as key/value pairs:
+`/faq/question/view/id/5` passes the parameter `id` with the value `5`, which the controller reads with
+`$this->getRequest()->getParam('id')`, like a query parameter (`?id=5`).
+
+The route `id` is used in two other places: URLs are generated from it
+(`$urlBuilder->getUrl('<route id>/<controller>/<action>')` replaces the route `id` with the `frontName`), and it starts
+the layout handle of the page (`<route id>_<controller>_<action>`, see [Layout XML](/docs/{{version}}/layout_xml)).
+`getUrl('vendor_faq/question/view', ['id' => 5, '_query' => ['page' => 2]])` builds
+`https://example.com/faq/question/view/id/5/?page=2`.
+
+If no router matches a URL, for example because the front name is known but no controller class exists, the storefront
+shows the CMS page set as **CMS No Route Page** under **Stores > Configuration > General > Web > Default Pages**.
 
 ## Example
 
@@ -188,9 +197,11 @@ Repeat the route `id` without `frontName` and add your module. The following fil
 ```
 
 Core modules add Admin controllers to the `adminhtml` route (front name `admin`) the same way, with
-`before="Magento_Backend"`. Because the first matching class wins, `before` also lets a controller with the same path
-replace a core controller. Prefer a [plugin](/docs/{{version}}/plugins) on the core controller: it survives upgrades
-better.
+`before="Magento_Backend"`.
+
+To change what a core controller does, write a [plugin](/docs/{{version}}/plugins) on it: it survives upgrades better.
+Because the first matching class wins, `before` could also let a controller with the same path replace a core
+controller, but your copy then misses every change that later releases make to the original.
 
 ## Other routers
 
