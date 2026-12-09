@@ -10,7 +10,12 @@ keywords: Mage-OS theme, theme.xml, registration.php, theme inheritance, templat
 A theme is a directory of layout files, templates, styles, scripts and images that changes how the storefront looks. You
 almost never build one from scratch: you create a child theme of an existing one and override only what you need. This
 page covers what is the same for every Mage-OS storefront. Styling and JavaScript depend on the frontend stack you
-choose, Luma or Hyvä; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
+choose, Luma or Hyvä; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack). The examples use
+`Magento/luma` as the parent and Luma's block names, such as `form.subscribe` and `copyright`. A Hyvä child theme
+works the same way, but check the block names in its parent's layout files.
+
+Admin themes live in `app/design/adminhtml/<Vendor>/<theme>`. Mage-OS selects its own `MageOS/m137-admin-theme`;
+[Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher) shows how to build a child of it.
 
 ## Theme directory structure
 
@@ -187,7 +192,8 @@ There are two ways to set the logo, and the Admin settings win:
 - **Admin:** **Content > Design > Configuration**, edit the scope, then **Other Settings > Header**. Upload
   **Logo Image** and set **Logo Attribute Width**, **Logo Attribute Height** and **Logo Image Alt**. Use this for
   per-store logos. An uploaded image replaces the theme's logo file, and the width, height and alt text set
-  here replace the layout arguments below.
+  here replace the layout arguments below. The values are stored in `core_config_data` as `design/header/logo_src`,
+  `logo_width`, `logo_height` and `logo_alt`.
 - **Theme:** without an uploaded logo, the `logo` block (`Magento\Theme\Block\Html\Header\Logo`) shows
   `web/images/logo.svg` from your theme. Put your logo there, or point the block to another file with
   layout arguments in `Magento_Theme/layout/default.xml`:
@@ -255,16 +261,31 @@ Styling and JavaScript depend on the stack:
    bin/magento setup:upgrade
    ```
 
-   In developer and default mode, opening any admin page registers new themes as well.
+   In developer and default mode, opening any admin page registers new themes as well. To check, run:
+
+   ```bash
+   bin/magento theme:registration:status
+   ```
+
+   It prints `All themes are registered.`, or lists the themes on disk that aren't registered yet.
 
 2. Apply it in the Admin: **Content > Design > Configuration**, edit the global, website or store view row,
-   select your theme in **Applied Theme** and save.
+   select your theme in **Applied Theme** and save. To apply it for the default scope from the command line, as the
+   `bin/magento install` wizard does, look up the theme ID and set it:
+
+   ```bash
+   vendor/bin/n98-magerun2 db:query "SELECT theme_id, theme_path FROM theme WHERE area = 'frontend'"
+   bin/magento config:set design/theme/theme_id <theme-id>
+   ```
 
 3. Clear the caches. Until you do, the full page cache keeps serving pages with the old theme:
 
    ```bash
    bin/magento cache:flush
    ```
+
+   The page source of the storefront then loads its stylesheets from
+   `/static/version<number>/frontend/Vendor/theme/<locale>/`.
 
 In developer mode, Mage-OS publishes static files (CSS, JS, images) to `pub/static` on demand, so you don't run a
 deployment. If you add a file that overrides one that was already published, delete your theme's published and
