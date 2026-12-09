@@ -1,6 +1,6 @@
 ---
-description: UI components and Knockout in Luma themes and the Mage-OS admin - uiComponent, jsLayout, Knockout templates, imports and exports, and an admin listing.
-keywords: Mage-OS UI components, Knockout, uiComponent, uiElement, jsLayout, scope binding, imports, exports, links, listing, dataSource, DataProvider
+description: UI components and Knockout in Luma themes - uiComponent, jsLayout, Knockout templates, imports and exports, mixins, and where Admin grids are covered.
+keywords: Mage-OS UI components, Knockout, uiComponent, uiElement, jsLayout, scope binding, imports, exports, links, mixins
 ---
 
 # UI components in Luma and the Admin
@@ -8,12 +8,13 @@ keywords: Mage-OS UI components, Knockout, uiComponent, uiElement, jsLayout, sco
 [TOC]
 
 > **Note**
-> This page applies to Luma-based themes and to the admin, which always uses UI components. Hyvä themes don't use
-> UI components or Knockout on the storefront; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
+> This page applies to Luma-based themes. The Admin always uses UI components; its grids and forms are covered in
+> [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms). Hyvä themes don't use UI components or Knockout on
+> the storefront; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
 
 UI components are JavaScript objects from the `Magento_Ui` module that render themselves with Knockout templates.
 On the Luma storefront they power the minicart, the checkout and everything that shows customer data on pages from
-the full page cache. In the admin, grids and forms are UI components declared in XML.
+the full page cache. In the Admin, grids and forms are UI components declared in XML.
 
 ## The building blocks
 
@@ -243,137 +244,8 @@ define(function () {
 Register it in `requirejs-config.js` under `config.mixins`, keyed by the component's module ID, for example
 `Magento_Catalog/js/view/compare-products`.
 
-## Admin: a listing with a data source
+## Admin grids and forms
 
-Admin grids (listings) and forms are declared in XML files in `view/adminhtml/ui_component/`, named after the
-component. A grid of a custom table `vendor_module_item` needs three files.
-
-`view/adminhtml/ui_component/vendor_module_item_listing.xml` defines the listing, its data source and its columns:
-
-```xml
-<?xml version="1.0"?>
-<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
-    <argument name="data" xsi:type="array">
-        <item name="js_config" xsi:type="array">
-            <item name="provider" xsi:type="string">vendor_module_item_listing.vendor_module_item_listing_data_source</item>
-        </item>
-    </argument>
-    <settings>
-        <spinner>vendor_module_item_columns</spinner>
-        <deps>
-            <dep>vendor_module_item_listing.vendor_module_item_listing_data_source</dep>
-        </deps>
-    </settings>
-    <dataSource name="vendor_module_item_listing_data_source" component="Magento_Ui/js/grid/provider">
-        <settings>
-            <storageConfig>
-                <param name="indexField" xsi:type="string">item_id</param>
-            </storageConfig>
-            <updateUrl path="mui/index/render"/>
-        </settings>
-        <aclResource>Vendor_Module::items_view</aclResource>
-        <dataProvider class="Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider"
-                      name="vendor_module_item_listing_data_source">
-            <settings>
-                <requestFieldName>id</requestFieldName>
-                <primaryFieldName>item_id</primaryFieldName>
-            </settings>
-        </dataProvider>
-    </dataSource>
-    <listingToolbar name="listing_top">
-        <bookmark name="bookmarks"/>
-        <columnsControls name="columns_controls"/>
-        <filters name="listing_filters"/>
-        <paging name="listing_paging"/>
-    </listingToolbar>
-    <columns name="vendor_module_item_columns">
-        <column name="item_id">
-            <settings>
-                <filter>textRange</filter>
-                <label translate="true">ID</label>
-                <sorting>asc</sorting>
-            </settings>
-        </column>
-        <column name="title">
-            <settings>
-                <filter>text</filter>
-                <label translate="true">Title</label>
-            </settings>
-        </column>
-        <column name="created_at" class="Magento\Ui\Component\Listing\Columns\Date"
-                component="Magento_Ui/js/grid/columns/date">
-            <settings>
-                <filter>dateRange</filter>
-                <dataType>date</dataType>
-                <label translate="true">Created</label>
-            </settings>
-        </column>
-    </columns>
-</listing>
-```
-
-- The provider name is always `<listing name>.<data source name>`.
-- `<settings>` configures the component: `spinner` names the columns component that shows the loader, `deps`
-  makes the listing wait for its data source.
-- The data source loads its rows through `mui/index/render` and requires the ACL resource in `aclResource`.
-- `indexField`, `primaryFieldName` and the ID column use the table's primary key, here `item_id`. A column the
-  table doesn't have fails as soon as the grid sorts by it (`Unknown column ... in 'ORDER BY'`).
-- `bookmark` saves each admin user's grid view (columns, order, filters) in the `ui_bookmark` table. After you
-  change the columns, a saved view can still show the old layout; delete the listing's rows in `ui_bookmark`
-  (`namespace` = listing name) while you develop.
-- `Magento\Framework\View\Element\UiComponent\DataProvider\DataProvider` is a generic data provider. It looks up
-  the collection for the data source name in `etc/di.xml`.
-
-`etc/di.xml` maps the data source name to a grid collection. A virtual type of
-`Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult` reads the table through your resource
-model:
-
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <virtualType name="Vendor\Module\Model\ResourceModel\Item\Grid\Collection"
-                 type="Magento\Framework\View\Element\UiComponent\DataProvider\SearchResult">
-        <arguments>
-            <argument name="mainTable" xsi:type="string">vendor_module_item</argument>
-            <argument name="resourceModel" xsi:type="string">Vendor\Module\Model\ResourceModel\Item</argument>
-        </arguments>
-    </virtualType>
-    <type name="Magento\Framework\View\Element\UiComponent\DataProvider\CollectionFactory">
-        <arguments>
-            <argument name="collections" xsi:type="array">
-                <item name="vendor_module_item_listing_data_source" xsi:type="string">Vendor\Module\Model\ResourceModel\Item\Grid\Collection</item>
-            </argument>
-        </arguments>
-    </type>
-</config>
-```
-
-The layout file of the admin page renders the listing. Its name follows the page's route, controller and action,
-for example `view/adminhtml/layout/vendor_module_item_index.xml`:
-
-```xml
-<?xml version="1.0"?>
-<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
-    <body>
-        <referenceContainer name="content">
-            <uiComponent name="vendor_module_item_listing"/>
-        </referenceContainer>
-    </body>
-</page>
-```
-
-The admin route, controller, ACL resource and menu entry are covered in
-[Working with Adminhtml](/docs/{{version}}/working-with-adminhtml), [routes.xml](/docs/{{version}}/routes_xml),
-[acl.xml](/docs/{{version}}/acl_xml) and [menu.xml](/docs/{{version}}/menu_xml). The table and resource model are
-covered in [db_schema.xml](/docs/{{version}}/db_schema_xml) and
-[Database access and ORM](/docs/{{version}}/database-access-and-orm).
-
-Forms work the same way: a `<form>` with a `dataSource` that uses `Magento_Ui/js/form/provider` and a data provider
-class, plus `<fieldset>` and `<field>` elements. The `MageOS_Faq` module in `vendor/mage-os/module-faq` is a compact,
-complete example of both: `view/adminhtml/ui_component/mageos_faq_listing.xml`, `mageos_faq_form.xml` and
-`Ui/DataProvider/Faq/FormDataProvider.php`.
-
-Run `bin/magento cache:flush` after changing UI component XML.
+The building blocks above are the same in the Admin, where grids (listings) and forms are UI components declared in
+XML in `view/adminhtml/ui_component/`. [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms) builds a
+complete grid and form with their data providers and controllers, and extends core grids and forms.
