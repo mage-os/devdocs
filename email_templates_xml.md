@@ -123,7 +123,10 @@ Comments in `{* ... *}` are removed as well. The body uses template directives: 
 variable (`{{var data.key}}` reads an array key or `DataObject` data), `{{trans "Text %x" x=$name}}`
 translates, and `{{template config_path="design/email/header_template"}}` includes the configured header or
 footer. Besides the variables you pass, every template gets `store`, `logo_url`, `logo_alt`, `logo_width`,
-`logo_height`, `store_phone`, `store_hours` and `store_email`.
+`logo_height`, `store_phone`, `store_hours` and `store_email`. `{{var}}` never calls a method, so
+`{{var order.getIncrementId()}}` doesn't work as in older templates: pass the values as variables.
+[Template directives](/docs/{{version}}/email-templates#content-template-directives) lists all directives, including
+`{{layout}}`, `{{store}}`, `{{config}}` and `{{inlinecss}}`.
 
 ## Sender identities
 
@@ -135,59 +138,15 @@ The sender isn't part of the template. A configuration field with the source mod
 
 ## Send the email
 
-`Magento\Framework\Mail\Template\TransportBuilder` loads the template, renders it and resolves the identity:
+`Magento\Framework\Mail\Template\TransportBuilder` loads the template by its id, renders it, resolves the sender
+identity and sends the email right away. `sendMessage()` throws `Magento\Framework\Exception\MailException` when
+sending fails. Read the template id from the configuration field instead of hard-coding it, so a custom template chosen
+in the Admin is used automatically. `TransportBuilder` has no method for attachments.
+[Send an email from code](/docs/{{version}}/email-templates#content-send-an-email-from-code) has a complete sender
+class.
 
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace Vendor\Module\Model;
-
-use Magento\Framework\App\Area;
-use Magento\Framework\App\Config\ScopeConfigInterface;
-use Magento\Framework\Mail\Template\TransportBuilder;
-use Magento\Framework\Translate\Inline\StateInterface;
-use Magento\Store\Model\ScopeInterface;
-
-class ReminderSender
-{
-    private const XML_PATH_TEMPLATE = 'vendor_module/reminder/email_template';
-    private const XML_PATH_IDENTITY = 'vendor_module/reminder/email_identity';
-
-    public function __construct(
-        private readonly TransportBuilder $transportBuilder,
-        private readonly StateInterface $inlineTranslation,
-        private readonly ScopeConfigInterface $scopeConfig
-    ) {
-    }
-
-    public function send(string $email, string $customerName, string $itemName, int $storeId): void
-    {
-        $this->inlineTranslation->suspend();
-        try {
-            $this->transportBuilder
-                ->setTemplateIdentifier($this->getConfig(self::XML_PATH_TEMPLATE, $storeId))
-                ->setTemplateOptions(['area' => Area::AREA_FRONTEND, 'store' => $storeId])
-                ->setTemplateVars(['customer_name' => $customerName, 'item_name' => $itemName])
-                ->setFromByScope($this->getConfig(self::XML_PATH_IDENTITY, $storeId), $storeId)
-                ->addTo($email, $customerName)
-                ->getTransport()
-                ->sendMessage();
-        } finally {
-            $this->inlineTranslation->resume();
-        }
-    }
-
-    private function getConfig(string $path, int $storeId): string
-    {
-        return (string) $this->scopeConfig->getValue($path, ScopeInterface::SCOPE_STORE, $storeId);
-    }
-}
-```
-
-Reading the template id from configuration means a custom template chosen in the Admin is used
-automatically. Inline translation is suspended so that no translation markup ends up in the email.
+Sales emails (order, invoice, shipment and credit memo) are sent by cron instead when **Stores > Configuration >
+Sales > Sales Emails > General Settings > Asynchronous sending** (`sales_email/general/async_sending`) is enabled.
 
 ## Related pages
 
