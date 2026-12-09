@@ -48,6 +48,7 @@ index; [mview.xml](/docs/{{version}}/mview_xml) describes that file.
 The class implements `Magento\Framework\Indexer\ActionInterface` for full and partial reindexing and
 `Magento\Framework\Mview\ActionInterface` for "Update by Schedule". The untyped `$id` and `$ids` parameters follow the
 interfaces. `ProductLabelIndex` stands for your own resource model that writes the index table.
+`Model/Indexer/ProductLabel.php`:
 
 ```php
 <?php
@@ -102,6 +103,10 @@ class ProductLabel implements IndexerActionInterface, MviewActionInterface
     }
 }
 ```
+
+After `bin/magento setup:upgrade`, `bin/magento indexer:status vendor_module_product_label` shows the indexer with the
+status `Reindex required`, `Update On` `Schedule` and the schedule status `idle (0 in backlog)`. After
+`bin/magento indexer:reindex vendor_module_product_label`, the status is `Ready`.
 
 ## Reference
 
@@ -192,10 +197,12 @@ The elements of `mview.xml` (`view`, `subscriptions`, `table`) are on [mview.xml
    `indexer_reindex_all_invalid` (every minute) fully rebuilds invalid indexers.
 
 `bin/magento indexer:set-mode realtime <indexer>` removes the triggers, drops the changelog table and marks the indexer
-invalid ("Reindex required"); the indexer then updates on save through `executeRow()` and `executeList()`, if the code
-that saves your data calls them (for example through a processor based on
-`Magento\Framework\Indexer\AbstractProcessor`). Cron must run for scheduled indexers; see
-[crontab.xml](/docs/{{version}}/crontab_xml).
+invalid ("Reindex required"); the indexer then updates on save through `executeRow()` and `executeList()`, but only if
+the code that saves your data calls them. Nothing calls them automatically: inject a processor based on
+`Magento\Framework\Indexer\AbstractProcessor` and call its `reindexRow()` or `reindexList()` after the save. It does
+nothing while the indexer runs on schedule.
+[Create a custom indexer](/docs/{{version}}/indexers#content-create-a-custom-indexer) shows the processor. Cron must
+run for scheduled indexers; see [crontab.xml](/docs/{{version}}/crontab_xml).
 
 ## Manage indexers with bin/magento
 
@@ -215,9 +222,11 @@ bin/magento indexer:set-mode realtime vendor_module_product_label
 bin/magento indexer:reindex vendor_module_product_label
 ```
 
-All of these commands except
-`indexer:info` take a space-separated list of indexer codes; without a list they apply to every indexer. `setup:upgrade`
-creates new indexers in "Update by Schedule" mode and marks them invalid until the first full reindex.
+All of these commands except `indexer:info` take a space-separated list of indexer codes; without a list they apply to
+every indexer. `setup:upgrade` creates new indexers in "Update by Schedule" mode and marks them invalid until the first
+full reindex. For an indexer stuck in "Processing" or "Suspended", `indexer:reset` marks it invalid and
+`indexer:set-status` sets the status directly; these commands, the dimension modes of the price index and the status
+values are described on [Indexers](/docs/{{version}}/indexers#content-manage-indexers-on-the-command-line).
 
 ## Related pages
 
