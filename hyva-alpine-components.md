@@ -10,7 +10,9 @@ keywords: Hyvä, Alpine.js, Alpine.data, CSP, hyvaCsp, registerInlineScript, vie
 In a Hyvä theme, the JavaScript of a feature lives in the `.phtml` template next to the HTML it controls: an inline
 `<script>` defines an Alpine.js component, and the markup binds to it. Write every component in the CSP-compatible
 style shown on this page. That code works with both the regular and the CSP build of Alpine.js, so it keeps working
-when a store moves to a strict Content Security Policy.
+when a store moves to a strict Content Security Policy. To check your components against such a policy on a
+development store, follow
+[Test against a strict CSP](/docs/{{version}}/hyva-getting-started#content-test-against-a-strict-csp).
 
 The examples belong to a module `Vendor_Module` and use `hyva_*` layout handles, which Hyvä applies only on store
 views with a Hyvä theme. In a Hyvä theme, put the same templates in the theme instead.
@@ -76,6 +78,9 @@ use Magento\Framework\View\Element\Template;
 </page>
 ```
 
+The product page then shows a **Delivery information** button. A click shows the text below it and sets
+`aria-expanded` to `true`; a second click hides it again.
+
 What makes this component CSP-compatible:
 
 - `x-data` names a component registered with `Alpine.data()`, without parentheses and without an inline object.
@@ -121,6 +126,9 @@ script static and is the only way to hand values to methods in the CSP build.
   `this.items = JSON.parse(this.$root.dataset.items);`.
 - Render translated phrases with `__()` into an attribute as well. `hyva.str()` replaces `%1`, `%2` and so on in
   JavaScript, like `__()` does in PHP.
+
+The cart summary in [Read customer section data](#content-read-customer-section-data) passes a translated phrase
+this way, in `data-message`.
 
 ## Use view models
 
@@ -234,6 +242,9 @@ if (!$viewModels->require(CartSummary::class)->isEnabled()) {
 <?php $hyvaCsp->registerInlineScript() ?>
 ```
 
+While the cart is empty, the block stays hidden. Once the cart has items, it shows "Cart subtotal:" with the
+formatted subtotal, and it updates whenever Hyvä loads new section data.
+
 The event handler gets the event as its first argument, so `@private-content-loaded.window="receiveCustomerData"`
 needs no expression. The cart section supplies `subtotalAmount` in the quote currency, and `hyva.formatPrice()`
 formats it for display. Code outside Alpine.js listens
@@ -304,6 +315,8 @@ use Magento\Framework\View\Element\Template;
 <?php $hyvaCsp->registerInlineScript() ?>
 ```
 
+A click on **Size guide** shows the panel; **Close** or the Escape key hides it.
+
 - Use lowercase, dash-separated event names with a vendor prefix; HTML attribute names are not case-sensitive, so
   `@sizeGuideOpen` would not match.
 - The second argument of `$dispatch()` arrives as `event.detail`.
@@ -312,6 +325,13 @@ use Magento\Framework\View\Element\Template;
 - Hyvä's own components react to events too. For example, `window.dispatchEvent(new Event('toggle-cart'))` opens the
   mini cart. See [Hyvä JavaScript events](https://docs.hyva.io/hyva-themes/writing-code/hyva-javascript-events.html)
   for the list.
+
+## Call the server
+
+A component that sends data to a controller uses `fetch()` with the form key from `hyva.getFormKey()`.
+[Call the endpoint from JavaScript](/docs/{{version}}/storefront-controllers-and-routing#content-call-the-endpoint-from-javascript)
+shows such a component together with the controller it calls. After a POST request that changes customer data,
+dispatch `reload-customer-section-data`, as described above.
 
 ## Related pages
 
