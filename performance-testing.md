@@ -11,6 +11,12 @@ Most performance problems only show up with a realistic amount of data. Mage-OS 
 and to find out where a request spends its time: a data generator, a profiler, a database query log and cache debug
 headers. Use them on a test or staging instance, never on a production store.
 
+Measure under production conditions: production mode with compiled DI and deployed static content, all cache types
+enabled, the production PHP settings (`opcache.validate_timestamps = 0`, see
+[Server setup and configuration](/docs/{{version}}/server-setup-and-configuration)) and cron running. Developer mode
+generates code and static files on demand, so its timings say nothing about production. Compare two runs only when
+both ran under the same conditions and with the same data.
+
 ## Generate a realistic catalog
 
 `bin/magento setup:performance:generate-fixtures` fills a store with generated websites, categories, products,
@@ -50,6 +56,9 @@ sed -i 's#<admin_users>[0-9]*</admin_users>#<admin_users>0</admin_users>#' \
     setup/performance-toolkit/profiles/ce/small-no-admins.xml
 bin/magento setup:performance:generate-fixtures setup/performance-toolkit/profiles/ce/small-no-admins.xml
 ```
+
+`setup/` belongs to the package `mage-os/magento2-base`, which Composer copies into the project. Treat the copy as
+temporary: don't commit it, and delete it when you're done.
 
 The command prints the planned amounts, generates the data, sets the indexer modes listed in the profile, runs
 `OPTIMIZE TABLE` on every table and reindexes. The `small` profile takes less than a minute on a fresh store; the larger
@@ -165,6 +174,12 @@ makes the whole page uncacheable.
 
 The built-in profiler shows timers, not function calls. To see where the time goes inside PHP, use a dedicated
 profiler such as Blackfire or Tideways on the test instance.
+
+Mage-OS also installs `Magento_ApplicationPerformanceMonitor`. With
+`'application' => ['performance_monitor' => ['logger_output_enable' => 1]]` in `app/etc/env.php`, it logs the memory use
+and the wall time of every request at debug level. `Magento_NewRelicReporting` and
+`Magento_ApplicationPerformanceMonitorNewRelic` send data to New Relic when its PHP agent is installed. For Xdebug in
+Warden, see [Debug](/docs/{{version}}/recommended-development-workflows#content-debug).
 
 For tuning advice once you have found the bottleneck, see
 [Performance best practices](/docs/{{version}}/performance-best-practices).
