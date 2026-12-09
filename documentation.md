@@ -77,6 +77,21 @@
 - ## Tutorials & Examples
   - [Add custom shipping carrier](/docs/{{version}}/add-custom-shipping-carrier)
   - [How to add your own product-links providers](/docs/{{version}}/how-to-add-your-own-products-links-providers)
+- ## Mage-OS modules
+  - [Overview](/docs/{{version}}/mage-os-modules)
+  - [Returns (RMA)](/docs/{{version}}/mage-os-module-rma)
+  - [Passkey authentication](/docs/{{version}}/mage-os-module-passkey-auth)
+  - [SEO](/docs/{{version}}/mage-os-module-seo)
+  - [AI engine optimization](/docs/{{version}}/mage-os-module-aeo)
+  - [FAQ](/docs/{{version}}/mage-os-module-faq)
+  - [Shopping feeds](/docs/{{version}}/mage-os-module-shopping-feed)
+  - [AI base and automatic translation](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation)
+  - [Admin activity log](/docs/{{version}}/mage-os-module-admin-activity-log)
+  - [Theme optimization](/docs/{{version}}/mage-os-module-theme-optimization)
+  - [Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher)
+  - [Page Builder modules](/docs/{{version}}/mage-os-module-page-builder-widget-and-template-import-export)
+  - [Reservations grid and Extension Directory](/docs/{{version}}/mage-os-module-inventory-reservations-grid-and-extension-directory)
+  - [Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules)
 - ## Community & Support
   - [Get help and support](/docs/{{version}}/how-to-get-help-and-support)
   - [Community Contribution](/docs/{{version}}/how-to-contribute-to-the-magento-2-community)

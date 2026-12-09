@@ -1,0 +1,337 @@
+---
+description: MageOS_PasskeyAuth in Mage-OS 4.0.0 adds passkey sign-in for customers and a Passkey provider for Admin two-factor login, with settings, CLI, events and APIs.
+keywords: Mage-OS, MageOS_PasskeyAuth, passkey, WebAuthn, FIDO2, two-factor authentication, 2FA, customer login, security:tfa:passkey:reset-all
+---
+
+# MageOS_PasskeyAuth (passkeys)
+
+[TOC]
+
+`MageOS_PasskeyAuth` (package `mage-os/module-passkey-auth`, version 1.0.2 in Mage-OS 4.0.0) does two separate things
+with WebAuthn passkeys, built on `web-auth/webauthn-lib`:
+
+- **Customers** sign in to the storefront without a password. They register passkeys on a "My Passkeys" page, sign in
+  with a button or the browser's autofill, and get an email when a passkey is added or removed. REST and GraphQL offer
+  the same flow to headless storefronts.
+- **Admin users** get a fifth two-factor provider named "Passkey", next to Google Authenticator, Duo, Authy and U2F.
+
+See [Mage-OS modules](/docs/{{version}}/mage-os-modules) for the other bundled features.
+
+## What the module does and whether it is active
+
+- The module depends on `Magento_TwoFactorAuth`, so both must be enabled. On the sandbox used for this page both were
+  disabled, the local development default, and `bin/magento module:enable Magento_TwoFactorAuth MageOS_PasskeyAuth`
+  followed by `setup:upgrade` turned them on. Check yours with `bin/magento module:status MageOS_PasskeyAuth`.
+- Once the module is enabled, the Admin provider is available at once: `bin/magento security:tfa:providers` lists
+  `passkey: Passkey`.
+- The customer feature is off: `customer/passkey/enabled` is `0`. Switching it on adds the "Sign in with Passkey" button
+  to the login page, the "Passkeys" link in the account menu and the enrollment banner.
+- WebAuthn only works on HTTPS, and the relying party ID is taken from the store's base URL. Nothing is configured for
+  it. A customer can have at most 10 passkeys.
+
+## Configuration
+
+Customer settings are under **Stores > Configuration > Customers > Customer Configuration > Passkey Authentication**
+(section `customer`, group `passkey`; default and website scope). The fields below the first one only show when
+"Enable Passkey Authentication" is `Yes`, and the last three only when email notifications are on. Defaults are from
+`etc/config.xml`, read back on a running store.
+
+| Admin field | Path | Default |
+|-------------|------|---------|
+| Enable Passkey Authentication | `customer/passkey/enabled` | `0` |
+| Prompt After Password Login | `customer/passkey/prompt_after_login` | `1` |
+| Prompt After Account Creation | `customer/passkey/prompt_on_registration` | `0` |
+| Email Customer When Passkeys Change | `customer/passkey/notify_credential_changes` | `1` |
+| Passkey Notification Email Sender | `customer/passkey/notification_email_identity` | `general` |
+| Passkey Added Email Template | `customer/passkey/added_email_template` | `customer_passkey_added_email_template` |
+| Passkey Removed Email Template | `customer/passkey/removed_email_template` | `customer_passkey_removed_email_template` |
+
+```shell
+bin/magento config:set customer/passkey/enabled 1
+bin/magento cache:flush
+```
+
+The WebAuthn parameters are fixed in `Model\Config`: user verification `preferred`, attestation `none`, resident key
+`preferred`, ceremony timeout 60 seconds. They aren't settings. The module sets no value for the Admin provider. It is
+controlled by the two-factor settings of `Magento_TwoFactorAuth`, for example `twofactorauth/general/force_providers`:
+
+```shell
+bin/magento config:set twofactorauth/general/force_providers passkey
+```
+
+Using `--lock-env` here can break the CLI and Admin. See [Mage-OS issue #441](https://github.com/mage-os/mageos-magento2/issues/441).
+
+### Admin menu and ACL
+
+**Customers > Customer Passkeys** (route `mageos_passkey/credentials/index`) lists every registered customer passkey
+with ID, customer email, name, created and last used, and a Revoke action. Revoke asks for confirmation, deletes the
+passkey and, according to the module's README, signs the customer out and sends the removal email. ACL resources are
+`MageOS_PasskeyAuth::credentials` for the grid and `MageOS_PasskeyAuth::credentials_delete` for revoking.
+
+## CLI commands, cron jobs and database tables
+
+### CLI commands
+
+| Command | What it does |
+|---------|--------------|
+| `bin/magento security:tfa:passkey:reset-all [-f\|--force]` | Removes the Passkey 2FA registration of every admin user |
+
+The command lists the admin users that have a passkey registered and asks `Reset passkey 2FA for all listed users?
+[y/N]`. With `--force` it skips the question. Without a registered passkey it prints
+`No admin users have passkey 2FA configured.` Run with `--no-interaction` and without `--force`, it answers the question
+with "no" and prints `Aborted.`
+
+```shell
+bin/magento security:tfa:passkey:reset-all --force
+```
+
+```text
+Found 1 admin user(s) with passkey 2FA configured:
+  - admin
+Reset 1 passkey configuration(s) for 1 admin user(s).
+```
+
+The admin user then has to register a passkey again.
+
+### Cron jobs
+
+`etc/crontab.xml` defines one job in the `default` group:
+
+| Job | Class | Schedule | Purpose |
+|-----|-------|----------|---------|
+| `passkey_challenge_cleanup` | `MageOS\PasskeyAuth\Cron\ChallengeCleanup` | `*/5 * * * *` | Deletes expired rows from `passkey_challenge` |
+
+After `bin/magento cron:run --group=default` the job showed up in `cron_schedule` with status `pending` at 5-minute
+steps. A challenge lives for 300 seconds. See [Cron jobs](/docs/{{version}}/cron-jobs).
+
+### Database tables
+
+| Table | Content |
+|-------|---------|
+| `passkey_credential` | One row per customer passkey: `customer_id` (foreign key to `customer_entity`), `credential_id`, `credential_id_hash` (unique), `public_key`, `user_handle`, `sign_count`, `transports`, `friendly_name`, `aaguid`, `created_at`, `last_used_at` |
+| `passkey_challenge` | Single-use challenges: `token` (unique), `challenge_data`, `type`, `customer_id`, `created_at` |
+
+The Admin passkey is not in these tables. It is stored in the `tfa_user_config` table of `Magento_TwoFactorAuth`,
+in the encoded config of the user under the provider code `passkey` (credential ID, relying party ID, AAGUID, sign
+count, `last_used_at`).
+
+## How to extend it
+
+### Events
+
+All events are constants on `MageOS\PasskeyAuth\Model\PasskeyEvents`.
+
+| Event | When | Data |
+|-------|------|------|
+| `passkey_credential_register_after` | A customer passkey was stored | `customer_id`, `entity_id`, `credential_id`, `credential` |
+| `passkey_registration_failure` | Registration failed validation | `customer_id`, `reason` (`verification_failed`), `message` |
+| `passkey_authentication_success` | A passkey sign-in succeeded | `customer_id`, `entity_id`, `credential_id`, `credential` |
+| `passkey_authentication_failure` | A passkey sign-in failed | `credential_id`, `customer_id` (null when no credential matches), `reason` (`credential_not_found` or `verification_failed`), `message` |
+| `passkey_credential_remove_after` | A passkey was deleted by the customer or an admin | `customer_id`, `entity_id`, `credential_id`, `credential` |
+
+The module itself observes the register and remove events to send the notification emails. REST, SOAP and GraphQL
+sign-ins also dispatch the core `customer_login` event (the module adds an observer on `passkey_authentication_success`
+in the `webapi_rest`, `webapi_soap` and `graphql` areas), and the storefront sign-in dispatches it through the customer
+session.
+
+A request with an unknown or expired challenge token is rejected with a warning in `system.log` (`Passkey authentication
+rejected`). In the test it did not dispatch `passkey_authentication_failure`.
+
+Example 1: log every passkey sign-in and failure. This ran on Mage-OS 4.0.0 in a throwaway module `Docs_PasskeyDemo`.
+
+`etc/module.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="Docs_PasskeyDemo">
+        <sequence>
+            <module name="MageOS_PasskeyAuth"/>
+        </sequence>
+    </module>
+</config>
+```
+
+`etc/events.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="passkey_authentication_success">
+        <observer name="docs_passkey_demo_log_login" instance="Docs\PasskeyDemo\Observer\LogPasskeyLogin"/>
+    </event>
+    <event name="passkey_authentication_failure">
+        <observer name="docs_passkey_demo_log_failure" instance="Docs\PasskeyDemo\Observer\LogPasskeyLogin"/>
+    </event>
+</config>
+```
+
+`Observer/LogPasskeyLogin.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Docs\PasskeyDemo\Observer;
+
+use Magento\Framework\Event\Observer;
+use Magento\Framework\Event\ObserverInterface;
+use Psr\Log\LoggerInterface;
+
+class LogPasskeyLogin implements ObserverInterface
+{
+    public function __construct(
+        private readonly LoggerInterface $logger
+    ) {
+    }
+
+    public function execute(Observer $observer): void
+    {
+        $this->logger->info('Passkey event ' . $observer->getEvent()->getName(), [
+            'customer_id' => $observer->getData('customer_id'),
+            'entity_id' => $observer->getData('entity_id'),
+            'reason' => $observer->getData('reason'),
+        ]);
+    }
+}
+```
+
+After a customer signed in with a passkey, `var/log/system.log` contained:
+
+```text
+main.INFO: Passkey event passkey_authentication_success {"customer_id":201,"entity_id":1,"reason":null} []
+```
+
+The XML files validate against the framework schemas, the PHP files pass `php -l`, and generated code was deleted after
+enabling the module (compiled plugins, see
+[bundled interceptor module](/docs/{{version}}/mage-os-bundled-third-party-modules)).
+
+### Service contracts, web API and GraphQL
+
+The interfaces in `Api/` are the extension surface. Each is bound with a preference in `etc/di.xml`, so you can replace
+one the same way: `RegistrationOptionsInterface`, `RegistrationVerifierInterface`, `AuthenticationOptionsInterface`,
+`AuthenticationVerifierInterface`, `CredentialRepositoryInterface`, `CredentialManagementInterface`,
+`CustomerPasskeyManagementInterface` and `WebAuthnConfigInterface` (relying party ID, origins and the fixed WebAuthn
+parameters).
+
+REST routes (`etc/webapi.xml`). `self` routes need a customer token, `anonymous` routes need none:
+
+| Method and route | Access | Purpose |
+|------------------|--------|---------|
+| `POST /V1/passkey/registration/options` | self | Options for `navigator.credentials.create()` |
+| `POST /V1/passkey/registration/verify` | self | Verify the attestation, store the passkey |
+| `POST /V1/passkey/authentication/options` | anonymous | Options for `navigator.credentials.get()` |
+| `POST /V1/passkey/authentication/verify` | anonymous | Verify the assertion, return a customer token |
+| `GET /V1/passkey/credentials` | self | List the customer's passkeys |
+| `PUT /V1/passkey/credentials/:entityId` | self | Rename a passkey |
+| `DELETE /V1/passkey/credentials/:entityId` | self | Delete a passkey |
+
+Example 2: ask for sign-in options with the REST API. This is the start of a headless sign-in. On the test store it
+returned the challenge, the relying party ID and the allowed credential of the customer:
+
+```shell
+curl -s -X POST https://example.test/rest/V1/passkey/authentication/options \
+  -H 'Content-Type: application/json' -d '{"email":"passkey.demo@example.com"}'
+```
+
+```json
+"{\"challenge\":\"cq3M...\",\"timeout\":60000,\"rpId\":\"app.mageos-docs.test\",\"allowCredentials\":[{\"type\":\"public-key\",\"id\":\"stR5...\",\"transports\":[\"internal\"]}],\"userVerification\":\"preferred\",\"challengeToken\":\"10a9...\"}"
+```
+
+The response is a JSON string. Pass the options to `navigator.credentials.get()`, then send `challengeToken` and the
+serialized assertion to `/V1/passkey/authentication/verify`. For an email without a passkey, or without an account, the
+options contain a decoy credential, so the response doesn't show whether the account exists. A call to a `self` route
+without a token returned "The consumer isn't authorized to access %resources." The verify step needs a real
+authenticator and was run only through the storefront here.
+
+GraphQL (`etc/schema.graphqls`): the query `customerPasskeys` and the mutations `createPasskeyRegistrationOptions`,
+`verifyPasskeyRegistration`, `createPasskeyAuthenticationOptions`, `verifyPasskeyAuthentication` (returns
+`customer_token`), `renameCustomerPasskey` and `deleteCustomerPasskey`. The options come back as a string in
+`options_json`. These two calls ran on the test store:
+
+```graphql
+mutation { createPasskeyAuthenticationOptions(email: "nobody@example.com") { options_json } }
+query { customerPasskeys { id name } }
+```
+
+The first returned options with a decoy credential for the unknown email. The second, without a customer token,
+returned "The current customer isn't authorized." See [GraphQL APIs](/docs/{{version}}/graphql-apis) and
+[REST APIs](/docs/{{version}}/rest-apis).
+
+### Layout handles and Admin provider
+
+Storefront: `default` (adds the script block), `customer_account_login` (the button, block
+`MageOS\PasskeyAuth\Block\Login\PasskeyButton` in `form.additional.info`), `customer_account` (the menu link),
+`passkey_account_index` (the My Passkeys page at `/passkey/account`) and `checkout_index_index` (the conditional sign-in
+at checkout), each with a `hyva_` counterpart. The customer data section `passkey` is invalidated after login, account
+creation, registration and deletion. Admin: `mageos_passkey_credentials_index`, `tfa_passkey_auth` and
+`tfa_passkey_configure`. The provider is the virtual type `MageOS\PasskeyAuth\Model\Provider\Passkey`, added to
+`Magento\TwoFactorAuth\Api\ProviderPoolInterface` in `etc/di.xml`, with the engine
+`MageOS\PasskeyAuth\Model\AdminTfa\Engine` (code `passkey`).
+
+## Luma and Hyvä support
+
+- **Luma:** tested on the Luma theme with a Chromium virtual authenticator. The login page showed the "Sign in with
+  Passkey" button. After a password login the account page showed the banner "Sign in faster with a passkey" with
+  "Set up" and "Not now". "Set up" opened `/passkey/account`, "Add a Passkey" asked for a name and registered the
+  passkey, and a later visit to the login page signed the customer in through the browser's autofill without a click.
+  The row in `passkey_credential` showed `sign_count` 3 and a `last_used_at` value.
+- **Admin:** the Passkey provider was tested on the M137 Admin theme with the same virtual authenticator, see the next
+  section.
+- **Hyvä:** the module ships `hyva_` layout files and Alpine.js templates and scripts under
+  `view/frontend/templates/hyva/` and `view/frontend/web/js/hyva/`, so no compatibility module is needed. **Not
+  tested**: there was no Hyvä theme on the test store. A real device (phone, security key) was not tested either.
+
+### Setting up the Admin provider
+
+1. Enable `Magento_TwoFactorAuth` and `MageOS_PasskeyAuth`. Optionally force the provider:
+   `bin/magento config:set twofactorauth/general/force_providers passkey`.
+2. Sign in to the Admin. A user without a configured provider lands on `tfa/tfa/requestconfig` with the text "An E-mail
+   was sent to you with further instructions". The email contains a one-time link. This happened with
+   `force_providers` set to `passkey` as well.
+3. The link leads to `/tfa/passkey/configure` ("Register Your Passkey"). **Register Passkey** asks the browser for a
+   passkey and opens the dashboard.
+4. On later sign-ins, the password step is followed by the passkey prompt. In the test the `last_used_at` and
+   `sign_count` of the registration were updated.
+
+The test store doesn't deliver mail. For step 2 the link was generated with
+`Magento\TwoFactorAuth\Api\UserConfigTokenManagerInterface::issueFor($userId)` and
+`Magento\TwoFactorAuth\Model\Config\UserNotifier::getPersonalRequestConfigUrl()` in a script. On a store with working
+mail the user clicks the link in the email.
+
+## How to turn it off or remove it
+
+- **Customer passkeys off:** `bin/magento config:set customer/passkey/enabled 0` and `cache:flush`. The button, the link
+  and the banners disappear. Stored passkeys stay in the table.
+- **Admin provider off:** there is no setting. Remove the module, or don't use the provider.
+- **Disable the module:** `bin/magento module:disable MageOS_PasskeyAuth`. Disabling the two-factor module alone fails:
+
+  ```text
+  Cannot disable Magento_TwoFactorAuth because modules depend on it:
+  MageOS_PasskeyAuth: MageOS_PasskeyAuth->Magento_TwoFactorAuth
+  ```
+
+  To turn 2FA off on a development store, disable both:
+  `bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth`. After that the Admin login went straight to the
+  dashboard.
+- **Disabling and `setup:upgrade` drops the tables.** After `module:disable MageOS_PasskeyAuth` and `setup:upgrade`,
+  `passkey_credential` and `passkey_challenge` were gone, with every customer passkey. Enabling the module again
+  re-created them empty, so every customer has to register again. Back up the tables first if that matters.
+- **With `force_providers` set to `passkey`, disabling the module** didn't produce an error. The Admin login showed the
+  `requestconfig` page again, and `security:tfa:providers` no longer listed the provider.
+
+## Known problems
+
+- **No passkey sign-in works over plain HTTP** or on a host that is not the store's base URL host. Browsers reject the
+  ceremony.
+- **First-time Admin setup needs the emailed link.** A forced `passkey` provider doesn't skip it (see the setup steps).
+  If the store sends no mail, generate the link as described above.
+- **`security:tfa:passkey:reset-all --no-interaction` does nothing.** The confirmation defaults to "no". Use `--force`.
+- **Rate limits, from the code:** options requests are limited to 10 per 60 seconds, failed sign-ins to 5 per 900
+  seconds (`Model\RateLimiter`). They were not tested.
+- **Not verified:** the notification emails (the test store doesn't deliver mail), revoking a passkey signing the
+  customer out of other sessions, and sign-in with a hardware key.
+
