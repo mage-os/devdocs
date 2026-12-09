@@ -26,11 +26,31 @@ Every template file needs an entry in `etc/email_templates.xml`:
 </config>
 ```
 
-All six attributes are required. The `file` is looked up in `view/<area>/email/` of the `module`. As the `id`,
-use the configuration path that selects the template with `/` replaced by `_`: here
-`vendor_module/reminder/email_template`. [email_templates.xml](/docs/{{version}}/email_templates_xml) shows the
-matching `config.xml` defaults and `system.xml` fields, which let admins pick a custom template and a sender.
-Run `bin/magento cache:flush` after you change the file.
+All six attributes are required. The `file` is looked up in `view/<area>/email/` of the `module`. The `id` is the
+configuration path that selects the template, with `/` replaced by `_`: the path
+`vendor_module/reminder/email_template` gives the id `vendor_module_reminder_email_template`.
+
+`etc/config.xml` sets the defaults of that path and of the sender identity, which the
+[send example](#content-send-an-email-from-code) reads. Without them, the example has no template to send:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <vendor_module>
+            <reminder>
+                <email_template>vendor_module_reminder_email_template</email_template>
+                <email_identity>general</email_identity>
+            </reminder>
+        </vendor_module>
+    </default>
+</config>
+```
+
+[email_templates.xml](/docs/{{version}}/email_templates_xml) shows the matching `system.xml` fields, which let admins
+pick a custom template and a sender. Both files are kept in the configuration cache: run
+`bin/magento cache:clean config` after you change them.
 
 ### Write the template file
 
@@ -58,8 +78,8 @@ Run `bin/magento cache:flush` after you change the file.
 - The two `{{template}}` lines include the header and footer that are configured for the store, so your email
   looks like the core emails.
 
-Besides the variables you pass, every template can use `store`, `logo_url`, `logo_alt`, `store_phone`,
-`store_hours` and `store_email`.
+Besides the variables you pass, every template can use `store`, `logo_url`, `logo_alt`, `logo_width`,
+`logo_height`, `store_phone`, `store_hours` and `store_email`, and HTML templates also `template_styles`.
 
 ## Template directives
 
@@ -85,6 +105,12 @@ Templates are processed in strict mode: `{{var}}` never calls a method. `{{var o
 `{{var order.getIncrementId()}}` both read `getData('increment_id')`, so a getter that computes its value, such
 as `order.getCustomerName()`, prints nothing, and so does any other method call. Pass the values a template
 needs as variables.
+
+The sales emails set their variables in core code. To add one, observe the event that the sender dispatches before
+rendering, such as `email_order_set_template_vars_before` (also `email_invoice_...`, `email_shipment_...`,
+`email_creditmemo_...` and the `..._comment_...` variants), and set the value on its `transportObject`, a
+`Magento\Framework\DataObject`: `$observer->getData('transportObject')->setData('delivery_note', $note)`. See
+[Events and observers](/docs/{{version}}/events).
 
 ## Override a core template in a theme
 
@@ -117,7 +143,7 @@ a theme override still applies everywhere else.
 ## Send an email from code
 
 Use `Magento\Framework\Mail\Template\TransportBuilder`. Read the template id and the sender identity from
-configuration, so a custom template chosen in the Admin is used automatically:
+configuration, so a custom template chosen in the Admin is used automatically. `Model/ReminderSender.php`:
 
 ```php
 <?php
@@ -174,6 +200,24 @@ class ReminderSender
 - `addCc()`, `addBcc()` and `setReplyTo()` add more recipients and a reply address.
 - `Magento\Framework\Translate\Inline\StateInterface` suspends inline translation while the email is rendered,
   so no translation markup ends up in it. Resume it in `finally`, even when sending fails.
+- `sendMessage()` sends at once, in the current request. If the transport fails, it logs the cause and throws
+  `Magento\Framework\Exception\MailException` ("Transport error: Unable to send mail at this time.").
+
+## Mail transport
+
+Mage-OS sends mail with Symfony Mailer (`Magento\Email\Model\Transport`). **Stores > Configuration > Advanced >
+System > Mail Sending Settings** (`system/smtp/*`) chooses the **Transport**: `sendmail` (the default, through PHP's
+`sendmail_path`) or `smtp` with **Host**, **Port**, **Username**, **Password**, **Auth** and **SSL**.
+
+**Disable Email Communications** (`system/smtp/disable`) stops every email without an error: `sendMessage()` returns
+and nothing is sent. Check it first when no email arrives. On Warden, every email ends up in Mailpit; see
+[Catch outgoing email](/docs/{{version}}/recommended-development-workflows#content-catch-outgoing-email).
+
+With **Stores > Configuration > Sales > Sales Emails > General Settings > Asynchronous sending**
+(`sales_email/general/async_sending`), order, invoice, shipment and credit memo emails aren't sent when the document is
+saved. The cron jobs `sales_send_order_emails`, `sales_send_order_invoice_emails`,
+`sales_send_order_shipment_emails` and `sales_send_order_creditmemo_emails` send them every minute, at most
+**Limit per cron run** (50 by default) each.
 
 ## Related pages
 
