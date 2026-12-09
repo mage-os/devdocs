@@ -54,8 +54,13 @@ bin/magento cache:flush
 - `cache:flush [<type>...]` empties the storage that the given types use. All types share one storage by
   default, so even `cache:flush layout` removes the entries of every type and the entries without a type tag.
   With Valkey or Redis, Mage-OS 4.0.0 and 4.1.0 clear cache entries for the configured prefix and also deletes the
-  shared `cache:all_ids` index. Give each installation its own logical cache databases. Use `cache:flush`
-  when `cache:clean` isn't enough.
+  shared `cache:all_ids` index. Give each installation its own logical cache databases.
+
+In development, `cache:flush` is the catch-all that covers every change that only needs a cache cleaned, and the pages
+of these docs use it where the exact types don't matter. The narrower `cache:clean` types for each kind of change are
+in the table on [Development workflows](/docs/{{version}}/recommended-development-workflows#content-what-to-run-after-a-change).
+In production, clean only the types a deployment needs, because `cache:flush` empties the whole storage and every page
+is built again.
 
 When the list includes `full_page`, or when you give no list, both commands also purge Varnish if it serves the
 full-page cache.

@@ -29,7 +29,7 @@ The `bin/magento install` wizard tests the connection before it installs anythin
 
 Check these points:
 
-- **Engine name.** Pass `--search-engine=opensearch`. `elasticsearch8` is still accepted, `elasticsearch7` is rejected.
+- **Engine name.** Pass `--search-engine=opensearch`. `elasticsearch8` is still accepted but deprecated, `elasticsearch7` is rejected.
 - **Host and port.** Pass `--opensearch-host` and `--opensearch-port` (defaults: `localhost` and `9200`). In Docker,
   the host is the name of the OpenSearch service, not `localhost`. Test the connection from the machine or container
   that runs PHP, with the host and port you pass to `setup:install`:
@@ -77,7 +77,8 @@ Current version of RDBMS is not supported. Used Version: 9.1.0. Supported versio
 Mage-OS 4.1 checks the database version when `setup:install` or `setup:upgrade` installs or updates the database
 schema. Nothing else checks it: after a database server upgrade, the storefront keeps running, and the error appears at
 the next `setup:upgrade`. Mage-OS 4.1 accepts MySQL 5.7 and 8.0 to 8.4, and MariaDB 10.2 to 12.x; MySQL 9 is rejected.
-Use one of the versions Mage-OS 4.1 was tested with: **MariaDB 11.4** or **MySQL 8.4**. The accepted patterns are the
+Use a version Mage-OS 4.1 is tested with; [System requirements](/docs/{{version}}/system-requirements#content-services)
+lists them. The accepted patterns are the
 `supportedVersionPatterns` of `Magento\Framework\DB\Adapter\SqlVersionProvider` in `app/etc/di.xml`.
 
 If the error is about the connection instead (`SQLSTATE[HY000] [2002]` or `[1045] Access denied`), check

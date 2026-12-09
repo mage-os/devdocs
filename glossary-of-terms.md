@@ -137,7 +137,7 @@ Mage-OS ships both.
 packages are named `mage-os/*`, while PHP namespaces (`Magento\...`) and the `bin/magento` CLI are unchanged.
 
 **Message queue**: Runs work asynchronously: publishers send messages to topics, and consumers process them, started
-by cron or with `bin/magento queue:consumers:start`. Queues run on MySQL, RabbitMQ (AMQP) or STOMP.
+by cron or with `bin/magento queue:consumers:start`. Queues run on MySQL, RabbitMQ (AMQP) or a STOMP broker.
 
 **Module**: The basic unit of functionality, named `Vendor_Module`: a directory with `registration.php`,
 `etc/module.xml` and the module's code and configuration. See [Module development](/docs/{{version}}/module-development), and

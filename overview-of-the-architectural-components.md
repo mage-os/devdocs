@@ -44,8 +44,11 @@ The code of a module falls into four layers. Each layer uses the one below it.
 | Persistence | Reads and writes the database: resource models, collections and the table definitions. | `Model/ResourceModel/`, `etc/db_schema.xml` |
 
 Code outside a module, including your own modules, should call the module's service contracts: for example
-`Magento\Catalog\Api\ProductRepositoryInterface` instead of the product model or its resource model. Interfaces
-marked `@api` are what other code may rely on; the classes behind them may change. See
+`Magento\Catalog\Api\ProductRepositoryInterface` instead of the product model or its resource model to load and save
+a product. Interfaces marked `@api` are what other code may rely on; the classes behind them may change. For read-only
+lists on the storefront, core blocks and view models use collections: `addStoreFilter()`, `setVisibility()` and
+`addUrlRewrite()` have no equivalent in a repository's `getList()`. The view model on
+[Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates) is an example. See
 [Service contracts](/docs/{{version}}/service-contracts) and
 [Database access and ORM](/docs/{{version}}/database-access-and-orm).
 
@@ -118,7 +121,8 @@ classes (preferences), sets constructor arguments and declares plugins:
   created anew for every class that asks for it.
 - Mage-OS generates factories, proxies and the interceptors that run plugins in `generated/code/`: on demand in
   developer mode, and with `bin/magento setup:di:compile` for production. The plugin calls are compiled into the
-  interceptors, so a changed plugin declaration needs freshly generated code, not only `cache:flush`.
+  interceptors, so after you add, change or remove a plugin, delete `generated/code/*` and `generated/metadata/*` in
+  developer mode; `cache:flush` alone isn't enough. See [Plugins](/docs/{{version}}/plugins).
 - Don't use the object manager directly in your classes.
 - On PHP 8.4 and later, after `bin/magento setup:di:compile`, the object manager creates most objects as lazy
   ghosts: the constructor runs when the object is first used. Core classes are lazy unless they opt out. Your own

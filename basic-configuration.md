@@ -100,7 +100,7 @@ RabbitMQ connections before it saves them, and stops with "Parameter validation 
 | `resource` | The connection the setup uses | `setup:install` |
 | `cache` | Storage of the cache and page cache, `id_prefix`, `graphql/id_salt`, `allow_parallel_generation` | `--cache-backend`, `--cache-backend-valkey-*` or `-redis-*`, `--page-cache`, `--page-cache-valkey-*` or `-redis-*`, `--cache-id-prefix`, `--page-cache-id-prefix`, `--allow-parallel-generation`, `--id_salt` |
 | `session` | Session storage | `--session-save`, `--session-save-redis-*` |
-| `queue` | RabbitMQ connection, default queue connection, consumer behavior | `--amqp-*`, `--queue-default-connection` (`db` or `amqp`), `--consumers-wait-for-messages` |
+| `queue` | RabbitMQ (AMQP) or STOMP connection, default queue connection, consumer behavior | `--amqp-*`, `--stomp-*`, `--queue-default-connection` (`db`, `amqp` or `stomp`), `--consumers-wait-for-messages` |
 | `lock` | Where Mage-OS keeps locks, for example for cron jobs and the configuration cache | `--lock-provider` (`db`, `cache`, `file` or `zookeeper`), `--lock-db-prefix`, `--lock-file-path`, `--lock-zookeeper-*` |
 | `MAGE_MODE` | The [deploy mode](#content-deploy-modes) | `deploy:mode:set` |
 | `http_cache_hosts` | The Varnish servers that receive purge requests | `--http-cache-hosts=host:port,host:port` |

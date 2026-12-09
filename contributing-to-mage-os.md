@@ -135,6 +135,9 @@ keywords: Mage-OS, comma, separated, keywords
 - Give every code block a language, such as `php`, `xml` or `bash`, so it gets syntax highlighting.
 - For callouts, start a blockquote with `> **Note**` or `> **Warning**` on its own line.
 - Put images in the `media/` directory.
+- Explain each topic on one page and link to it from the others, instead of repeating it.
+- Leave PHPDoc blocks out of PHP samples to keep them short, except for a tag that says more than the declared types,
+  such as `@return ProductInterface[]`. Module code needs them; see [Coding standards](/docs/{{version}}/coding-standards).
 - Write a workaround for a Mage-OS bug as a `> **Warning**` that names the affected releases and links the issue, as in
   the example below. A search for `mageos-magento2/issues` then finds every workaround. Keep the warning to one
   paragraph, because the site turns only the first paragraph of a blockquote into the callout. Add the issue to the

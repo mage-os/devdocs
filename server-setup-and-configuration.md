@@ -17,7 +17,8 @@ distributions. To connect Valkey, Varnish and RabbitMQ, set up cron and producti
 - A current Linux distribution with long-term support, such as Debian 13 or Ubuntu 24.04 LTS. CentOS Linux is
   end-of-life; don't use it for new servers.
 - PHP 8.3, 8.4 or 8.5: PHP-FPM for the web server, the CLI for `bin/magento` and cron.
-- MariaDB 11.4 or MySQL 8.4.
+- MariaDB 11.4 or later, or MySQL 8.4. The tested versions are on
+  [System requirements](/docs/{{version}}/system-requirements#content-services).
 - OpenSearch 3.
 - nginx 1.28 or Apache 2.4.
 - [Composer 2](https://getcomposer.org/download/).

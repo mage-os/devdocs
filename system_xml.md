@@ -7,7 +7,7 @@ keywords: Mage-OS, system.xml, store configuration, section, group, field, sourc
 
 [TOC]
 
-`system.xml` adds tabs, sections, groups and fields to Stores > Settings > Configuration in the Admin. `Magento\Config\Model\Config\Structure` reads it. Saved values are stored in the `core_config_data` table, and the default values come from the module's `etc/config.xml`. The structure is cached in the `config` cache, so run `bin/magento cache:clean config` after a change.
+`system.xml` adds tabs, sections, groups and fields to **Stores > Configuration** in the Admin. `Magento\Config\Model\Config\Structure` reads it. Saved values are stored in the `core_config_data` table, and the default values come from the module's `etc/config.xml`. The structure is cached in the `config` cache, so run `bin/magento cache:clean config` after a change.
 
 ## Location and merging
 
@@ -295,7 +295,9 @@ bin/magento config:set --scope=websites --scope-code=base vendor_faq/general/pag
 bin/magento config:show vendor_faq/general/enabled
 ```
 
-`config:set` only accepts paths that a `system.xml` declares; for a field with `config_path`, the value is stored under that path. `config:set --lock-env` writes the value to `app/etc/env.php` and `--lock-config` to `app/etc/config.php`; locked fields can't be changed in the Admin.
+`config:set` only accepts paths that a `system.xml` declares; for a field with `config_path`, the value is stored under that path. `config:set --lock-env` writes the value to `app/etc/env.php` and `--lock-config` to `app/etc/config.php`; locked fields
+can't be changed in the Admin. [Lock a setting in a file](/docs/{{version}}/basic-configuration#content-lock-a-setting-in-a-file)
+explains the options and their known bugs.
 
 ## Related pages
 

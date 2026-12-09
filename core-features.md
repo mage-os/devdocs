@@ -43,8 +43,8 @@ customer segments, are not part of Mage-OS either.
 
 ### Search
 
-- OpenSearch is the search engine (`Magento_OpenSearch`, `--search-engine=opensearch`). Elasticsearch 8 also works;
-  Elasticsearch 7 doesn't. See [Search](/docs/{{version}}/search).
+- OpenSearch is the search engine (`Magento_OpenSearch`, `--search-engine=opensearch`). Elasticsearch 8 still works
+  as the deprecated `elasticsearch8` engine; Elasticsearch 7 doesn't. See [Search](/docs/{{version}}/search).
 - Search terms and synonym groups (`Magento_Search`).
 
 ### Customers and marketing
@@ -80,7 +80,7 @@ See [REST APIs](/docs/{{version}}/rest-apis), [GraphQL APIs](/docs/{{version}}/g
 
 - Composer packages and modules, dependency injection, [plugins](/docs/{{version}}/plugins) and events.
 - Declarative database schema, the `bin/magento` CLI, cron jobs and indexers.
-- Message queues on MySQL or RabbitMQ (`Magento_MysqlMq`, `Magento_Amqp`).
+- Message queues on MySQL, RabbitMQ (AMQP) or a STOMP broker (`Magento_MysqlMq`, `Magento_Amqp`, `Magento_Stomp`).
 - Full-page cache, built in or with Varnish (`Magento_PageCache`), and Redis or Valkey for cache and sessions.
 - Luma and Blank storefront themes. The `bin/magento install` wizard can install Hyvä instead.
 
@@ -128,7 +128,7 @@ on [one page](/docs/{{version}}/mage-os-bundled-third-party-modules), and the AI
 | Interactive installer: `bin/magento install` (`setup:install` still works) | `mage-os/magento2-base` | [3.0][r30] |
 | n98-magerun2, run as `vendor/bin/n98-magerun2` | `n98/magerun2-dist` | [3.0][r30] |
 | Ignition error pages in developer mode | `Swissup_Ignition` | [3.0][r30] |
-| Compiled interceptors, which make plugins faster. After you add, change or remove a plugin, run `bin/magento setup:upgrade` or delete `generated/code` and `generated/metadata`; `cache:flush` alone isn't enough. | `Creatuity_Interception` | [1.1][r11] |
+| Compiled interceptors, which make plugins faster. After you add, change or remove a plugin, `cache:flush` alone isn't enough; see [Plugins](/docs/{{version}}/plugins). | `Creatuity_Interception` | [1.1][r11] |
 | Extended Varnish support and configuration | `Elgentos_VarnishExtended` | [3.0][r30] |
 
 To see every module installed in your store and whether it's enabled, run `bin/magento module:status`.

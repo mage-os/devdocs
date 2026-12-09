@@ -47,7 +47,8 @@ The standard reports errors and warnings. Add `-n` to see errors only, for examp
 - Put one class per file, in the path its namespace defines (PSR-4).
 - Give every method a PHPDoc block, even when all types are declared, with an `@param` tag for each argument. A missing
   block is a warning (`Magento2.Annotation.MethodAnnotationStructure`), and so is a missing `@param` tag
-  (`Magento2.Annotation.MethodArguments`).
+  (`Magento2.Annotation.MethodArguments`). The samples on the other pages of these docs leave the blocks out to stay
+  short.
 
 ```php
 <?php
