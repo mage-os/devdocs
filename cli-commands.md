@@ -91,8 +91,9 @@ bin/magento config:show general/locale/code --scope=stores --scope-code=default
 |---------|--------|
 | `bin/magento module:status [Vendor_Module]` | Lists enabled and disabled modules, or the status of one module. |
 | `bin/magento module:enable Vendor_Module [...]` | Enables modules in `app/etc/config.php`. |
-| `bin/magento module:disable Vendor_Module [...]` | Disables modules. Fails if an enabled module depends on them, unless you add `--force`. |
-| `bin/magento module:uninstall Vendor_Module` | Removes a module installed with Composer, and its data with `--remove-data`. For a module in `app/code/`, `--non-composer` only reverts its data patches that implement `PatchRevertableInterface`: disable the module and delete its directory yourself. |
+| `bin/magento module:disable Vendor_Module [...]` | Disables modules. Fails if an enabled module depends on them, unless you add `--force`: `MageOS_PasskeyAuth` depends on `Magento_TwoFactorAuth`, so disable both in one command. |
+| `bin/magento module:uninstall Vendor_Module [--remove-data]` | Removes a module installed with Composer, and with `--remove-data` its data. |
+| `bin/magento module:uninstall --non-composer Vendor_Module` | For a module in `app/code/`: only reverts its data patches that implement `PatchRevertableInterface`. Disable the module and delete its directory yourself. |
 
 After `module:enable` or `module:disable`, run `bin/magento setup:upgrade`. Add `-c` (`--clear-static-content`)
 to delete generated static files at the same time.
@@ -103,10 +104,30 @@ to delete generated static files at the same time.
 |---------|--------|
 | `bin/magento cron:install` / `cron:remove` | Adds or removes the Mage-OS entries in the crontab of the current user. |
 | `bin/magento cron:run [--group=<group>]` | Runs the due cron jobs once. |
-| `bin/magento admin:user:create` | Creates an Admin user. Pass `--admin-user`, `--admin-password`, `--admin-email`, `--admin-firstname` and `--admin-lastname`, or answer the prompts. |
+| `bin/magento admin:user:create` | Creates an Admin user. Pass `--admin-user`, `--admin-password`, `--admin-email`, `--admin-firstname` and `--admin-lastname`, or answer the prompts. While `Magento_TwoFactorAuth` is enabled, the user sets up a second factor at the first sign-in; see [Admin two-factor authentication](/docs/{{version}}/security-features#content-admin-two-factor-authentication). |
 | `bin/magento info:adminuri` | Prints the Admin path. |
 | `bin/magento queue:consumers:list` / `queue:consumers:start <name>` | Lists message queue consumers, or runs one. Options and restarts: [Message queues](/docs/{{version}}/message-queues#content-options-of-queueconsumersstart). |
 | `bin/magento app:config:dump` / `app:config:import` | Exports configuration to `app/etc/config.php` and `env.php`, or imports it from there. |
+| `bin/magento setup:config:set` | Changes the connections in `app/etc/env.php`, such as the database, cache, sessions and message queue. |
+| `bin/magento catalog:images:resize` | Creates the resized product images in `pub/media/catalog/product/cache/`. |
+| `bin/magento i18n:collect-phrases` | Collects translatable phrases; see [Internationalization (i18n)](/docs/{{version}}/i18n). |
+
+## Developer commands
+
+| Command | Effect |
+|---------|--------|
+| `bin/magento dev:template-hints:enable` / `disable` | Shows the template file of every block on the storefront. |
+| `bin/magento dev:query-log:enable` / `disable` | Writes every SQL query to `var/debug/db.log`. |
+| `bin/magento dev:di:info <class> [<area>]` | Prints the preference, constructor arguments and plugins of a class; see [Inspect the configuration](/docs/{{version}}/dependency-injection-in-practice#content-inspect-the-configuration). |
+| `bin/magento setup:db-declaration:generate-whitelist --module-name=<module>` | Writes `etc/db_schema_whitelist.json` of a module; see [db_schema.xml](/docs/{{version}}/db_schema_xml). |
+
+The options of the template hints and the query log are in
+[Debug](/docs/{{version}}/recommended-development-workflows#content-debug).
+
+Mage-OS 4 also installs n98-magerun2 (package `n98/magerun2-dist`, a dependency of `mage-os/product-community-edition`,
+so it's there with `composer install --no-dev` too). Run it as `vendor/bin/n98-magerun2`; it adds commands such as
+`sys:cron:run` and `db:dump`. The Mage-OS modules list their own commands on their pages, see
+[Mage-OS modules](/docs/{{version}}/mage-os-modules).
 
 ## Write your own command
 
@@ -222,10 +243,21 @@ bin/magento cache:clean config
 bin/magento vendor:item:disable SHIRT-RED SHIRT-BLUE --dry-run
 ```
 
+```text
+Would disable SHIRT-RED
+Would disable SHIRT-BLUE
+```
+
+If none of the SKUs exists, the command prints "No items found." and exits with code 1.
+
 > **Note**
 > Commands run without an application area. If code you call needs one, for example because it renders a
 > template or sends an email, wrap the call in `Magento\Framework\App\State::emulateAreaCode()`, for example with
 > `Magento\Framework\App\Area::AREA_ADMINHTML`.
+
+Don't call `State::setAreaCode()` in a constructor or in `configure()`. Both run for every `bin/magento` call, so the
+area is then set before any command starts, and a command that sets the area itself fails with "Area code is already
+set".
 
 ## Related pages
 
