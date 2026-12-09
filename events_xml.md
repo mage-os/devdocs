@@ -16,7 +16,7 @@ after a change.
 
 | File | Observers run in |
 |------|------------------|
-| `<module>/etc/events.xml` | All areas |
+| `<module>/etc/events.xml` | All areas. `bin/magento` commands load only this file, unless a command sets an area itself |
 | `<module>/etc/frontend/events.xml` | Storefront |
 | `<module>/etc/adminhtml/events.xml` | Admin |
 | `<module>/etc/webapi_rest/events.xml` | REST API |
@@ -28,6 +28,9 @@ An area file is loaded in addition to the global file when that area runs. Files
 and observer `name`, so a module that repeats an existing event and observer name changes that observer. Put
 such an override in the same area file as the original and make your module load after the original one
 (`<sequence>` in `module.xml`).
+
+There is no `sortOrder`. The observers of one event run in the order in which the files are merged: module load order,
+the global file before the area file. Don't write observers that depend on that order.
 
 Schema: `urn:magento:framework:Event/etc/events.xsd`.
 
@@ -46,7 +49,9 @@ Schema: `urn:magento:framework:Event/etc/events.xsd`.
 ```
 
 `Magento\Sales\Model\Order::place()` dispatches `sales_order_place_after` with the order under the key
-`order`. The observer:
+`order`. To find other events and their data keys, including the events that every model and controller dispatches
+(`<prefix>_save_after`, `<prefix>_save_commit_after`, `controller_action_predispatch_<full action name>`), see
+[Find the right event](/docs/{{version}}/events#content-find-the-right-event). The observer:
 
 ```php
 <?php
@@ -77,7 +82,10 @@ class NotifyWarehouse implements ObserverInterface
 ```
 
 Observers run synchronously, inside the request or transaction that dispatched the event. Keep them fast and
-move slow work, such as calls to external systems, to a message queue or a cron job.
+move slow work, such as calls to external systems, to a message queue or a cron job. The event manager doesn't catch
+exceptions: an exception in an observer aborts the code that dispatched the event, and inside a save it rolls the
+transaction back. Catch and log errors that shouldn't stop the process. For calls to external systems, observe
+`<prefix>_save_commit_after`, which runs after the transaction is committed.
 
 ## Reference
 
