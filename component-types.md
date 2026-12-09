@@ -20,9 +20,14 @@ together.
 | `ComponentRegistrar::THEME` | `<area>/<Vendor>/<theme>`, for example `frontend/Magento/luma` | `magento2-theme` | `vendor/mage-os/theme-frontend-luma` | `app/design/<area>/<Vendor>/<theme>` |
 | `ComponentRegistrar::LANGUAGE` | `<vendor>_<language>`, for example `magento_de_de` | `magento2-language` | `vendor/mage-os/language-de_de` | `app/i18n/<Vendor>/<language>` |
 | `ComponentRegistrar::LIBRARY` | `<vendor>/<name>`, for example `magento/framework` | `magento2-library` | `vendor/mage-os/framework` | `lib/internal/<Vendor>/<Name>` |
-| `ComponentRegistrar::SETUP` | `magento/setup` | Part of `mage-os/magento2-base` | Copied to `setup/src/Magento/Setup` | - |
+| `ComponentRegistrar::SETUP` | `magento/setup` | - | `setup/src/Magento/Setup`, copied from `mage-os/magento2-base` | - |
 
 The core packages keep their `Magento` names and namespaces; only the Composer vendor is `mage-os`.
+
+Two other Composer types appear in every project but aren't components. `mage-os/product-community-edition` is a
+`metapackage`: it has no files and only requires the other packages. `mage-os/magento2-base` is a
+`magento2-component`: the Magento Composer installer copies its files, such as `setup/`, `pub/index.php` and
+`bin/magento`, into the project root.
 
 Mage-OS finds components in two ways:
 
@@ -60,9 +65,14 @@ app/code/Vendor/Module/
 │   ├── db_schema.xml
 │   ├── db_schema_whitelist.json
 │   ├── di.xml
+│   ├── email_templates.xml
 │   ├── events.xml
+│   ├── extension_attributes.xml
+│   ├── indexer.xml
 │   ├── module.xml           module name and load order
-│   └── webapi.xml
+│   ├── schema.graphqls      GraphQL schema
+│   ├── webapi.xml
+│   └── widget.xml
 ├── i18n/                    translations: en_US.csv, de_DE.csv, ...
 ├── Model/                   models and service contract implementations
 │   └── ResourceModel/       resource models and collections
@@ -73,9 +83,10 @@ app/code/Vendor/Module/
 │   └── Schema/              schema patches
 ├── Test/Unit/               unit tests
 ├── view/
-│   ├── adminhtml/           admin layouts, templates, UI components, assets
+│   ├── adminhtml/           admin layouts, templates, ui_component/, assets
 │   ├── base/                files used in every area
 │   └── frontend/
+│       ├── email/           email templates
 │       ├── layout/          layout XML
 │       ├── templates/       .phtml templates
 │       └── web/             JavaScript, CSS, images
@@ -85,7 +96,10 @@ app/code/Vendor/Module/
 ```
 
 Static assets live in `view/<area>/web/`, not in the module root. The other area directories under `etc/`
-(`webapi_rest`, `webapi_soap`, `graphql`, `crontab`) hold `di.xml` and `events.xml` files for these areas.
+(`webapi_rest`, `webapi_soap`, `graphql`, `crontab`) hold `di.xml` and `events.xml` files for these areas. Each file
+under `etc/` has a page in the File references section of the navigation, such as
+[module.xml](/docs/{{version}}/module_xml), [di.xml](/docs/{{version}}/di_xml) and
+[db_schema.xml](/docs/{{version}}/db_schema_xml).
 
 A module needs `registration.php`, which registers it as `Vendor_Module`, and `etc/module.xml`, which names it and can
 list modules to load first in `<sequence>`.
@@ -171,6 +185,9 @@ app/i18n/Vendor/de_de/
 </language>
 ```
 
+`<sort_order>` and `<use>`, which let a pack build on another one, are described under
+[Language packages](/docs/{{version}}/i18n#content-language-packages).
+
 `registration.php`:
 
 ```php
@@ -182,6 +199,29 @@ use Magento\Framework\Component\ComponentRegistrar;
 
 ComponentRegistrar::register(ComponentRegistrar::LANGUAGE, 'vendor_de_de', __DIR__);
 ```
+
+`composer.json`, with the type `magento2-language` and `registration.php` under `autoload.files`, as in the packs that
+Mage-OS ships:
+
+```json
+{
+    "name": "vendor/language-de_de",
+    "description": "German (Germany) language",
+    "type": "magento2-language",
+    "require": {
+        "magento/framework": "^103.0"
+    },
+    "autoload": {
+        "files": [
+            "registration.php"
+        ]
+    }
+}
+```
+
+Composer packages of modules and themes are shown in
+[Module development](/docs/{{version}}/module-development#content-what-a-module-consists-of) and
+[Theme development](/docs/{{version}}/theme-development#content-composerjson).
 
 Mage-OS loads translations in this order, and later ones win: the CSV files in the modules' `i18n/`, the language
 pack, the theme's `i18n/`, and the translations stored in the database. See
