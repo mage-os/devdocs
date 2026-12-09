@@ -23,7 +23,8 @@ managed under **System > Permissions > User Roles**. The files are read by
   validated against `urn:magento:framework:Acl/etc/acl_merged.xsd`, which requires a `title` on every
   resource.
 - `Magento_Backend` declares two top-level resources: `Magento_Backend::all` (the root resource, granted by
-  **Resource Access: All**) and `Magento_Backend::admin`. Only resources nested under
+  **Resource Access: All**, which stores a rule for `Magento_Backend::all` in `authorization_rule`) and
+  `Magento_Backend::admin`. Only resources nested under
   `Magento_Backend::admin` appear in the role editor and in the API permissions of integrations, so put all
   of yours there.
 
@@ -83,7 +84,13 @@ role editor.
 | `disabled` | no | `true` removes the resource and its children from the tree. Only the literal value `true` is recognized. |
 
 New resources are not granted to existing roles. Roles with **Resource Access: All** can use them right away;
-for other roles, tick them under **System > Permissions > User Roles > Role Resources**.
+for other roles, tick them under **System > Permissions > User Roles > Role Resources**. To give an integration access,
+tick the resource on the **API** tab of the integration;
+[Integration tokens](/docs/{{version}}/web-api-overview#content-integration-tokens) shows how to call the API with it.
+
+A typo in the `id` of a parent resource that you reference doesn't nest your resources under it: it creates a new
+resource without a `title`. In developer mode, the validation against `acl_merged.xsd` then fails with an error about
+the missing `title` attribute.
 
 ## Check a resource
 
@@ -96,7 +103,11 @@ The resource ids are referenced in these places:
 | `etc/adminhtml/system.xml` | `<resource>` element of a `<section>`. The section is hidden without the permission. |
 | `etc/webapi.xml` | `<resource ref="..."/>` in the `<resources>` of a route. Besides ACL ids, `webapi.xml` accepts `self` and `anonymous`. |
 | UI component grid or form | `<aclResource>` in the `dataSource`. `mui/index/render` checks it before it returns rows; see [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms#content-data-source-and-collection). |
-| Your own code | `Magento\Framework\AuthorizationInterface::isAllowed('Vendor_Module::items_delete')`. |
+| Layout XML | `aclResource` attribute of a `block` or `uiComponent`. The element is rendered only with the permission; see [Layout XML](/docs/{{version}}/layout_xml). |
+| Your own code | `Magento\Framework\AuthorizationInterface::isAllowed('Vendor_Module::items_delete')`, for example in a block or a UI component's data provider. |
+
+Without the permission, an Admin controller shows the page "Sorry, you need permissions to view this content.", and
+a REST route answers HTTP 401 with `The consumer isn't authorized to access %resources.`
 
 An admin controller:
 
