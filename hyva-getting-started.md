@@ -29,7 +29,7 @@ beyond these basics.
 
 Run `bin/magento install`, choose **Hyvä** and enter your Hyvä project key and API token. The wizard adds the Hyvä
 repository and credentials, installs `hyva-themes/magento2-default-theme` before it installs Mage-OS, and activates
-the theme at the end. Continue with [After the installation](#after-the-installation).
+the theme at the end. Continue with [After the installation](#content-after-the-installation).
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, the wizard stores the project key as the user name of the `http-basic` entry in
@@ -49,7 +49,9 @@ composer require hyva-themes/magento2-default-theme
 bin/magento setup:upgrade
 ```
 
-The first command writes the key to `auth.json` in the project root; keep that file out of version control. Without
+The first command writes the key to `auth.json` in the project root; keep that file out of version control. If the
+install wizard's Hyvä step ran before, `composer.json` already has a repository named `private-packagist` and
+`auth.json` an entry for the host; these commands replace both. Without
 a key, run the `composer config repositories.<name> git <url>` commands from the "Installation from GitHub" section
 of the [default theme's README](https://github.com/hyva-themes/magento2-default-theme) instead (one Git repository
 per Hyvä package), then the same `composer require` and `setup:upgrade`.
@@ -144,7 +146,7 @@ key of the copied file to this and keep the other keys, such as `tokens`:
 
 For a `Hyva/default-csp` child theme, use `vendor/hyva-themes/magento2-default-theme-csp` as `src`. Modules with Hyvä
 templates are added to the build automatically; see
-[Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility#add-your-templates-to-the-tailwind-build).
+[Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build).
 
 Override templates and extend layouts the same way as in any Mage-OS theme, for example
 `app/design/frontend/Vendor/theme/Magento_Catalog/templates/product/view/product-info.phtml`. See
@@ -187,17 +189,25 @@ Then assign the theme in the Admin under **Content > Design > Configuration**: e
 store view) and select **Vendor Storefront**. If you set it on a store view only, also set a theme on the website
 level; Hyvä reports storefront issues when the website is left at "No Theme".
 
-To assign it from the command line instead, look up the theme ID in **Content > Design > Themes**: the **ID**
-column is hidden by default, so switch it on under **Columns** (the ID is also part of the URL behind **View**). Then
-set the theme for the default scope. This is what the install wizard does for `Hyva/default`:
+To assign it from the command line instead, look up the theme ID in the `theme` table and set the theme for the
+default scope. This is what the install wizard does for `Hyva/default`:
 
 ```bash
+vendor/bin/n98-magerun2 db:query "SELECT theme_id, theme_path FROM theme WHERE area = 'frontend'"
 bin/magento config:set design/theme/theme_id <theme-id>
 bin/magento cache:clean config layout full_page
 ```
 
+In the Admin, the ID is in the hidden **ID** column of **Content > Design > Themes**.
+
 In developer mode the theme shows up right away. In production mode run `npm run build` and then
-`bin/magento setup:static-content:deploy`, which copies `web/css/styles.css` to `pub/static`.
+`bin/magento setup:static-content:deploy`, which copies `web/css/styles.css` to `pub/static`;
+[Deploying to production](/docs/{{version}}/production-deployment#content-build) shows where the build fits.
+
+The checkout page shows "No Checkout module installed" until you add a checkout, because the Hyvä default theme
+doesn't include one.
+[Checkout options with Hyvä](/docs/{{version}}/choosing-a-frontend-stack#content-checkout-options-with-hyvä) lists
+the choices, such as `hyva-themes/magento2-luma-checkout`.
 
 ## Developer-mode tips
 
