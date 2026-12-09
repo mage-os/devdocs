@@ -24,8 +24,13 @@ expose your own service over REST, see [Create a web API endpoint](/docs/{{versi
 
 ## Get a token
 
-Store the base URL and a token in shell variables. The admin token endpoint returns the token as a JSON string, so
-strip the quotes:
+Admin two-factor authentication is on by default. Then the admin token endpoint below doesn't return a token but
+fails with HTTP 400, so `$TOKEN` holds the error message. Use the endpoint of the user's 2FA provider instead, for
+example `POST /V1/tfa/provider/google/authenticate` with an additional `"otp"` field, or the access token of an
+integration. Both are described in [Authentication](/docs/{{version}}/web-api-overview#content-authentication).
+
+Without 2FA, store the base URL and a token in shell variables. The admin token endpoint returns the token as a JSON
+string, so strip the quotes:
 
 ```bash
 BASE="https://example.com/rest"
@@ -33,11 +38,6 @@ TOKEN=$(curl -s -X POST "$BASE/V1/integration/admin/token" \
   -H "Content-Type: application/json" \
   -d '{"username": "admin", "password": "your-password"}' | tr -d '"')
 ```
-
-Admin two-factor authentication is on by default, and then this endpoint doesn't return a token. Use the endpoint of
-the user's 2FA provider, for example `POST /V1/tfa/provider/google/authenticate` with an additional `"otp"` field. For
-integrations, use the access token of an integration instead. Both options are described in
-[Authentication](/docs/{{version}}/web-api-overview#content-authentication).
 
 ## Create a product
 
@@ -73,6 +73,9 @@ curl -s -X POST "$BASE/all/V1/products" \
   website of that store view.
 - The response is the saved product, in the same format as `GET /V1/products/:sku`.
 - If a product with the SKU already exists, the call doesn't fail: it updates that product.
+- The fields of `Magento\Catalog\Api\Data\ProductInterface`, such as `sku`, `name`, `price`, `status`,
+  `visibility`, `type_id`, `attribute_set_id` and `weight`, are top-level keys. Every other attribute, such as
+  `url_key`, `description` or one of your own, goes into `custom_attributes`.
 
 ## Read a product by SKU
 
@@ -122,8 +125,9 @@ curl -s -G "$BASE/all/V1/products" -H "Authorization: Bearer $TOKEN" \
 ```
 
 The response has the shape `{"items": [...], "search_criteria": {...}, "total_count": 42}`. Increase `currentPage`
-until you have fetched `total_count` items; a page after the last one returns an empty `items` array. `-G` makes curl
-append the `--data-urlencode` values to the URL as a query string.
+until you have fetched `total_count` items; a page after the last one returns an empty `items` array. Older Magento
+releases returned the last page again instead, so stop on `total_count`, not on a repeated page. `-G` makes curl append
+the `--data-urlencode` values to the URL as a query string.
 
 ## Update a product
 
@@ -204,11 +208,18 @@ In developer mode the body also contains a `trace`.
 | 400 | Invalid input: a missing `Content-Type: application/json` header, a body without its wrapper such as `"product"`, a missing `searchCriteria`, an unknown store code in the URL, or a validation error. |
 | 401 | No token, an expired or revoked token, wrong credentials, or a token without the route's ACL resource: `The consumer isn't authorized to access %resources.` |
 | 404 | The entity doesn't exist, or no route matches the URL and HTTP method: `Request does not match any route.` |
-| 405 | An HTTP method the REST API doesn't support, such as `PATCH`. |
-| 429 | A rate limit was reached. |
-| 500 | An unexpected error. In production mode the message is replaced by `Internal Error. Details are available in Magento log file. Report ID: ...`; look up the report ID in `var/log/exception.log`. |
+| 405 | An HTTP method the REST API doesn't support, such as `PATCH`: `The PATCH HTTP method is not supported.` |
+| 429 | `Too Many Requests`: the rate limit for placing orders was reached. It is off by default; the settings are under `sales/backpressure`. |
+| 500 | An unexpected error. In production mode the message is replaced by `Internal Error. Details are available in Magento log file. Report ID: ...`; look up the report ID in `var/log/exception.log` (see [Logging](/docs/{{version}}/logging)). |
 
 > **Note**
 > A 401 for a token that works on other routes means the token's admin role or integration lacks the ACL resource of
 > this route. The resource of every route is in the module's `etc/webapi.xml`; see
 > [webapi.xml](/docs/{{version}}/webapi_xml).
+
+## Related pages
+
+- [Web API overview](/docs/{{version}}/web-api-overview): authentication, store codes and `searchCriteria`.
+- [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint): expose your own service over REST.
+- [webapi.xml](/docs/{{version}}/webapi_xml): routes and their ACL resources.
+- [GraphQL APIs](/docs/{{version}}/graphql-apis): the API for storefronts.
