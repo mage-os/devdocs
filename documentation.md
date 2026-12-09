@@ -1,5 +1,5 @@
 - ## Introduction
-  - [Overview of Magento 2](/docs/{{version}}/overview-of-magento-2)
+  - [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2)
   - [Core features](/docs/{{version}}/core-features)
   - [Versions and updates](/docs/{{version}}/versions-and-updates)
 - ## Getting Started
@@ -37,7 +37,6 @@
   - [Events](/docs/{{version}}/events)
   - [Plugins](/docs/{{version}}/plugins)
   - [Observers](/docs/{{version}}/observers)
-  - [Web APIs](/docs/{{version}}/web-api)
   - [Indexers](/docs/{{version}}/indexers)
   - [Cache Management](/docs/{{version}}/cache-management)
   - [Logging](/docs/{{version}}/logging)
@@ -45,11 +44,10 @@
   - [Email Templates](/docs/{{version}}/email-templates)
   - [i18n](/docs/{{version}}/i18n)
 - ## APIs
-  - [Overview of Magento 2 APIs](/docs/{{version}}/overview-of-magento-2-apis)
+  - [Web API overview](/docs/{{version}}/overview-of-magento-2-apis)
   - [REST](/docs/{{version}}/rest-apis)
-  - [SOAP](/docs/{{version}}/soap-apis)
   - [GraphQL](/docs/{{version}}/graphql-apis)
-  - [How to use and extend APIs](/docs/{{version}}/how-to-use-and-extend-apis)
+  - [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)
 - ## Testing
   - [Unit testing](/docs/{{version}}/unit-testing)
   - [Integration testing](/docs/{{version}}/integration-testing)
@@ -57,7 +55,6 @@
   - [Performance testing](/docs/{{version}}/performance-testing)
   - [Static testing](/docs/{{version}}/static-testing)
   - [JavaScript testing](/docs/{{version}}/javascript-testing)
-  - [Testing tools](/docs/{{version}}/testing-tools)
 - ## Extensions
   - [Developing extensions in Magento 2](/docs/{{version}}/developing-extensions-in-magento-2)
   - [Best practices for extension development](/docs/{{version}}/best-practices-for-extension-development)
@@ -70,8 +67,8 @@
   - [Scalability options](/docs/{{version}}/scalability-options-and-recommendations)
 - ## Deployment & DevOps
   - [Development workflows](/docs/{{version}}/recommended-development-workflows)
-  - [CI/CD with Magento 2](/docs/{{version}}/continious-integration-continious-deployment)
   - [Server setup](/docs/{{version}}/server-setup-and-configuration)
+  - [Deploying to production](/docs/{{version}}/production-deployment)
 - ## Tutorials & Examples
   - [Add custom shipping carrier](/docs/{{version}}/add-custom-shipping-carrier)
   - [How to add your own product-links providers](/docs/{{version}}/how-to-add-your-own-products-links-providers)
@@ -100,4 +97,3 @@
 - ## References
   - [Glossary of terms](/docs/{{version}}/glossary-of-terms)
   - [Magento 2 coding standards](/docs/{{version}}/magento-2-coding-standards)
-  - [API reference](/docs/{{version}}/api-reference)
