@@ -16,7 +16,7 @@ Where you report depends on which code is affected:
 
 | The issue affects | Report it to |
 |---|---|
-| Only Mage-OS, or a Mage-OS Lab module | `security@mage-os.org` |
+| Only Mage-OS, or a module from [Mage-OS Lab](https://github.com/mage-os-lab), where new modules are developed | `security@mage-os.org` |
 | Code that Mage-OS shares with Magento Open Source | Adobe's bug bounty program on [Intigriti](https://app.intigriti.com/programs/adobe/adobepublic/detail) (since 1 September 2026, Adobe no longer takes new reports on HackerOne), or `psirt@adobe.com` if you prefer not to use Intigriti |
 
 Mage-OS doesn't run a paid bug bounty program. Adobe runs a paid program for Magento Open Source and Adobe Commerce.
