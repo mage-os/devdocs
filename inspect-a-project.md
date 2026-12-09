@@ -340,9 +340,11 @@ vendor/bin/n98-magerun2 sys:info
 | Hyva Theme Module                                | not installed                                             |
 ```
 
-Don't trust the rows about Composer packages on Mage-OS. The rows for the two Composer plugins, the coding standard,
-the functional testing framework and the inventory (MSI) modules say `not installed`, although the test store has
-these packages under their `mage-os/*` names. Use `composer show` for packages.
+> **Warning**
+> In n98-magerun2 10.1.0, which Mage-OS 4 bundles, the `sys:info` rows for the two Composer plugins, the coding
+> standard, the functional testing framework and the inventory (MSI) modules say `not installed`, although Mage-OS
+> installs these packages under their `mage-os/*` names
+> ([n98-magerun2#2232](https://github.com/netz98/n98-magerun2/issues/2232)). Use `composer show` for packages.
 
 When the database can't be reached, magerun2 prints `Magento Core Commands cannot be loaded` and runs only its own
 commands. Of those in the table, `dev:module:list`, `config:env:show`, `db:info` and `cache:list` still work, because
@@ -424,8 +426,8 @@ database password. Remove these values first, or ask for single values, such as 
 ### Why does n98-magerun2 sys:check report that db.connection.default.initStatements is missing?
 
 Mage-OS 4 no longer writes the deprecated `SET NAMES utf8;` statement to `app/etc/env.php`, and `setup:upgrade` removes
-it from existing files. When it was the only statement, the key is gone. `sys:check` still expects the key; the line
-doesn't point to a problem.
+it from existing files. When it was the only statement, the key is gone. `sys:check` still expects the key
+([n98-magerun2#2233](https://github.com/netz98/n98-magerun2/issues/2233)); the line doesn't point to a problem.
 
 ### Why is there a generated/metadata directory on a store that isn't compiled?
 
