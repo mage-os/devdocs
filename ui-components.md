@@ -150,7 +150,13 @@ The template ID `Vendor_Module/greeting` points to `view/frontend/web/template/g
 </p>
 ```
 
-Run `bin/magento cache:flush` after the layout change.
+Run `bin/magento cache:flush` after the layout change. Sign in as a customer and open any page: the header panel
+shows "Welcome back," and the customer's first name. A guest sees nothing, because `isLoggedIn()` is false.
+
+To check the component in the browser console, get it from the registry with
+`require('uiRegistry').get('vendorGreeting')`. It returns `undefined` when the component wasn't created, for example
+because the block isn't on the page or the `scope` name doesn't match. `require('ko').dataFor($0)` returns the view
+model bound to the element selected in the developer tools.
 
 ## Knockout templates
 
@@ -170,7 +176,8 @@ The `text` binding escapes its value. `html` inserts raw HTML, so never use it w
 ## imports, exports, links and listens
 
 Components exchange data through the registry. You declare the connections in `defaults` (or in `config` in
-`jsLayout`), using `<component name>:<property>`:
+`jsLayout`), using `<component name>:<property>`. In this component, `view/frontend/web/js/view/sidebar-toggle.js`,
+`vendorCart`, `vendorSidebar` and `vendorSearch` stand for other components on the same page:
 
 ```javascript
 define([
