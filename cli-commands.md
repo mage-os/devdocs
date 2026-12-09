@@ -48,6 +48,8 @@ bin/magento config:show general/locale/code --scope=stores --scope-code=default
 - `--lock-env` (`-e`) writes the value to `app/etc/env.php` instead, and `--lock-config` (`-c`) to
   `app/etc/config.php`. Either way the field becomes read-only in the Admin.
 - `config:show` without a path prints all saved values.
+- [Basic configuration](/docs/{{version}}/basic-configuration#content-which-value-wins) explains which value wins when
+  a setting is in the database, `config.php`, `env.php` and an environment variable.
 - `config:set` cleans the configuration cache itself. Pages that are already in the full page cache keep the old
   output until you run `bin/magento cache:clean full_page`.
 

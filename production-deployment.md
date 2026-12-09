@@ -223,7 +223,8 @@ bin/magento config:set --lock-env web/secure/base_url https://shop.example.com/
 ```
 
 Without a lock option, `config:set` saves to the database, as the Admin does. To change a locked value, run
-`config:set` again with the same lock option.
+`config:set` again with the same lock option. [Basic configuration](/docs/{{version}}/basic-configuration) describes
+every section of `env.php` and which value wins when a setting is in several places.
 
 `app:config:dump` writes the current configuration to the files:
 

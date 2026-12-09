@@ -120,8 +120,8 @@ for an unknown code. It doesn't check the `showInDefault`, `showInWebsite` and `
 > **Warning**
 > `bin/magento config:show` doesn't resolve inheritance. With `--scope` and `--scope-code` it prints only the value that
 > is saved at that scope, and nothing if there is none: for `--scope=stores --scope-code=default` it printed an empty
-> line, although the store view `default` uses "Base website shop". Without a scope it prints the default scope,
-> including the defaults from `config.xml`. To see the effective value, read it in code as shown below.
+> line, although the store view `default` uses "Base website shop". Without a scope it prints the default scope, but
+> not the defaults from `config.xml`. To see the effective value, read it in code as shown below.
 
 In the Admin, **Stores > Configuration** has a scope switcher. A page for a scope has the URL
 `/<backend>/admin/system_config/edit/section/<section>/website/<website id>/` or `.../store/<store view id>/`. A field

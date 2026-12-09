@@ -307,8 +307,8 @@ echo "$SECRET"
 The next sign-in asks for the code from the app.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, don't add `--lock-env` to the first `config:set`: it writes an array to
-> `app/etc/env.php` and breaks `bin/magento` and the Admin
+> In Mage-OS 4.0.0 and 4.1.0, don't add `--lock-env` or `--lock-config` to the first `config:set`: it writes an array
+> to `app/etc/env.php` or `app/etc/config.php` and breaks `bin/magento` and the Admin
 > ([mage-os/mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)).
 
 ### Turn off 2FA on a development machine
@@ -456,7 +456,7 @@ These bugs affect the installation in Mage-OS 4.0.0 and 4.1.0. The list of all k
 | [#435](https://github.com/mage-os/mageos-magento2/issues/435) | `--session-save=valkey` stores sessions in files | Use `--session-save=redis` with the Valkey host. |
 | [#436](https://github.com/mage-os/mageos-magento2/issues/436) | The wizard's Hyvä step writes the project key as the Composer user name | Choose Luma and install Hyvä afterwards. |
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The wizard offers Elasticsearch 7, and its step that turns off 2FA fails | Choose OpenSearch. Disable both 2FA modules yourself. |
-| [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` breaks `bin/magento` | Run `config:set` without `--lock-env`. |
+| [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` (or `--lock-config`) breaks `bin/magento` | Run `config:set` without a lock option. |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. |
 | [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run it in a terminal. Use `setup:install` in scripts. |
 | [#494](https://github.com/mage-os/mageos-magento2/issues/494) | The wizard says the theme was installed when its installation failed | Check the theme under **Content > Design > Configuration**. |
@@ -464,8 +464,8 @@ These bugs affect the installation in Mage-OS 4.0.0 and 4.1.0. The list of all k
 
 ## Next steps
 
-- [Basic configuration](/docs/{{version}}/basic-configuration): the settings in `app/etc/env.php` and how to set them
-  with environment variables.
+- [Basic configuration](/docs/{{version}}/basic-configuration): `env.php`, `config.php`, `config:set` and which value
+  wins.
 - [Deploying to production](/docs/{{version}}/production-deployment): Varnish, RabbitMQ, production mode and the
   deploy sequence.
 - [Troubleshooting common installation issues](/docs/{{version}}/troubleshooting-common-installation-issues):
