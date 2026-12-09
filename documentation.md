@@ -3,6 +3,7 @@
   - [Core features](/docs/{{version}}/core-features)
   - [Versions and updates](/docs/{{version}}/versions-and-updates)
 - ## Getting Started
+  - [System requirements](/docs/{{version}}/system-requirements)
   - [Installation guide](/docs/{{version}}/installation-guide)
   - [Basic configuration](/docs/{{version}}/basic-configuration)
   - [Troubleshooting](/docs/{{version}}/troubleshooting-common-installation-issues)
