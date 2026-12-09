@@ -13,6 +13,8 @@ interface to `Magento\Framework\Logger\LoggerProxy`, which creates the Monolog l
 
 ## Write log messages
 
+`Model/ItemImporter.php`:
+
 ```php
 <?php
 
@@ -69,8 +71,15 @@ messages; it appends the context to the line as JSON. A line has the form
 | File | Receives |
 |------|----------|
 | `var/log/system.log` | Messages of level `info` and above. |
-| `var/log/exception.log` | Messages of level `info` and above that carry an exception: the exception is the message, as in `$this->logger->critical($e)`, or the context has an `exception` key. These go here instead of `system.log`. |
+| `var/log/exception.log` | Messages of level `info` and above that carry an exception, instead of `system.log`. A message carries one when it is the exception itself, as in `$this->logger->critical($e)`, or when its context has an `exception` key. |
 | `var/log/debug.log` | Messages of every level, `debug` included, while debug logging is on. |
+| `var/log/cron.log` | Messages of the cron scheduler (`Magento\Cron\Observer\ProcessCronQueueObserver`): every job that runs ("Cron Job <code> is run"), the errors of failed jobs and how many old jobs were cleaned. |
+| `var/log/magento.cron.log`, `var/log/magento.cron.<group>.log` | The console output of `cron:run`, written by the crontab entry and by groups that run in their own process; see [Cron jobs](/docs/{{version}}/cron-jobs). |
+| `var/log/payment.log` | Requests and responses of a payment method whose **Debug** setting is on. |
+| `var/log/shipping.log` | Requests and responses of a shipping carrier whose **Debug** setting is on. |
+
+Errors that happen before Mage-OS runs, such as a PHP fatal error during bootstrap or a missing rewrite rule, are only
+in the error logs of PHP-FPM and the web server.
 
 Debug logging is controlled by `dev/debug/debug_logging` in `app/etc/env.php`. Without that setting it's on in
 developer and default mode and off in production mode. Switch it explicitly with:
@@ -81,7 +90,13 @@ bin/magento setup:config:set --enable-debug-logging=false
 ```
 
 Mage-OS also writes to syslog, with the identifier `Magento`, after
-`bin/magento setup:config:set --enable-syslog-logging=true`.
+`bin/magento setup:config:set --enable-syslog-logging=true`. The files are still written; syslog is an extra copy for
+servers that collect their logs centrally.
+
+To log every SQL query, use the query log, which writes to `var/debug/db.log`; see
+[Debug](/docs/{{version}}/recommended-development-workflows#content-debug). The Admin audit log of
+[MageOS_AdminActivityLog (audit log)](/docs/{{version}}/mage-os-module-admin-activity-log) is kept in database tables,
+not in `var/log/`.
 
 When the storefront shows "There has been an error processing your request" with a report number, the details are
 in a file of that name in `var/report/`.
@@ -146,8 +161,7 @@ your class in place of the default:
   virtual types and arguments.
 
 `Magento\Framework\Logger\Handler\Base` writes every level, `debug` included, whether debug logging is on or not.
-To write only from a certain level on, extend it and set `$loggerType`, then use your class as the `type` of the
-handler virtual type:
+To write only from a certain level on, extend it and set `$loggerType`. `Logger/WarningHandler.php`:
 
 ```php
 <?php
@@ -168,6 +182,16 @@ class WarningHandler extends Base
      */
     protected $loggerType = Level::Warning;
 }
+```
+
+Then use the class as the `type` of the handler virtual type in `etc/di.xml`:
+
+```xml
+<virtualType name="Vendor\Module\Logger\ImportHandler" type="Vendor\Module\Logger\WarningHandler">
+    <arguments>
+        <argument name="fileName" xsi:type="string">var/log/vendor_module_import.log</argument>
+    </arguments>
+</virtualType>
 ```
 
 ## Don't log secrets or personal data
