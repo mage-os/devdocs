@@ -1534,6 +1534,7 @@ Measured in developer mode:
 | A listing or form XML file in `ui_component/` | `bin/magento cache:clean config`. Mage-OS caches the merged XML of each component in the `config` cache type the first time it renders it. Cleaning `layout`, `block_html` and `full_page` didn't show the change. |
 | Columns of a listing you already opened | Also delete your bookmark: `DELETE FROM ui_bookmark WHERE namespace = 'vendor_notice_listing';`. The bookmark keeps the old visibility, order and filters of the columns, so a column that was hidden stays hidden. |
 | `di.xml`, such as a new modifier | `bin/magento cache:clean config` |
+| A new controller class in the installed module | `bin/magento cache:clean compiled_config`. Mage-OS caches the list of controller classes there; before, the new URL returned a 404 page. |
 | The constructor of a controller | `rm -rf generated/code/Vendor/Notice`. Controllers get a generated interceptor that copies the constructor; with the old one the action failed with "Too few arguments to function ...::__construct()". |
 | `db_schema.xml` or a new data patch | `bin/magento setup:upgrade` |
 | A full-text index | `bin/magento cache:clean db_ddl` if you changed it outside `setup:upgrade`. The keyword search reads the index list from that cache. |
