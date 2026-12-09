@@ -12,7 +12,8 @@ Mage-OS hands quick search, advanced search and layered navigation to an externa
 
 ## Search engines
 
-OpenSearch is the default engine (`opensearch`); Mage-OS 4.1.0 is tested with OpenSearch 3. Elasticsearch 8
+OpenSearch is the default engine (`opensearch`); Mage-OS 4.1.0 is tested with OpenSearch 3
+([System requirements](/docs/{{version}}/system-requirements#content-services) has the exact versions). Elasticsearch 8
 (`elasticsearch8`) still works but is deprecated: the Admin lists it as "Elasticsearch 8 (Deprecated)".
 Elasticsearch 7 has been removed: `setup:install` rejects `--search-engine=elasticsearch7`, and a store that still
 has `catalog/search/engine` set to `elasticsearch7` uses OpenSearch instead and logs "elasticsearch7 search
@@ -45,18 +46,20 @@ options, to use an OpenSearch service with the host name `opensearch`:
 --search-engine=opensearch --opensearch-host=opensearch --opensearch-port=9200 --opensearch-index-prefix=magento2
 ```
 
-Use a different index prefix for every installation that shares the same OpenSearch cluster.
+Use a different index prefix for every installation that shares the same OpenSearch cluster. Mage-OS keeps one index
+per store view, named `<prefix>_product_<store id>_v<n>`, behind the alias `<prefix>_product_<store id>`. A full
+reindex builds the next version, points the alias at it and deletes the old index.
 
 ### After installation
 
 Change the connection under **Stores > Configuration > Catalog > Catalog > Catalog Search**, then click
-**Test Connection**. On the command line, set the paths from the table:
+**Test Connection**. The button reads **Successful! Test again?** when the engine answers; otherwise an alert shows the
+error. On the command line, set the paths from the table (`config:set` cleans the configuration cache itself):
 
 ```bash
 bin/magento config:set catalog/search/engine opensearch
 bin/magento config:set catalog/search/opensearch_server_hostname opensearch
 bin/magento config:set catalog/search/opensearch_server_port 9200
-bin/magento cache:clean config
 bin/magento indexer:reindex catalogsearch_fulltext
 ```
 
@@ -75,6 +78,10 @@ The same group holds the settings that shape the search on the storefront:
 | Enable Search Suggestions | `catalog/search/search_suggestion_enabled` |
 | Enable Search Recommendations | `catalog/search/search_recommendations_enabled` |
 
+**Minimum Terms to Match** is empty by default. It takes the OpenSearch `minimum_should_match` syntax, such as `2`,
+`75%` or `3<90%`, and sets how many words of a multi-word query a product must match; other values are rejected on
+save.
+
 ## Choose the searchable attributes
 
 Which product attributes are searched is set per attribute, under **Stores > Attributes > Product**, on the
@@ -83,7 +90,7 @@ Which product attributes are searched is set per attribute, under **Stores > Att
 | Setting | Attribute property | Effect |
 |---------|--------------------|--------|
 | Use in Search | `is_searchable` | The attribute's values are indexed for quick search. |
-| Search Weight | `search_weight` | Matches in an attribute with a higher weight rank higher. |
+| Search Weight | `search_weight` | 1 (the default) to 10. Matches in an attribute with a higher weight rank higher. |
 | Visible in Advanced Search | `is_visible_in_advanced_search` | The attribute gets a field on the advanced search form (`/catalogsearch/advanced/`). |
 | Use in Layered Navigation | `is_filterable` | The attribute is a filter on category pages: **Filterable (with results)** shows only options that have products, **Filterable (no results)** shows all options. |
 | Use in Search Results Layered Navigation | `is_filterable_in_search` | The attribute is a filter on search result pages. |
