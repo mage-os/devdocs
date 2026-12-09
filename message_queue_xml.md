@@ -316,6 +316,7 @@ Mage-OS 4.1.0 doesn't change the message queue framework.
 
 ## Related pages
 
+- [Message queues](/docs/{{version}}/message-queues)
 - [Deploying to production](/docs/{{version}}/production-deployment)
 - [Basic configuration](/docs/{{version}}/basic-configuration)
 - [crontab.xml](/docs/{{version}}/crontab_xml)

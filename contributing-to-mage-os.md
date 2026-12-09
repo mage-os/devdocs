@@ -161,8 +161,9 @@ The pages follow these rules, so that a reader finds the same thing in the same 
 
 - **Headings** are in sentence case: "Add a custom shipping carrier", not "Add A Custom Shipping Carrier". Names keep
   their capitals.
-- **Closing section:** links to other pages that a reader may want next go into a final `## Related pages` list, each
-  with an optional short description after a colon. Leave the section out when there's nothing to list.
+- **Closing section:** links to other pages that a reader may want next go into a `## Related pages` list at the end
+  of the page, before the FAQ, each with an optional short description after a colon. Leave the section out when
+  there's nothing to list.
 - **Sample files:** when a code block is a complete file, name the file in the sentence before the block, ending with a
   colon, as in "`etc/di.xml`:". Give module files relative to the module root once the page has said where the module
   lives, and other files relative to the project root, such as `app/etc/env.php`.

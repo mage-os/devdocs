@@ -270,3 +270,6 @@ bin/magento queue:consumers:start async.operations.all
 ```
 
 Check the result with `GET /V1/bulk/<bulk_uuid>/status` or `GET /V1/bulk/<bulk_uuid>/detailed-status`.
+
+[Message queues](/docs/{{version}}/message-queues#content-make-a-web-api-route-asynchronous) shows how your own route
+becomes asynchronous and how to follow a bulk.

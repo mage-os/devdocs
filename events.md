@@ -221,6 +221,7 @@ an observer does before you switch it off; this one tracks storefront visitors.
   `etc/queue_topology.xml` and `etc/queue_consumer.xml`. Consumers run through the `consumers_runner` cron job
   or `bin/magento queue:consumers:start <consumer>`. If the work needs the saved data, observe
   `<prefix>_save_commit_after`, so the consumer never sees a rolled-back save.
+  [Message queues](/docs/{{version}}/message-queues) builds such a publisher and consumer step by step.
 - **Exceptions reach the caller.** The event manager doesn't catch them. An exception in an observer of
   `sales_order_place_after`, for example from an email template that doesn't exist, aborts the order. Catch and
   log errors that shouldn't stop the process.

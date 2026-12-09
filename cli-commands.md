@@ -105,7 +105,7 @@ to delete generated static files at the same time.
 | `bin/magento cron:run [--group=<group>]` | Runs the due cron jobs once. |
 | `bin/magento admin:user:create` | Creates an Admin user. Pass `--admin-user`, `--admin-password`, `--admin-email`, `--admin-firstname` and `--admin-lastname`, or answer the prompts. |
 | `bin/magento info:adminuri` | Prints the Admin path. |
-| `bin/magento queue:consumers:list` / `queue:consumers:start <name>` | Lists message queue consumers, or runs one. |
+| `bin/magento queue:consumers:list` / `queue:consumers:start <name>` | Lists message queue consumers, or runs one. Options and restarts: [Message queues](/docs/{{version}}/message-queues#content-options-of-queueconsumersstart). |
 | `bin/magento app:config:dump` / `app:config:import` | Exports configuration to `app/etc/config.php` and `env.php`, or imports it from there. |
 
 ## Write your own command

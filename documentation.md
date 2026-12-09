@@ -39,6 +39,7 @@
   - [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
   - [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms)
   - [Cron jobs](/docs/{{version}}/cron-jobs)
+  - [Message queues](/docs/{{version}}/message-queues)
   - [CLI commands](/docs/{{version}}/cli-commands)
   - [Events and observers](/docs/{{version}}/events)
   - [Plugins](/docs/{{version}}/plugins)

@@ -97,4 +97,5 @@ with input limits enabled, so the limit couldn't be shown with that request. Mag
 
 - [Web API overview](/docs/{{version}}/web-api-overview)
 - [webapi.xml](/docs/{{version}}/webapi_xml)
-- [Message queue XML](/docs/{{version}}/message_queue_xml)
+- [Message queue XML](/docs/{version}/message_queue_xml)
+- [Message queues](/docs/{{version}}/message-queues)

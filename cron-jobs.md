@@ -194,7 +194,7 @@ If nothing appears in `cron_schedule` at all, check `crontab -l` as the file own
 ## Best practices
 
 - Keep each run short and safe to repeat. Process large amounts of data in batches, or publish messages to a
-  queue from the job and do the work in a consumer.
+  queue from the job and do the work in a consumer, see [Message queues](/docs/{{version}}/message-queues).
 - Let exceptions that mean "this run failed" reach cron, so the run is marked `error`.
 - Give long-running jobs their own group with `use_separate_process` set to `1`.
 - Make schedules configurable with `<config_path>` when shop owners need to change them.

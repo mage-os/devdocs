@@ -116,6 +116,10 @@ command keeps running and waits for new messages until it's stopped:
 bin/magento queue:consumers:start product_action_attribute.update
 ```
 
+A consumer started without `--max-messages` keeps the code it started with and ignores
+`bin/magento queue:consumers:restart`, so restart it on every deployment. See
+[Message queues](/docs/{{version}}/message-queues#content-options-of-queueconsumersstart).
+
 ## Resize product images ahead of time
 
 The storefront resizes product images the first time a size is requested, which slows down that request. Create all
