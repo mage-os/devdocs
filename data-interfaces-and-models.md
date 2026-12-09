@@ -168,6 +168,13 @@ class Item extends AbstractModel implements ItemInterface
 - `AbstractModel` already has `getId()` and `setId()`. They use the primary key column that the resource model
   declares, here `item_id`.
 - Create models with the generated factory `Vendor\Module\Model\ItemFactory`, never with `new`.
+- `ItemInterfaceFactory` and the web API create an `ItemInterface` through the object manager, so they need a
+  preference from the interface to the model in `etc/di.xml`:
+  `<preference for="Vendor\Module\Api\Data\ItemInterface" type="Vendor\Module\Model\Item"/>`.
+  [Service contracts](/docs/{{version}}/service-contracts) shows the file.
+- `$_eventPrefix` names the events the model dispatches, such as `vendor_module_item_save_after`. Observers get the
+  model under `data_object` and under the name in `$_eventObject`, which is `object` unless you set it.
+  [Events and observers](/docs/{{version}}/events) lists the events.
 
 ## Resource model and collection
 
@@ -218,12 +225,31 @@ The model methods `$item->load()` and `$item->save()` are deprecated. Load, save
 the repository. [Database access and ORM](/docs/{{version}}/database-access-and-orm) shows how to filter
 collections and use search criteria.
 
+## Load and save hooks
+
+The resource model calls these methods of the model, so logic you put in them also runs when you save through the
+resource model or the repository. Call the parent method when you override one, because it dispatches the model
+events:
+
+| Model method | Called by |
+|--------------|-----------|
+| `beforeLoad()`, `afterLoad()` | The resource model's `load()`. Models loaded by a collection don't run them. |
+| `validateBeforeSave()`, `beforeSave()` | The resource model's `save()`, before the row is written |
+| `afterSave()` | The resource model's `save()`, after the row is written, inside the transaction |
+| `afterCommitCallback()` | After the transaction of `save()` is committed |
+| `beforeDelete()`, `afterDelete()`, `afterDeleteCommit()` | The resource model's `delete()` |
+
+When `hasDataChanges()` is `false`, `save()` writes nothing and calls none of the save hooks. After a load,
+`getOrigData('title')` returns the value as it was read, and `dataHasChangedFor('title')` compares it with the
+current value. `afterSave()` and `afterDelete()` also dispatch `clean_cache_by_tags`, which removes the cached pages of
+a model that implements `IdentityInterface`; see [Cache management](/docs/{{version}}/cache-management).
+
 ## Add extension attributes
 
 Extension attributes let other modules add fields to your data interface without changing it. To support them,
-the interface extends `Magento\Framework\Api\ExtensibleDataInterface` and gets two more methods. Mage-OS generates
-`ItemExtensionInterface` and its implementation from the interface name, so these files don't exist in your
-module:
+the interface in `Api/Data/ItemInterface.php` extends `Magento\Framework\Api\ExtensibleDataInterface` and gets two
+more methods. Mage-OS generates `ItemExtensionInterface` and its implementation from the interface name, so these files
+don't exist in your module. The changes to the interface:
 
 ```php
 use Magento\Framework\Api\ExtensibleDataInterface;
@@ -250,8 +276,8 @@ interface ItemInterface extends ExtensibleDataInterface
 }
 ```
 
-The model extends `AbstractExtensibleModel` instead of `AbstractModel`. Its `_getExtensionAttributes()` creates
-an empty extension object on first use:
+The model in `Model/Item.php` extends `AbstractExtensibleModel` instead of `AbstractModel`. Its
+`_getExtensionAttributes()` creates an empty extension object on first use. The changes to the model:
 
 ```php
 use Magento\Framework\Model\AbstractExtensibleModel;
