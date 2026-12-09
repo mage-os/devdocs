@@ -341,9 +341,12 @@ bin/magento queue:consumers:start vendor_notify.notification --max-messages=1
 
 Consumers keep the configuration and code they started with. `bin/magento queue:consumers:restart` tells them to
 stop; `setup:upgrade` and saving configuration in the Admin do the same. A consumer started with `--max-messages`
-exits when it receives its next message and puts that message back into the queue. A consumer started without
-`--max-messages` ignores the signal and keeps running the old code, so restart such a process yourself after every
-deployment.
+exits when it receives its next message and puts that message back into the queue.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, a consumer started without `--max-messages` ignores the signal and keeps running the old
+> code ([mageos-magento2#503](https://github.com/mage-os/mageos-magento2/issues/503)). Restart such a process yourself
+> after every deployment, for example through your process manager.
 
 ## Connections: database, RabbitMQ and STOMP
 
@@ -473,7 +476,8 @@ without moving it to its `DLQ`. Catch the errors you can recover from in the han
 if it must be retried.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the consumer catches only `\Exception`. A PHP error in the handler, such as a
+> In Mage-OS 4.0.0 and 4.1.0, the consumer catches only `\Exception`
+> ([mageos-magento2#502](https://github.com/mage-os/mageos-magento2/issues/502)). A PHP error in the handler, such as a
 > `TypeError`, ends the consumer process. On RabbitMQ, the message goes back into the queue, but the next consumer
 > acknowledges it without calling the handler, because the message's row in `queue_lock` is still there; the message
 > is lost without a log entry. On the database connection, it stays in status `3` until `mysqlmq_clean_messages` retries
