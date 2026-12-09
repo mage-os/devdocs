@@ -75,7 +75,7 @@
   - [Server setup](/docs/{{version}}/server-setup-and-configuration)
   - [Deploying to production](/docs/{{version}}/production-deployment)
 - ## Tutorials & examples
-  - [Add custom shipping carrier](/docs/{{version}}/add-custom-shipping-carrier)
+  - [Add a custom shipping carrier](/docs/{{version}}/add-custom-shipping-carrier)
   - [Add a custom product link type](/docs/{{version}}/add-a-custom-product-link-type)
 - ## Mage-OS modules
   - [Overview](/docs/{{version}}/mage-os-modules)
