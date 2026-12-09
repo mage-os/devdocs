@@ -173,6 +173,14 @@ foreach ($collection as $item) {
 }
 ```
 
+- `addFieldToSelect(['item_id', 'sku'])` loads only these columns instead of all of them.
+- `getSelect()` returns the `Magento\Framework\DB\Select` of the collection, for joins such as
+  `$collection->getSelect()->join(['s' => $collection->getTable('store')], 'main_table.store_id = s.store_id', ['code'])`.
+- `getSize()` runs a `COUNT` query and ignores the page size. `count()` loads the collection and counts the loaded
+  items.
+- `getFirstItem()` loads the collection and returns its first item, or a new empty model when there is none, never
+  `null`.
+
 > **Note**
 > The model methods `$item->load()` and `$item->save()` are deprecated. Load, save and delete through the
 > resource model (`$itemResource->load($item, $id)`, `save($item)`, `delete($item)`), and let other code use the
@@ -297,6 +305,9 @@ class ItemRepository implements ItemRepositoryInterface
 }
 ```
 
+The resource model methods are typed `Magento\Framework\Model\AbstractModel`. Passing an `ItemInterface` works
+because `Item` extends `AbstractModel`, but PHPStan reports it from level 5, which checks argument types.
+
 `etc/di.xml` maps the interfaces to the classes:
 
 ```xml
@@ -381,10 +392,14 @@ $searchCriteria = $this->searchCriteriaBuilder
     ->setPageSize(50)
     ->create();
 
+$rows = [];
 foreach ($this->productRepository->getList($searchCriteria)->getItems() as $product) {
     $rows[] = [$product->getSku(), $product->getName(), (float)$product->getPrice()];
 }
 ```
+
+`getList()` loads complete product models with all their attributes (`addAttributeToSelect('*')`), so keep the page
+size small. For exports of many products, page through the results or read the columns you need with SQL.
 
 ## Direct SQL with ResourceConnection
 
@@ -441,8 +456,10 @@ class ProductIdLookup
 }
 ```
 
-The adapter (`Magento\Framework\DB\Adapter\AdapterInterface`) fetches with `fetchAll()`, `fetchRow()`,
-`fetchCol()`, `fetchPairs()` and `fetchOne()`, and writes with bound values too:
+An empty array in `IN (?)` becomes `IN (NULL)`, which matches no row. The adapter
+(`Magento\Framework\DB\Adapter\AdapterInterface`) fetches with `fetchAll()`, `fetchRow()`, `fetchCol()`,
+`fetchPairs()` and `fetchOne()`, and writes with bound values too. The following fragments sit in a method of a class
+like `ProductIdLookup`:
 
 ```php
 $connection = $this->resourceConnection->getConnection();
@@ -533,7 +550,17 @@ class AddDefaultItems implements DataPatchInterface
 ```
 
 - `bin/magento setup:upgrade` applies each patch once and records its class name in the `patch_list` table. Editing
-  an applied patch has no effect: write a new one.
+  an applied patch has no effect: write a new one. To see which patches of your module ran:
+
+  ```sql
+  SELECT patch_name FROM patch_list WHERE patch_name LIKE 'Vendor%';
+  ```
+
+- Each data patch runs in a transaction and is recorded only after `apply()` returns. If it throws, its writes are
+  rolled back, `setup:upgrade` stops with "Unable to apply data patch", and the next run tries the patch again. A patch
+  that implements `Magento\Framework\Setup\Patch\NonTransactionableInterface` runs without a transaction.
+- A patch that also implements `Magento\Framework\Setup\Patch\PatchRevertableInterface` has a `revert()` method.
+  `bin/magento module:uninstall --remove-data` (or `--non-composer` for a module in `app/code`) calls it.
 - `getDependencies()` returns the class names of patches that must run first. `getAliases()` returns earlier class
   names of this patch, so a renamed patch doesn't run again.
 - Inject repositories or resource models instead of the connection when the data must go through their logic.
