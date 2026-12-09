@@ -9,8 +9,9 @@ keywords: Mage-OS, server setup, PHP-FPM, nginx, Apache, MariaDB, MySQL, OpenSea
 
 This page prepares a Linux server for Mage-OS 4.1: PHP-FPM, the database, OpenSearch, and a web server that passes PHP
 requests to PHP-FPM. The commands are for Debian and Ubuntu with PHP 8.4; adjust package names and paths for other
-distributions. To connect Valkey, Varnish and RabbitMQ, set up cron and production mode, and deploy code, see
-[Deploying to production](/docs/{{version}}/production-deployment).
+distributions. The order is: prepare the server with this page, install Mage-OS into `/var/www/shop` with the
+[Installation guide](/docs/{{version}}/installation-guide), then connect Valkey, Varnish and RabbitMQ, set up cron and
+production mode, and deploy code with [Deploying to production](/docs/{{version}}/production-deployment).
 
 ## Requirements
 
@@ -36,7 +37,8 @@ sudo apt install php8.4-fpm php8.4-cli php8.4-bcmath php8.4-curl php8.4-gd php8.
 ```
 
 Ubuntu 24.04 ships PHP 8.3: use `php8.3-*` package names, or get newer PHP versions from
-[Ondřej Surý's repository](https://deb.sury.org/). Once the project is installed, check that no extension is missing:
+[Ondřej Surý's repository](https://deb.sury.org/). Once the project is installed, check that no extension is missing;
+the command compares the loaded extensions with what the installed packages require:
 
 ```bash
 cd /var/www/shop
@@ -59,7 +61,9 @@ These settings turn off `opcache.validate_timestamps`, so PHP-FPM must be reload
 
 Run PHP-FPM as the user that owns the project files; the same user runs `bin/magento` and cron. The default pool,
 `/etc/php/8.4/fpm/pool.d/www.conf`, runs as `www-data`: change its `user` and `group`, or add a pool for your user.
-Set `pm.max_children` to the number of PHP processes your memory can hold.
+Set `pm.max_children` to the number of PHP processes your memory can hold: the memory you give PHP-FPM divided by what
+one process uses. The shipped `php-fpm.ini.dist` sets `memory_limit = 756M`, the most one process may take, and
+`opcache.memory_consumption = 512`, which all processes share.
 
 ## Database
 
@@ -178,8 +182,13 @@ chmod o-rwx app/etc/env.php
 ```
 
 Don't run `bin/magento` as root. Files it creates would belong to root, and PHP-FPM couldn't write to them.
+[File ownership and the document root](/docs/{{version}}/security-features#content-file-ownership-and-the-document-root)
+lists what matters for security.
 
 ## Related pages
 
-[Deploying to production](/docs/{{version}}/production-deployment) covers the rest of the setup: Valkey for the cache
-and sessions, Varnish, RabbitMQ, cron, production mode, and the build and deploy sequence.
+- [System requirements](/docs/{{version}}/system-requirements)
+- [Installation guide](/docs/{{version}}/installation-guide): the next step after this page
+- [Deploying to production](/docs/{{version}}/production-deployment): Valkey for the cache and sessions, Varnish,
+  RabbitMQ, cron, production mode, and the build and deploy sequence
+- [Security features](/docs/{{version}}/security-features)
