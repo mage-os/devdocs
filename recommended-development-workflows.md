@@ -215,7 +215,8 @@ index 87fd531740b..e436b1d07b5 100644
  
 ```
 
-Declare the patch in the `extra` section of the project's `composer.json`, with a description that links the issue:
+Declare the patch in the `extra` section of the project's `composer.json`, with a description that names the upstream
+fix:
 
 ```json
 {
@@ -323,14 +324,15 @@ the test store, that kept 2 of the 20 queries of a page.
 **Xdebug with Warden.** Warden runs a second PHP container, `php-debug`, with Xdebug, and sends requests that carry the
 cookie `XDEBUG_SESSION` there; Xdebug browser extensions set it. Use Warden's Xdebug 3 image with `PHP_XDEBUG_3=1` in
 the project's `.env` (the default that `warden env-init` writes), then run `warden env up`. With `PHP_XDEBUG_3=0`, the
-container ran Xdebug 3 with Xdebug 2 settings, so `xdebug.mode` was `develop` and no debug session started. The IDE
-listens on port 9003 and maps `/var/www/html` to the project root. `warden debug` opens a shell in the `php-debug`
+container ran Xdebug 3 with Xdebug 2 settings, so `xdebug.mode` was `develop`, which doesn't include step debugging. The
+IDE listens on port 9003 and maps `/var/www/html` to the project root. `warden debug` opens a shell in the `php-debug`
 container. Two things kept requests from reaching the IDE on the test machine:
 
 - Varnish answered a request for a cached page with the debug cookie itself (`X-Cache: HIT`), so PHP didn't run. Clean
   `full_page`, or disable it while you debug.
-- The host firewall dropped the connection from the container to port 9003 ("Time-out connecting to debugging client" in
-  the Xdebug log). Allow incoming connections on that port from the Docker networks.
+- The host firewall (ufw on the Linux test machine) dropped connections from the containers to port 9003 ("Time-out
+  connecting to debugging client" in the Xdebug log), while the same port answered from the host. Allow incoming
+  connections on that port from the Docker networks.
 
 **n98-magerun2** has commands for the daily work besides the database dump:
 
