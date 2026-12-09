@@ -8,7 +8,8 @@ keywords: Mage-OS, adminhtml, Admin, admin route, admin controller, ADMIN_RESOUR
 [TOC]
 
 `adminhtml` is the area of the Admin panel. Its configuration lives in `etc/adminhtml/`, its layouts, templates
-and UI components in `view/adminhtml/`, and its controllers in `Controller/Adminhtml/`. An Admin page for a
+and UI components in `view/adminhtml/`, and its controllers in `Controller/Adminhtml/`. For storefront controllers,
+see [Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing). An Admin page for a
 module's own entity is made of these files:
 
 | File | Purpose |

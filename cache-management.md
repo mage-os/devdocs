@@ -199,6 +199,9 @@ work the same way. While the type is disabled, `load()` returns `false` and `sav
 
 ## Invalidate full-page cache entries
 
+Which controller responses the full page cache stores is described in
+[What the full page cache does with the response](/docs/{{version}}/storefront-controllers-and-routing#content-what-the-full-page-cache-does-with-the-response).
+
 The full-page cache stores a page under tags, and removes it when an entity with one of those tags changes:
 
 1. While a page is rendered, every block in the layout that implements

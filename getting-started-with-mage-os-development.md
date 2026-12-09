@@ -270,8 +270,9 @@ bin/magento module:enable Vendor_Module
 bin/magento setup:upgrade
 ```
 
-[Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates) and
-[routes.xml](/docs/{{version}}/routes_xml) explain the details.
+[Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates),
+[routes.xml](/docs/{{version}}/routes_xml) and
+[Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing) explain the details.
 
 ## React to an event
 

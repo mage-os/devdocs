@@ -44,7 +44,9 @@ load. `Magento_Csp` sends it, report-only on most pages and enforced on the chec
 [Content Security Policy](/docs/{{version}}/content-security-policy).
 
 **Controller**: A class that handles one URL of the form `<frontName>/<controller>/<action>` and returns a result, such
-as a page, a redirect or JSON. See [routes.xml](/docs/{{version}}/routes_xml).
+as a page, a redirect or JSON. See
+[Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing) and
+[routes.xml](/docs/{{version}}/routes_xml).
 
 **Cron group**: A set of cron jobs that share scheduling settings, such as how far ahead jobs are scheduled and
 whether the group runs in a separate process. Declared in `etc/cron_groups.xml`; the core groups are `default`,

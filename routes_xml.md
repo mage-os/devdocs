@@ -173,7 +173,12 @@ Core modules add Admin controllers to the `adminhtml` route (front name `admin`)
 
 ## Other routers
 
-URLs that don't follow the `<frontName>/<controller>/<action>` pattern, such as CMS pages and product URL rewrites, are matched by other routers (for example `cms` and `urlrewrite`). They are classes registered with `Magento\Framework\App\RouterList` in an area's `di.xml` and don't read `routes.xml`. See [di.xml](/docs/{{version}}/di_xml).
+URLs that don't follow the `<frontName>/<controller>/<action>` pattern, such as CMS pages and product URL rewrites, are
+matched by other routers (for example `cms` and `urlrewrite`). They are classes registered with
+`Magento\Framework\App\RouterList` in an area's `di.xml` and don't read `routes.xml`. See
+[di.xml](/docs/{{version}}/di_xml).
+[Add a custom router](/docs/{{version}}/storefront-controllers-and-routing#content-add-a-custom-router) shows a complete
+example.
 
 ## Related pages
 
@@ -181,3 +186,4 @@ URLs that don't follow the `<frontName>/<controller>/<action>` pattern, such as 
 - [Layout XML](/docs/{{version}}/layout_xml)
 - [webapi.xml](/docs/{{version}}/webapi_xml) for REST and SOAP routes
 - [Module development](/docs/{{version}}/module-development)
+- [Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing)

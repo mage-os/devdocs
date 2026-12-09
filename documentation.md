@@ -34,6 +34,7 @@
   - [UI components in Luma and the Admin](/docs/{{version}}/ui-components)
 - ## Backend development
   - [Module development](/docs/{{version}}/module-development)
+  - [Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing)
   - [Database access & ORM](/docs/{{version}}/database-access-and-orm)
   - [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
   - [Cron jobs](/docs/{{version}}/cron-jobs)

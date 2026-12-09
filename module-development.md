@@ -474,6 +474,8 @@ The response has the store view's message, not the default from `config.xml`. Th
 
 [routes.xml](/docs/{{version}}/routes_xml) covers Admin routes and adding controllers to an existing route.
 [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml) covers Admin controllers.
+[Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing) covers all result types, POST
+requests and form keys, customer-only pages, URL rewrites, custom routers and the full page cache.
 
 ## Related pages
 

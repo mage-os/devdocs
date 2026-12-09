@@ -209,6 +209,8 @@ pub/index.php
 
 A module adds a router with an item in the `routerList` argument of `Magento\Framework\App\RouterList` in its
 `etc/frontend/di.xml`. The admin uses `Magento\Backend\App\Router` and the default router.
+[Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing) builds an action for each
+result type and a custom router.
 
 The API areas skip routers and layouts. For a REST request, `Magento\Webapi\Controller\Rest` finds the route in the
 `etc/webapi.xml` files, checks its ACL resource, converts the request into method arguments, calls the service

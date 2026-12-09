@@ -28,6 +28,8 @@ kinds of storefront requests skip this check:
 In the Admin, controllers that extend `Magento\Backend\App\Action` check the form key on every POST request, with or
 without the `X-Requested-With` header. Without a valid form key, they redirect to the dashboard, or return
 `{"error":true,"message":"Invalid Form Key. Please refresh the page."}` when the URL has an `isAjax` parameter.
+[Accept POST requests](/docs/{{version}}/storefront-controllers-and-routing#content-accept-post-requests) shows the
+response for each case on the storefront.
 
 The form key check doesn't cover GET requests, so an action that changes data must not accept them. Implement
 `Magento\Framework\App\Action\HttpPostActionInterface`: Mage-OS then answers every other method with a 404 page. An
