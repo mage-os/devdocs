@@ -104,6 +104,17 @@ The most important setting is the `TESTS_CLEANUP` constant:
   its generated code and caches, then installs it again. It's slower but always clean; use it in CI.
 - `disabled` reuses the installed test instance, so runs start in seconds. Use it while you write tests.
 
+Other constants in the same file:
+
+| Constant | Default | Meaning |
+|----------|---------|---------|
+| `TESTS_INSTALL_CONFIG_FILE` | `etc/install-config-mysql.php` | The installation options; `.dist` is added when the file doesn't exist. |
+| `TESTS_GLOBAL_CONFIG_FILE` | `etc/config-global.php` | Configuration values for the test installation. |
+| `TESTS_POST_INSTALL_SETUP_COMMAND_CONFIG_FILE` | `etc/post-install-setup-command-config.php` | Setup commands to run after the installation. |
+| `TESTS_MAGENTO_MODE` | `developer` | The mode of the test instance: `default`, `developer` or `production`. |
+| `TESTS_MEM_USAGE_LIMIT`, `TESTS_MEM_LEAK_LIMIT` | not set | Memory thresholds that make a run fail. |
+| `TESTS_EXTRA_VERBOSE_LOG` | `1` | Prints every CLI command that the bootstrap and the tests run. |
+
 With cleanup disabled, the test instance keeps its database and its caches, so it doesn't notice changes to your
 module's configuration, schema or patches. Delete the sandbox directory to force a fresh installation on the next run:
 
@@ -226,6 +237,12 @@ class FreeShippingHintTest extends TestCase
 
 - `Bootstrap::getObjectManager()` returns the object manager of the test instance. Integration tests use it to get real
   objects with all their dependencies: `get()` returns the shared instance, `create()` a new one.
+- To replace a dependency, for example the client of an external service, register a test double as its shared
+  instance: `Bootstrap::getObjectManager()->addSharedInstance($double, ClientInterface::class, true)`. With `true`, the
+  double replaces the interface's preference, so objects created afterwards that ask for `ClientInterface` get it. Undo
+  it in `tearDown()` with `removeSharedInstance(ClientInterface::class, true)`.
+- The test instance doesn't send emails: `TransportBuilder` is replaced by
+  `Magento\TestFramework\Mail\Template\TransportBuilderMock`, and its `getSentMessage()` returns the last message.
 - `Config` sets a configuration value for one test and restores it afterwards. The arguments are the path, the value,
   the scope type (`default`, `website` or `store`) and the scope code.
 - `DataFixture` creates data before the test. `as: 'product'` stores the result, so the test can read it with
@@ -276,6 +293,10 @@ the results of earlier ones with `$alias.property$` placeholders. This fragment 
 contains it twice:
 
 ```php
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Quote\Test\Fixture\AddProductToCart as AddProductToCartFixture;
+use Magento\Quote\Test\Fixture\GuestCart as GuestCartFixture;
+
 #[
     DataFixture(ProductFixture::class, as: 'product'),
     DataFixture(GuestCartFixture::class, as: 'cart'),
@@ -285,9 +306,6 @@ contains it twice:
     ),
 ]
 ```
-
-Here `ProductFixture`, `GuestCartFixture` and `AddProductToCartFixture` are aliases for the Catalog and Quote fixture
-classes listed above.
 
 ### Write your own fixture class
 
@@ -325,4 +343,9 @@ directory. Write new fixtures as classes: you can reuse them with different data
   the `amqp-*` keys if you don't run RabbitMQ.
 - **Your changes have no effect:** with `TESTS_CLEANUP` disabled, delete `dev/tests/integration/tmp/sandbox-*`.
 
-To test your web API endpoints over HTTP, see [Functional testing](/docs/{{version}}/functional-testing).
+## Related pages
+
+- [Unit testing](/docs/{{version}}/unit-testing)
+- [Functional testing](/docs/{{version}}/functional-testing): web API endpoints over HTTP, and browser tests
+- [Static testing](/docs/{{version}}/static-testing)
+- [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice)
