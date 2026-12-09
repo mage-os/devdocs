@@ -70,8 +70,10 @@ sed -i 's/&#123;/{/g' var/default.vcl
 `2` selects Varnish. `--http-cache-hosts` tells Mage-OS where to send purge requests; list several servers separated
 by commas. `--access-list` lists the IP addresses Varnish accepts purge requests from: the servers that run Mage-OS.
 
-In Mage-OS 4.0.0 and 4.1.0, `varnish:vcl:generate` comes from the bundled `elgentos/magento2-varnish-extended` module,
-and it has three problems that the commands above work around:
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, `varnish:vcl:generate` comes from the bundled `elgentos/magento2-varnish-extended` module
+> and has three problems ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)). The commands
+> above work around them:
 
 - Pass all four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period`: the command ignores the
   defaults that `--help` shows and stops with a PHP error when one is missing.
@@ -120,7 +122,10 @@ The page cache backend is only used with the built-in full page cache; with Varn
 options.
 
 > **Warning**
-> Don't use `--session-save=valkey` in Mage-OS 4.0.0 and 4.1.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works with a Valkey server.
+> In Mage-OS 4.0.0 and 4.1.0, don't use `--session-save=valkey`
+> ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). The command accepts it, but there is
+> no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works
+> with a Valkey server.
 
 ## Run indexers on schedule, with cron
 

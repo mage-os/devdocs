@@ -114,12 +114,13 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 ## Known issues in 4.0.0 and 4.1.0
 
 These are bugs in Mage-OS 4.0.0 and 4.1.0. The docs use the workarounds; remove them from your own code when the issue
-is fixed. All issues are on [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/issues). #435 and #440
-were fixed on `main` after 4.1.0 was released, so the fixes ship with the next release.
+is fixed. All issues are on [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/issues) unless the link
+says otherwise. #435 and #440 were fixed on `main` after 4.1.0 was released, so the fixes ship with the next release.
 
 | Issue | What happens | Workaround |
 |-------|--------------|------------|
 | [#435](https://github.com/mage-os/mageos-magento2/issues/435) | `--session-save=valkey` stores sessions in files | Use `--session-save=redis` with the Valkey host. Fixed after 4.1.0. |
+| [#436](https://github.com/mage-os/mageos-magento2/issues/436) | The installer's Hyvä step writes the project key as the Composer user name | Choose Luma in the installer and install Hyvä afterwards. See [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started). |
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The installer offers Elasticsearch 7, and its option to disable 2FA fails | Choose OpenSearch. Disable both 2FA modules as shown above. |
 | [#439](https://github.com/mage-os/mageos-magento2/issues/439) | `varnish:vcl:generate` fails or writes a VCL that Varnish rejects | See [Production deployment](/docs/{{version}}/production-deployment). |
 | [#440](https://github.com/mage-os/mageos-magento2/issues/440) | `setup:performance:generate-fixtures` stops at "Generating admin users" | Set `<admin_users>0</admin_users>` in a copy of the profile. See [Performance testing](/docs/{{version}}/performance-testing). Fixed after 4.1.0. |
@@ -130,6 +131,7 @@ were fixed on `main` after 4.1.0 was released, so the fixes ship with the next r
 | [#445](https://github.com/mage-os/mageos-magento2/issues/445) | `dev:tests:run unit` exits with 1 even when every test passes | Run PHPUnit directly. See [Unit testing](/docs/{{version}}/unit-testing). |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. See [Troubleshooting](/docs/{{version}}/troubleshooting-common-installation-issues). |
 | [#450](https://github.com/mage-os/mageos-magento2/issues/450) | `#env()` placeholders and `MAGENTO_DC_` variables don't reach the database connection in `env.php` | Set the whole `db` section with `MAGENTO_DC__OVERRIDE`. See [Basic configuration](/docs/{{version}}/basic-configuration). |
+| [module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24) | `MageOS_PasskeyAuth` isn't registered for the Hyvä Tailwind build | Register it for the build from a module of your own. See [Hyvä module compatibility](/docs/{{version}}/hyva-module-compatibility). |
 | [#492](https://github.com/mage-os/mageos-magento2/issues/492) | `module:enable` doesn't check the Composer `require` of the module you enable | Enable the modules it requires first. See [Module development](/docs/{{version}}/module-development). |
 | [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run the wizard in a terminal. Use `setup:install` in scripts. |
 | [#496](https://github.com/mage-os/mageos-magento2/issues/496) | The `env.php` backup of `bin/magento install` isn't in `.gitignore.sample` | Add `/app/etc/env.php.backup.*` to `.gitignore`. |

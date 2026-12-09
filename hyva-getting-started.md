@@ -31,8 +31,9 @@ Run `bin/magento install`, choose **Hyvä** and enter your Hyvä project key and
 repository and credentials, installs `hyva-themes/magento2-default-theme` before it installs Mage-OS, and activates
 the theme at the end. Continue with [After the installation](#after-the-installation).
 
-> **Note**
-> The wizard stores the project key as the user name of the `http-basic` entry in `auth.json`; Hyvä's own
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the wizard stores the project key as the user name of the `http-basic` entry in
+> `auth.json` ([mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)); Hyvä's own
 > instructions use the user name `token`. If Composer can't authenticate against `hyva-themes.repo.packagist.com`
 > later, set the credentials as shown in the next section.
 

@@ -105,9 +105,9 @@ explode(): Argument #2 ($string) must be of type string, null given
 
 (`Model/Config.php` line 110, `getAccessList()`). With `--access-list` but without `--grace-period`, it fails with a
 TypeError for `$gracePeriod` in `VCLGenerator::__construct()`. Always pass `--backend-host`, `--backend-port`,
-`--access-list` and `--grace-period`. The Production deployment page of this documentation has the full procedure. The
-Varnish tests of the module are `.vtc` files in `tests/varnish`, which run in Docker with `make test`. They weren't run
-here.
+`--access-list` and `--grace-period` ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)). The
+Production deployment page of this documentation has the full procedure. The Varnish tests of the module are `.vtc`
+files in `tests/varnish`, which run in Docker with `make test`. They weren't run here.
 
 **Turn it off.** `bin/magento module:disable Elgentos_VarnishExtended` and `cache:flush`. The core command then ran
 without the options of this module and wrote 258 lines of VCL from Magento's own template. The settings above stop
@@ -263,7 +263,8 @@ settings without a field in `system.xml`, such as the Content Security Policy on
   `catch` block also read an undefined `$e` and printed "Undefined variable $e". Version 1.4.3 (Mage-OS 4.1.0) fixes the
   variable, but the command still stops with `Argument #1 ($messages) must be of type Traversable|array|string,
   Magento\Framework\Phrase given`. The cron job isn't affected.
-- **Elgentos `varnish:vcl:generate` needs every option.** See above.
+- **Elgentos `varnish:vcl:generate` needs every option.**
+  ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)) See above.
 - **Disabling Mago drops its tables.** See above.
 - **`config:set` can't set the Element119 logo fields.** See above.
 - **Not tested:** the session expiry dialog, flareapp.io reporting, and the VCL on a real Varnish. The Mago chat was

@@ -242,9 +242,11 @@ that email never arrives. You have two options:
   On its own, `module:disable Magento_TwoFactorAuth` fails with "Cannot disable Magento_TwoFactorAuth because modules
   depend on it".
 
-The `bin/magento install` wizard offers to turn 2FA off for development environments, but in Mage-OS 4.0.0 and 4.1.0
-this fails with "Could not disable 2FA automatically", and the command it suggests fails for the reason above. Run the
-command above instead. Never turn 2FA off on a production store.
+> **Warning**
+> The `bin/magento install` wizard offers to turn 2FA off for development environments, but in Mage-OS 4.0.0 and 4.1.0
+> this fails with "Could not disable 2FA automatically"
+> ([mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)), and the command it suggests fails for
+> the reason above. Run the command above instead. Never turn 2FA off on a production store.
 
 ## bin/magento fails with "Exception during console commands initialization"
 
@@ -254,10 +256,12 @@ Exception during console commands initialization: The store that was requested w
 
 As soon as `app/etc/env.php` contains an installation date, `bin/magento` creates the console commands of all enabled
 modules when it starts. Some of them, including commands that ship with Mage-OS 4.0.0 and 4.1.0, read the store
-configuration while they're created, which fails while the database is empty. This happens when you install into a new,
-empty database and the `app/etc/env.php` of an earlier installation is still there: every command fails, `setup:install`
-included. Back up the old configuration outside the checkout before the new installation. Run these commands as the file
-owner, with a home directory outside the project. The backup contains credentials and the encryption key.
+configuration while they're created, which fails while the database is empty
+([mageos-magento2#446](https://github.com/mage-os/mageos-magento2/issues/446)). This happens when you install into a
+new, empty database and the `app/etc/env.php` of an earlier installation is still there: every command fails,
+`setup:install` included. Back up the old configuration outside the checkout before the new installation. Run these
+commands as the file owner, with a home directory outside the project. The backup contains credentials and the
+encryption key.
 
 ```bash
 backup_dir=$(mktemp -d "$HOME/mage-os-config.XXXXXXXX") &&

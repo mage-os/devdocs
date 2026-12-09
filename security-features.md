@@ -52,10 +52,11 @@ to choose them. Each admin user then sets up a provider at their first login. Do
 internet.
 
 > **Warning**
-> Set the providers in the admin or with `bin/magento config:set twofactorauth/general/force_providers google`, without
-> `--lock-env`. With `--lock-env`, the value is saved as an array in `app/etc/env.php`, and every `bin/magento` command
-> and the admin then fail with a type error. Remove the entry from `env.php` and clear the cache storage directly, because
-> `bin/magento cache:flush` fails too.
+> In Mage-OS 4.0.0 and 4.1.0, set the providers in the admin or with `bin/magento config:set
+> twofactorauth/general/force_providers google`, without `--lock-env`
+> ([mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)). With `--lock-env`, the value is saved
+> as an array in `app/etc/env.php`, and every `bin/magento` command and the admin then fail with a type error. Remove
+> the entry from `env.php` and clear the cache storage directly, because `bin/magento cache:flush` fails too.
 
 ## Secure Coding Practices
 

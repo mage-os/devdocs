@@ -135,6 +135,18 @@ keywords: Mage-OS, comma, separated, keywords
 - Give every code block a language, such as `php`, `xml` or `bash`, so it gets syntax highlighting.
 - For callouts, start a blockquote with `> **Note**` or `> **Warning**` on its own line.
 - Put images in the `media/` directory.
+- Write a workaround for a Mage-OS bug as a `> **Warning**` that names the affected releases and links the issue, as in
+  the example below. A search for `mageos-magento2/issues` then finds every workaround. Keep the warning to one
+  paragraph, because the site turns only the first paragraph of a blockquote into the callout. Add the issue to the
+  known issues table of [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers), and update
+  both when a release fixes it.
+
+```markdown
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, `--session-save=valkey` stores sessions in files
+> ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis` with the
+> Valkey host.
+```
 
 A GitHub Action runs markdownlint on the Markdown files you change. Check its output on your pull request.
 

@@ -120,7 +120,7 @@ Valkey or Redis, Varnish and RabbitMQ are optional. Without them, Mage-OS keeps 
 use Valkey or Redis for the cache and sessions, and Varnish as the full page cache.
 
 `--cache-backend` and `--page-cache` accept `valkey` and `redis`. For sessions in Valkey, use the `redis` session
-handler: `--session-save=valkey` stores sessions in files
+handler: in Mage-OS 4.0.0 and 4.1.0, `--session-save=valkey` stores sessions in files
 ([mage-os/mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Generating the Varnish
 configuration also has a known issue,
 [mage-os/mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439). Both workarounds are on

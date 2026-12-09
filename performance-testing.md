@@ -36,8 +36,11 @@ rules, coupon codes and tax rates.
 Run the command from the project root, because the profile path is relative to the current directory. Stop cron while
 it runs.
 
-In Mage-OS 4.0 and 4.1, the shipped profiles stop at `Generating admin users... Your password must be at least 12
-characters.`: Mage-OS requires Admin passwords of at least 12 characters, and the generator creates shorter ones.
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the shipped profiles stop at `Generating admin users... Your password must be at least 12
+> characters.` ([mageos-magento2#440](https://github.com/mage-os/mageos-magento2/issues/440)): Mage-OS requires Admin
+> passwords of at least 12 characters, and the generator creates shorter ones. The fix ships with the next release.
+
 Generate the data without Admin users from a copy of the profile. Keep the copy in the same directory, because the
 profile includes other files by relative paths:
 
@@ -148,11 +151,13 @@ curl -s -o /dev/null -D - https://shop.example.test/ | grep -i '^x-magento-cache
   with the value `HIT`, `MISS` or `UNCACHEABLE`. In developer mode, Varnish also keeps the `Age` header. Other VCLs use
   other headers: the Varnish image of the Warden development environment, for example, sends `X-Cache: HIT` or `MISS`.
 
-On a new Mage-OS 4.0 or 4.1 installation, `bin/magento varnish:vcl:generate` fails with
-`explode(): Argument #2 ($string) must be of type string, null given`: it reads the Varnish settings from the
-configuration, where they have no default values. Pass all four settings as options, or set them once with
-`bin/magento config:set` (paths `system/full_page_cache/varnish/access_list`, `backend_host`, `backend_port` and
-`grace_period`):
+> **Warning**
+> On a new Mage-OS 4.0.0 or 4.1.0 installation, `bin/magento varnish:vcl:generate` fails with `explode(): Argument #2
+> ($string) must be of type string, null given`
+> ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)): it reads the Varnish settings from the
+> configuration, where they have no default values. Pass all four settings as options, or set them once with
+> `bin/magento config:set` (paths `system/full_page_cache/varnish/access_list`, `backend_host`, `backend_port` and
+> `grace_period`):
 
 ```bash
 bin/magento varnish:vcl:generate --access-list=localhost --backend-host=localhost --backend-port=8080 \

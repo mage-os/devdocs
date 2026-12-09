@@ -43,9 +43,11 @@ the specs use to mock dependencies. `npm install` also downloads, through Puppet
 specs.
 
 > **Warning**
-> The first time it runs, `grunt-contrib-jasmine` downloads the latest Jasmine release. Current releases ship a single
-> `boot.js` instead of the `boot0.js` and `boot1.js` that the Mage-OS spec runner loads, so the run stops after
-> `Testing specs with Jasmine/latest via HeadlessChrome/...` and never finishes.
+> In Mage-OS 4.0.0 and 4.1.0, `grunt spec` never finishes
+> ([mageos-magento2#444](https://github.com/mage-os/mageos-magento2/issues/444)). The first time it runs,
+> `grunt-contrib-jasmine` downloads the latest Jasmine release. Current releases ship a single `boot.js` instead of the
+> `boot0.js` and `boot1.js` that the Mage-OS spec runner loads, so the run stops after `Testing specs with
+> Jasmine/latest via HeadlessChrome/...` and never finishes.
 
 Until the runner is fixed, put Jasmine 5 into the download cache of `grunt-contrib-jasmine` once after `npm install`:
 

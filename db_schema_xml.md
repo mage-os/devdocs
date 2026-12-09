@@ -244,10 +244,11 @@ To rename a table, declare it completely under the new name, remove the old decl
 ```
 
 > **Warning**
-> The rows are copied with `INSERT INTO vendor_module_entry SELECT * FROM vendor_module_item`: columns are
-> matched by position, not by name. Declare the columns in the order that `SHOW CREATE TABLE vendor_module_item`
-> lists them (columns added by a later `setup:upgrade` come last). Otherwise the values end up in the wrong
-> columns without an error, and the old table is dropped.
+> In Mage-OS 4.0.0 and 4.1.0, the rows are copied with `INSERT INTO vendor_module_entry SELECT * FROM
+> vendor_module_item`: columns are matched by position, not by name
+> ([mageos-magento2#442](https://github.com/mage-os/mageos-magento2/issues/442)). Declare the columns in the order that
+> `SHOW CREATE TABLE vendor_module_item` lists them (columns added by a later `setup:upgrade` come last). Otherwise the
+> values end up in the wrong columns without an error, and the old table is dropped.
 
 In both cases, regenerate the whitelist so that it lists the old and the new name, check the SQL with
 `bin/magento setup:upgrade --dry-run=1`, back up the database and then run `bin/magento setup:upgrade`.

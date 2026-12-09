@@ -304,9 +304,12 @@ bin/magento security:tfa:google:set-secret owner "$SECRET"
 echo "$SECRET"
 ```
 
-Don't add `--lock-env` to the first `config:set`: it writes an array to `app/etc/env.php` and breaks `bin/magento`
-and the Admin ([mage-os/mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)). The next
-sign-in asks for the code from the app.
+The next sign-in asks for the code from the app.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, don't add `--lock-env` to the first `config:set`: it writes an array to
+> `app/etc/env.php` and breaks `bin/magento` and the Admin
+> ([mage-os/mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)).
 
 ### Turn off 2FA on a development machine
 

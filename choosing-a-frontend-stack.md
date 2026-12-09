@@ -40,6 +40,11 @@ The `bin/magento install` wizard asks **Install a theme?** and then offers two t
   `config`, `layout` and `full_page` caches.
 - **Luma**, which is already installed. The wizard changes nothing.
 
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the wizard writes the Hyvä project key as the Composer user name in `auth.json`, while
+> Hyvä's instructions use `token` ([mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)). The
+> Composer step can fail because of it.
+
 If you answer **no** to "Install a theme?", the wizard also keeps Luma. If the Composer step for Hyvä fails, the wizard
 asks whether to continue without Hyvä; if you continue, the store uses Luma and you can install Hyvä later as
 described in [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started).

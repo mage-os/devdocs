@@ -243,3 +243,9 @@ and [converting Luma CSS to Tailwind](https://docs.hyva.io/hyva-themes/compatibi
   Check the vendor's documentation before you write your own.
 - Some of Mage-OS 4's own modules, such as `MageOS_RMA` and `MageOS_PasskeyAuth`, ship `hyva_*` layout files and
   Hyvä templates in the module itself.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, `MageOS_PasskeyAuth` doesn't register itself for the Tailwind build
+> ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)), so its Tailwind classes reach
+> the theme's CSS only if the theme uses them elsewhere. Until it does, register it from a module of your own with a
+> `hyva_config_generate_before` observer like the one above that adds `vendor/mage-os/module-passkey-auth`.

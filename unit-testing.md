@@ -59,9 +59,11 @@ passes extra PHPUnit options through `-c`, written without spaces:
 bin/magento dev:tests:run unit -c'--filter=FreeShippingHintTest'
 ```
 
-Don't rely on its result for your own tests: in Mage-OS 4.0 and 4.1 it ends with `FAILED` even when they pass. The core
-suite triggers four PHPUnit warnings about the version requirements of a core test, and with a filter the two framework
-suites find no tests, which PHPUnit 12 also treats as a failure.
+> **Warning**
+> Don't rely on its result for your own tests: in Mage-OS 4.0.0 and 4.1.0 it ends with `FAILED` even when they pass
+> ([mageos-magento2#445](https://github.com/mage-os/mageos-magento2/issues/445)). The core suite triggers four PHPUnit
+> warnings about the version requirements of a core test, and with a filter the two framework suites find no tests,
+> which PHPUnit 12 also treats as a failure.
 
 In PhpStorm, select `dev/tests/unit/phpunit.xml.dist` as the default configuration file of the PHPUnit test framework
 settings, then run tests from the gutter icons.

@@ -59,7 +59,9 @@ controlled by the two-factor settings of `Magento_TwoFactorAuth`, for example `t
 bin/magento config:set twofactorauth/general/force_providers passkey
 ```
 
-Using `--lock-env` here can break the CLI and Admin. See [Mage-OS issue #441](https://github.com/mage-os/mageos-magento2/issues/441).
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, don't add `--lock-env` to this command: it writes an array to `app/etc/env.php` and
+> breaks the CLI and the Admin ([mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)).
 
 ### Admin menu and ACL
 

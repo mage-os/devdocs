@@ -182,6 +182,8 @@ as `__`, for example `MAGENTO_DC_INSTALL__DATE`. Mage-OS lowercases the name, so
 letters, such as `backend/frontName`.
 
 > **Warning**
-> Neither mechanism reaches the database connection. Mage-OS reads `db/connection` as a whole, so `#env(DB_HOST, "db")`
-> stays a literal host name and the connection fails with "getaddrinfo for #env(DB_HOST, "db") failed", and
-> `MAGENTO_DC_DB__CONNECTION__DEFAULT__HOST` is ignored. Use `MAGENTO_DC__OVERRIDE` with the whole `db` section instead.
+> In Mage-OS 4.0.0 and 4.1.0, neither mechanism reaches the database connection
+> ([mageos-magento2#450](https://github.com/mage-os/mageos-magento2/issues/450)). Mage-OS reads `db/connection` as a
+> whole, so `#env(DB_HOST, "db")` stays a literal host name and the connection fails with "getaddrinfo for #env(DB_HOST,
+> "db") failed", and `MAGENTO_DC_DB__CONNECTION__DEFAULT__HOST` is ignored. Use `MAGENTO_DC__OVERRIDE` with the whole
+> `db` section instead.
