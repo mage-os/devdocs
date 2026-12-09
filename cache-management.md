@@ -53,7 +53,7 @@ bin/magento cache:flush
   layout XML or templates, and it's safe in production.
 - `cache:flush [<type>...]` empties the storage that the given types use. All types share one storage by
   default, so even `cache:flush layout` removes the entries of every type and the entries without a type tag.
-  With Valkey or Redis, Mage-OS 4.0.0 and 4.1.0 clear cache entries for the configured prefix and also deletes the
+  With Valkey or Redis, Mage-OS 4.0.0 and 4.1.0 clear cache entries for the configured prefix and also delete the
   shared `cache:all_ids` index. Give each installation its own logical cache databases.
 
 In development, `cache:flush` is the catch-all that covers every change that only needs a cache cleaned, and the pages
@@ -90,7 +90,7 @@ Application** (`Built-in Cache` or `Varnish Cache (Recommended)`). See
 
 Inject `Magento\Framework\App\CacheInterface`. The cache stores strings, so serialize arrays with
 `Magento\Framework\Serialize\SerializerInterface` (JSON by default), and tag the entries so you can remove them
-as a group. `RateClient` stands for your own API client:
+as a group. `RateClient` stands for your own API client. `Model/ShippingRates.php`:
 
 ```php
 <?php
@@ -165,7 +165,7 @@ Give your entries their own cache type when admins should see, refresh and disab
 </config>
 ```
 
-The `instance` class scopes the cache storage to the type's tag:
+The `instance` class scopes the cache storage to the type's tag. `Model/Cache/Type.php`:
 
 ```php
 <?php
@@ -189,10 +189,10 @@ class Type extends TagScope
 }
 ```
 
-A new type is disabled until you enable it:
+A new type is disabled until you enable it. `cache.xml` is kept in the configuration cache, so clean that first:
 
 ```bash
-bin/magento cache:flush
+bin/magento cache:clean config
 bin/magento cache:enable vendor_module
 ```
 
@@ -217,14 +217,20 @@ The full-page cache stores a page under tags, and removes it when an entity with
    (`Magento\CacheInvalidate\Observer\InvalidateVarnishObserver`).
 
 A page is cached only if no block in its layout has `cacheable="false"`. One such block makes the whole page
-uncacheable. To show customer data on cached pages, load it as a customer section; see
+uncacheable. To find it, search the layout files of the page's handles:
+
+```bash
+grep -rln 'cacheable="false"' app/code app/design vendor --include='*.xml'
+```
+
+To show customer data on cached pages, load it as a customer section; see
 [Private content and customer sections](/docs/{{version}}/private-content-on-luma).
 
 To check, request a page twice: the `X-Magento-Cache-Debug` response header changes from `MISS` to `HIT`, and
 after you save an entity whose tag the page carries, it's `MISS` again. When Mage-OS sends the header is described in
 [Check full page cache hits](/docs/{{version}}/performance-testing#content-check-full-page-cache-hits).
 
-For your own entity, return a tag per entity and a tag for lists of entities from the model:
+For your own entity, return a tag per entity and a tag for lists of entities from the model. `Model/Faq.php`:
 
 ```php
 <?php
@@ -254,7 +260,7 @@ class Faq extends AbstractModel implements IdentityInterface
 
 The block that renders a list of FAQs returns the list tag, so the page is invalidated whenever any FAQ is saved.
 A block that renders one FAQ would return `Faq::CACHE_TAG . '_' . $faqId` instead. Only blocks are checked, so
-this needs a block class even when a view model loads the data:
+this needs a block class even when a view model loads the data. `Block/FaqList.php`:
 
 ```php
 <?php
@@ -277,7 +283,8 @@ class FaqList extends Template implements IdentityInterface
 ```
 
 If you change entities without saving models, for example with direct SQL during an import, dispatch the event
-yourself with a `Magento\Framework\Indexer\CacheContext`, which turns registered ids into the same tags:
+yourself with a `Magento\Framework\Indexer\CacheContext`, which turns registered ids into the same tags.
+`Model/FaqCacheInvalidator.php`:
 
 ```php
 <?php
@@ -319,3 +326,5 @@ class FaqCacheInvalidator
 - [Performance best practices](/docs/{{version}}/performance-best-practices)
 - [CLI commands](/docs/{{version}}/cli-commands)
 - [Events and observers](/docs/{{version}}/events)
+- [Private content and customer sections](/docs/{{version}}/private-content-on-luma): customer data on cached pages
+- [GraphQL APIs](/docs/{{version}}/graphql-apis#content-caching): `@cache` and the cache tags of GraphQL responses
