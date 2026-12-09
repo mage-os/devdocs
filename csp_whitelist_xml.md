@@ -24,9 +24,9 @@ and when hashes take effect are explained on [Content Security Policy](/docs/{{v
 - Files merge by policy `id` and value `id`. A value with the same `id` in a module that loads later replaces the
   value: on a test store, a second module that repeated the value `id` `vendor-faq-search` with another host replaced
   the host in the header. A value can't be removed.
-- A theme file is read after the module files, parent theme first. On the test store, a `font-src` host in the
-  `etc/csp_whitelist.xml` of a Luma child theme appeared in the header only after the child theme was assigned to the
-  store view.
+- A theme file is read after the module files, parent theme first (the parent is set in
+  [theme.xml](/docs/{{version}}/theme_xml)). On the test store, a `font-src` host in the `etc/csp_whitelist.xml` of a
+  Luma child theme appeared in the header only after the child theme was assigned to the store view.
 - The merged file is cached in the `config` cache, and the full page cache stores the header with the page. Run
   `bin/magento cache:flush` after a change.
 - Schema: `urn:magento:module:Magento_Csp:etc/csp_whitelist.xsd`.
