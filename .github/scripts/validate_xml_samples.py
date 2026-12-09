@@ -2,7 +2,7 @@
 """Validate the XML samples in the docs against the Mage-OS XSD files.
 
 Usage:
-    validate_xml_samples.py --source <mageos-magento2 checkout> FILE.md [FILE.md ...]
+    validate_xml_samples.py --source <mageos-magento2 checkout> [--module <module checkout> ...] FILE.md [FILE.md ...]
 
 Every fenced ```xml block that names its schema with xsi:noNamespaceSchemaLocation
 is a complete file, so it is validated with xmllint against that schema. Blocks
@@ -12,7 +12,9 @@ the opening fence.
 
 The urn:magento:* locations, including the ones the XSD files use to include each
 other, are resolved through a generated XML catalog, the same way Magento's
-UrnResolver maps them to files.
+UrnResolver maps them to files. Mage-OS modules that live in their own repository,
+such as MageOS_AdminActivityLog, are added with --module; their name comes from
+their registration.php.
 """
 
 import argparse
@@ -26,6 +28,7 @@ from pathlib import Path
 OPENING_FENCE = re.compile(r"^(?P<indent> {0,3})(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
 SCHEMA_LOCATION = re.compile(r"""xsi:noNamespaceSchemaLocation\s*=\s*(?P<quote>["'])(?P<urn>[^"']+)(?P=quote)""")
 XMLLINT_ERROR = re.compile(r"^(?P<file>[^:]+):(?P<line>\d+): (?P<message>.+)$")
+REGISTRATION = re.compile(r"""ComponentRegistrar::MODULE\s*,\s*(?P<quote>["'])(?P<name>\w+_\w+)(?P=quote)""")
 
 # Library components that have their own URN prefix instead of urn:magento:framework.
 FRAMEWORK_LIBRARIES = {
@@ -35,7 +38,16 @@ FRAMEWORK_LIBRARIES = {
 }
 
 
-def urn_prefixes(source: Path) -> dict:
+def module_name(directory: Path) -> str:
+    """Read the module name, such as MageOS_AdminActivityLog, from a module's registration.php."""
+    registration = directory / "registration.php"
+    match = REGISTRATION.search(registration.read_text(encoding="utf-8"))
+    if not match:
+        raise ValueError(f"{registration} doesn't register a module")
+    return match.group("name")
+
+
+def urn_prefixes(source: Path, modules=()) -> dict:
     """Map each urn:magento:* prefix to the directory it points to."""
     framework = source / "lib/internal/Magento/Framework"
     prefixes = {"urn:magento:framework:": framework}
@@ -47,6 +59,8 @@ def urn_prefixes(source: Path) -> dict:
         for module in sorted(vendor.iterdir()):
             if module.is_dir():
                 prefixes[f"urn:magento:module:{vendor.name}_{module.name}:"] = module
+    for directory in modules:
+        prefixes[f"urn:magento:module:{module_name(directory)}:"] = directory
     return prefixes
 
 
@@ -141,10 +155,14 @@ def validate(markdown: Path, prefixes: dict, catalog: Path, workdir: Path):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--source", required=True, type=Path, help="Checkout of mage-os/mageos-magento2")
+    parser.add_argument(
+        "--module", action="append", default=[], type=Path,
+        help="Checkout of a Mage-OS module that lives in its own repository (repeatable)",
+    )
     parser.add_argument("files", nargs="+", type=Path, help="Markdown files to check")
     args = parser.parse_args()
 
-    prefixes = urn_prefixes(args.source)
+    prefixes = urn_prefixes(args.source, args.module)
     total, failures = 0, []
     with tempfile.TemporaryDirectory() as tmp:
         workdir = Path(tmp)

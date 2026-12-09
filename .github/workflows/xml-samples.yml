@@ -28,6 +28,13 @@ jobs:
     env:
       # The Mage-OS release whose XSD files the samples must match. Bump it with each major release.
       MAGEOS_REF: "4.0.0"
+      # Mage-OS modules in their own repositories whose XSD files the samples use, as
+      # <repository>@<tag>, at the versions Mage-OS 4.0.0 ships. Add one when a page shows
+      # XML for another of these modules, and update the tags with MAGEOS_REF.
+      MAGEOS_MODULES: >-
+        module-admin-activity-log@2.0.4
+        module-page-builder-widget@1.5.0
+        module-shopping-feed@v1.2.5
 
     steps:
       - uses: actions/checkout@v4
@@ -40,6 +47,17 @@ jobs:
             https://github.com/mage-os/mageos-magento2.git "$RUNNER_TEMP/mageos"
           git -C "$RUNNER_TEMP/mageos" sparse-checkout set --no-cone '*.xsd'
           echo "Fetched $(git -C "$RUNNER_TEMP/mageos" ls-files '*.xsd' | wc -l) XSD files."
+
+      - name: "📥 - Fetch the XSD files of the Mage-OS modules in their own repositories"
+        run: |
+          for module in $MAGEOS_MODULES; do
+            repository=${module%@*}
+            ref=${module#*@}
+            git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$ref" --filter=blob:none --sparse \
+              "https://github.com/mage-os/$repository.git" "$RUNNER_TEMP/modules/$repository"
+            git -C "$RUNNER_TEMP/modules/$repository" sparse-checkout set --no-cone '*.xsd' '/registration.php'
+            echo "$repository $ref: $(git -C "$RUNNER_TEMP/modules/$repository" ls-files '*.xsd' | wc -l) XSD files."
+          done
 
       - name: "🔧 - Install xmllint"
         run: command -v xmllint || { sudo apt-get update -q && sudo apt-get install -yq libxml2-utils; }
@@ -71,4 +89,8 @@ jobs:
             echo "No Markdown changes to check."
             exit 0
           fi
-          python3 .github/scripts/validate_xml_samples.py --source "$RUNNER_TEMP/mageos" "${files[@]}"
+          modules=()
+          for directory in "$RUNNER_TEMP"/modules/*/; do
+            modules+=(--module "$directory")
+          done
+          python3 .github/scripts/validate_xml_samples.py --source "$RUNNER_TEMP/mageos" "${modules[@]}" "${files[@]}"
