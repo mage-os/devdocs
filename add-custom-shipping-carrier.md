@@ -487,6 +487,12 @@ Mage-OS 4.0.0 and 4.1.0 it only counts items with free shipping
 ([magento/magento2#41431](https://github.com/magento/magento2/issues/41431)), so it's free only with **For matching
 items only**.
 
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, `POST /V1/salesRules` saves the free shipping constants `MATCHING_ITEMS_ONLY` and
+> `FREE_WITH_MATCHING_ITEMS` as `0`, so the rule grants no free shipping
+> ([mageos-magento2#499](https://github.com/mage-os/mageos-magento2/issues/499)). Send `"simple_free_shipping": "1"`
+> for matching items only or `"2"` for the shipment with matching items.
+
 ## Enable the carrier
 
 ```bash

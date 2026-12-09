@@ -348,13 +348,18 @@ Value was saved in app/etc/env.php and locked.
 ```
 
 A locked setting is read-only in the Admin. `config:set` without a lock option then fails with "The value you set has
-already been locked. To change the value, use the --lock-env option." The message always names `--lock-env`; use the
-option the value was locked with. Use `--lock-config` for settings that are the same in every environment and
-`--lock-env` for those that differ, such as the OpenSearch host.
+already been locked. To change the value, use the --lock-env option." Run it again with the option the value was
+locked with. Use `--lock-config` for settings that are the same in every environment and `--lock-env` for those that
+differ, such as the OpenSearch host.
 
-A value locked at the default scope is read-only for every website and store view too. `config:set` for another
-scope then prints "Value was saved." but saves nothing. Lock the value for that scope instead, with `--scope` and
-`--scope-code`.
+A value locked at the default scope is read-only for every website and store view too. To give one of them its own
+value, lock the value for that scope, with `--scope` and `--scope-code`.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the message always names `--lock-env`, also for a value locked with `--lock-config`
+> ([mageos-magento2#498](https://github.com/mage-os/mageos-magento2/issues/498)). And for a website or store view whose
+> value is locked at the default scope, `config:set` without a lock option prints "Value was saved." but saves nothing
+> ([mageos-magento2#497](https://github.com/mage-os/mageos-magento2/issues/497)).
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, don't lock `twofactorauth/general/force_providers` with `--lock-env` or
