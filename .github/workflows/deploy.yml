@@ -5,22 +5,46 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
 jobs:
   build:
     name: "✏️ - Update content"
     runs-on: ubuntu-latest
 
     steps:
+      # The organization's Actions allowlist doesn't include appleboy/ssh-action,
+      # so the deploy uses the runner's own ssh.
+      - name: "🔑 - Set up SSH"
+        env:
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          HOST: ${{ secrets.HOST }}
+          USERNAME: ${{ secrets.USERNAME }}
+        run: |
+          install -d -m 700 ~/.ssh
+          install -m 600 /dev/null ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          cat > ~/.ssh/config <<EOF
+          Host deploy
+            HostName $HOST
+            User $USERNAME
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking accept-new
+          EOF
+
       - name: "🛸 - Pull latest content"
-        uses: appleboy/ssh-action@master
-        with:
-          host: ${{ secrets.HOST }}
-          username: ${{ secrets.USERNAME }}
-          key: ${{ secrets.SSH_KEY }}
-          script: | 
-            cd /var/www/share/devdocs.mage-os.org/devdocs
-            ./bin/checkout_latest_docs.sh
-            php artisan optimize
-            php artisan optimize:clear
-            php artisan sitemap:generate
-            php artisan optimize:clear
+        run: |
+          ssh deploy 'bash -se' <<'EOF'
+          cd /var/www/share/devdocs.mage-os.org/devdocs
+          ./bin/checkout_latest_docs.sh
+          php artisan optimize
+          php artisan optimize:clear
+          php artisan sitemap:generate
+          php artisan optimize:clear
+          EOF
