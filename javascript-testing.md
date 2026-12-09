@@ -30,7 +30,9 @@ under test from `pub/static/<area>/<theme>/<locale>`, so the theme's static file
 
 ## Set up Grunt
 
-Run these commands once, from the project root, with Node.js and npm installed:
+Run these commands once, from the project root, with Node.js and npm installed. Mage-OS names no Node.js version for
+Grunt; see [System requirements](/docs/{{version}}/system-requirements#content-nodejs). The first `cp` overwrites a
+`package.json` that the project root already has, so merge the two files by hand in that case:
 
 ```bash
 cp package.json.sample package.json
@@ -55,6 +57,9 @@ Until the runner is fixed, put Jasmine 5 into the download cache of `grunt-contr
 rm -rf node_modules/grunt-contrib-jasmine/.jasmine
 npx pacote extract jasmine-core@5 node_modules/grunt-contrib-jasmine/.jasmine/latest
 ```
+
+The cache lives in `node_modules`, so a fresh checkout, `npm ci` and every CI run start without it: run the two commands
+there as well.
 
 Deploy the static files of the theme you want to test, here Luma with the `en_US` locale that `themes.js` configures for
 it. Repeat the deployment after you change the JavaScript under test.
@@ -161,6 +166,15 @@ define(['squire'], function (Squire) {
 - `injector.require()` loads the module with the mocks in place. `injector.clean()` and `injector.remove()` drop the
   mocks and the RequireJS context after the spec, so other specs get the real modules.
 - Specs live in `dev/tests/js/jasmine/tests`, not in your module, because the runner only collects specs from there.
+  `dev/tests/js` comes from the package `mage-os/magento2-base`, so a module installed with Composer can't put its specs
+  there. Keep them in the module and copy them into `dev/tests/js/jasmine/tests` before the run, for example in CI.
 
 Code that needs a real page, a session or the server is better covered by browser tests; see
 [Functional testing](/docs/{{version}}/functional-testing).
+
+## Related pages
+
+- [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes)
+- [UI components in Luma](/docs/{{version}}/ui-components)
+- [Functional testing](/docs/{{version}}/functional-testing)
+- [Unit testing](/docs/{{version}}/unit-testing)
