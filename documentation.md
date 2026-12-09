@@ -8,6 +8,7 @@
   - [Installation guide](/docs/{{version}}/installation-guide)
   - [Basic configuration](/docs/{{version}}/basic-configuration)
   - [Troubleshooting](/docs/{{version}}/troubleshooting-common-installation-issues)
+  - [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os)
 - ## Magento 2 Architecture
   - [Architectural overview](/docs/{{version}}/overview-of-the-architectural-components)
   - [Brief explanation of each component](/docs/{{version}}/brief-explanation-of-each-component)
@@ -16,6 +17,8 @@
   - [Directory Structure](/docs/{{version}}/directory-structure)
   - [Service Contracts](/docs/{{version}}/service-contracts)
   - [Data interfaces and Models](/docs/{{version}}/data-interfaces-and-models)
+  - [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice)
+  - [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views)
 - ## Frontend Development
   - [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack)
   - [Theme development](/docs/{{version}}/theme-development)
@@ -43,6 +46,7 @@
   - [Search](/docs/{{version}}/search)
   - [Email Templates](/docs/{{version}}/email-templates)
   - [i18n](/docs/{{version}}/i18n)
+  - [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)
 - ## APIs
   - [Web API overview](/docs/{{version}}/overview-of-magento-2-apis)
   - [REST](/docs/{{version}}/rest-apis)
@@ -62,6 +66,7 @@
   - [Security features in Magento 2](/docs/{{version}}/security-features-in-magento-2)
   - [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development)
   - [Reporting security issues](/docs/{{version}}/reporting-security-issues)
+  - [Content Security Policy](/docs/{{version}}/content-security-policy)
 - ## Performance & Scalability
   - [Performance best practices](/docs/{{version}}/performance-best-practices)
   - [Scalability options](/docs/{{version}}/scalability-options-and-recommendations)
