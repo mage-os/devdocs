@@ -48,7 +48,8 @@ A module adds an "FAQ" section with a "Questions" link to the Content menu. `etc
   `frontName`.
 - The controller should declare `public const ADMIN_RESOURCE = 'Vendor_Module::faq_questions';` and call
   `$resultPage->setActiveMenu('Vendor_Module::faq_questions')`, so that Content is highlighted in the menu bar and the
-  page title shows the menu path ("Questions / FAQ / Content").
+  page title shows the menu path ("Questions / FAQ / Content"). The
+  [routes.xml](/docs/{{version}}/routes_xml#content-example) example has that controller.
 
 The two ACL resources go into `etc/acl.xml`, below the resources of their parent menu items:
 
@@ -88,10 +89,10 @@ Creates a menu item.
 | `module` | yes | Module that owns the item. The item is hidden when the output of this module is disabled (`advanced/modules_disable_output/<Module>` set to `1`). |
 | `resource` | yes | ACL resource, for example `Vendor_Module::faq_questions`. The item is shown only if the admin user's role allows it. |
 | `parent` | no | `id` of the parent item. Without `parent`, the item is a top-level entry of the left menu bar. |
-| `action` | no | Admin route path `<route id>/<controller>/<action>`; allowed characters `[a-zA-Z0-9/_-]`. Items without `action` only group their children. |
+| `action` | no | Admin route path `<route id>/<controller>/<action>`; allowed characters `[a-zA-Z0-9/_-]`. Items without `action` only group their children. It can't hold query parameters or an external URL: for those, point the item at a controller of your own that redirects. |
 | `sortOrder` | no | Integer position among the siblings. |
 | `dependsOnModule` | no | Module name. The item is shown only if this module is enabled. |
-| `dependsOnConfig` | no | Config path, for example `vendor_faq/general/enabled`. The item is shown only if this flag is set. |
+| `dependsOnConfig` | no | Config path, for example `vendor_faq/general/enabled`. The item is shown only if this flag is set. The flag is read when the menu is rendered, and the rendered menu is cached, so a changed setting shows after `bin/magento cache:clean config block_html`. |
 | `toolTip` | no | Tooltip text, 3 to 50 characters. |
 | `target` | no | `target` of the link, for example `_blank`. |
 | `translate` | no | Attributes to translate, normally `title`. |
@@ -111,9 +112,28 @@ Removes an item and all its children.
 
 ## Change or remove core items
 
-Find the `id` of an item in the `etc/adminhtml/menu.xml` of the module that adds it. The top-level items Dashboard,
-Marketing, Content, Stores and System come from `Magento_Backend` (`Magento_Backend::dashboard`,
-`Magento_Backend::marketing`, `Magento_Backend::content`, `Magento_Backend::stores`, `Magento_Backend::system`).
+Find the `id` of an item in the `etc/adminhtml/menu.xml` of the module that adds it, for example by its title:
+
+```bash
+grep -rn 'title="Cache Management"' vendor/mage-os/*/etc/adminhtml/menu.xml
+```
+
+The top-level items of Mage-OS 4.1, with their `sortOrder`:
+
+| Item | `id` | `sortOrder` |
+|------|------|-------------|
+| Dashboard | `Magento_Backend::dashboard` | 10 |
+| Sales | `Magento_Sales::sales` | 15 |
+| Catalog | `Magento_Catalog::catalog` | 20 |
+| Customers | `Magento_Customer::customer` | 30 |
+| Marketing | `Magento_Backend::marketing` | 40 |
+| Content | `Magento_Backend::content` | 50 |
+| Reports | `Magento_Reports::report` | 60 |
+| Stores | `Magento_Backend::stores` | 70 |
+| System | `Magento_Backend::system` | 80 |
+
+A new top-level item with `sortOrder="75"` appears between Stores and System. To check a change, clean the caches and
+reload the Admin as a user whose role allows the item's resource.
 
 ```xml
 <?xml version="1.0"?>
