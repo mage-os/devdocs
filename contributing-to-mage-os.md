@@ -18,10 +18,10 @@ modules, documentation, testing new releases and answering questions on Discord.
 - Search the [existing issues](https://github.com/mage-os/mageos-magento2/issues), open and closed, for the same idea
   or bug.
 - Small, focused fixes don't need a discussion. Open the pull request.
-- For larger features or changes, open an issue first, so maintainers and other contributors can give input before
-  you write the code.
-- Propose new features in the [Mage-OS Lab discussions](https://github.com/orgs/mage-os-lab/discussions). New modules
-  usually start in [Mage-OS Lab](https://github.com/mage-os-lab), and mature Lab modules can become part of the
+- For larger features or changes to existing code, open an issue first, so maintainers and other contributors can give
+  input before you write the code.
+- An idea for a new module goes to the [Mage-OS Lab discussions](https://github.com/orgs/mage-os-lab/discussions). New
+  modules usually start in [Mage-OS Lab](https://github.com/mage-os-lab), and mature Lab modules can become part of the
   distribution.
 - Ask in #tech on Discord, or join the weekly technical meeting there. The invite link and the meeting time are on
   [How to get help and support](/docs/{{version}}/how-to-get-help-and-support#content-mage-os-discord).
@@ -73,28 +73,37 @@ Mage-OS uses the fork and pull request model. Open your pull request against the
 
 3. Make your change and add or update tests. Run the unit tests and the coding standard for the code you touched. You
    need PHP and Composer; the [installation guide](/docs/{{version}}/installation-guide) lists the required versions
-   and PHP extensions.
+   and PHP extensions. If you develop with Docker, run the commands inside the PHP container.
 
    ```bash
    composer install
-   vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/Magento/Catalog/Test/Unit
+   (cd dev/tests/unit && ../../../vendor/bin/phpunit ../../../app/code/Magento/Catalog/Test/Unit)
    vendor/bin/phpcs --standard=Magento2 app/code/Magento/Catalog/Model/Product.php
    ```
+
+   The modules are the directories under `app/code/Magento/` of your clone; `composer install` adds the libraries they
+   need. Both test commands exit with code 0 when the tests pass and the file has no errors or warnings.
+   [Unit testing](/docs/{{version}}/unit-testing), [Integration testing](/docs/{{version}}/integration-testing) and
+   [Static testing](/docs/{{version}}/static-testing) explain the test suites.
 
 4. Commit with a message that explains what the change does, and push the branch to your fork:
 
    ```bash
-   git add .
+   git status
+   git add <changed-files>
    git commit -m "Describe what the change does"
    git push origin fix/short-description
    ```
 
 5. On GitHub, open a pull request from your branch to `main` of `mage-os/mageos-magento2`, and fill in the template:
-   a description, the issue it fixes (`Fixes mage-os/mageos-magento2#<issue_number>`) and manual testing steps.
+   a description, a release note for the changelog, the upgrade impact ("None" if there is none), the issue it fixes
+   (`Fixes mage-os/mageos-magento2#<issue_number>`) and manual testing steps.
 
-The [contribution requirements](https://github.com/mage-os/mageos-magento2/blob/main/.github/CONTRIBUTING.md) in short:
+The [contribution requirements](https://github.com/mage-os/mageos-magento2/blob/main/.github/CONTRIBUTING.md) in short
+(the [Mage-OS contributing guide](https://mage-os.org/community/contributing/) has more on the workflow):
 
 - Follow the [coding standards](/docs/{{version}}/coding-standards).
+- Commits need meaningful messages. There is no contributor license agreement to sign.
 - Bug fixes need step-by-step instructions to reproduce the bug.
 - New logic and features need unit or integration tests, and a proposed update to these docs where it applies.
 - All automated checks must pass. GitHub Actions run, among others, the unit tests and the coding standard on the files
