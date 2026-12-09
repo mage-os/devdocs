@@ -1,7 +1,6 @@
 ---
 description: The PHP versions and extensions, services, Composer and Node.js that Mage-OS 4 needs, which are optional, what isn't supported, and older releases.
 keywords: Mage-OS system requirements, PHP 8.3, PHP 8.4, PHP 8.5, PHP extensions, MariaDB, MySQL, OpenSearch, Valkey, Redis, RabbitMQ, Varnish, nginx, Apache, Composer, Node.js
-communityNote: false
 ---
 
 # System requirements

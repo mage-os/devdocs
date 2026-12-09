@@ -1,7 +1,6 @@
 ---
 description: Build a Mage-OS module with registration.php, module.xml and composer.json, enable it, read store-scoped settings, add a controller, pick extension points.
 keywords: Mage-OS module development, module.xml, sequence, composer.json, registration.php, app/code, module:enable, setup:upgrade, module:status, config.xml, system.xml, ScopeConfigInterface, isSetFlag, routes.xml, HttpGetActionInterface, plugin, observer, preference
-communityNote: false
 ---
 
 # Module development

@@ -1,7 +1,6 @@
 ---
 description: The Mage-OS project root directory by directory, with what Composer and Mage-OS write, what must be writable in each mode and what belongs in Git.
 keywords: Mage-OS, directory structure, project root, app/etc, env.php, config.php, pub, var, generated, vendor, file permissions, gitignore
-communityNote: false
 ---
 
 # Directory structure
