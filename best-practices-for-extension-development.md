@@ -92,6 +92,9 @@ with a dynamic price take their price from their child products; read those thro
   schema patches in `Setup/Patch/Schema/`. `setup:upgrade` runs each patch once and records it in the `patch_list`
   table. Never change a patch you have released; add a new one. Return the patches that must run first from
   `getDependencies()`.
+- Decide what happens to your data when the module is removed. `bin/magento module:uninstall` calls `revert()` of the
+  data patches that implement `PatchRevertableInterface`; see
+  [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches#content-remove-an-attribute).
 
 `etc/db_schema.xml`:
 
