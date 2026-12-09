@@ -1,37 +1,56 @@
-# How to add your own products-links providers (related, upsell, crossell)
+---
+description: Add your own product link type next to related products, up-sells and cross-sells, with an admin grid, REST support and product page output.
+keywords: Mage-OS, product links, link type, related products, up-sell, cross-sell, LinkTypeProvider, CollectionProvider, product form modifier, tutorial
+---
+
+# How to Add a Custom Product Link Type
 
 [TOC]
 
-## Introduction
-
-This tutorial defines how to add your custom product link provider. We'll go through all the needed steps and code in order to build a module which will provide with such functionality.
+Mage-OS links products to each other through link types: related products, up-sells and cross-sells. This
+tutorial adds a fourth type, "accessory", in a module called `Vendor_CustomProductLink`. At the end you can
+assign accessories on the product edit page, set them through the REST API and list them on the product page.
 
 ## Prerequisites
 
-Before proceeding with the below steps, please ensure you have a local installation of Mage-OS ready and running.
+- A Mage-OS 4 installation in developer mode. See the [installation guide](/docs/{{version}}/installation-guide).
+- Access to the database, to check which link type IDs are taken.
 
-If you don't have it yet, please follow [installation instructions](/docs/{{version}}/installation-guide) in order to have Mage-OS ready for this tutorial.
+## How product links work
 
-## Step 1: build a module skeleton
+| Piece | What it does |
+|-------|--------------|
+| `catalog_product_link_type` table | One row per link type: a numeric ID and a code. |
+| `catalog_product_link_attribute` table | The attributes a link type stores, for example `position`. |
+| `Magento\Catalog\Model\Product\LinkTypeProvider` | Maps type names to IDs. The product link repository, the admin save and the REST API only handle types listed here. |
+| `Magento\Catalog\Model\ProductLink\CollectionProvider` | Loads the linked products for each type name. |
+| A product form modifier | Adds the grid and the "Add ... Products" button to the product edit page. |
 
-We'll build the module under: `path-to-your-projects-root/app/code`.
+The name you register in the two DI arguments (`accessory`) is the name the admin form, the REST API and the
+link repository use. The `code` in `catalog_product_link_type` is stored in the database; this tutorial uses
+`accessory` for both.
 
-First step is to create our module's vendor folder and module's folder under: `path-to-your-projects-root/app/code/MageOS/CustomProductLink`
+## Step 1: Create the module
 
-Where `MageOS` is the vendor name and `CustomProductLink` the name of our module.
+Create `app/code/Vendor/CustomProductLink/registration.php`:
 
-Then we'll create the 2 mandatory files so Mage-OS recognize our module:
+```php
+<?php
 
-`path-to-your-projects-root/app/code/MageOS/CustomProductLink/etc/module.xml`
+declare(strict_types=1);
 
-Where `module.xml` will contain basic information about our module and its modules dependencies:
+use Magento\Framework\Component\ComponentRegistrar;
+
+ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_CustomProductLink', __DIR__);
+```
+
+Create `app/code/Vendor/CustomProductLink/etc/module.xml`:
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd"
->
-    <module name="MageOS_CustomProductLink" >
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="Vendor_CustomProductLink">
         <sequence>
             <module name="Magento_Catalog"/>
         </sequence>
@@ -39,47 +58,19 @@ Where `module.xml` will contain basic information about our module and its modul
 </config>
 ```
 
-`path-to-your-projects-root/app/code/MageOS/CustomProductLink/registration.php`
+All paths below are relative to `app/code/Vendor/CustomProductLink/`.
 
-Where `registration.php` will contain the needed code to register our module under our Mage-OS project:
+## Step 2: Add the link type to the database
 
-```php
-<?php
+Every link type needs a fixed ID. Check which IDs are taken:
 
-use Magento\Framework\Component\ComponentRegistrar;
-
-ComponentRegistrar::register(
-    ComponentRegistrar::MODULE,
-    'MageOS_CustomProductLink',
-    __DIR__
-);
+```sql
+SELECT * FROM catalog_product_link_type;
 ```
 
-After having this completed, we should be able to activate our module, to do so, we need to go to a console and at the Mage-OS's root directory, run:
+A fresh Mage-OS 4 database returns:
 
-```shell
-bin/magento module:enable MageOS_CustomProductLink
-```
-
-and we should see an output like below:
-
-```shell
-The following modules have been enabled:
-- MageOS_CustomProductLink
-```
-
-This means that our new module has been correctly registered and enabled in our project.
-
-## Step 2: creating data patch file to insert our custom link type in Mage-OS database tables
-
-Before proceeding with this step, it's recommended checking your current database (especially if it's not a clean Mage-OS installation) to see what was the latest product link type inserted in order to reserve a new ID for our new custom link type.
-
-To do so, connect to your database, navigate to table `catalog_product_link_type` and check for the highest `link_type_id` value.
-
-In a fresh Mage-OS installation, there should be something like that:
-
-```mysql
-> select * from catalog_product_link_type;
+```text
 +--------------+------------+
 | link_type_id | code       |
 +--------------+------------+
@@ -90,444 +81,252 @@ In a fresh Mage-OS installation, there should be something like that:
 +--------------+------------+
 ```
 
-As we can see, the highest `link_type_id` is `5`, so we'll use `6` for our custom type.
-
-Now, we're ready to create our data patch file. To do so, we need to create a data patch file under: `path-to-your-projects-root/app/code/MageOS/CustomProductLink/Setup/Patch/Data/AddCustomProductLink.php`
-
-This file will insert the needed data to link tables so our custom product link type will be recognized by Mage-OS.
-
-The file looks like below:
+`super` belongs to grouped products. This tutorial uses `6`; pick a free ID if another extension already
+took it. Keep the ID and the name in one class, `Model/AccessoryLink.php`:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-namespace MageOS\CustomProductLink\Setup\Patch\Data;
+namespace Vendor\CustomProductLink\Model;
+
+class AccessoryLink
+{
+    public const TYPE_ID = 6;
+    public const TYPE_CODE = 'accessory';
+}
+```
+
+Add a data patch, `Setup/Patch/Data/AddAccessoryLinkType.php`, that inserts the link type and its
+`position` attribute:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\CustomProductLink\Setup\Patch\Data;
 
 use Magento\Framework\Setup\ModuleDataSetupInterface;
 use Magento\Framework\Setup\Patch\DataPatchInterface;
-use MageOS\CustomProductLink\Model\Product;
-use MageOS\CustomProductLink\Model\Product\Link;
+use Vendor\CustomProductLink\Model\AccessoryLink;
 
-class AddCustomProductLink implements DataPatchInterface
+class AddAccessoryLinkType implements DataPatchInterface
 {
-    private ModuleDataSetupInterface $moduleDataSetup;
-
-    public function __construct(ModuleDataSetupInterface $moduleDataSetup)
-    {
-        $this->moduleDataSetup = $moduleDataSetup;
+    public function __construct(
+        private readonly ModuleDataSetupInterface $moduleDataSetup
+    ) {
     }
 
-    public static function getDependencies()
+    public function apply(): self
     {
-        return [];
-    }
+        $connection = $this->moduleDataSetup->getConnection();
 
-    public function getAliases()
-    {
-        return [];
-    }
-
-    public function apply()
-    {
-        $this->moduleDataSetup->getConnection()->insertForce(
+        $connection->insert(
             $this->moduleDataSetup->getTable('catalog_product_link_type'),
-            [
-                'link_type_id' => Link::LINK_TYPE_ACCESSORY,
-                'code' => Product::CUSTOM_LINK_CODE
-            ]
+            ['link_type_id' => AccessoryLink::TYPE_ID, 'code' => AccessoryLink::TYPE_CODE]
         );
-
-        $this->moduleDataSetup->getConnection()->insertMultiple(
+        $connection->insert(
             $this->moduleDataSetup->getTable('catalog_product_link_attribute'),
             [
-                [
-                    'link_type_id' => Link::LINK_TYPE_ACCESSORY,
-                    'product_link_attribute_code' => 'position',
-                    'data_type' => 'int'
-                ]
+                'link_type_id' => AccessoryLink::TYPE_ID,
+                'product_link_attribute_code' => 'position',
+                'data_type' => 'int',
             ]
         );
-    }
-}
-```
 
-we need to declare:
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace MageOS\CustomProductLink\Model;
-
-class Product
-{
-    public const CUSTOM_LINK_CODE = 'accessory';
-}
-```
-
-and the last file is:
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace MageOS\CustomProductLink\Model\Product;
-
-class Link extends \Magento\Catalog\Model\Product\Link
-{
-    public const LINK_TYPE_ACCESSORY = 6;
-
-    /**
-     * @return $this
-     */
-    public function useAccessoryLinks()
-    {
-        $this->setLinkTypeId(self::LINK_TYPE_ACCESSORY);
         return $this;
     }
+
+    public static function getDependencies(): array
+    {
+        return [];
+    }
+
+    public function getAliases(): array
+    {
+        return [];
+    }
 }
-
 ```
 
-After having this done, we should run:
+Link attribute values are stored in `catalog_product_link_attribute_int`, `_decimal` or `_varchar`, depending
+on `data_type`. `position` is all this tutorial needs.
 
-```shell
-bin/magento setup:upgrade
-```
+## Step 3: Register the link type
 
-And if everything went well, we should see the accessory link an output like below:
-
-```mysql
-> select * from catalog_product_link_type;
-+--------------+------------+
-| link_type_id | code       |
-+--------------+------------+
-|            1 | relation   |
-|            3 | super      |
-|            4 | up_sell    |
-|            5 | cross_sell |
-|            6 | accessory  |
-+--------------+------------+
-```
-
-Like explained above, we're using `6` for our `link_type_id`.
-
-Also, you can add some attributes to the accessory link type, we'll use `position` and `short_description` so you can see we can use different attribute types.
-
-For now, 3 data types are allowed for these attributes, as there are 3 tables reserved for attribute types in the database: `catalog_product_link_attribute_decimal`, `catalog_product_link_attribute_varchar`, `catalog_product_link_attribute_int`.
-
-To set up a custom product link, we’ll need to inject certain dependencies into the core link provider classes. For this, create the following di.xml file.
-
-`path-to-your-projects-root/app/code/MageOS/etc/di.xml`
+Create `etc/di.xml`. It adds `accessory` to the list of link types and tells the collection provider which
+class loads accessory products:
 
 ```xml
 <?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
-    <type name="Magento\Catalog\Model\Product\CopyConstructor\Composite">
-        <arguments>
-            <argument name="constructors" xsi:type="array">
-                <item name="accessory" xsi:type="string">MageOS\CustomProductLink\Model\Product\CopyConstructor\Accessory</item>
-            </argument>
-        </arguments>
-    </type>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <type name="Magento\Catalog\Model\Product\LinkTypeProvider">
         <arguments>
             <argument name="linkTypes" xsi:type="array">
-                <item name="accessory" xsi:type="const">MageOS\CustomProductLink\Model\Product\Link::LINK_TYPE_ACCESSORY</item>
+                <item name="accessory" xsi:type="const">Vendor\CustomProductLink\Model\AccessoryLink::TYPE_ID</item>
             </argument>
         </arguments>
     </type>
     <type name="Magento\Catalog\Model\ProductLink\CollectionProvider">
         <arguments>
             <argument name="providers" xsi:type="array">
-                <item name="accessory" xsi:type="object">MageOS\CustomProductLink\Model\ProductLink\CollectionProvider\Accessory</item>
+                <item name="accessory" xsi:type="object">Vendor\CustomProductLink\Model\ProductLink\CollectionProvider\Accessory</item>
             </argument>
         </arguments>
     </type>
 </config>
 ```
 
-create the Accessory class:
+Create the provider, `Model/ProductLink/CollectionProvider/Accessory.php`:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-namespace MageOS\CustomProductLink\Model\Product\CopyConstructor;
+namespace Vendor\CustomProductLink\Model\ProductLink\CollectionProvider;
 
 use Magento\Catalog\Model\Product;
-use Magento\Catalog\Model\Product\CopyConstructorInterface;
-use Magento\Catalog\Model\Product\Link;
-
-class Accessory implements CopyConstructorInterface
-{
-
-    public function build(Product $product, Product $duplicate)
-    {
-        $data = [];
-        $attributes = [];
-
-        $link = $product->getLinkInstance();
-        $link->useAccessoryLinks();
-        foreach ($link->getAttributes() as $attribute) {
-            if (isset($attribute['code'])) {
-                $attributes[] = $attribute['code'];
-            }
-        }
-        /** @var Link $link  */
-        foreach ($product->getAccessoryLinkCollection() as $link) {
-            $data[$link->getLinkedProductId()] = $link->toArray($attributes);
-        }
-
-        $duplicate->setAccessoryLinkData($data);
-    }
-}
-```
-
-The class `MageOS\CustomProductLink\Model\Product\Link` was created earlier, so no additional work is need it.
-Now we need to create the class responsible for the collection provider `MageOS\CustomProductLink\Model\ProductLink\CollectionProvider\Accessory`
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace MageOS\CustomProductLink\Model\ProductLink\CollectionProvider;
-
-use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\LinkFactory;
 use Magento\Catalog\Model\ProductLink\CollectionProviderInterface;
+use Vendor\CustomProductLink\Model\AccessoryLink;
 
 class Accessory implements CollectionProviderInterface
 {
-    protected $accessoryModel;
+    private const CACHE_KEY = 'accessory_products';
 
     public function __construct(
-        \MageOS\CustomProductLink\Model\Accessory $accessoryModel
+        private readonly LinkFactory $linkFactory
     ) {
-        $this->accessoryModel = $accessoryModel;
     }
 
     /**
-     * {@inheritdoc}
+     * @return Product[]
      */
-    public function getLinkedProducts(Product $product)
+    public function getLinkedProducts(Product $product): array
     {
-        return $this->accessoryModel->getAccessoryProducts($product);
+        if (!$product->hasData(self::CACHE_KEY)) {
+            $link = $this->linkFactory->create();
+            $link->setLinkTypeId(AccessoryLink::TYPE_ID);
+
+            $collection = $link->getProductCollection()
+                ->setIsStrongMode()
+                ->setProduct($product);
+
+            $product->setData(self::CACHE_KEY, array_values($collection->getItems()));
+        }
+
+        return $product->getData(self::CACHE_KEY);
     }
 }
 ```
 
-The two classes `MageOS\CustomProductLink\Model\Product\CopyConstructor\Accessory` and `MageOS\CustomProductLink\Model\ProductLink\CollectionProvider\Accessory` are using the class `\MageOS\CustomProductLink\Model\Accessory`. The class is providing data from the database, so let's implement it:
+The provider is shared between all products, so it keeps no results in its own properties: it creates a new
+link model on every call and caches the accessories on the product object, as the core link types do. The link
+type ID must be set before `getProductCollection()`, because the collection reads it when it's created.
 
-```php
-<?php
+Don't leave the cache out. When a product is saved, Mage-OS deletes all its links and then writes back the links
+the product holds. If the save didn't set any links, for example a REST update of the price, the product loads
+them at that moment, after the delete. Without the cache, that load finds no accessories, and the save removes
+them.
 
-declare(strict_types=1);
+Enable the module and run the patch:
 
-namespace MageOS\CustomProductLink\Model;
+```bash
+bin/magento module:enable Vendor_CustomProductLink
+bin/magento setup:upgrade
+```
 
-use Magento\Catalog\Model\Product;
-use Magento\Catalog\Model\ResourceModel\Product\Link\Collection;
-use Magento\Framework\DataObject;
-use MageOS\CustomProductLink\Model\Product\Link;
+`SELECT * FROM catalog_product_link_type;` now also returns `6 | accessory`.
 
-class Accessory extends DataObject
+The REST API already knows the new type: `GET /V1/products/links/types` lists it,
+`POST /V1/products/{sku}/links` adds accessories, and `GET /V1/products/{sku}/links/accessory` returns them. For
+example, add an accessory with this body:
+
+```json
 {
-    /**
-     * Product link instance
-     *
-     * @var Product\Link
-     */
-    protected $linkInstance;
-
-    /**
-     * Accessory constructor.
-     * @param Link $productLink
-     */
-    public function __construct(
-        Link $productLink
-    ) {
-        $this->linkInstance = $productLink;
-    }
-
-    /**
-     * Retrieve link instance
-     *
-     * @return  Product\Link
-     */
-    public function getLinkInstance()
-    {
-        return $this->linkInstance;
-    }
-
-    /**
-     * Retrieve array of Accessory products
-     *
-     * @param Product $currentProduct
-     * @return array
-     */
-    public function getAccessoryProducts(Product $currentProduct)
-    {
-        if (!$this->hasAccessoryProducts()) {
-            $products = [];
-            $collection = $this->getAccessoryProductCollection($currentProduct);
-            foreach ($collection as $product) {
-                $products[] = $product;
-            }
-            $this->setAccessoryProducts($products);
+    "items": [
+        {
+            "sku": "MAIN-SKU",
+            "link_type": "accessory",
+            "linked_product_sku": "ACCESSORY-SKU",
+            "position": 1
         }
-        return $this->getData('accessory_products');
-    }
-
-    /**
-     * Retrieve accessory products identifiers
-     *
-     * @param Product $currentProduct
-     * @return array
-     */
-    public function getAccessoryProductIds(Product $currentProduct)
-    {
-        if (!$this->hasAccessoryProductIds()) {
-            $ids = [];
-            foreach ($this->getAccessoryProducts($currentProduct) as $product) {
-                $ids[] = $product->getId();
-            }
-            $this->setAccessoryProductIds($ids);
-        }
-        return $this->getData('accessory_product_ids');
-    }
-
-    /**
-     * Retrieve collection accessory product
-     *
-     * @param Product $currentProduct
-     * @return \Magento\Catalog\Model\ResourceModel\Product\Link\Product\Collection
-     */
-    public function getAccessoryProductCollection(Product $currentProduct)
-    {
-        $collection = $this->getLinkInstance()->useAccessoryLinks()->getProductCollection()->setIsStrongMode();
-        $collection->setProduct($currentProduct);
-        return $collection;
-    }
-
-    /**
-     * Retrieve collection accessory link
-     *
-     * @param Product $currentProduct
-     * @return Collection
-     */
-    public function getAccessoryLinkCollection(Product $currentProduct)
-    {
-        $collection = $this->getLinkInstance()->useAccessoryLinks()->getLinkCollection();
-        $collection->setProduct($currentProduct);
-        $collection->addLinkTypeIdFilter();
-        $collection->addProductIdFilter();
-        $collection->joinAttributes();
-        return $collection;
-    }
+    ]
 }
 ```
 
-We are almost there, now we need to display the accessory items associated with the product, create `etc/adminhtml/di.xml` file:
+## Step 4: Add the accessory grid to the product form
+
+The core modifier `Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Related` builds the "Related
+Products, Up-Sells, and Cross-Sells" section. Extend it to add a fourth fieldset to that section.
+
+Register the modifier in `etc/adminhtml/di.xml`. The core `related` modifier has sort order 110, so 115 runs
+after it, when the section already exists:
 
 ```xml
 <?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
     <virtualType name="Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Pool">
         <arguments>
             <argument name="modifiers" xsi:type="array">
                 <item name="accessory" xsi:type="array">
-                    <item name="class" xsi:type="string">MageOS\CustomProductLink\Ui\DataProvider\Product\Form\Modifier\Accessory</item>
-                    <item name="sortOrder" xsi:type="number">120</item>
+                    <item name="class" xsi:type="string">Vendor\CustomProductLink\Ui\DataProvider\Product\Form\Modifier\Accessory</item>
+                    <item name="sortOrder" xsi:type="number">115</item>
                 </item>
             </argument>
         </arguments>
     </virtualType>
+    <type name="Vendor\CustomProductLink\Ui\DataProvider\Product\Form\Modifier\Accessory">
+        <arguments>
+            <argument name="scopeName" xsi:type="string">product_form.product_form</argument>
+        </arguments>
+    </type>
 </config>
 ```
 
-Then we need to create the class that will just defined in the admin di.xml file: `\MageOS\CustomProductLink\Ui\DataProvider\Product\Form\Modifier\Accessory`
+Create the modifier, `Ui/DataProvider/Product/Form/Modifier/Accessory.php`:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-namespace MageOS\CustomProductLink\Ui\DataProvider\Product\Form\Modifier;
+namespace Vendor\CustomProductLink\Ui\DataProvider\Product\Form\Modifier;
 
 use Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Related;
 use Magento\Ui\Component\Form\Fieldset;
+use Vendor\CustomProductLink\Model\AccessoryLink;
 
 class Accessory extends Related
 {
-    public const DATA_SCOPE_ACCESSORY = 'accessory';
-    /**
-     * @var string
-     */
-    private static $previousGroup = 'search-engine-optimization';
-    /**
-     * @var int
-     */
-    private static $sortOrder = 90;
-    /**
-     * {@inheritdoc}
-     */
-    public function modifyMeta(array $meta)
+    public const DATA_SCOPE_ACCESSORY = AccessoryLink::TYPE_CODE;
+
+    public function modifyMeta(array $meta): array
     {
-        $meta = array_replace_recursive(
-            $meta,
-            [
-                static::GROUP_RELATED => [
-                    'children' => [
-                        $this->scopePrefix . static::DATA_SCOPE_ACCESSORY => $this->getAccessoryFieldset()
-                    ],
-                    'arguments' => [
-                        'data' => [
-                            'config' => [
-                                'label' => __('Related Products, Up-Sells, Cross-Sells and Accessory'),
-                                'collapsible' => true,
-                                'componentType' => Fieldset::NAME,
-                                'dataScope' => static::DATA_SCOPE,
-                                'sortOrder' => $this->getNextGroupSortOrder(
-                                    $meta,
-                                    self::$previousGroup,
-                                    self::$sortOrder
-                                ),
-                            ],
-                        ],
-                    ],
-                ],
-            ]
-        );
+        $meta[static::GROUP_RELATED]['children'][$this->scopePrefix . static::DATA_SCOPE_ACCESSORY]
+            = $this->getAccessoryFieldset();
+
         return $meta;
     }
-    /**
-     * Prepares config for the Custom type products fieldset
-     *
-     * @return array
-     */
-    protected function getAccessoryFieldset()
+
+    protected function getAccessoryFieldset(): array
     {
-        $content = __(
-            'Custom type products are shown to customers in addition to the item the customer is looking at.'
-        );
+        $scope = $this->scopePrefix . static::DATA_SCOPE_ACCESSORY;
+
         return [
             'children' => [
                 'button_set' => $this->getButtonSet(
-                    $content,
+                    __('Accessories are shown to customers on the product page.'),
                     __('Add Accessory Products'),
-                    $this->scopePrefix . static::DATA_SCOPE_ACCESSORY
+                    $scope
                 ),
-                'modal' => $this->getGenericModal(
-                    __('Add Accessory Products'),
-                    $this->scopePrefix . static::DATA_SCOPE_ACCESSORY
-                ),
-                static::DATA_SCOPE_ACCESSORY => $this->getGrid($this->scopePrefix . static::DATA_SCOPE_ACCESSORY),
+                'modal' => $this->getGenericModal(__('Add Accessory Products'), $scope),
+                static::DATA_SCOPE_ACCESSORY => $this->getGrid($scope),
             ],
             'arguments' => [
                 'data' => [
@@ -537,29 +336,50 @@ class Accessory extends Related
                         'collapsible' => false,
                         'componentType' => Fieldset::NAME,
                         'dataScope' => '',
-                        'sortOrder' => 90,
+                        'sortOrder' => 40,
                     ],
                 ],
-            ]
+            ],
         ];
     }
-    /**
-     * Retrieve all data scopes
-     *
-     * @return array
-     */
-    protected function getDataScopes()
+
+    protected function getDataScopes(): array
     {
-        return [
-            static::DATA_SCOPE_ACCESSORY
-        ];
+        return [static::DATA_SCOPE_ACCESSORY];
     }
 }
 ```
 
-Since the UI target in the modifier class is set to accessory_product_listing, we need to create the corresponding accessory_product_listing.xml component file.
+`modifyData()` is inherited: it loads the saved links of every type that `getDataScopes()` returns, so the
+grid shows the current accessories with their positions. When you save, the form posts the rows as
+`links[accessory]`. The core save controller turns them into product links for every type that
+`LinkTypeProvider` knows, so you don't need any save code.
 
-`MageOS/CustomProductLink/view/adminhtml/ui_component/accessory_product_listing.xml`
+The "Add Accessory Products" modal loads a product listing named `<scope>_product_listing`. Create its data
+provider, `Ui/DataProvider/Product/Related/AccessoryDataProvider.php`. It hides the current product and the
+products that are already accessories:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\CustomProductLink\Ui\DataProvider\Product\Related;
+
+use Magento\Catalog\Ui\DataProvider\Product\Related\AbstractDataProvider;
+use Vendor\CustomProductLink\Model\AccessoryLink;
+
+class AccessoryDataProvider extends AbstractDataProvider
+{
+    protected function getLinkType(): string
+    {
+        return AccessoryLink::TYPE_CODE;
+    }
+}
+```
+
+Create the listing, `view/adminhtml/ui_component/accessory_product_listing.xml`. It's a copy of the core
+`related_product_listing.xml` with the names changed:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -567,196 +387,261 @@ Since the UI target in the modifier class is set to accessory_product_listing, w
     <argument name="data" xsi:type="array">
         <item name="js_config" xsi:type="array">
             <item name="provider" xsi:type="string">accessory_product_listing.accessory_product_listing_data_source</item>
-            <item name="deps" xsi:type="string">accessory_product_listing.accessory_product_listing_data_source</item>
         </item>
-        <item name="spinner" xsi:type="string">product_columns</item>
     </argument>
-    <dataSource name="accessory_product_listing_data_source">
-        <argument name="dataProvider" xsi:type="configurableObject">
-            <argument name="class" xsi:type="string">MageOS\CustomProductLink\Ui\DataProvider\Product\Related\AccessoryDataProvider</argument>
-            <argument name="name" xsi:type="string">accessory_product_listing_data_source</argument>
-            <argument name="primaryFieldName" xsi:type="string">entity_id</argument>
-            <argument name="requestFieldName" xsi:type="string">id</argument>
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="component" xsi:type="string">Magento_Ui/js/grid/provider</item>
-                    <item name="update_url" xsi:type="url" path="mui/index/render"/>
-                    <item name="storageConfig" xsi:type="array">
-                        <item name="cacheRequests" xsi:type="boolean">false</item>
-                    </item>
-                </item>
-            </argument>
-        </argument>
+    <settings>
+        <spinner>product_columns</spinner>
+        <deps>
+            <dep>accessory_product_listing.accessory_product_listing_data_source</dep>
+        </deps>
+    </settings>
+    <dataSource name="accessory_product_listing_data_source" component="Magento_Ui/js/grid/provider">
+        <settings>
+            <storageConfig>
+                <param name="cacheRequests" xsi:type="boolean">false</param>
+            </storageConfig>
+            <updateUrl path="mui/index/render"/>
+        </settings>
+        <aclResource>Magento_Catalog::products</aclResource>
+        <dataProvider class="Vendor\CustomProductLink\Ui\DataProvider\Product\Related\AccessoryDataProvider" name="accessory_product_listing_data_source">
+            <settings>
+                <requestFieldName>id</requestFieldName>
+                <primaryFieldName>entity_id</primaryFieldName>
+            </settings>
+        </dataProvider>
     </dataSource>
     <listingToolbar name="listing_top">
         <filters name="listing_filters">
             <argument name="data" xsi:type="array">
                 <item name="config" xsi:type="array">
-                    <item name="statefull" xsi:type="array">
-                        <item name="applied" xsi:type="boolean">false</item>
-                    </item>
                     <item name="params" xsi:type="array">
-                        <item name="filters_modifier" xsi:type="array" />
+                        <item name="filters_modifier" xsi:type="array"/>
                     </item>
                     <item name="observers" xsi:type="array">
                         <item name="filters" xsi:type="object">Magento\Catalog\Ui\Component\Listing\Filters</item>
                     </item>
                 </item>
             </argument>
+            <settings>
+                <statefull>
+                    <property name="applied" xsi:type="boolean">false</property>
+                </statefull>
+            </settings>
         </filters>
         <paging name="listing_paging"/>
     </listingToolbar>
     <columns name="product_columns" class="Magento\Catalog\Ui\Component\Listing\Columns">
-        <argument name="data" xsi:type="array">
-            <item name="config" xsi:type="array">
-                <item name="childDefaults" xsi:type="array">
-                    <item name="fieldAction" xsi:type="array">
-                        <item name="provider" xsi:type="string">accessoryProductGrid</item>
-                        <item name="target" xsi:type="string">selectProduct</item>
-                        <item name="params" xsi:type="array">
-                            <item name="0" xsi:type="string">${ $.$data.rowIndex }</item>
-                        </item>
+        <settings>
+            <childDefaults>
+                <param name="fieldAction" xsi:type="array">
+                    <item name="provider" xsi:type="string">accessoryProductGrid</item>
+                    <item name="target" xsi:type="string">selectProduct</item>
+                    <item name="params" xsi:type="array">
+                        <item name="0" xsi:type="string">${ $.$data.rowIndex }</item>
                     </item>
-                </item>
-            </item>
-        </argument>
-        <selectionsColumn name="ids">
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="indexField" xsi:type="string">entity_id</item>
-                    <item name="sortOrder" xsi:type="number">0</item>
-                    <item name="preserveSelectionsOnFilter" xsi:type="boolean">true</item>
-                </item>
-            </argument>
+                </param>
+            </childDefaults>
+        </settings>
+        <selectionsColumn name="ids" sortOrder="0">
+            <settings>
+                <indexField>entity_id</indexField>
+                <preserveSelectionsOnFilter>true</preserveSelectionsOnFilter>
+            </settings>
         </selectionsColumn>
-        <column name="entity_id">
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="filter" xsi:type="string">textRange</item>
-                    <item name="sorting" xsi:type="string">asc</item>
-                    <item name="label" xsi:type="string" translate="true">ID</item>
-                    <item name="sortOrder" xsi:type="number">10</item>
-                </item>
-            </argument>
+        <column name="entity_id" sortOrder="10">
+            <settings>
+                <filter>textRange</filter>
+                <label translate="true">ID</label>
+                <sorting>asc</sorting>
+            </settings>
         </column>
-        <column name="thumbnail" class="Magento\Catalog\Ui\Component\Listing\Columns\Thumbnail">
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="component" xsi:type="string">Magento_Ui/js/grid/columns/thumbnail</item>
-                    <item name="add_field" xsi:type="boolean">true</item>
-                    <item name="sortable" xsi:type="boolean">false</item>
-                    <item name="altField" xsi:type="string">name</item>
-                    <item name="has_preview" xsi:type="string">1</item>
-                    <item name="align" xsi:type="string">left</item>
-                    <item name="label" xsi:type="string" translate="true">Thumbnail</item>
-                    <item name="sortOrder" xsi:type="number">20</item>
-                </item>
-            </argument>
+        <column name="thumbnail" class="Magento\Catalog\Ui\Component\Listing\Columns\Thumbnail" component="Magento_Ui/js/grid/columns/thumbnail" sortOrder="20">
+            <settings>
+                <altField>name</altField>
+                <hasPreview>1</hasPreview>
+                <addField>true</addField>
+                <label translate="true">Thumbnail</label>
+                <sortable>false</sortable>
+            </settings>
         </column>
-        <column name="name">
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="filter" xsi:type="string">text</item>
-                    <item name="add_field" xsi:type="boolean">true</item>
-                    <item name="label" xsi:type="string" translate="true">Name</item>
-                    <item name="sortOrder" xsi:type="number">30</item>
-                </item>
-            </argument>
+        <column name="name" sortOrder="30">
+            <settings>
+                <addField>true</addField>
+                <filter>text</filter>
+                <label translate="true">Name</label>
+            </settings>
         </column>
-        <column name="attribute_set_id">
-            <argument name="data" xsi:type="array">
-                <item name="options" xsi:type="object">Magento\Catalog\Model\Product\AttributeSet\Options</item>
-                <item name="config" xsi:type="array">
-                    <item name="filter" xsi:type="string">select</item>
-                    <item name="component" xsi:type="string">Magento_Ui/js/grid/columns/select</item>
-                    <item name="dataType" xsi:type="string">select</item>
-                    <item name="label" xsi:type="string" translate="true">Attribute Set</item>
-                    <item name="sortOrder" xsi:type="number">40</item>
-                </item>
-            </argument>
+        <column name="attribute_set_id" component="Magento_Ui/js/grid/columns/select" sortOrder="40">
+            <settings>
+                <options class="Magento\Catalog\Model\Product\AttributeSet\Options"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Attribute Set</label>
+            </settings>
         </column>
-        <column name="attribute_set_text" class="Magento\Catalog\Ui\Component\Listing\Columns\AttributeSetText">
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="sortOrder" xsi:type="number">41</item>
-                    <item name="label" xsi:type="string" translate="true">AttributeSetText</item>
-                    <item name="visible" xsi:type="boolean">false</item>
-                </item>
-            </argument>
+        <column name="attribute_set_text" class="Magento\Catalog\Ui\Component\Listing\Columns\AttributeSetText" sortOrder="41">
+            <settings>
+                <label translate="true">AttributeSetText</label>
+                <visible>false</visible>
+            </settings>
         </column>
-        <column name="status">
-            <argument name="data" xsi:type="array">
-                <item name="options" xsi:type="object">Magento\Catalog\Model\Product\Attribute\Source\Status</item>
-                <item name="config" xsi:type="array">
-                    <item name="filter" xsi:type="string">select</item>
-                    <item name="component" xsi:type="string">Magento_Ui/js/grid/columns/select</item>
-                    <item name="dataType" xsi:type="string">select</item>
-                    <item name="label" xsi:type="string" translate="true">Status</item>
-                    <item name="sortOrder" xsi:type="number">50</item>
-                </item>
-            </argument>
+        <column name="status" component="Magento_Ui/js/grid/columns/select" sortOrder="50">
+            <settings>
+                <options class="Magento\Catalog\Model\Product\Attribute\Source\Status"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Status</label>
+            </settings>
         </column>
-        <column name="status_text" class="Magento\Catalog\Ui\Component\Listing\Columns\StatusText">
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="sortOrder" xsi:type="number">51</item>
-                    <item name="label" xsi:type="string" translate="true">StatusText</item>
-                    <item name="visible" xsi:type="boolean">false</item>
-                </item>
-            </argument>
+        <column name="status_text" class="Magento\Catalog\Ui\Component\Listing\Columns\StatusText" sortOrder="51">
+            <settings>
+                <label translate="true">StatusText</label>
+                <visible>false</visible>
+            </settings>
         </column>
-        <column name="type_id">
-            <argument name="data" xsi:type="array">
-                <item name="options" xsi:type="object">Magento\Catalog\Model\Product\Type</item>
-                <item name="config" xsi:type="array">
-                    <item name="filter" xsi:type="string">select</item>
-                    <item name="component" xsi:type="string">Magento_Ui/js/grid/columns/select</item>
-                    <item name="dataType" xsi:type="string">select</item>
-                    <item name="label" xsi:type="string" translate="true">Type</item>
-                    <item name="sortOrder" xsi:type="number">60</item>
-                </item>
-            </argument>
+        <column name="type_id" component="Magento_Ui/js/grid/columns/select" sortOrder="60">
+            <settings>
+                <options class="Magento\Catalog\Model\Product\Type"/>
+                <filter>select</filter>
+                <dataType>select</dataType>
+                <label translate="true">Type</label>
+            </settings>
         </column>
-        <column name="sku">
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="filter" xsi:type="string">text</item>
-                    <item name="label" xsi:type="string" translate="true">SKU</item>
-                    <item name="sortOrder" xsi:type="number">70</item>
-                </item>
-            </argument>
+        <column name="sku" sortOrder="70">
+            <settings>
+                <filter>text</filter>
+                <label translate="true">SKU</label>
+            </settings>
         </column>
-        <column name="price" class="Magento\Catalog\Ui\Component\Listing\Columns\Price">
-            <argument name="data" xsi:type="array">
-                <item name="config" xsi:type="array">
-                    <item name="filter" xsi:type="string">textRange</item>
-                    <item name="add_field" xsi:type="boolean">true</item>
-                    <item name="label" xsi:type="string" translate="true">Price</item>
-                    <item name="sortOrder" xsi:type="number">80</item>
-                </item>
-            </argument>
+        <column name="price" class="Magento\Catalog\Ui\Component\Listing\Columns\Price" sortOrder="80">
+            <settings>
+                <addField>true</addField>
+                <filter>textRange</filter>
+                <label translate="true">Price</label>
+            </settings>
         </column>
     </columns>
 </listing>
 ```
 
-then we need to create the Accessory Data Provider class:
+Run `bin/magento cache:flush` and open a product in the admin. The section "Related Products, Up-Sells, and
+Cross-Sells" now has an "Accessory Products" fieldset with an "Add Accessory Products" button.
+
+## Step 5: Show accessories on the product page
+
+Load the accessories in a view model, `ViewModel/Accessories.php`. It returns enabled products that are
+visible in the catalog and assigned to the current store, sorted by position:
 
 ```php
 <?php
 
 declare(strict_types=1);
 
-namespace MageOS\CustomProductLink\Ui\DataProvider\Product\Related;
+namespace Vendor\CustomProductLink\ViewModel;
 
-use Magento\Catalog\Ui\DataProvider\Product\Related\AbstractDataProvider;
-use MageOS\CustomProductLink\Ui\DataProvider\Product\Form\Modifier\Accessory;
+use Magento\Catalog\Model\Product;
+use Magento\Catalog\Model\Product\Attribute\Source\Status;
+use Magento\Catalog\Model\Product\LinkFactory;
+use Magento\Catalog\Model\Product\Visibility;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Vendor\CustomProductLink\Model\AccessoryLink;
 
-class AccessoryDataProvider extends AbstractDataProvider
+class Accessories implements ArgumentInterface
 {
-    protected function getLinkType()
+    public function __construct(
+        private readonly LinkFactory $linkFactory,
+        private readonly Visibility $visibility
+    ) {
+    }
+
+    /**
+     * @return Product[]
+     */
+    public function getItems(Product $product): array
     {
-        return Accessory::DATA_SCOPE_ACCESSORY;
+        $link = $this->linkFactory->create();
+        $link->setLinkTypeId(AccessoryLink::TYPE_ID);
+
+        $collection = $link->getProductCollection()
+            ->setIsStrongMode()
+            ->setProduct($product)
+            ->addAttributeToSelect('name')
+            ->addAttributeToFilter('status', Status::STATUS_ENABLED)
+            ->setVisibility($this->visibility->getVisibleInCatalogIds())
+            ->addStoreFilter()
+            ->addUrlRewrite()
+            ->setPositionOrder();
+
+        return $collection->getItems();
     }
 }
 ```
+
+Add a block to the product page in `view/frontend/layout/catalog_product_view.xml`.
+`Magento\Catalog\Block\Product\View` gives the template the current product:
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Catalog\Block\Product\View"
+                   name="product.info.accessories"
+                   template="Vendor_CustomProductLink::product/accessories.phtml"
+                   after="-">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Vendor\CustomProductLink\ViewModel\Accessories</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+Create the template, `view/frontend/templates/product/accessories.phtml`:
+
+```php
+<?php
+/** @var \Magento\Catalog\Block\Product\View $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Vendor\CustomProductLink\ViewModel\Accessories $viewModel */
+$viewModel = $block->getData('view_model');
+$items = $viewModel->getItems($block->getProduct());
+if (!$items) {
+    return;
+}
+?>
+<div class="block accessories">
+    <div class="block-title title">
+        <strong><?= $escaper->escapeHtml(__('Accessories')) ?></strong>
+    </div>
+    <ul class="block-content">
+        <?php foreach ($items as $item): ?>
+            <li>
+                <a href="<?= $escaper->escapeUrl($item->getProductUrl()) ?>">
+                    <?= $escaper->escapeHtml($item->getName()) ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</div>
+```
+
+Run `bin/magento cache:flush`, add an accessory to a product and open that product in the storefront. The
+list appears below the main product content.
+
+The template has no JavaScript, so it works on Luma and on Hyvä. On Hyvä, style it with Tailwind classes and
+add the module to the theme's Tailwind content paths so the classes are built.
+
+> **Note**
+> `Magento\Catalog\Block\Product\View` only adds the main product's cache tags to the cached page. A change to an
+> accessory, for example disabling it, shows once that page is cleaned from the full page cache, for example when
+> you save the main product.
+
+## Limitations
+
+- GraphQL doesn't return accessories: the `product_links` field of a product only lists related products,
+  up-sells and cross-sells.
+- The link type ID is fixed. If you install the module on another database, check that the ID is still free
+  before you run `setup:upgrade`. If it's taken, the data patch fails and `setup:upgrade` stops.

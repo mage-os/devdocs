@@ -1,94 +1,198 @@
-# `webapi.xml` Reference Documentation
+---
+description: webapi.xml reference for Mage-OS. Expose service contract methods as REST and SOAP routes, protect them with ACL, self or anonymous, and force parameters.
+keywords: Mage-OS, webapi.xml, REST API, SOAP, route, service contract, ACL resource, self, anonymous, customer_id, force
+---
+
+# webapi.xml
 
 [TOC]
 
-## Introduction
+`webapi.xml` publishes methods of service contract interfaces as REST and SOAP endpoints. Each `route` maps an HTTP method and a URL to one interface method and declares who may call it. `Magento\Webapi\Model\Config\Reader` reads the files of all modules; the result is cached in the `config_webservice` cache type, so run `bin/magento cache:clean config_webservice` after a change.
 
-The `webapi.xml` file in Magento 2 is a crucial configuration file that defines the web APIs available in your Magento
-installation. This file allows you to control the access and behavior of your web APIs. In this reference documentation,
-we will explore the structure and various elements of the `webapi.xml` file, providing you with a comprehensive
-understanding of how to utilize and customize web APIs in Magento 2.
+## Location and merging
 
-## File Structure
+- Path: `<module>/etc/webapi.xml`. The file is global; there are no area-specific variants.
+- Routes merge by `url` and `method` together, `resource` by `ref` and `parameter` by `name`. A module that is loaded later can therefore redefine an existing route by repeating its `url` and `method`.
+- Schema: `urn:magento:module:Magento_Webapi:etc/webapi.xsd`.
 
-The `webapi.xml` file is located in the `etc` directory of your Magento module. Its primary purpose is to define the web
-APIs associated with that module. The file follows a hierarchical structure comprising of the following key elements:
+How a route maps to the service contract:
 
-1. `routes`
-2. `route`
-3. `service`
-4. `method`
+- REST clients call `https://example.com/rest/<store_code>/V1/...`; without a store code, the default store view is used. The first segment of `url` (`V1`) is the service version.
+- `:name` segments of the URL become method parameters with the same name: `:questionId` fills `$questionId`.
+- Keys of the JSON request body fill the parameters with the same name, for example `{"question": {...}}` fills `$question`.
+- The return value is converted to JSON (or SOAP) based on the declared types. The Web API reads the `@param` and `@return` annotations of the interface, so write them with fully qualified class names. If one method of an interface used in `webapi.xml` has no `@return`, every REST request fails with HTTP 500 (`Method's return type must be specified using @return annotation`).
+- `service` `class` names an interface. Map it to its implementation with a `preference` in [di.xml](/docs/{{version}}/di_xml).
 
-Now, let's dive deeper into each of these elements and understand their roles in configuring web APIs.
+## Example
 
-## Routes
-
-The `routes` element acts as the root element for defining the web API routes in your module. Under the `routes`
-element, you define different routes that correspond to different parts of your module.
-
-Example:
+The routes of an FAQ module. `etc/webapi.xml`:
 
 ```xml
+<?xml version="1.0"?>
 <routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
-    <!-- Route definitions go here -->
+    <route url="/V1/vendor-faq/questions/:questionId" method="GET">
+        <service class="Vendor\Module\Api\QuestionRepositoryInterface" method="getById"/>
+        <resources>
+            <resource ref="anonymous"/>
+        </resources>
+    </route>
+    <route url="/V1/vendor-faq/questions" method="POST" secure="true">
+        <service class="Vendor\Module\Api\QuestionRepositoryInterface" method="save"/>
+        <resources>
+            <resource ref="Vendor_Module::faq_questions"/>
+        </resources>
+    </route>
+    <route url="/V1/vendor-faq/questions/:questionId" method="DELETE">
+        <service class="Vendor\Module\Api\QuestionRepositoryInterface" method="deleteById"/>
+        <resources>
+            <resource ref="Vendor_Module::faq_questions"/>
+        </resources>
+    </route>
+    <route url="/V1/vendor-faq/mine/questions" method="GET">
+        <service class="Vendor\Module\Api\CustomerQuestionsInterface" method="getList"/>
+        <resources>
+            <resource ref="self"/>
+        </resources>
+        <data>
+            <parameter name="customerId" force="true">%customer_id%</parameter>
+        </data>
+    </route>
 </routes>
 ```
 
-## Route
+- Anyone can read a question; creating and deleting one needs the ACL resource `Vendor_Module::faq_questions` from [acl.xml](/docs/{{version}}/acl_xml). The POST route accepts HTTPS requests only.
+- `/V1/vendor-faq/mine/questions` is for logged-in customers. `%customer_id%` is replaced with the ID of the customer who owns the token, and `force="true"` ignores any `customerId` the client sends.
 
-The `route` element allows you to define a specific route within your module. Each route represents a specific URL
-endpoint for accessing the web API. Within the `route` element, you define the services associated with that route.
+The repository interface, `Api/QuestionRepositoryInterface.php`:
 
-Example:
+```php
+<?php
 
-```xml
-<route url="/V1" method="GET">
-    <!-- Service definitions go here -->
-</route>
+declare(strict_types=1);
+
+namespace Vendor\Module\Api;
+
+use Vendor\Module\Api\Data\QuestionInterface;
+
+interface QuestionRepositoryInterface
+{
+    /**
+     * @param int $questionId
+     * @return \Vendor\Module\Api\Data\QuestionInterface
+     * @throws \Magento\Framework\Exception\NoSuchEntityException
+     */
+    public function getById(int $questionId): QuestionInterface;
+
+    /**
+     * @param \Vendor\Module\Api\Data\QuestionInterface $question
+     * @return \Vendor\Module\Api\Data\QuestionInterface
+     * @throws \Magento\Framework\Exception\CouldNotSaveException
+     */
+    public function save(QuestionInterface $question): QuestionInterface;
+
+    /**
+     * @param int $questionId
+     * @return bool
+     * @throws \Magento\Framework\Exception\NoSuchEntityException
+     * @throws \Magento\Framework\Exception\CouldNotDeleteException
+     */
+    public function deleteById(int $questionId): bool;
+}
 ```
 
-In the above example, we have defined a route with the URL `/V1` and the HTTP method `GET`. You can have
-multiple `route` elements within the `routes` element, each representing a different URL endpoint.
-
-## Service
-
-The `service` element represents a specific service or resource in your web API. It defines the URL endpoint for
-accessing that service and also contains the methods associated with that service.
-
-Example:
+`QuestionInterface` is a data interface with getters and setters (`getQuestionId()`, `setQuestionId()`, ...); `CustomerQuestionsInterface::getList(int $customerId)` returns `\Vendor\Module\Api\Data\QuestionInterface[]`. Map the interfaces to their implementations in `etc/di.xml`:
 
 ```xml
-<service class="Magento\Catalog\Api\ProductRepositoryInterface" method="get">
-    <!-- Method definitions go here -->
-</service>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="Vendor\Module\Api\QuestionRepositoryInterface" type="Vendor\Module\Model\QuestionRepository"/>
+    <preference for="Vendor\Module\Api\CustomerQuestionsInterface" type="Vendor\Module\Model\CustomerQuestions"/>
+    <preference for="Vendor\Module\Api\Data\QuestionInterface" type="Vendor\Module\Model\Question"/>
+</config>
 ```
 
-In the above example, we have defined a service with the class `Magento\Catalog\Api\ProductRepositoryInterface` and the
-method `get`. This service represents the product repository in the catalog API. You can have multiple `service`
-elements within a `route` element, each representing a different service or resource.
+## Reference
 
-## Method
+### routes
 
-The `method` element defines a specific method within a service. It represents an individual API endpoint that can be
-accessed to perform a specific action. The `method` element contains attributes such as `name` and `entityType` that
-further configure the behavior of the method.
+The root element. Contains any number of `route` elements.
 
-Example:
+### route
 
-```xml
-<method name="get" entity_type="Magento\Catalog\Api\Data\ProductInterface">
-    <!-- Method configuration goes here -->
-</method>
+Child of `routes`. Contains `service`, `resources` and `data`, in this order.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `url` | yes | Path after `/rest/<store_code>`, starting with the version, for example `/V1/vendor-faq/questions/:questionId`. Segments starting with `:` are parameters. |
+| `method` | yes | `GET`, `POST`, `PUT` or `DELETE`. `PATCH` isn't supported. |
+| `secure` | no | `true` rejects requests that don't use HTTPS with HTTP 400 "Operation allowed only in HTTPS". Behind a proxy that terminates TLS, a request counts as HTTPS if it carries the offloader header (`X-Forwarded-Proto: https` by default). Default `false`. |
+| `soapOperation` | no | SOAP operation name, if it differs from the method name. Core uses it for the `/V1/customers/me` routes (`getSelf`, `saveSelf`, `getMyDefaultBillingAddress`, `getMyDefaultShippingAddress`), which call the same methods as the Admin routes. |
+
+### service
+
+Child of `route`. The schema makes it optional, but every route needs one.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `class` | yes | Service contract interface, for example `Vendor\Module\Api\QuestionRepositoryInterface`. |
+| `method` | yes | Public method of that interface. |
+
+### resources and resource
+
+`resources` is a child of `route` and contains one or more `resource` elements. A caller needs all listed resources.
+
+| Attribute (of `resource`) | Required | Description |
+|-----------|----------|-------------|
+| `ref` | yes | An ACL resource id from `acl.xml`, such as `Vendor_Module::faq_questions`, or one of two special values: `self` allows a customer authenticated with a customer token (Admin tokens pass the check too, but then `%customer_id%` is empty), `anonymous` allows every caller without authentication. |
+
+> **Warning**
+> `anonymous` routes are public. Never use `anonymous` or `self` for methods that take a customer or cart ID from the request; force the ID with a `data` parameter instead.
+
+### data and parameter
+
+`data` is an optional child of `route` and contains `parameter` elements, which set method parameters on the server side.
+
+| Attribute (of `data`) | Required | Description |
+|-----------|----------|-------------|
+| `input-array-size-limit` | no | Non-negative integer: maximum number of items in input arrays for this route. |
+
+| Attribute (of `parameter`) | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Parameter name. Use dots for nested values: `customer.id` sets `id` inside the `customer` parameter. |
+| `force` | no | `true`: always use this value, even if the request contains one. `false` (default): use it only when the request doesn't send the parameter. |
+
+The text of `parameter` is the value: a literal, or one of these placeholders:
+
+| Placeholder | Replaced with | Declared in |
+|-------------|---------------|-------------|
+| `%customer_id%` | ID of the customer who owns the token | `Magento_Webapi` |
+| `%customer_group_id%` | That customer's group ID | `Magento_Customer` |
+| `%customer_website_id%` | That customer's website ID | `Magento_Customer` |
+| `%customer_store_id%` | That customer's store ID | `Magento_Customer` |
+| `%cart_id%` | ID of that customer's active cart | `Magento_Quote` |
+
+## Call the routes
+
+Get a customer token, then call the `self` route with it:
+
+```bash
+TOKEN=$(curl -s -X POST https://example.com/rest/V1/integration/customer/token \
+  -H 'Content-Type: application/json' \
+  -d '{"username": "jane@example.com", "password": "secret-password"}' | tr -d '"')
+
+curl -s https://example.com/rest/default/V1/vendor-faq/mine/questions \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
-In the above example, we have defined a method with the name `get` and
-the `entity_type` `Magento\Catalog\Api\Data\ProductInterface`. This method allows you to retrieve product information.
-You can have multiple `method` elements within a `service` element, each representing a different method or action.
+Routes protected by an ACL resource need an Admin user token or an integration (System > Extensions > Integrations) whose role allows that resource. See [REST APIs](/docs/{{version}}/rest-apis) for authentication.
 
-## Conclusion
+## Related pages
 
-The `webapi.xml` file is a powerful configuration file that allows you to define and customize web APIs in your Magento
-2 module. By understanding the structure and elements of this file, you can effectively configure the behavior and
-access controls of your web APIs. Use the provided examples and code snippets as a guide to create your own `webapi.xml`
-file and harness the full potential of web APIs in your Magento 2 project.
+- [REST APIs](/docs/{{version}}/rest-apis)
+- [Service contracts](/docs/{{version}}/service-contracts)
+- [acl.xml](/docs/{{version}}/acl_xml)
+- [di.xml](/docs/{{version}}/di_xml)
+- [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml)
+- [GraphQL APIs](/docs/{{version}}/graphql-apis)

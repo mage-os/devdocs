@@ -1,160 +1,306 @@
-# `system.xml` Reference Documentation
+---
+description: system.xml reference for Mage-OS. Add tabs, sections, groups and fields to Stores > Configuration, with source and backend models, depends and ACL.
+keywords: Mage-OS, system.xml, store configuration, section, group, field, source_model, backend_model, depends, config_path, canRestore
+---
+
+# system.xml
 
 [TOC]
 
-System.xml is a powerful configuration file used in PHP and Magento 2 to define system-level settings and
-configurations. This file plays a crucial role in customizing the behavior and appearance of applications built on these
-platforms. In this reference guide, we will explore the structure, syntax, and usage of system.xml, along with practical
-examples to demonstrate its capabilities.
+`system.xml` adds tabs, sections, groups and fields to Stores > Settings > Configuration in the Admin. `Magento\Config\Model\Config\Structure` reads it. Saved values are stored in the `core_config_data` table, and the default values come from the module's `etc/config.xml`. The structure is cached in the `config` cache, so run `bin/magento cache:clean config` after a change.
 
-## Introduction to System.xml
+## Location and merging
 
-System.xml is a configuration file that allows developers to define custom settings and configurations for PHP
-applications, particularly those built on the Magento 2 platform. It provides a structured approach to manage various
-aspects of application behavior, such as enabling/disabling features, setting default values, and specifying user
-interface options.
+- Path: `<module>/etc/adminhtml/system.xml`. A large file can be split: `<include path="Vendor_Module::system/payment.xml"/>` loads `etc/adminhtml/system/payment.xml`, whose root element is `<include>` (schema `urn:magento:module:Magento_Config:etc/system_include.xsd`). `Magento_Paypal` uses this.
+- Files merge by `tab` `id`, `section` `id`, `group` `id`, `field` `id` and `depends/field` `id`. If you reuse a core `id`, your element merges into the core one; a `section id="general"` with your own `<tab>` moves the core General section to your tab. Use your own ids.
+- Schema: `urn:magento:module:Magento_Config:etc/system_file.xsd`.
+- A field's value is stored under the path `<section id>/<group id>/<field id>`, for example `vendor_faq/general/enabled`. In nested groups, every group `id` is part of the path.
 
-The system.xml file is typically located in the "etc" directory of a Magento 2 module, following the file naming
-convention: `<Module_Root>/etc/adminhtml/system.xml`. This file is XML-based, which means it follows the XML syntax and
-requires strict adherence to its rules.
+## Example
 
-## Structure and Syntax
-
-The system.xml file follows a hierarchical structure that consists of sections, groups, and fields. The root element of
-this file is `<config>`, and it contains one or more `<section>` elements, each representing a separate configuration
-section.
-
-Here is an example of a basic system.xml file structure:
+A module with its own tab and section. `etc/adminhtml/system.xml`:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
     <system>
-        <section>
-            <!-- Configuration section content goes here -->
+        <tab id="vendor" translate="label" sortOrder="400">
+            <label>Vendor</label>
+        </tab>
+        <section id="vendor_faq" translate="label" type="text" sortOrder="10"
+                 showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>FAQ</label>
+            <tab>vendor</tab>
+            <resource>Vendor_Module::faq_config</resource>
+            <group id="general" translate="label" type="text" sortOrder="10"
+                   showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>General</label>
+                <field id="enabled" translate="label" type="select" sortOrder="10"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Enable FAQ</label>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="layout" translate="label comment" type="select" sortOrder="20"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>List Layout</label>
+                    <comment>How questions are shown on the FAQ page.</comment>
+                    <source_model>Vendor\Module\Model\Config\Source\ListLayout</source_model>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+                <field id="page_size" translate="label" type="text" sortOrder="30"
+                       showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Questions per Page</label>
+                    <validate>required-entry validate-digits validate-greater-than-zero</validate>
+                    <depends>
+                        <field id="enabled">1</field>
+                    </depends>
+                </field>
+            </group>
+            <group id="api" translate="label" type="text" sortOrder="20" showInDefault="1">
+                <label>Search Service</label>
+                <field id="api_key" translate="label" type="obscure" sortOrder="10" showInDefault="1">
+                    <label>API Key</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                </field>
+                <field id="endpoint" translate="label" type="text" sortOrder="20" showInDefault="1">
+                    <label>Endpoint URL</label>
+                    <validate>validate-url</validate>
+                    <config_path>vendor_faq/api/url</config_path>
+                </field>
+            </group>
         </section>
     </system>
 </config>
 ```
 
-Within each `<section>`, you can define multiple `<group>` elements, which further organize configuration fields.
-Finally, within each `<group>`, you can define individual `<field>` elements to represent specific configuration
-options.
+- The section has its own tab and `id`, so nothing merges into core sections.
+- `layout` and `page_size` are only shown when `enabled` is Yes.
+- `api_key` is shown as a password field and stored encrypted.
+- `endpoint` was renamed from an older field `url`; `config_path` keeps reading and writing the old path `vendor_faq/api/url`.
 
-## Defining Configuration Sections
-
-Configuration sections group related settings together and provide a logical organization within the system.xml file.
-Each `<section>` element must contain a unique `id` attribute to identify the section.
-
-Here is an example of defining a configuration section named "General" with an associated group:
+The section is visible only to admin users whose role allows `Vendor_Module::faq_config`. Declare it in `etc/acl.xml` below `Magento_Config::config`:
 
 ```xml
-<section id="general" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
-    <label>General Settings</label>
-    <tab>my_custom_tab</tab>
-    <resource>Vendor_Module::config_general</resource>
-    <group id="general_group" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
-        <!-- Field definitions go here -->
-    </group>
-</section>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="Vendor_Module::faq_config" title="FAQ Section" translate="title"/>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>
 ```
 
-In the above example, we have specified various attributes for the `<section>` element:
-
-- `id`: A unique identifier for the section.
-- `translate`: A translation key for the section label.
-- `type`: The type of section (e.g., text, number).
-- `sortOrder`: The position of the section in relation to other sections.
-- `showInDefault`, `showInWebsite`, and `showInStore`: Flags indicating whether the section should be visible in various
-  configuration scopes (default, website, store).
-- `label`: The label displayed for the section in the configuration UI.
-- `tab`: The tab under which the section should be displayed in the configuration UI.
-- `resource`: The ACL resource required to access the section.
-
-## Adding Configuration Fields
-
-Configuration fields represent specific settings within a section and are defined inside `<group>` elements.
-Each `<field>` element must have a unique `id` attribute to identify the field.
-
-Here is an example of defining a text field within a group:
+Default values go into `etc/config.xml`. The "Use system value" checkbox (`canRestore="1"`) restores these values:
 
 ```xml
-<field id="my_text_field" translate="label" type="text" sort_order="10" show_in_default="1" show_in_website="1"
-       show_in_store="1">
-    <label>My Text Field</label>
-    <comment>This is a sample text field.</comment>
-    <backend_model>Vendor\Module\Model\Config\Backend\MyTextField</backend_model>
-    <validate>validate-length maximum-length-255</validate>
-</field>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <vendor_faq>
+            <general>
+                <enabled>0</enabled>
+                <layout>accordion</layout>
+                <page_size>20</page_size>
+            </general>
+            <api>
+                <url>https://search.example.com/v1</url>
+            </api>
+        </vendor_faq>
+    </default>
+</config>
 ```
 
-In the above example, we have specified various attributes for the `<field>` element:
+The source model of the `layout` field implements `Magento\Framework\Data\OptionSourceInterface`. The older `Magento\Framework\Option\ArrayInterface` is deprecated.
 
-- `id`: A unique identifier for the field.
-- `translate`: A translation key for the field label.
-- `type`: The type of field (e.g., text, select, checkbox).
-- `sort_order`: The position of the field in relation to other fields within the group.
-- `show_in_default`, `show_in_website`, and `show_in_store`: Flags indicating whether the field should be visible in
-  various configuration scopes (default, website, store).
-- `label`: The label displayed for the field in the configuration UI.
-- `comment`: Additional information or description for the field.
-- `backend_model`: The backend model responsible for handling the field's value.
-- `validate`: Validation rules to enforce on the field's value.
+```php
+<?php
 
-## Using Field Types
+declare(strict_types=1);
 
-System.xml supports various field types to cater to different requirements. Some commonly used field types
-include `text`, `select`, `checkbox`, `textarea`, and `multiselect`. Each field type has specific attributes and options
-that can be set.
+namespace Vendor\Module\Model\Config\Source;
 
-Here is an example of defining a select field:
+use Magento\Framework\Data\OptionSourceInterface;
 
-```xml
-<field id="my_select_field" translate="label" type="select" sort_order="20" show_in_default="1" show_in_website="1"
-       show_in_store="1">
-    <label>My Select Field</label>
-    <source_model>Vendor\Module\Model\Config\Source\Options</source_model>
-</field>
+class ListLayout implements OptionSourceInterface
+{
+    /**
+     * @return array<int, array{value: string, label: \Magento\Framework\Phrase}>
+     */
+    public function toOptionArray(): array
+    {
+        return [
+            ['value' => 'accordion', 'label' => __('Accordion')],
+            ['value' => 'list', 'label' => __('Plain list')],
+        ];
+    }
+}
 ```
 
-In the above example, the `source_model` attribute specifies a model that provides options for the select field. The
-model should implement the `Magento\Framework\Option\ArrayInterface` interface to retrieve the available options.
+## Reference
 
-## Validation and Sanitization
+### config and system
 
-System.xml allows you to define validation rules for fields to ensure that the entered values meet specific criteria.
-These rules are specified using the `<validate>` element within the `<field>` definition.
+`config` is the root element and contains exactly one `system` element. `system` contains `tab`, `section` and `include` elements in any order.
 
-Here is an example of defining validation rules for a text field:
+### tab
 
-```xml
-<field id="my_text_field" translate="label" type="text" sort_order="10" show_in_default="1" show_in_website="1"
-       show_in_store="1">
-    <label>My Text Field</label>
-    <validate>validate-length maximum-length-255</validate>
-</field>
+A heading in the left column of the configuration page. Contains one `label`.
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Tab id. Allowed characters: `[a-zA-Z0-9_]`, at least 2. Core tabs: `general`, `catalog`, `customer`, `sales`, `service`, `advanced`, `security`. |
+| `translate` | no | `label` to translate the label. |
+| `sortOrder` | no | Position (number). |
+| `class` | no | CSS class of the tab. |
+
+### Attributes of section, group and field
+
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Allowed characters: `[a-zA-Z0-9_]`, at least 2. Part of the config path. |
+| `translate` | no | Child elements to translate, for example `label` or `label comment`. |
+| `type` | no | For fields, the input type (see [Field types](#field-types)). Sections and groups use `text`. |
+| `sortOrder` | no | Position among siblings (number). |
+| `showInDefault` | no | `1` shows the element in the Default Config scope. |
+| `showInWebsite` | no | `1` shows the element in website scope. |
+| `showInStore` | no | `1` shows the element in store view scope. |
+| `canRestore` | no | `1` adds the "Use system value" checkbox, which falls back to the value from `config.xml`. |
+| `extends` | no | Path of another element whose definition this one copies and extends. |
+| `advanced` | no | Boolean. No core `system.xml` uses it. |
+
+### section
+
+Child of `system`. A page of the configuration. Child elements:
+
+| Element | Description |
+|---------|-------------|
+| `label` | Name in the tab. |
+| `tab` | `id` of the tab the section appears in. |
+| `resource` | ACL resource that an admin user needs to see and save the section, for example `Vendor_Module::faq_config`. |
+| `group` | A fieldset on the page. |
+| `class`, `header_css` | CSS classes of the section. |
+| `frontend_model` | Block class that renders the section. |
+| `include` | Include another file (`path="Vendor_Module::system/file.xml"`). |
+
+### group
+
+Child of `section` or of another `group`. Rendered as a collapsible fieldset. Child elements:
+
+| Element | Description |
+|---------|-------------|
+| `label`, `comment` | Heading and text below it. |
+| `field`, `group` | Fields and nested groups. |
+| `depends` | Show the whole group only for certain values of other fields. |
+| `frontend_model` | Block class that renders the group. |
+| `fieldset_css` | CSS class of the fieldset. |
+| `clone_model`, `clone_fields` | Repeat the group's fields for each item that the clone model returns. |
+| `help_url`, `more_url`, `demo_link` | Links shown with the group. |
+| `hide_in_single_store_mode` | `1` hides the group in single-store mode. |
+| `attribute` | Extra data for the renderer (`type` attribute required). |
+| `include` | Include another file. |
+
+### field
+
+Child of `group`. Child elements:
+
+| Element | Description |
+|---------|-------------|
+| `label`, `comment`, `tooltip`, `hint` | Texts. `comment` may take a `model` attribute with a class that generates the text. |
+| `source_model` | Class implementing `Magento\Framework\Data\OptionSourceInterface` that returns the options of `select` and `multiselect` fields. Core examples: `Magento\Config\Model\Config\Source\Yesno`, `Magento\Config\Model\Config\Source\Enabledisable`, `Magento\Config\Model\Config\Source\Email\Identity`. |
+| `options` | Inline options instead of a source model: `<options><option label="Accordion">accordion</option></options>`. |
+| `backend_model` | Class that processes the value on save and load, for example `Magento\Config\Model\Config\Backend\Encrypted` (encrypts), `Magento\Config\Model\Config\Backend\Serialized\ArraySerialized` (rows of a dynamic table), `Magento\Config\Model\Config\Backend\Image` and `Magento\Config\Model\Config\Backend\File` (uploads). |
+| `frontend_model` | Block class that renders the field, for example a dynamic table. |
+| `frontend_class` | CSS class of the input. |
+| `validate` | Space-separated Admin form validation rules, for example `required-entry validate-digits validate-url`. |
+| `config_path` | Store the value under another path. Exactly three segments: `section/group/field`. |
+| `depends` | Show the field only for certain values of other fields. |
+| `can_be_empty` | `1` lets a `multiselect` be saved with nothing selected. |
+| `if_module_enabled` | Show the field only if this module is enabled. |
+| `upload_dir` | Target directory of `image` and `file` uploads; attributes `config` and `scope_info`. |
+| `base_url` | Base URL of uploaded files; attributes `type` and `scope_info`. |
+| `button_url`, `button_label` | Target and label of a button field. |
+| `more_url`, `demo_url` | Links shown with the field. |
+| `hide_in_single_store_mode` | `1` hides the field in single-store mode. |
+| `source_service`, `attribute`, `requires` | Options from a service, extra renderer data and required fields. |
+
+### depends
+
+Child of `group` or `field`. Contains `field` elements; the element is shown only if all of them match. The text of each `field` is the value it must have.
+
+| Attribute (of `depends/field`) | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | A field in the same group (`enabled`), a full path (`vendor_faq/general/enabled`) or a path with `*` for the current section or group (`*/general/enabled`). |
+| `separator` | no | Splits the text into several allowed values, for example `separator=","` with `grid,list`. |
+| `negative` | no | `1` inverts the condition: show the element unless the field has one of the values. |
+
+### Field types
+
+`type` takes the element types of `Magento\Framework\Data\Form\Element\Factory`. The usual ones in configuration are `text`, `textarea`, `select`, `multiselect`, `obscure` (masked, combine it with the `Encrypted` backend model), `password`, `image`, `file`, `time`, `label` and `editor`.
+
+## Read the values
+
+Read values with `Magento\Framework\App\Config\ScopeConfigInterface`. The value of a field with the `Encrypted` backend model comes back decrypted if you declare the same backend model for its path in `etc/config.xml`, as [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development) shows. Without that declaration you get the encrypted string.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Store\Model\ScopeInterface;
+
+class Config
+{
+    private const XML_PATH_ENABLED = 'vendor_faq/general/enabled';
+    private const XML_PATH_PAGE_SIZE = 'vendor_faq/general/page_size';
+
+    public function __construct(
+        private readonly ScopeConfigInterface $scopeConfig
+    ) {
+    }
+
+    public function isEnabled(?int $storeId = null): bool
+    {
+        return $this->scopeConfig->isSetFlag(self::XML_PATH_ENABLED, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+
+    public function getPageSize(?int $storeId = null): int
+    {
+        return (int) $this->scopeConfig->getValue(self::XML_PATH_PAGE_SIZE, ScopeInterface::SCOPE_STORE, $storeId);
+    }
+}
 ```
 
-In the above example, we have used the `validate-length` validation rule to enforce a maximum length of 255 characters
-for the field's value.
+Set values from the command line, for example in deployment scripts:
 
-## System.xml in Magento 2
+```bash
+bin/magento config:set vendor_faq/general/enabled 1
+bin/magento config:set --scope=websites --scope-code=base vendor_faq/general/page_size 10
+bin/magento config:show vendor_faq/general/enabled
+```
 
-In Magento 2, system.xml plays a vital role in configuring the behavior and appearance of modules. It allows merchants
-to customize the settings of extensions and provides a user-friendly interface to manage these configurations.
+`config:set` only accepts paths that a `system.xml` declares; for a field with `config_path`, the value is stored under that path. `config:set --lock-env` writes the value to `app/etc/env.php` and `--lock-config` to `app/etc/config.php`; locked fields can't be changed in the Admin.
 
-By defining sections, groups, and fields in system.xml, you can create a comprehensive configuration interface for your
-module, enabling users to modify settings according to their specific needs.
+## Related pages
 
-Magento 2 also provides various additional features and elements that can be combined with system.xml to enhance the
-configuration experience, such as tabs, ACL resources, and scopes.
-
-## Conclusion
-
-System.xml is a powerful configuration file used in PHP and specifically in Magento 2 to define system-level settings
-and configurations. This reference guide has provided an overview of the file's structure, syntax, and usage, along with
-practical examples.
-
-Understanding system.xml is essential for developing and customizing Magento 2 modules, as it allows you to define and
-manage configuration options for your extensions. By leveraging the features and techniques discussed, you can create
-flexible and user-friendly applications that meet the unique requirements of your clients.
+- [acl.xml](/docs/{{version}}/acl_xml)
+- [menu.xml](/docs/{{version}}/menu_xml)
+- [Basic configuration](/docs/{{version}}/basic-configuration)
+- [CLI commands](/docs/{{version}}/cli-commands)
+- [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)

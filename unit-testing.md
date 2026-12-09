@@ -1,265 +1,270 @@
-# Unit Testing in Magento 2
+---
+description: Write and run PHPUnit 12 unit tests for Mage-OS 4 modules, with stubs, mocks, attributes, data providers and code coverage.
+keywords: Mage-OS, unit testing, PHPUnit 12, test doubles, stubs, mocks, data provider, attributes, dev:tests:run, code coverage
+---
+
+# Unit testing
 
 [TOC]
 
-## Overview
+A unit test checks one class in isolation. You replace the class's dependencies with test doubles, so the test needs no
+database, no installed store and runs in milliseconds. Mage-OS 4.0 uses PHPUnit 12.5: the project's `composer.json`
+requires `phpunit/phpunit` `^12.0` in `require-dev`, and the PHPUnit configuration for unit tests ships in
+`dev/tests/unit/phpunit.xml.dist`.
 
-Unit testing is a critical part of software development. It involves testing individual units of code (such as functions
-or methods) to ensure they perform as expected. In Magento 2, PHPUnit is the testing framework used for writing and
-executing unit tests.
+## Where unit tests live
 
-Magento 2 has a solid structure for unit tests that separates them from other types of tests (like integration,
-functional, and performance tests). In a typical Magento 2 module, the unit tests are located in the `Test/Unit`
-directory of the module.
+Put the tests in your module's `Test/Unit` directory and mirror the path of the class under test:
 
-## Setup and Configuration
+| Class | Test |
+|-------|------|
+| `app/code/Vendor/Module/Model/FreeShippingHint.php` | `app/code/Vendor/Module/Test/Unit/Model/FreeShippingHintTest.php` |
+| `Vendor\Module\Model\FreeShippingHint` | `Vendor\Module\Test\Unit\Model\FreeShippingHintTest` |
 
-Before you begin, ensure you have PHPUnit installed. Magento 2 recommends using the latest stable PHPUnit version
-supported by your PHP installation.
+The file name matches the class name, and the class name ends with `Test`. A module installed with Composer keeps the same
+layout inside its package, for example `vendor/acme/module-free-shipping-hint/Test/Unit`.
 
-You can install PHPUnit globally or as a part of your project via Composer. The following command installs PHPUnit
-globally:
+## Run unit tests
 
-```bash
-composer global require phpunit/phpunit
-```
-
-After installing PHPUnit, validate the installation by checking the version:
-
-```bash
-phpunit --version
-```
-
-## Creating a Unit Test
-
-In this section, we'll create a simple unit test for a hypothetical SampleModule in Magento 2.
-
-1. Navigate to your module's directory and create a new Test/Unit directory if it doesn't exist.
+Run PHPUnit from `dev/tests/unit` with the project's own binary. PHPUnit reads `phpunit.xml.dist` from the current
+directory, and the Allure extension in that configuration finds its settings only from there. Started from the project
+root with `-c dev/tests/unit/phpunit.xml.dist`, PHPUnit reports a runner warning about `allure/allure.config.php` and
+exits with code 1, even when all tests pass. If you develop with Docker, run the commands inside the PHP container.
 
 ```bash
-mkdir -p app/code/Vendor/SampleModule/Test/Unit
+cd dev/tests/unit
+../../../vendor/bin/phpunit ../../../app/code/Vendor/Module/Test/Unit
 ```
 
-2. Inside the `Test/Unit` directory, create a new test class. In this case, we'll create `SampleTest.php`:
+Always pass the path to your tests. Without a path, the configuration runs all of its test suites, and they include the
+unit tests of every core module in `vendor/mage-os`.
+
+Useful variations, also run from `dev/tests/unit`:
+
+```bash
+# One test method (the filter is a regular expression)
+../../../vendor/bin/phpunit --filter testRemainingAmount ../../../app/code/Vendor/Module/Test/Unit
+
+# Readable output, one line per test
+../../../vendor/bin/phpunit --testdox ../../../app/code/Vendor/Module/Test/Unit
+
+# A module installed with Composer
+../../../vendor/bin/phpunit ../../../vendor/acme/module-free-shipping-hint/Test/Unit
+```
+
+`bin/magento dev:tests:run unit` runs the core unit test suite and the unit tests of the test frameworks themselves. It
+passes extra PHPUnit options through `-c`, written without spaces:
+
+```bash
+bin/magento dev:tests:run unit -c'--filter=FreeShippingHintTest'
+```
+
+Don't rely on its result for your own tests: in Mage-OS 4.0 it ends with `FAILED` even when they pass. The core suite
+triggers four PHPUnit warnings about the version requirements of a core test, and with a filter the two framework suites
+find no tests, which PHPUnit 12 also treats as a failure.
+
+In PhpStorm, select `dev/tests/unit/phpunit.xml.dist` as the default configuration file of the PHPUnit test framework
+settings, then run tests from the gutter icons.
+
+## Write a unit test
+
+The example tests a small class that tells customers how much more they need to spend to get free shipping. It reads the
+settings of the core Free Shipping carrier and formats the amount with the store currency.
+
+### The class under test
 
 ```php
 <?php
 declare(strict_types=1);
 
-namespace Vendor\SampleModule\Test\Unit;
+namespace Vendor\Module\Model;
 
-class SampleTest extends \PHPUnit\Framework\TestCase
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Pricing\PriceCurrencyInterface;
+use Magento\Store\Model\ScopeInterface;
+
+class FreeShippingHint
 {
-    public function testSampleMethod(): void
+    private const XML_PATH_ACTIVE = 'carriers/freeshipping/active';
+    private const XML_PATH_MINIMUM_AMOUNT = 'carriers/freeshipping/free_shipping_subtotal';
+
+    public function __construct(
+        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly PriceCurrencyInterface $priceCurrency
+    ) {
+    }
+
+    /**
+     * Amount still missing for free shipping, or null when free shipping is disabled.
+     */
+    public function getRemainingAmount(float $subtotal, ?string $storeCode = null): ?float
     {
-        $this->assertEquals(10, 5 + 5);
+        if (!$this->scopeConfig->isSetFlag(self::XML_PATH_ACTIVE, ScopeInterface::SCOPE_STORE, $storeCode)) {
+            return null;
+        }
+
+        $minimumAmount = (float) $this->scopeConfig->getValue(
+            self::XML_PATH_MINIMUM_AMOUNT,
+            ScopeInterface::SCOPE_STORE,
+            $storeCode
+        );
+
+        return max(0.0, round($minimumAmount - $subtotal, 2));
+    }
+
+    public function getMessage(float $subtotal, ?string $storeCode = null): ?string
+    {
+        $remainingAmount = $this->getRemainingAmount($subtotal, $storeCode);
+        if ($remainingAmount === null || $remainingAmount === 0.0) {
+            return null;
+        }
+
+        return (string) __(
+            'Add %1 more to get free shipping.',
+            $this->priceCurrency->format(
+                $remainingAmount,
+                false,
+                PriceCurrencyInterface::DEFAULT_PRECISION,
+                $storeCode
+            )
+        );
     }
 }
 ```
 
-In this example, `testSampleMethod` is a simple test case that asserts whether `5 + 5` equals `10`.
-
-## Running Unit Tests
-
-To run the unit test, use the phpunit command from the root directory of your Magento 2 installation:
-
-```bash
-./vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/Vendor/SampleModule/Test/Unit
-```
-
-This command tells PHPUnit to use the configuration specified in phpunit.xml.dist and run the tests located
-in `app/code/Vendor/SampleModule/Test/Unit`.
-
-To run an entire suite (i.e., all tests in a directory), specify the directory path:
-
-```bash
-./vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/Vendor/SampleModule/Test/Unit
-```
-
-The output should look something like this:
-
-```bash
-PHPUnit X.X.X by Sebastian Bergmann and contributors.
-
-.                                       1 / 1 (100%)
-
-Time: X ms, Memory: X MB
-
-OK (1 test, 1 assertion)
-```
-
-## Run Unit Tests within PHPStorm
-
-To run tests within PHPStorm, follow these steps:
-
-Open the `Settings/Preferences` dialog (`Ctrl+Alt+S`), go to `Languages & Frameworks | PHP | Test Frameworks`.
-Click `+`, and choose `PHPUnit Local`.
-Configure the PHPUnit library and settings.
-After the configuration, go to your test, right-click on it and select Run `test-name`.
-
-## Write Testable Code
-
-Writing testable code involves designing your code in a way that makes it easier to isolate and test individual units.
-Some tips for writing testable code include:
-
-**Single Responsibility**: Each method/class should have a single responsibility. It should do one thing and do it well.
-**Avoid Static Methods**: Static methods can't be mocked or stubbed, making them difficult to test.
-**Dependency Injection**: Using dependency injection helps make your code more flexible and easier to test.
-
-## Best Practices
-
-**Use Descriptive Test Method Names**: The method name should describe what the test does. For example,
-`testUserIsCreatedWithValidInput` is descriptive and you can understand what the test does by looking at its name.
-**One Assertion Per Test Method**: Ideally, each test should only have one assertion. This makes the tests more readable
-and
-errors easier to pinpoint.
-**Don't Test Everything**: It's important to note that not all code needs to be tested. If it's already being tested
-elsewhere or it's part of the framework's functionality, there's usually no need to test it again.
-
-
-## Mocking
-
-Mocking is a process used in unit testing when the unit of code has external dependencies. A mock object is a dummy
-implementation that simulates the behavior of a real object.
+### The test
 
 ```php
 <?php
-namespace Vendor\SampleModule\Test\Unit;
+declare(strict_types=1);
 
+namespace Vendor\Module\Test\Unit\Model;
+
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Pricing\PriceCurrencyInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
-use PHPUnit\Framework\MockObject\MockObject;
-use Vendor\SampleModule\Model\Sample;
+use Vendor\Module\Model\FreeShippingHint;
 
-class SampleTest extends TestCase
+#[CoversClass(FreeShippingHint::class)]
+class FreeShippingHintTest extends TestCase
 {
-    /**
-    * @var MockObject
-    */
-    private $sampleMock;
+    private ScopeConfigInterface&Stub $scopeConfig;
 
     protected function setUp(): void
     {
-        $this->sampleMock = $this->getMockBuilder(Sample::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $this->scopeConfig = $this->createStub(ScopeConfigInterface::class);
     }
 
-    public function testSampleMethod()
+    #[DataProvider('subtotalProvider')]
+    public function testRemainingAmount(float $subtotal, float $expected): void
     {
-        $this->sampleMock->method('getNumber')
-            ->willReturn(5);
+        $this->enableFreeShippingFrom('50');
+        $hint = new FreeShippingHint($this->scopeConfig, $this->createStub(PriceCurrencyInterface::class));
 
-        $this->assertEquals(10, $this->sampleMock->getNumber() + 5);
+        self::assertSame($expected, $hint->getRemainingAmount($subtotal));
+    }
+
+    public static function subtotalProvider(): array
+    {
+        return [
+            'below the minimum' => [20.0, 30.0],
+            'just below the minimum' => [49.5, 0.5],
+            'exactly the minimum' => [50.0, 0.0],
+            'above the minimum' => [80.0, 0.0],
+        ];
+    }
+
+    public function testNoHintWhenFreeShippingIsDisabled(): void
+    {
+        $this->scopeConfig->method('isSetFlag')->willReturn(false);
+        $hint = new FreeShippingHint($this->scopeConfig, $this->createStub(PriceCurrencyInterface::class));
+
+        self::assertNull($hint->getRemainingAmount(20.0));
+        self::assertNull($hint->getMessage(20.0));
+    }
+
+    public function testMessageContainsTheFormattedRemainingAmount(): void
+    {
+        $this->enableFreeShippingFrom('50');
+        $priceCurrency = $this->createMock(PriceCurrencyInterface::class);
+        $priceCurrency->expects(self::once())
+            ->method('format')
+            ->with(30.0, false, PriceCurrencyInterface::DEFAULT_PRECISION, null)
+            ->willReturn('$30.00');
+        $hint = new FreeShippingHint($this->scopeConfig, $priceCurrency);
+
+        self::assertSame('Add $30.00 more to get free shipping.', $hint->getMessage(20.0));
+    }
+
+    private function enableFreeShippingFrom(string $minimumAmount): void
+    {
+        $this->scopeConfig->method('isSetFlag')->willReturn(true);
+        $this->scopeConfig->method('getValue')->willReturn($minimumAmount);
     }
 }
 ```
 
-In this example, `Sample::class` is a dependency of the unit being tested. We create a mock for this dependency and
-define
-its behavior to return `5` when getNumber is called.
+What the test does right:
 
-## DocBlock Annotations
+- It tests `FreeShippingHint`, not the test doubles. Every assertion checks a value that the class computes: the
+  remaining amount, the `null` result, and the message the class builds around the formatted price.
+- It creates the class with `new` and passes the doubles to the constructor. Unit tests never use the object manager.
+- `createStub()` creates doubles that only feed values in, such as the configuration. `createMock()` with `expects()`
+  is for interactions you want to verify, such as "the class formats exactly 30.0". PHPUnit 12.5 reports a notice for
+  a mock object without expectations and deprecates `with()` on stubs, so pick the right one.
+- The data provider is `public static` and names its data sets, so a failure reads "below the minimum" instead of
+  "data set #0". `--testdox` prints them as `Remaining amount with below the minimum`.
+- `__()` works in unit tests: the unit test bootstrap renders phrases with their placeholders replaced and without
+  translation.
 
-DocBlocks or PHPDoc comments are used to provide metadata for your codebase. These comments can be parsed by tools to
-generate human-readable documentation.
+## PHPUnit 12 changes that break older tests
 
-PHPUnit uses these annotations to control the behavior of your tests. Here are some commonly used annotations:
+PHPUnit 12 no longer reads docblock annotations, and it doesn't warn about them either. A method marked `@dataProvider`
+runs without arguments and fails with `ArgumentCountError: Too few arguments`, a method marked `@test` whose name doesn't
+start with `test` doesn't run at all, `@depends` passes no value, and `--group` doesn't find tests marked `@group`.
+Replace the annotations with the attributes from the `PHPUnit\Framework\Attributes` namespace:
 
-- `@test`: This annotation can be used to mark a method as a test method.
-- `@dataProvider`: This annotation can be used to specify a method that returns data for a test.
-- `@depends`: This annotation can be used to specify that a test depends on another test.
-- `@group`: This annotation allows you to group tests together so you can run a set of tests separately from others.
+| PHPUnit 9 and older | PHPUnit 12 |
+|---------------------|------------|
+| `@test` | `#[Test]`, or start the method name with `test` |
+| `@dataProvider additionProvider` | `#[DataProvider('additionProvider')]`; the provider must be `public static` |
+| `@depends testCreate` | `#[Depends('testCreate')]` |
+| `@group slow` | `#[Group('slow')]` |
+| `@covers \Vendor\Module\Model\FreeShippingHint` | `#[CoversClass(FreeShippingHint::class)]` |
 
-Example:
+Also check older tests for these patterns:
 
-```php
-/**
- * @test
- * @dataProvider additionProvider
- */
-public function testAdd($a, $b, $expected)
-{
-    $this->assertEquals($expected, $a + $b);
-}
+- `setUp()` and `tearDown()` must declare the `void` return type.
+- `withConsecutive()` was removed in PHPUnit 10. Use `willReturnMap()` or a `willReturnCallback()` that checks the
+  arguments.
+- Data providers that use `$this` must become static. PHPUnit 12 reports a non-static provider as an error
+  (`Data Provider method ...() is not static`) and doesn't run the test. Build the test doubles inside the test method
+  instead of in the provider.
 
-public function additionProvider()
-{
-    return [
-        [1, 2, 3],
-        [0, 0, 0],
-        [-1, -1, -2],
-    ];
-}
-```
+## Factories and other generated classes
 
-In this example, `@test` marks `testAdd` as a test method, and `@dataProvider` specifies `additionProvider` as the
-method
-providing data for the `testAdd` test.
+Factories such as `Magento\Catalog\Api\Data\ProductInterfaceFactory`, proxies and extension attribute interfaces are
+generated code. The unit test bootstrap generates them on demand into `dev/tests/unit/tmp/generated/code`, so a test can call
+`$this->createStub(ProductInterfaceFactory::class)` without running `bin/magento setup:di:compile` first.
 
-This concludes our in-depth guide on unit testing in Magento 2. Remember that good tests can help you catch bugs early,
-make your codebase more maintainable, and save you, your team, and your users a lot of trouble down the line. Happy
-testing!
+## Code coverage
 
-
-## Code Coverage
-
-Code coverage is a measure that describes the degree to which the source code of a program is executed when a particular
-test suite runs. To generate a code coverage report, PHPUnit needs `Xdebug` or `pcov` installed.
-
-You can enable code coverage in the PHPUnit configuration file (phpunit.xml) or run the command:
+Code coverage needs Xdebug in coverage mode or the PCOV extension. With Xdebug 3, from `dev/tests/unit`:
 
 ```bash
-./vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist --coverage-html coverage app/code/Vendor/SampleModule/Test/Unit
+XDEBUG_MODE=coverage ../../../vendor/bin/phpunit --coverage-html ../../../var/coverage \
+    ../../../app/code/Vendor/Module/Test/Unit
 ```
 
-This command will generate an HTML report in the `coverage` directory.
+Open `var/coverage/index.html` in a browser. The `<source>` element of `dev/tests/unit/phpunit.xml.dist` covers
+`app/code`, `lib/internal/Magento` and `setup/src`. For a module installed with Composer, add its directory with
+`--coverage-filter ../../../vendor/acme/module-free-shipping-hint`.
 
-## Run Unit Tests in CI
+In CI, run the same command from `dev/tests/unit` after `composer install`. Unit tests need no database, search engine
+or web server.
 
-### GitHub Actions
-
-In your `.github/workflows` directory, create a new file called `run-tests.yml` and populate it:
-
-```yaml
-name: Run PHPUnit Tests
-
-on: [ push, pull_request ]
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v3
-
-      - name: Validate composer.json and composer.lock
-        run: composer validate
-
-      - name: Install Dependencies
-        run: composer install --prefer-dist --no-progress --no-suggest
-
-      - name: Run PHPUnit
-        run: ./vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/Vendor/SampleModule/Test/Unit
-```
-
-### GitLab Pipelines
-
-In your .gitlab-ci.yml, add:
-
-```yaml
-stages:
-  - test
-
-phpunit:
-  stage: test
-  image: php:latest
-  script:
-    - composer install
-    - ./vendor/bin/phpunit -c dev/tests/unit/phpunit.xml.dist app/code/Vendor/SampleModule/Test/Unit
-```
-
-## Summary
-
-Unit testing is a vital part of the Magento 2 development process. It helps ensure that your code functions as expected,
-which can help reduce bugs and issues in the future. By using PHPUnit, Magento 2 developers can write and run unit tests
-to validate their code throughout the development process.
+Unit tests can't prove that your `di.xml`, plugins or database queries work together. Cover those with
+[integration tests](/docs/{{version}}/integration-testing).

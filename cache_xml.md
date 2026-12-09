@@ -1,95 +1,143 @@
-# `cache.xml` Reference Documentation
+---
+description: Reference for cache.xml in Mage-OS. Declare a custom cache type with label, description and class, then enable it and use it in your code.
+keywords: Mage-OS, cache.xml, custom cache type, TagScope, FrontendPool, cache:enable, Cache Management
+---
+
+# cache.xml
 
 [TOC]
 
-## Introduction
+`etc/cache.xml` declares cache types: the rows under **System > Cache Management** and in
+`bin/magento cache:status`. Each type points to a class that tags its entries, so the type can be cleaned on
+its own without flushing the whole cache. The files are read by `Magento\Framework\Cache\Config\Reader` and
+listed by `Magento\Framework\App\Cache\TypeList`. The declarations are cached in the `config` cache, so run
+`bin/magento cache:flush` after a change. The file doesn't switch a type on or off: that state is stored
+under `cache_types` in `app/etc/env.php` and changed with `bin/magento cache:enable` and `cache:disable`.
 
-The cache.xml file is an essential configuration file in Magento 2 that controls the caching behavior of your
-application. By properly configuring this file, you can optimize the caching process, improve performance, and enhance
-the overall user experience of your Magento 2 website.
+## Location and merging
 
-In this reference documentation, we will explore the structure and key elements of the cache.xml file. We will provide
-you with concrete examples and code snippets to help you understand and leverage the power of cache.xml in your Magento
-2 projects.
+- Path: `<module>/etc/cache.xml`. There are no area-specific variants.
+- Files from all modules are merged by the `name` attribute of `<type>`.
+- Schema: `urn:magento:framework:Cache/etc/cache.xsd`.
 
-## Understanding the Structure
+## Example
 
-The cache.xml file is located in the `app/etc/` directory of your Magento 2 installation. It follows a hierarchical
-structure with a root `<config>` element, which contains multiple `<type>` elements representing different cache types.
+`etc/cache.xml`:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:Cache/etc/cache.xsd">
-    <type name="cache_type1"/>
-    <type name="cache_type2"/>
-    ...
+    <type name="vendor_module" translate="label,description" instance="Vendor\Module\Model\Cache\Type">
+        <label>Vendor Module Data</label>
+        <description>Responses from the Vendor rates API</description>
+    </type>
 </config>
 ```
 
-Each `<type>` element represents a cache type that can be enabled or disabled individually. Magento 2 provides several
-predefined cache types, such as `config`, `layout`, `block_html`, and `full_page`, among others. Additionally, you can
-create custom cache types to suit your specific needs.
+`Model/Cache/Type.php`, built like core types such as `Magento\Eav\Model\Cache\Type`:
 
-## Configuring Cache Types
+```php
+<?php
+declare(strict_types=1);
 
-To optimize caching for your Magento 2 application, you can configure each cache type by adding child elements within
-the corresponding `<type>` element. These child elements define various properties and behaviors for each cache type.
+namespace Vendor\Module\Model\Cache;
 
-### Example: Configuring the `config` Cache Type
+use Magento\Framework\App\Cache\Type\FrontendPool;
+use Magento\Framework\Cache\Frontend\Decorator\TagScope;
 
-```xml
-<type name="config">
-    <backend_model>Magento\Framework\Cache\Backend\File</backend_model>
-    <backend_model>Magento\Framework\App\Cache\StateInterface</backend_model>
-    <config_model>Magento\Framework\App\Cache\Config</config_model>
-    <cache_dir>cache_dir/config</cache_dir>
-    <description>Configuration files cache</description>
-</type>
+class Type extends TagScope
+{
+    public const TYPE_IDENTIFIER = 'vendor_module';
+    public const CACHE_TAG = 'VENDOR_MODULE';
+
+    public function __construct(FrontendPool $cacheFrontendPool)
+    {
+        parent::__construct($cacheFrontendPool->get(self::TYPE_IDENTIFIER), self::CACHE_TAG);
+    }
+}
 ```
 
-In the example above, we configure the `config` cache type. Let's understand the purpose of each child element:
+`TYPE_IDENTIFIER` must match the `name` in `cache.xml`. `FrontendPool::get()` wraps the cache storage in
+`Magento\Framework\App\Cache\Type\AccessProxy`: while the type is disabled, `load()` returns `false` and
+`save()` stores nothing. `TagScope` adds `CACHE_TAG` to every entry, so cleaning the type removes only its own
+entries.
 
-- `<backend_model>`: Specifies the backend model responsible for storing and retrieving cached data. In this case,
-  both `Magento\Framework\Cache\Backend\File` and `Magento\Framework\App\Cache\StateInterface` are used.
-- `<config_model>`: Defines the configuration model responsible for managing the cache type. In this
-  example, `Magento\Framework\App\Cache\Config` is used.
-- `<cache_dir>`: Specifies the directory where the cached data will be stored. The value `cache_dir/config` sets the
-  cache directory for the `config` cache type.
-- `<description>`: Provides a brief description of the cache type, which can be helpful for documentation or debugging
-  purposes.
+## Reference
 
-You can configure other cache types in a similar manner, adjusting the specific elements and values according to your
-requirements.
+### config
 
-## Enabling and Disabling Cache Types
+Root element. Contains one or more `<type>` elements. Each `name` may appear only once per file.
 
-By default, all cache types are enabled in Magento 2. However, you may choose to disable specific cache types that are
-not necessary for your particular application. Disabling cache types can help reduce the amount of data stored in the
-cache and improve performance.
+### type
 
-To enable or disable a cache type, you can modify the `<type>` element in the cache.xml file. Set the `enabled`
-attribute to either `true` or `false` to enable or disable the cache type, respectively.
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `name` | yes | Cache type id, used by the `bin/magento cache:*` commands, in `env.php` and by `FrontendPool::get()`. Core ids are lowercase with underscores. |
+| `instance` | yes | Class of the cache type, an implementation of `Magento\Framework\Cache\FrontendInterface`, usually a subclass of `Magento\Framework\Cache\Frontend\Decorator\TagScope`. |
+| `translate` | no | Child elements to translate, comma-separated. Core files use `label,description`. |
 
-### Example: Disabling the `block_html` Cache Type
+Both child elements are required, once each, in any order:
 
-```xml
-<type name="block_html" enabled="false"/>
+| Element | Description |
+|---------|-------------|
+| `<label>` | Name of the type in **System > Cache Management**. |
+| `<description>` | Text in the **Description** column of **Cache Management**. |
+
+## Enable and use the cache type
+
+A new cache type is disabled until it's enabled. `bin/magento setup:install` enables all types, but
+`setup:upgrade` doesn't enable types that a module adds later:
+
+```bash
+bin/magento cache:flush
+bin/magento cache:enable vendor_module
+bin/magento cache:status
 ```
 
-In the example above, the `block_html` cache type is disabled by setting the `enabled` attribute to `false`. This can be
-useful during development or debugging stages, where you frequently modify layout or block templates.
+Inject the type class wherever you need it. `RateClient` stands for your own API client:
 
-Remember to clear the cache after enabling or disabling cache types to ensure the changes take effect.
+```php
+<?php
+declare(strict_types=1);
 
-## Conclusion
+namespace Vendor\Module\Model;
 
-The cache.xml file is a pivotal configuration file in Magento 2 that allows you to control the caching behavior of your
-application. By understanding its structure and utilizing the available elements, you can optimize caching, improve
-performance, and deliver a seamless user experience.
+use Magento\Framework\Serialize\SerializerInterface;
+use Vendor\Module\Model\Cache\Type as CacheType;
 
-In this reference documentation, we explored the structure of cache.xml, learned how to configure cache types, and
-discovered how to enable or disable them. We provided you with concrete examples and code snippets to help you apply
-these concepts in your Magento 2 projects.
+class RateProvider
+{
+    private const CACHE_LIFETIME = 3600;
 
-Now armed with this knowledge, you can harness the power of cache.xml to unleash the full potential of caching in your
-Magento 2 applications. Happy coding!
+    public function __construct(
+        private readonly CacheType $cache,
+        private readonly SerializerInterface $serializer,
+        private readonly RateClient $rateClient
+    ) {
+    }
+
+    public function getRates(string $currency): array
+    {
+        $cacheKey = 'vendor_module_rates_' . $currency;
+        $cached = $this->cache->load($cacheKey);
+        if ($cached !== false) {
+            return $this->serializer->unserialize($cached);
+        }
+
+        $rates = $this->rateClient->fetch($currency);
+        $this->cache->save($this->serializer->serialize($rates), $cacheKey, [], self::CACHE_LIFETIME);
+
+        return $rates;
+    }
+}
+```
+
+To empty only this type, run `bin/magento cache:clean vendor_module`, refresh it in **Cache Management**, or
+call `$this->cache->clean()`.
+
+## Related pages
+
+- [Cache management](/docs/{{version}}/cache-management)
+- [di.xml](/docs/{{version}}/di_xml)
+- [CLI commands](/docs/{{version}}/cli-commands)

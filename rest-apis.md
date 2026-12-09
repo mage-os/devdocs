@@ -1,207 +1,212 @@
-# REST APIs Documentation
+---
+description: Call the Mage-OS REST API with curl. Get a token, read, search, create and update products and customers, and handle errors and HTTP status codes.
+keywords: Mage-OS REST API, curl, products API, customers API, searchCriteria, bearer token, HTTP status codes, web API errors
+---
+
+# REST APIs
 
 [TOC]
 
-This documentation provides a comprehensive guide to using REST APIs in PHP and Magento 2. REST (Representational State
-Transfer) APIs are a set of rules and conventions that enable communication between different software applications over
-the internet. In this guide, we will cover the basics of REST APIs, how to make requests, handle responses, and provide
-practical examples using PHP and Magento 2.
+This page shows the REST calls you need most often, using `curl`. Authentication options, store codes and the
+`searchCriteria` syntax are explained in the [Web API overview](/docs/{{version}}/overview-of-magento-2-apis). To
+expose your own service over REST, see [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint).
 
-## 1. Introduction to REST APIs
+## Before you start
 
-REST APIs follow a client-server architecture, where the client (your application) makes requests to a server (the API)
-to perform certain actions or retrieve information. REST APIs use standard HTTP methods such as GET, POST, PUT, and
-DELETE to manipulate resources.
+- REST URLs have the form `https://example.com/rest/<store_code>/V1/<route>`. The store code is optional. The catalog
+  examples below use `all` so that writes change the default values instead of creating store-view overrides.
+- Send `Content-Type: application/json` with every request that has a body. Without it, curl's `-d` sends
+  `application/x-www-form-urlencoded`, which Mage-OS rejects with HTTP 400 and
+  `Server cannot understand Content-Type HTTP header media type application/x-www-form-urlencoded`.
+- Responses are JSON. Add `Accept: application/xml` to get XML instead.
+- Explore all routes of your installation, including those of installed extensions, in the Swagger UI at `/swagger`
+  (developer mode only).
 
-REST APIs in Magento 2 are organized around specific concepts, such as products, customers, orders, and categories. Each
-of these concepts is represented by a resource, which can be accessed by a unique URL. For example, to retrieve
-information about a product, you would make a GET request to the `/products/{productId}` endpoint.
+## Get a token
 
-## 2. Making API Requests
+Store the base URL and a token in shell variables. The admin token endpoint returns the token as a JSON string, so
+strip the quotes:
 
-To make requests to REST APIs in PHP, you can use the cURL library, which provides a flexible and powerful set of
-functions for making HTTP requests.
-
-Here's an example of making a GET request to retrieve product information:
-
-```php
-$ch = curl_init();
-curl_setopt($ch, CURLOPT_URL, 'https://example.com/rest/V1/products/123');
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-$response = curl_exec($ch);
-curl_close($ch);
-
-// Process the response
-if ($response) {
-    $product = json_decode($response, true);
-    // Handle the product data
-} else {
-    // Handle the error
-}
+```bash
+BASE="https://example.com/rest"
+TOKEN=$(curl -s -X POST "$BASE/V1/integration/admin/token" \
+  -H "Content-Type: application/json" \
+  -d '{"username": "admin", "password": "your-password"}' | tr -d '"')
 ```
 
-In this example, we initialize a cURL handle (`$ch`), set the URL of the API endpoint, and enable
-the `CURLOPT_RETURNTRANSFER` option to receive the response as a string. We then execute the request using `curl_exec()`
-and close the cURL handle.
+Admin two-factor authentication is on by default, and then this endpoint doesn't return a token. Use the endpoint of
+the user's 2FA provider, for example `POST /V1/tfa/provider/google/authenticate` with an additional `"otp"` field. For
+integrations, use the access token of an integration instead. Both options are described in
+[Authentication](/docs/{{version}}/overview-of-magento-2-apis#authentication).
 
-## 3. Handling API Responses
+## Create a product
 
-API responses typically come in the form of JSON (JavaScript Object Notation), which is a lightweight data interchange
-format. JSON data can be easily parsed and manipulated using PHP's `json_decode()` function.
-
-Here's an example of handling a response from the previous GET request:
-
-```php
-if ($response) {
-    $product = json_decode($response, true);
-    if ($product) {
-        // Access specific product attributes
-        $sku = $product['sku'];
-        $name = $product['name'];
-        $price = $product['price'];
-        // Handle the retrieved product data
-    } else {
-        // Handle JSON decoding error
+```bash
+curl -s -X POST "$BASE/all/V1/products" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "product": {
+      "sku": "TEST-001",
+      "name": "Test product",
+      "attribute_set_id": 4,
+      "type_id": "simple",
+      "price": 19.99,
+      "status": 1,
+      "visibility": 4,
+      "weight": 1,
+      "custom_attributes": [
+        {"attribute_code": "url_key", "value": "test-product"}
+      ]
     }
-} else {
-    // Handle the error
+  }'
+```
+
+- The body wraps the product in `"product"` because the route calls
+  `Magento\Catalog\Api\ProductRepositoryInterface::save($product)`: top-level JSON keys are the parameter names of the
+  service method. A flat body fails with HTTP 400 and `"%fieldName" is required. Enter and try again.`
+  (`fieldName`: `product`).
+- `attribute_set_id` `4` is the default attribute set of a new installation. List yours with
+  `GET /V1/products/attribute-sets/sets/list`, which also takes `searchCriteria`.
+- `status` `1` means enabled; `visibility` `4` means "Catalog, Search".
+- Products created through `/rest/all/` are assigned to all websites. Through a store code, they are assigned to the
+  website of that store view.
+- The response is the saved product, in the same format as `GET /V1/products/:sku`.
+- If a product with the SKU already exists, the call doesn't fail: it updates that product.
+
+## Read a product by SKU
+
+Products are addressed by SKU, not by entity ID: `GET /V1/products/:sku`. The route requires the
+`Magento_Catalog::products` resource.
+
+```bash
+curl -s "$BASE/all/V1/products/TEST-001" -H "Authorization: Bearer $TOKEN"
+```
+
+The response (shortened):
+
+```json
+{
+    "id": 1,
+    "sku": "TEST-001",
+    "name": "Test product",
+    "attribute_set_id": 4,
+    "price": 19.99,
+    "status": 1,
+    "visibility": 4,
+    "type_id": "simple",
+    "extension_attributes": {
+        "website_ids": [1]
+    },
+    "custom_attributes": [
+        {"attribute_code": "url_key", "value": "test-product"}
+    ]
 }
 ```
 
-In this example, we check if the response is not empty, then decode the JSON response into an associative array
-using `json_decode()` with the `true` option. We can then access specific attributes of the product and perform the
-necessary operations.
+EAV attributes, including your own, are listed in `custom_attributes`. Use a store code in the URL, for example
+`$BASE/default/V1/products/TEST-001`, to get the values of that store view. URL-encode SKUs that contain spaces or
+other special characters.
 
-## 4. Authentication and Authorization
+## List and search products
 
-Magento 2 REST APIs require authentication and authorization to ensure secure access to resources. To authenticate, you
-need to obtain an access token by sending a POST request with your credentials to the `/integration/admin/token`
-endpoint.
+`GET /V1/products` requires `searchCriteria`. This request returns the first 20 products whose name contains "shirt":
 
-Here's an example of obtaining an access token:
+```bash
+curl -s -G "$BASE/all/V1/products" -H "Authorization: Bearer $TOKEN" \
+  --data-urlencode "searchCriteria[filter_groups][0][filters][0][field]=name" \
+  --data-urlencode "searchCriteria[filter_groups][0][filters][0][value]=%shirt%" \
+  --data-urlencode "searchCriteria[filter_groups][0][filters][0][condition_type]=like" \
+  --data-urlencode "searchCriteria[pageSize]=20" \
+  --data-urlencode "searchCriteria[currentPage]=1"
+```
 
-```php
-$ch = curl_init();
-curl_setopt($ch, CURLOPT_URL, 'https://example.com/rest/V1/integration/admin/token');
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
-    'username' => 'admin',
-    'password' => 'admin123'
-]));
-$response = curl_exec($ch);
-curl_close($ch);
+The response has the shape `{"items": [...], "search_criteria": {...}, "total_count": 42}`. Increase `currentPage`
+until you have fetched `total_count` items; a page after the last one returns an empty `items` array. `-G` makes curl
+append the `--data-urlencode` values to the URL as a query string.
 
-if ($response) {
-    $token = json_decode($response, true);
-    // Use the token for subsequent API requests
-} else {
-    // Handle the error
+## Update a product
+
+`PUT /V1/products/:sku` takes the SKU from the URL, and only the fields you send are changed:
+
+```bash
+curl -s -X PUT "$BASE/all/V1/products/TEST-001" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"product": {"price": 17.99}}'
+```
+
+Send the request to `/rest/all/` to change the default value. Send it to a store view code, for example
+`/rest/default/V1/products/TEST-001` with `{"product": {"name": "Testprodukt"}}`, to save a store-view override.
+
+Delete a product with `DELETE /V1/products/:sku`; the response is `true`:
+
+```bash
+curl -s -X DELETE "$BASE/all/V1/products/TEST-001" -H "Authorization: Bearer $TOKEN"
+```
+
+## Customers
+
+Create a customer account with `POST /V1/customers`. The route is anonymous, so a storefront can call it without a
+token. The body has two parameters, `customer` and `password`:
+
+```bash
+curl -s -X POST "$BASE/V1/customers" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "customer": {
+      "email": "jane.doe@example.com",
+      "firstname": "Jane",
+      "lastname": "Doe"
+    },
+    "password": "A-strong-passw0rd"
+  }'
+```
+
+The response is the new customer, including its `id`. An email address that is already registered fails with
+`A customer with the same email address already exists in an associated website.`
+
+Search customers with `GET /V1/customers/search`. It requires the `Magento_Customer::customer` resource:
+
+```bash
+curl -s -G "$BASE/V1/customers/search" -H "Authorization: Bearer $TOKEN" \
+  --data-urlencode "searchCriteria[filter_groups][0][filters][0][field]=email" \
+  --data-urlencode "searchCriteria[filter_groups][0][filters][0][value]=jane.doe@example.com" \
+  --data-urlencode "searchCriteria[pageSize]=1"
+```
+
+Read one customer by ID with `GET /V1/customers/:customerId`. A customer reads their own account with
+`GET /V1/customers/me` and a customer token.
+
+To update a customer, send `PUT /V1/customers/:customerId` with the fields to change, for example
+`{"customer": {"firstname": "Janet"}}`. Fields you leave out, including the addresses, keep their values. The route
+requires the `Magento_Customer::manage` resource.
+
+## Errors and HTTP status codes
+
+Errors return a JSON body with a message. Placeholders such as `%1` or `%fieldName` are filled from `parameters`:
+
+```json
+{
+    "message": "The product with SKU \"%1\" does not exist.",
+    "parameters": [
+        "MISSING-SKU"
+    ]
 }
 ```
 
-In this example, we send a POST request to the `/integration/admin/token` endpoint with the `username` and `password` as
-JSON-encoded data in the request body. We then retrieve the access token from the response and use it for subsequent API
-requests.
+In developer mode the body also contains a `trace`.
 
-## 5. Practical Examples in PHP and Magento 2
+| Status | Typical cause |
+|---|---|
+| 200 | Success. Create calls also return 200, with the saved entity. |
+| 202 | The request was queued by an asynchronous or bulk endpoint. |
+| 400 | Invalid input: a missing `Content-Type: application/json` header, a body without its wrapper such as `"product"`, a missing `searchCriteria`, an unknown store code in the URL, or a validation error. |
+| 401 | No token, an expired or revoked token, wrong credentials, or a token without the route's ACL resource: `The consumer isn't authorized to access %resources.` |
+| 404 | The entity doesn't exist, or no route matches the URL and HTTP method: `Request does not match any route.` |
+| 405 | An HTTP method the REST API doesn't support, such as `PATCH`. |
+| 429 | A rate limit was reached. |
+| 500 | An unexpected error. In production mode the message is replaced by `Internal Error. Details are available in Magento log file. Report ID: ...`; look up the report ID in `var/log/exception.log`. |
 
-To illustrate the usage of REST APIs in PHP and Magento 2, let's consider some practical examples.
-
-### Example 1: Creating a New Product
-
-To create a new product using the Magento 2 API, you would make a POST request to the `/products` endpoint with the
-product data in the request body.
-
-```php
-$ch = curl_init();
-curl_setopt($ch, CURLOPT_URL, 'https://example.com/rest/V1/products');
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_POST, true);
-curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
-    'sku' => 'new-product',
-    'name' => 'New Product',
-    'price' => 9.99,
-    // Additional product data
-]));
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    'Authorization: Bearer ' . $token,
-    'Content-Type: application/json'
-]);
-$response = curl_exec($ch);
-curl_close($ch);
-
-if ($response) {
-    // Handle the success response
-} else {
-    // Handle the error
-}
-```
-
-In this example, we send a POST request to the `/products` endpoint with the product data included in the request body.
-We also set the appropriate headers, including the access token obtained through authentication.
-
-### Example 2: Retrieving Order Details
-
-To retrieve details of a specific order using the Magento 2 API, you would make a GET request to the `/orders/{orderId}`
-endpoint.
-
-```php
-$ch = curl_init();
-curl_setopt($ch, CURLOPT_URL, 'https://example.com/rest/V1/orders/123');
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    'Authorization: Bearer ' . $token
-]);
-$response = curl_exec($ch);
-curl_close($ch);
-
-if ($response) {
-    $order = json_decode($response, true);
-    // Handle the retrieved order details
-} else {
-    // Handle the error
-}
-```
-
-In this example, we send a GET request to the `/orders/{orderId}` endpoint, including the order ID in the URL. We also
-include the access token in the request header for authentication.
-
-### Example 3: Updating Customer Information
-
-To update a customer's information using the Magento 2 API, you would make a PUT request to
-the `/customers/{customerId}` endpoint with the updated data in the request body.
-
-```php
-$ch = curl_init();
-curl_setopt($ch, CURLOPT_URL, 'https://example.com/rest/V1/customers/123');
-curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'PUT');
-curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode([
-    'firstname' => 'John',
-    'lastname' => 'Doe',
-    // Additional customer data to update
-]));
-curl_setopt($ch, CURLOPT_HTTPHEADER, [
-    'Authorization: Bearer ' . $token,
-    'Content-Type: application/json'
-]);
-$response = curl_exec($ch);
-curl_close($ch);
-
-if ($response) {
-    // Handle the success response
-} else {
-    // Handle the error
-}
-```
-
-In this example, we send a PUT request to the `/customers/{customerId}` endpoint with the updated customer data in the
-request body. We also set the appropriate headers, including the access token obtained through authentication.
-
-## Conclusion
-
-This documentation provided an overview of REST APIs, explained how to make requests, handle responses, and covered
-authentication and authorization in PHP and Magento 2. We also provided practical examples to illustrate the concepts
-discussed. With this knowledge, you should be able to confidently interact with REST APIs in your PHP and Magento 2
-projects and leverage the power of remote resource manipulation.
+> **Note**
+> A 401 for a token that works on other routes means the token's admin role or integration lacks the ACL resource of this route. The resource of every route is in the module's `etc/webapi.xml`; see [webapi.xml](/docs/{{version}}/webapi_xml).

@@ -19,10 +19,28 @@ issue! We're always on the lookout for topics that can add value to Mage-OS DevD
 Want to add a new page? Great! Make sure you reference it in the documentation.md which serves as our central
 navigation. This ensures everyone can find your valuable addition.
 
+## 🔀 Renaming & Removing Pages
+
+The file name of a page is its address on the website, so renaming or removing a page breaks the links and bookmarks
+that point to it. When you rename or remove a page, add a line to `redirects.yml` with the old file name and the page
+that covers the topic now, both without `.md`:
+
+```yaml
+old-page-name: new-page-name
+```
+
+The website then sends visitors of the old address to the new page. Leave a removed page out of the file if no other
+page covers its topic.
+
 ## 📄 Formatting & Structure
 
 Every document you create should start with a `# Headline` and be followed by a `[TOC]`. This helps in generating the
-Table of Contents. We plan to add help in the form of GitHub Actions to point out potential Layout Flaws, misspellings,
+Table of Contents.
+
+XML samples that show a whole file, with an `xsi:noNamespaceSchemaLocation`, are validated in CI against the XSD files
+of the current Mage-OS release. Run the same check locally with
+`python3 .github/scripts/validate_xml_samples.py --source <mageos-magento2 checkout> <page>.md`. To skip a sample on
+purpose, for example one that shows a mistake, open its code fence with ` ```xml no-validate `. We plan to add help in the form of GitHub Actions to point out potential Layout Flaws, misspellings,
 toxic language, non-inclusive language, or similar issues.
 
 ## 🗣 Tone & Voice
@@ -77,12 +95,14 @@ the [GitHub Flavored Markdown documentation](https://help.github.com/articles/gi
 
 ## Contribution Guidelines
 
-This repository is part of a 2-repositores project structure:
-- https://github.com/mage-os/devdocs-website has all the software
-- https://github.com/mage-os/devdocs as all the documentation
+This repository is part of a two-repository project:
+- https://github.com/mage-os/devdocs-website has the software that renders the site
+- https://github.com/mage-os/devdocs has the documentation
 
-If you want to build devdocs locally or understand more on the build process, please refer to https://github.com/mage-os/devdocs-website too.
+If you want to build devdocs locally or understand more about the build process, see
+https://github.com/mage-os/devdocs-website.
 
-If you are submitting documentation for the **current stable release**, submit it to the corresponding branch. For
-example, documentation for Mage-OS 2.5.6 would be submitted to the `2.5.6` branch. Documentation intended for the next
-release of Mage-OS should be submitted to the `main` branch.
+Submit all documentation to the `main` branch. It is published at https://devdocs.mage-os.org and describes the latest
+Mage-OS release. The
+[contribution guide](https://devdocs.mage-os.org/docs/main/how-to-contribute-to-the-magento-2-community) explains the
+page conventions and how a page loses the "pending human review" banner.

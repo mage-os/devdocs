@@ -1,182 +1,164 @@
-# JavaScript Testing Documentation
+---
+description: Run the Jasmine tests for Luma and Admin JavaScript in Mage-OS 4 with Grunt, and write specs for your own RequireJS modules.
+keywords: Mage-OS, JavaScript testing, Jasmine, Grunt, grunt spec, RequireJS, Squire, Luma, Admin, dev/tests/js/jasmine
+---
+
+# JavaScript testing
 
 [TOC]
 
-## Introduction
+Mage-OS ships a Jasmine test setup for the RequireJS modules of the Luma, Blank and Admin themes: widgets, UI components
+and other scripts in `view/*/web/js`. Grunt runs the specs in a headless browser against the theme's deployed static
+files.
 
-JavaScript testing is a crucial process in web development as it allows developers to ensure the reliability and
-correctness of their code. In this documentation, we will explore the various aspects of JavaScript testing, including
-testing frameworks, tools, and best practices. By following these guidelines, you will be able to write effective tests
-for your JavaScript code and improve the overall quality and maintainability of your projects.
+> **Note**
+> Hyvä themes use Alpine.js instead of RequireJS and KnockoutJS, so this setup doesn't cover Hyvä storefront code. It
+> still covers JavaScript in the Admin.
 
-## Testing Frameworks
+## How the setup works
 
-Testing frameworks provide a structure and set of tools to write and run tests. They typically include features such as
-test runners, assertions, and mocking utilities. Let's take a look at some popular JavaScript testing frameworks:
+| Part | Location |
+|------|----------|
+| Specs | `dev/tests/js/jasmine/tests`, for example `tests/app/code/Magento/Catalog/frontend/js/product/breadcrumbs.test.js` |
+| Spec runner and its settings | `dev/tests/js/jasmine/spec_runner` (`settings.json`) |
+| RequireJS configuration for the tests | `dev/tests/js/jasmine/require.conf.js` |
+| Themes you can test | `dev/tools/grunt/configs/themes.js`: `blank` and `luma` (frontend), `backend` (Admin) |
 
-### Jest
+The runner collects the specs that match `tests/app/code/**/<area>/**/*.test.js` (plus the `base` area and
+`tests/lib`) for the area of the theme you test. It loads RequireJS, the theme's `requirejs-config.js` and the modules
+under test from `pub/static/<area>/<theme>/<locale>`, so the theme's static files must be deployed first.
 
-Jest is a widely-used testing framework developed by Facebook. It is known for its simplicity, speed, and great
-developer experience. Jest provides a powerful set of features, including built-in mocking, code coverage, and snapshot
-testing. Here's an example of a simple test case using Jest:
+## Set up Grunt
+
+Run these commands once, from the project root, with Node.js and npm installed:
+
+```bash
+cp package.json.sample package.json
+cp Gruntfile.js.sample Gruntfile.js
+npm install
+```
+
+`package.json.sample` contains Grunt, `grunt-contrib-jasmine`, `grunt-template-jasmine-requirejs` and `squirejs`, which
+the specs use to mock dependencies. `npm install` also downloads, through Puppeteer, the headless Chrome that runs the
+specs.
+
+> **Warning**
+> The first time it runs, `grunt-contrib-jasmine` downloads the latest Jasmine release. Current releases ship a single
+> `boot.js` instead of the `boot0.js` and `boot1.js` that the Mage-OS spec runner loads, so the run stops after
+> `Testing specs with Jasmine/latest via HeadlessChrome/...` and never finishes.
+
+Until the runner is fixed, put Jasmine 5 into the download cache of `grunt-contrib-jasmine` once after `npm install`:
+
+```bash
+rm -rf node_modules/grunt-contrib-jasmine/.jasmine
+npx pacote extract jasmine-core@5 node_modules/grunt-contrib-jasmine/.jasmine/latest
+```
+
+Deploy the static files of the theme you want to test, here Luma with the `en_US` locale that `themes.js` configures for
+it. Repeat the deployment after you change the JavaScript under test.
+
+```bash
+bin/magento setup:static-content:deploy -f --theme Magento/luma en_US
+```
+
+## Run the specs
+
+Pass the theme name from `themes.js` to the `spec` task:
+
+```bash
+npx grunt spec:luma
+```
+
+The run covers all core specs for the theme's area plus your own: about 1,500 specs for Luma, which take a few minutes.
+Grunt lists every spec and writes JUnit reports to `var/log/js-unit`. To run a single spec file, pass its path with
+`--file`:
+
+```bash
+npx grunt spec:luma --file=dev/tests/js/jasmine/tests/app/code/Vendor/Module/frontend/js/free-shipping-hint.test.js
+```
+
+`npx grunt spec:backend` runs the Admin specs. Deploy the Admin theme first:
+
+```bash
+bin/magento setup:static-content:deploy -f --area adminhtml --theme Magento/backend en_US
+```
+
+In Mage-OS 4.0, the Admin run reports two failures in the core `validate-admin-password` specs of
+`tests/lib/mage/validation.test.js`. They aren't caused by your code.
+
+## Write a spec for your module
+
+This module returns how much is missing for free shipping, based on the cart data that Luma keeps in the browser. Save it
+as `app/code/Vendor/Module/view/frontend/web/js/free-shipping-hint.js`:
 
 ```javascript
-test('adds 1 + 2 to equal 3', () => {
-    expect(1 + 2).toBe(3);
+define(['Magento_Customer/js/customer-data'], function (customerData) {
+    'use strict';
+
+    return {
+        remainingAmount: function (minimumAmount) {
+            var subtotal = Number(customerData.get('cart')().subtotalAmount || 0);
+
+            return Math.max(0, Math.round((minimumAmount - subtotal) * 100) / 100);
+        }
+    };
 });
 ```
 
-### Mocha
-
-Mocha is a flexible testing framework that allows you to choose your own assertion library and test runner. It provides
-a clean and minimalistic API for writing tests. Mocha supports both synchronous and asynchronous testing, making it
-suitable for a variety of testing scenarios. Here's an example of a Mocha test:
+The spec replaces `Magento_Customer/js/customer-data` with a mock through Squire, so it controls the cart subtotal and
+doesn't need a session or a server. Save it as
+`dev/tests/js/jasmine/tests/app/code/Vendor/Module/frontend/js/free-shipping-hint.test.js`, the path of the module with
+`view/frontend/web` replaced by `frontend` under `tests/app/code`:
 
 ```javascript
-const assert = require('assert');
+define(['squire'], function (Squire) {
+    'use strict';
 
-describe('Array', () => {
-    describe('#indexOf()', () => {
-        it('should return -1 when the value is not present', () => {
-            assert.strictEqual([1, 2, 3].indexOf(4), -1);
+    describe('Vendor_Module/js/free-shipping-hint', function () {
+        var injector = new Squire(),
+            cart = {},
+            mocks = {
+                'Magento_Customer/js/customer-data': {
+                    get: function () {
+                        return function () {
+                            return cart;
+                        };
+                    }
+                }
+            },
+            freeShippingHint;
+
+        beforeAll(function (done) {
+            injector.mock(mocks);
+            injector.require(['Vendor_Module/js/free-shipping-hint'], function (instance) {
+                freeShippingHint = instance;
+                done();
+            });
+        });
+
+        afterAll(function () {
+            injector.clean();
+            injector.remove();
+        });
+
+        it('returns the amount that is missing for free shipping', function () {
+            cart = {subtotalAmount: 20};
+            expect(freeShippingHint.remainingAmount(50)).toBe(30);
+        });
+
+        it('returns 0 once the minimum amount is reached', function () {
+            cart = {subtotalAmount: 80};
+            expect(freeShippingHint.remainingAmount(50)).toBe(0);
         });
     });
 });
 ```
 
-### Jasmine
+- The spec tests the module's own logic: the subtraction, the rounding and the lower limit of 0. The mock only supplies
+  the input.
+- `injector.require()` loads the module with the mocks in place. `injector.clean()` and `injector.remove()` drop the
+  mocks and the RequireJS context after the spec, so other specs get the real modules.
+- Specs live in `dev/tests/js/jasmine/tests`, not in your module, because the runner only collects specs from there.
 
-Jasmine is a behavior-driven development (BDD) testing framework that provides an expressive syntax for writing tests.
-It aims to be easy to read and understand, making it a great choice for teams with non-technical stakeholders. Jasmine
-includes built-in support for spies, mocks, and asynchronous testing. Here's an example of a Jasmine test:
-
-```javascript
-describe('Calculator', () => {
-    let calculator;
-
-    beforeEach(() => {
-        calculator = new Calculator();
-    });
-
-    it('should add two numbers correctly', () => {
-        expect(calculator.add(2, 3)).toEqual(5);
-    });
-
-    it('should subtract two numbers correctly', () => {
-        expect(calculator.subtract(5, 2)).toEqual(3);
-    });
-});
-```
-
-## Unit Testing
-
-Unit testing is a testing methodology where individual units of code, such as functions or classes, are tested in
-isolation. The purpose is to verify that each unit behaves as expected and to identify any defects early in the
-development process. Let's explore some best practices for unit testing JavaScript code:
-
-### Isolate Dependencies
-
-When writing unit tests, it is crucial to isolate dependencies to ensure that each unit is tested in isolation. This can
-be achieved by using mocking or stubbing techniques. For example, in a Magento 2 module, if a JavaScript function relies
-on an API call, you can use a mocking library like `sinon` to stub the API response and test the function's behavior
-independently.
-
-```javascript
-// Example using sinon to stub an API call
-const sinon = require('sinon');
-const myModule = require('./myModule');
-const api = require('./api');
-
-describe('myModule', () => {
-    it('should handle API response correctly', () => {
-        const apiStub = sinon.stub(api, 'get').resolves({data: 'test'});
-
-        return myModule.doSomething().then(() => {
-            expect(apiStub.calledOnce).toBe(true);
-            // assert other expectations
-        });
-    });
-});
-```
-
-### Test Coverage
-
-Achieving high test coverage is essential to ensure that your code is thoroughly tested. Test coverage measures the
-percentage of code that is executed during tests. Various tools, such as Istanbul or Jest's built-in coverage report,
-can help you analyze your code coverage. Aim to have a high level of coverage for critical and complex code paths.
-
-### Use Test Doubles
-
-Test doubles, such as mocks, stubs, and spies, are essential tools for unit testing. They allow you to replace real
-dependencies with controlled substitutes, enabling you to test specific scenarios and behaviors. For example, you can
-use a spy to verify if a function has been called with specific arguments.
-
-```javascript
-// Example using jasmine's spyOn
-const myModule = require('./myModule');
-const dependency = require('./dependency');
-
-describe('myModule', () => {
-    it('should call dependency function correctly', () => {
-        spyOn(dependency, 'myFunction');
-        myModule.doSomething();
-        expect(dependency.myFunction).toHaveBeenCalledWith('test');
-    });
-});
-```
-
-## Integration Testing
-
-Integration testing focuses on testing the interactions between multiple components or systems. In the context of
-JavaScript, integration tests may involve testing the interaction between the frontend JavaScript code and backend APIs,
-services, or databases. Here are some considerations for integration testing:
-
-### Setup and Teardown
-
-In integration tests, it is crucial to properly set up the test environment before each test and clean up afterward.
-This ensures that each test has a consistent starting point and avoids conflicts between tests. For example, when
-testing a Magento 2 module that interacts with a database, you should create a test database and populate it with the
-necessary data before running the tests.
-
-### Test Real-world Scenarios
-
-Integration tests should cover real-world scenarios and edge cases to ensure that your JavaScript code works correctly
-in a production-like environment. For example, if your JavaScript code communicates with an API, you should test various
-API responses, such as success, failure, and error scenarios.
-
-### Use Mock APIs
-
-To avoid dependency on external systems during integration tests, you can use mock APIs or API stubs. This allows you to
-simulate API responses without making actual requests to the backend. Tools like `msw` or `nock` can help you mock API
-requests and responses easily.
-
-```javascript
-// Example using msw to mock API requests
-import {rest} from 'msw';
-import {setupServer} from 'msw/node';
-import myModule from './myModule';
-
-const server = setupServer(
-    rest.get('/api/data', (req, res, ctx) => {
-        return res(ctx.json({data: 'test'}));
-    })
-);
-
-beforeAll(() => server.listen());
-afterEach(() => server.resetHandlers());
-afterAll(() => server.close());
-
-describe('myModule', () => {
-    it('should handle API response correctly', async () => {
-        const result = await myModule.fetchData();
-        expect(result).toEqual({data: 'test'});
-    });
-});
-```
-
-## Conclusion
-
-JavaScript testing is an essential part of the development process, allowing you to ensure the correctness and
-reliability of your code. By using testing frameworks, following best practices, and writing comprehensive unit and
-integration tests, you can improve the quality and maintainability of your JavaScript code. Remember to isolate
-dependencies, achieve high test coverage, and use test doubles effectively. Happy testing!
+Code that needs a real page, a session or the server is better covered by browser tests; see
+[Functional testing](/docs/{{version}}/functional-testing).

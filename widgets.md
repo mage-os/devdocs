@@ -1,120 +1,176 @@
-# Widgets Documentation
+---
+description: Create a Mage-OS CMS widget with widget.xml, a block and a template, and place widgets in CMS content, widget instances or layout XML.
+keywords: Mage-OS widget, CMS widget, widget.xml, BlockInterface, widget directive, Catalog Products List, ProductsList, widget instance
+---
+
+# Widgets
 
 [TOC]
 
-## Introduction
+A widget is a block with settings that merchants can fill in and place without a developer: in CMS pages and
+blocks, or in page regions through widget instances. Mage-OS ships widgets such as **Catalog Products List**
+(`Magento\CatalogWidget\Block\Product\ProductsList`), and modules can add their own.
 
-Widgets are a powerful feature in Magento 2 that allow you to add dynamic content to your store's frontend without
-writing code. In this documentation, we will go through the various aspects of using widgets in Magento 2, including
-their configuration, customization, and usage. By the end, you will be able to leverage the full potential of widgets to
-enhance the user experience of your Magento 2 store.
+## How widgets are placed
 
-## What are Widgets?
+There are three ways to put a widget on a page:
 
-Widgets in Magento 2 are reusable blocks of code that can be easily placed and managed on your store's frontend. They
-provide a way to add dynamic content to your store without directly modifying the theme's files or writing complex code.
+- **In CMS content.** While editing a CMS page or block in Page Builder, the **Insert Widget...** button of an
+  **HTML Code** element inserts a `{{widget}}` directive into the content.
+- **As a widget instance.** **Content > Elements > Widgets > Add Widget** places a widget into a container of
+  selected pages (for example all product pages) for a theme and store views, without touching content.
+- **In layout XML.** A developer adds the widget's block class like any other block.
 
-Widgets can be used to display product lists, banners, sliders, social media feeds, and more. They offer flexibility and
-allow you to easily create engaging and personalized content for your customers.
+## Create a widget
 
-## Widget Configuration
+A widget needs three parts: a declaration in `etc/widget.xml`, a block class that implements
+`Magento\Widget\Block\BlockInterface`, and a template. The example below adds a "Notice box" with a heading, a
+text and a style.
 
-### Adding a Widget
+### etc/widget.xml
 
-To add a widget in Magento 2, follow these steps:
+```xml
+<?xml version="1.0"?>
+<widgets xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Widget:etc/widget.xsd">
+    <widget id="vendor_module_notice" class="Vendor\Module\Block\Widget\Notice" is_email_compatible="false">
+        <label translate="true">Notice Box</label>
+        <description translate="true">A highlighted box with a heading and a short text.</description>
+        <parameters>
+            <parameter name="heading" xsi:type="text" visible="true" required="true" sort_order="10">
+                <label translate="true">Heading</label>
+            </parameter>
+            <parameter name="text" xsi:type="text" visible="true" required="false" sort_order="20">
+                <label translate="true">Text</label>
+            </parameter>
+            <parameter name="style" xsi:type="select" visible="true" required="true" sort_order="30">
+                <label translate="true">Style</label>
+                <options>
+                    <option name="info" value="info" selected="true">
+                        <label translate="true">Info</label>
+                    </option>
+                    <option name="warning" value="warning">
+                        <label translate="true">Warning</label>
+                    </option>
+                </options>
+            </parameter>
+            <parameter name="show_icon" xsi:type="select" visible="true" required="false" sort_order="40"
+                       source_model="Magento\Config\Model\Config\Source\Yesno">
+                <label translate="true">Show Icon</label>
+            </parameter>
+        </parameters>
+    </widget>
+</widgets>
+```
 
-1. Log in to the Magento 2 Admin Panel.
-2. Go to **Content** > **Elements** > **Widgets**.
-3. Click on the **Add Widget** button.
-4. Select the desired **Type** of widget, such as **Catalog Products List** or **CMS Static Block**.
-5. Configure the widget settings based on your requirements. This may include selecting the target store view,
-   specifying a container, and setting the layout updates.
-6. Save the widget configuration.
+- `id` is unique, `class` is the block. `<label>` and `<description>` are shown when merchants pick a widget.
+- Each `<parameter>` becomes a form field. `text` is an input, `select` and `multiselect` take `<options>` or a
+  `source_model`. For a Yes/No field, use `select` with `Magento\Config\Model\Config\Source\Yesno`.
+- `is_email_compatible="true"` also offers the widget in the newsletter template and queue editors.
 
-### Widget Options
+The [widget.xml reference](/docs/{{version}}/widget_xml) lists every element and parameter type.
 
-Each widget type in Magento 2 has its own set of configuration options. These options allow you to customize the
-widget's behavior and appearance according to your needs. For example, a **Catalog Products List** widget may have
-options to select the product category, set the number of products to display, and define the sorting order.
+### The block
 
-Widgets also provide layout update options, which allow you to position the widget in specific areas of your theme.
-These areas can include the homepage, category pages, product pages, and more. By using layout updates, you have full
-control over where and how the widget is displayed.
+The parameters arrive as block data, so the block only has to implement `BlockInterface` and name its default
+template:
 
-## Customizing Widgets
+```php
+<?php
 
-Magento 2 provides the ability to customize the appearance and functionality of widgets to align with your store's
-branding and requirements. Some common customization options include:
+declare(strict_types=1);
 
-### Widget Templates
+namespace Vendor\Module\Block\Widget;
 
-Widget templates determine the HTML structure and styling of the widget. By default, Magento 2 offers a set of
-predefined templates for each widget type. However, you can create custom templates to achieve a unique look and feel.
+use Magento\Framework\View\Element\Template;
+use Magento\Widget\Block\BlockInterface;
 
-To create a custom widget template:
+class Notice extends Template implements BlockInterface
+{
+    /**
+     * @var string
+     */
+    protected $_template = 'Vendor_Module::widget/notice.phtml';
 
-1. Copy the default template file from `vendor/magento-module-widget/view/frontend/templates/widget/` to your theme's
-   folder.
-2. Modify the copied template file according to your desired changes.
-
-### Widget CSS Styles
-
-You can also apply custom CSS styles to the widgets to match your store's branding. To do this, add CSS rules specific
-to the widget's container or use the widget's unique class or ID.
-
-For example, if you have a **CMS Static Block** widget with the ID `my-custom-block`, you can apply custom styles by
-targeting the ID in your theme's CSS file:
-
-```css
-#my-custom-block {
-    /* Add your custom styles here */
+    public function getStyle(): string
+    {
+        return $this->getData('style') === 'warning' ? 'warning' : 'info';
+    }
 }
 ```
 
-## Using Widgets
+### The template
 
-Once you have configured and customized your widgets, you can easily add them to your store's frontend.
+`view/frontend/templates/widget/notice.phtml` reads the parameters with `getData()` and escapes them:
 
-### Using Widgets in CMS Pages and Blocks
-
-To add a widget in a CMS page or block:
-
-1. Edit the desired CMS page or block in the Magento 2 Admin Panel.
-2. Place the cursor at the desired location where you want to add the widget.
-3. Click on the **Insert Widget** button in the editor toolbar.
-4. Select the widget you want to add from the list.
-5. Configure the widget settings if required.
-6. Save the CMS page or block.
-
-### Using Widgets in Theme Layout Files
-
-If you want to include a widget directly in your theme's layout XML files, you can do so by using the `<widget>` XML
-tag.
-
-For example, to include a **Catalog Products List** widget in the homepage, add the following code to your
-theme's `cms_index_index.xml` layout file:
-
-```xml
-<container name="content.top">
-    <referenceContainer name="content">
-        <container name="widget.container" htmlTag="div" htmlClass="widget-container">
-            <widget class="Magento\CatalogWidget\Block\Product\ProductsList"
-                    template="Magento_CatalogWidget::product/widget/content/grid.phtml">
-                <arguments>
-                    <argument name="is_slider" xsi:type="boolean">true</argument>
-                    <argument name="page_size" xsi:type="number">5</argument>
-                    <argument name="template" xsi:type="string">
-                        Magento_CatalogWidget::product/widget/content/grid.phtml
-                    </argument>
-                </arguments>
-            </widget>
-        </container>
-    </referenceContainer>
-</container>
+```php
+<?php
+/**
+ * @var \Vendor\Module\Block\Widget\Notice $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+?>
+<div class="vendor-notice vendor-notice-<?= $escaper->escapeHtmlAttr($block->getStyle()) ?>">
+    <?php if ($block->getData('show_icon')): ?>
+        <span class="vendor-notice-icon" aria-hidden="true"></span>
+    <?php endif; ?>
+    <strong><?= $escaper->escapeHtml($block->getData('heading')) ?></strong>
+    <?php if ($block->getData('text')): ?>
+        <p><?= $escaper->escapeHtml($block->getData('text')) ?></p>
+    <?php endif; ?>
+</div>
 ```
 
-## Conclusion
+Run `bin/magento setup:upgrade` for a new module, or `bin/magento cache:flush` after changing `widget.xml` of an
+enabled one. The widget then shows up in the widget list of the editor and of **Content > Elements > Widgets**.
 
-Widgets in Magento 2 provide a user-friendly and powerful way to add dynamic content to your store's frontend. By
-following the steps outlined in this documentation, you can easily configure, customize, and use widgets to enhance the
-user experience and drive more conversions on your Magento 2 store.
+## Use a widget in CMS content
+
+The editor writes a directive like this one; you can also type it into the HTML of a CMS page or block:
+
+```text
+{{widget type="Vendor\Module\Block\Widget\Notice" heading="Free shipping" text="On all orders this week" style="info" show_icon="1"}}
+```
+
+`type` is the block class and every other attribute becomes block data. The directive renders only if the class
+is declared in a `widget.xml` and implements `BlockInterface`; otherwise it outputs nothing.
+
+## Use a widget in layout XML
+
+Layout XML can use a widget block directly. This adds a product grid of eight products to the home page
+(`view/frontend/layout/cms_index_index.xml`):
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\CatalogWidget\Block\Product\ProductsList"
+                   name="vendor.home.products"
+                   template="Magento_CatalogWidget::product/widget/content/grid.phtml"
+                   after="-">
+                <arguments>
+                    <argument name="products_count" xsi:type="number">8</argument>
+                    <argument name="conditions_encoded" xsi:type="string">^[`1`:^[`type`:`Magento||CatalogWidget||Model||Rule||Condition||Combine`,`aggregator`:`all`,`value`:`1`,`new_child`:``^]^]</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+- `products_count` limits the number of products (default 10).
+- `conditions_encoded` holds the product conditions in the encoded format the admin writes (`^[` and `^]` stand
+  for braces, backticks for quotes, `||` for a backslash). The value above is the empty rule, so it matches all
+  visible products. Always pass conditions: without them, the page fails with
+  `foreach() argument must be of type array|object, null given`. To get the value for specific categories or
+  attributes, configure the widget once in a CMS block and copy its `conditions_encoded`.
+
+The arguments are the same as the attributes of the widget's `{{widget}}` directive.
+
+## Widgets in Luma and Hyvä
+
+A widget template is a regular template. Luma widget templates often initialize JavaScript with
+`data-mage-init`, which doesn't run on Hyvä; there the template needs Hyvä-compatible markup. See
+[Hyvä module compatibility](/docs/{{version}}/hyva-module-compatibility).

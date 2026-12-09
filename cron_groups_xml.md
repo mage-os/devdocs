@@ -1,146 +1,103 @@
-# `cron_groups.xml` Reference Documentation
+---
+description: Reference for cron_groups.xml in Mage-OS. What each cron group option does, the core group values, and how to declare your own group.
+keywords: Mage-OS, cron_groups.xml, cron group, schedule_ahead_for, schedule_lifetime, use_separate_process, cron history
+---
+
+# cron_groups.xml
 
 [TOC]
 
-## Overview
+`etc/cron_groups.xml` declares cron groups and the scheduler settings of each group: how often and how far
+ahead runs are planned, when a run counts as missed, how long history is kept, and whether the group runs in
+its own process. Jobs are assigned to a group in [crontab.xml](/docs/{{version}}/crontab_xml), not here. The
+files are read by `Magento\Cron\Model\Groups\Config\Reader\Xml`. Their values become the defaults of the
+configuration paths `system/cron/<group id>/<option>`, which can be changed per installation under
+**Stores > Configuration > Advanced > System > Cron (Scheduled Tasks)**. Run `bin/magento cache:flush` after a
+change.
 
-The `cron_groups.xml` file is a configuration file used in Magento 2 to define cron groups and their associated cron
-jobs. Cron jobs are scheduled tasks that are executed automatically at specified intervals. Cron groups allow you to
-categorize and manage cron jobs more effectively.
+## Location and merging
 
-This reference documentation will provide you with a detailed explanation of the `cron_groups.xml` file and its
-structure. It will also cover the various elements and attributes used in this file, along with their purpose and usage.
+- Path: `<module>/etc/cron_groups.xml`. There are no area-specific variants.
+- Files are merged by group `id`. A module that declares `<group id="default">` changes the settings of every
+  job in the core `default` group, so declare a group id of your own instead.
+- Schema: `urn:magento:module:Magento_Cron:etc/cron_groups.xsd`.
 
-## File Location
+## Example
 
-The `cron_groups.xml` file is located in the `<module_dir>/etc` directory of your Magento 2 module. It follows the `XML`
-file format and can be edited using any text editor or integrated development environment (IDE) of your choice.
-
-## File Structure
-
-The `cron_groups.xml` file follows a specific structure that consists of several XML elements and attributes. Here is an
-example of the basic structure:
+`etc/cron_groups.xml` of a module whose feed export should not wait for, or block, the `default` group:
 
 ```xml
+<?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/cron_groups.xsd">
-    <group id="default">
-        <schedule_generate_every>1</schedule_generate_every>
-        <schedule_ahead_for>4</schedule_ahead_for>
-        <schedule_lifetime>2</schedule_lifetime>
+    <group id="vendor_module">
+        <schedule_generate_every>15</schedule_generate_every>
+        <schedule_ahead_for>20</schedule_ahead_for>
+        <schedule_lifetime>15</schedule_lifetime>
         <history_cleanup_every>10</history_cleanup_every>
         <history_success_lifetime>60</history_success_lifetime>
-        <history_failure_lifetime>600</history_failure_lifetime>
-        <use_separate_process>0</use_separate_process>
+        <history_failure_lifetime>4320</history_failure_lifetime>
+        <use_separate_process>1</use_separate_process>
     </group>
-    <!-- Additional cron groups and their configurations -->
 </config>
 ```
 
-The root element of the file is `<config>`, which contains several child elements representing cron groups. Each cron
-group is defined within a `<group>` element, with a unique `id` attribute identifying it. The various configurations for
-each cron group are specified as child elements within the `<group>` element.
+Jobs join the group with `<group id="vendor_module">` in `crontab.xml`.
 
-## Elements and Attributes
+## Reference
 
-### `<group>`
+### config
 
-The `<group>` element represents a cron group and contains various child elements for configuring the group. It has the
-following attribute:
+Root element. Contains one or more `<group>` elements with unique ids.
 
-- `id` (required): Specifies a unique identifier for the cron group. This identifier is referenced in other
-  configuration files to assign cron jobs to this group.
+### group
 
-Example:
+| Attribute | Required | Description |
+|-----------|----------|-------------|
+| `id` | yes | Group id. Lowercase letters, digits and underscores only (`[a-z0-9_]+`). |
 
-```xml
-<group id="default">
-    <!-- Group configurations -->
-</group>
-```
+The child elements are optional in the XSD but must appear in this order. Set all seven: an option you leave
+out has no default and counts as `0`, and with `schedule_ahead_for` at `0` no job of the group is ever
+scheduled. All times are in minutes.
 
-### `<schedule_generate_every>`
+| Element | Description |
+|---------|-------------|
+| `schedule_generate_every` | How often `cron:run` adds `pending` runs of the group's jobs to `cron_schedule`. Accepts an optional `tooltip` attribute, shown next to the field in the admin. |
+| `schedule_ahead_for` | How far into the future runs are generated. |
+| `schedule_lifetime` | A pending run that hasn't started within this time after its scheduled time is marked `missed` and skipped. |
+| `history_cleanup_every` | How often old rows of the group are deleted from `cron_schedule`. The cleanup also marks runs that have been `running` for more than a day as `error`. |
+| `history_success_lifetime` | How long `success` rows are kept. |
+| `history_failure_lifetime` | How long `error` and `missed` rows are kept. Leftover `pending` rows are deleted after the longer of the two lifetimes. |
+| `use_separate_process` | `1`: `cron:run` starts `bin/magento cron:run --group=<id>` as a background process for this group, so a slow group doesn't delay the others. That happens also when you run `cron:run --group=<id>` yourself: the command returns before the jobs have run. `0`: the jobs run in the main `cron:run` process. |
 
-The `<schedule_generate_every>` element determines how often the cron schedule is regenerated. It sets the frequency in
-minutes for generating the cron schedule.
+### Core groups
 
-Example:
+The groups declared by core modules in Mage-OS 4.0.0:
 
-```xml
-<schedule_generate_every>1</schedule_generate_every>
-```
+| Option | `default` (Magento_Cron) | `index` (Magento_Indexer) | `consumers` (Magento_MessageQueue) |
+|--------|--------------------------|---------------------------|------------------------------------|
+| `schedule_generate_every` | 15 | 1 | 15 |
+| `schedule_ahead_for` | 20 | 4 | 20 |
+| `schedule_lifetime` | 15 | 2 | 15 |
+| `history_cleanup_every` | 10 | 10 | 10 |
+| `history_success_lifetime` | 60 | 60 | 60 |
+| `history_failure_lifetime` | 4320 | 4320 | 600 |
+| `use_separate_process` | 0 | 1 | 1 |
 
-### `<schedule_ahead_for>`
+Modules bundled with Mage-OS 4.0.0 declare more groups: `translate_products` and
+`translate_select_attributes` (`MageOS_AutomaticTranslation`) and `mageos_shopping_feed`
+(`MageOS_ShoppingFeed`) use the values of `index` with a `history_failure_lifetime` of 600; `mago` and
+`mago_docs` (`MagoAssistant_Mago`) use 15, 20, 20, 60, 60, 600 and 0.
 
-The `<schedule_ahead_for>` element specifies the number of minutes ahead of the current time for which the cron schedule
-is generated. It helps in ensuring that scheduled tasks are executed on time by allowing a buffer for processing.
+## Change the settings of an existing group
 
-Example:
+Don't redeclare a core group in your module. To change its settings for one installation, open
+**Stores > Configuration > Advanced > System > Cron (Scheduled Tasks)**: every group has its own block,
+"Cron configuration options for group:<id>". The values are saved under `system/cron/<id>/<option>` and
+override the XML.
 
-```xml
-<schedule_ahead_for>4</schedule_ahead_for>
-```
+## Related pages
 
-### `<schedule_lifetime>`
-
-The `<schedule_lifetime>` element defines the maximum number of minutes for which a cron job can be scheduled. After
-this time, the schedule entry for the cron job will be removed from the schedule tables.
-
-Example:
-
-```xml
-<schedule_lifetime>2</schedule_lifetime>
-```
-
-### `<history_cleanup_every>`
-
-The `<history_cleanup_every>` element determines how often the cron history is cleaned up. It sets the frequency in
-minutes for cleaning up the history of executed cron jobs.
-
-Example:
-
-```xml
-<history_cleanup_every>10</history_cleanup_every>
-```
-
-### `<history_success_lifetime>`
-
-The `<history_success_lifetime>` element specifies the number of minutes after which successful cron job entries are
-removed from the history tables.
-
-Example:
-
-```xml
-<history_success_lifetime>60</history_success_lifetime>
-```
-
-### `<history_failure_lifetime>`
-
-The `<history_failure_lifetime>` element defines the number of minutes after which failed cron job entries are removed
-from the history tables.
-
-Example:
-
-```xml
-<history_failure_lifetime>600</history_failure_lifetime>
-```
-
-### `<use_separate_process>`
-
-The `<use_separate_process>` element determines whether cron jobs assigned to the cron group should be executed in a
-separate process. It accepts a boolean value: `0` for false and `1` for true.
-
-Example:
-
-```xml
-<use_separate_process>0</use_separate_process>
-```
-
-## Conclusion
-
-The `cron_groups.xml` file is a crucial configuration file used in Magento 2 for defining cron groups and their
-associated cron jobs. By understanding its structure and the various elements and attributes it provides, you can
-effectively manage and schedule cron jobs within your Magento 2 module.
-
-Remember to make any necessary modifications to this file with caution, as incorrect configurations may lead to
-unexpected behaviors or issues with your cron jobs.
+- [crontab.xml](/docs/{{version}}/crontab_xml)
+- [Cron jobs](/docs/{{version}}/cron-jobs)
+- [CLI commands](/docs/{{version}}/cli-commands)

@@ -1,99 +1,81 @@
-# Magento 2 Overview
+---
+description: What Mage-OS is, how it relates to Magento Open Source and Adobe Commerce, how releases track upstream, and how websites, stores and store views fit.
+keywords: Mage-OS, Magento Open Source, Adobe Commerce, distribution, compatibility, releases, website, store, store view, multistore
+---
+
+# Overview of Mage-OS
 
 [TOC]
 
-This documentation provides an overview of Magento 2, a widely used and powerful e-commerce platform built on PHP.
-Magento 2 offers a plethora of features, functionalities, and customization options to create robust and scalable online
-stores. This guide will introduce you to the key components and concepts of Magento 2, providing you with a solid
-foundation for further exploration.
+Mage-OS is a community-driven distribution of Magento Open Source. It runs existing Magento 2 extensions and themes,
+and adds its own fixes, modules and tooling on top. The Mage-OS Association, a non-profit, runs the project, and the
+code is licensed under OSL 3.0 and AFL 3.0, like Magento Open Source.
 
-## Architecture
+## Mage-OS, Magento Open Source and Adobe Commerce
 
-Magento 2 follows a modular architecture that promotes flexibility and extensibility. The core functionality is divided
-into various modules that can be enabled or disabled as per the requirements of your online store. Additionally, custom
-modules can be developed to extend or modify the existing functionality. Let's take a look at the key architectural
-components:
+| Product | What it is |
+| --- | --- |
+| Magento Open Source | Adobe's open-source e-commerce platform. Mage-OS 4.0.0 is based on Magento Open Source 2.4.9. |
+| Mage-OS | Magento Open Source plus community fixes, extra modules and tooling. Mage-OS is not affiliated with Adobe. |
+| Adobe Commerce | Adobe's paid edition. Its extra features, such as B2B, content staging, reward points and gift cards, are not part of Magento Open Source or Mage-OS. |
 
-### Modules
+[Core features](/docs/{{version}}/core-features) lists what ships with Mage-OS and what Mage-OS adds.
 
-Modules are the building blocks of Magento 2. Each module encapsulates a specific functionality, such as catalog
-management, checkout, customer management, etc. They define the structure, behavior, and available APIs of their
-respective domains. Modules can depend on other modules, creating a modular and flexible system. You can develop your
-own modules or leverage existing ones from the Magento Marketplace.
+## Compatibility with Magento 2 code
 
-### Themes
+Mage-OS keeps the Magento code base, so your code and your extensions don't change:
 
-Themes define the visual appearance of your Magento 2 store. A theme includes various components like templates,
-layouts, CSS, and JavaScript files. Magento 2 provides a default theme, but you can customize it or create your own
-theme to suit your brand and requirements. Customizing the theme allows you to create a unique and personalized shopping
-experience for your customers.
+- PHP namespaces and module names stay the same (`Magento\Catalog\...`, `Magento_Catalog`), and the CLI is still
+  `bin/magento`.
+- Packages are published as `mage-os/*` on `https://repo.mage-os.org/`. Each package declares in its `composer.json`
+  that it replaces its `magento/*` counterpart. For example, `mage-os/module-catalog` 4.0.0 replaces
+  `magento/module-catalog` 104.0.9, so an extension that requires `magento/module-catalog` installs as usual.
+- Modules that Mage-OS adds use the `MageOS_` prefix, for example `MageOS_RMA`. Name your own modules after your
+  vendor, for example `Vendor_Module`.
+- Extensions that need Adobe Commerce-only modules don't work on Mage-OS, just as they don't work on Magento Open
+  Source.
 
-## Key Concepts
+To see which version you run, use `bin/magento --version`. It prints the Mage-OS version and the Magento Open Source
+version it is based on.
 
-To effectively work with Magento 2, it's crucial to understand the key concepts that underpin its architecture and
-functionality. Let's explore some of these concepts:
+## How releases track upstream
 
-### Stores, Websites, and Store Views
+- Each Mage-OS release is built on a Magento Open Source release. Mage-OS 4.0.0 is built on 2.4.9.
+- When Adobe publishes a security patch for Magento Open Source, Mage-OS publishes a release that includes it.
+- Only the latest Mage-OS release receives fixes, so keep your store up to date.
 
-A Magento 2 installation can have multiple stores, each representing a separate website or brand. Each store can have
-multiple websites, and each website can have multiple store views. Store views define different languages, currencies,
-and other localized settings. This hierarchical structure allows you to manage multiple online stores from a single
-Magento 2 installation.
+[Versions and updates](/docs/{{version}}/versions-and-updates) explains the version numbers and how to upgrade. The
+release notes for every version are on [mage-os.org](https://mage-os.org/product/releases/).
 
-### Entity-Attribute-Value (EAV) Database Model
+## Websites, stores and store views
 
-The EAV database model is employed by Magento 2 to store and manage a wide range of data. It allows for flexible and
-scalable data storage by providing a dynamic way to add attributes to entities. For example, the product catalog uses
-the EAV model to store product attributes like name, SKU, price, etc. Understanding the EAV model helps in effectively
-querying and manipulating data in Magento 2.
+One Mage-OS installation can run several shops. They are organized in three levels, from the top down:
 
-### Dependency Injection (DI)
+| Level | Belongs to | What you typically set at this level |
+| --- | --- | --- |
+| Website | The installation | Customer accounts (when **Share Customer Accounts** is **Per Website**, the default), base currency and prices (when **Catalog Price Scope** is **Website**) |
+| Store | One website | The root category, which decides which catalog the store shows |
+| Store view | One store | Language (locale), display currency, theme, and store-view values of attributes such as the product name |
 
-Magento 2 extensively utilizes the concept of dependency injection to manage object dependencies. Dependency injection
-allows for loose coupling, easier testing, and better maintainability of code. The DI mechanism in Magento 2 relies on
-XML configuration files and constructor injection. Here's an example of constructor injection in a custom module:
+A website can have several stores, and a store can have several store views. A common setup is one website per
+country and one store view per language. Manage all three under **Stores > Settings > All Stores**.
 
-```php
-namespace Vendor\Module\Model;
+Configuration has three scopes: default (global), website and store view. A value set at a lower scope overrides the
+value above it. Product and category attributes have their own scope: an attribute with store view scope, such as the
+product name, can have a different value in each store view.
 
-use Magento\Framework\App\Config\ScopeConfigInterface;
+> **Note**
+> Code and database use other names. Websites are stored in `store_website`, stores in `store_group` and store views
+> in `store`. So a "store" in code, such as `store_id` or `StoreManagerInterface::getStore()`, is a store view.
 
-class MyModel
-{
-    private $scopeConfig;
+## Where to go next
 
-    public function __construct(ScopeConfigInterface $scopeConfig)
-    {
-        $this->scopeConfig = $scopeConfig;
-    }
-
-    // ...
-}
-```
-
-### Service Contracts
-
-Service contracts define a set of API interfaces that expose the functionality of a module. They provide a standardized
-way to interact with the underlying business logic without directly accessing the implementation details. Service
-contracts enhance the stability and compatibility of Magento 2, allowing for easy upgrades and third-party integrations.
-For example, the `ProductRepositoryInterface` provides methods to create, read, update, and delete products.
-
-```php
-namespace Magento\Catalog\Api;
-
-use Magento\Catalog\Api\Data\ProductInterface;
-
-interface ProductRepositoryInterface
-{
-    public function save(ProductInterface $product);
-    public function getById($id);
-    // ...
-}
-```
-
-## Conclusion
-
-This overview provides you with a glimpse into the architecture and key concepts of Magento 2. Understanding these
-components and concepts is essential for building and customizing online stores on the Magento 2 platform. You can now
-delve deeper into each topic and explore the vast capabilities that Magento 2 offers for e-commerce development. Happy
-coding!
+- [Core features](/docs/{{version}}/core-features): what ships with Mage-OS.
+- [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers): what behaves differently from
+  Magento Open Source, and the known issues of 4.0.0.
+- [Installation guide](/docs/{{version}}/installation-guide): install Mage-OS with Composer.
+- [Directory structure](/docs/{{version}}/directory-structure): where the code lives.
+- [Module development](/docs/{{version}}/module-development): build your first module.
+- [Get help and support](/docs/{{version}}/how-to-get-help-and-support): where to ask questions and report bugs.
+- [Contributing to Mage-OS](/docs/{{version}}/how-to-contribute-to-the-magento-2-community): fix a bug or improve
+  these docs.

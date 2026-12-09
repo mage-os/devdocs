@@ -1,128 +1,105 @@
-# Recommended Development Workflows
+---
+description: A development workflow for Mage-OS projects, covering the local environment, Git and branching, coding standards, code review, CI checks and deployment.
+keywords: Mage-OS, development workflow, Git, gitflow, branching, coding standard, phpcs, code review, continuous integration, deployment
+---
+
+# Recommended development workflows
 
 [TOC]
 
-This documentation provides recommendations for development workflows when working with PHP and Magento 2. Following
-these workflows will help developers maintain a structured and efficient approach to building and maintaining Magento 2
-projects. This document assumes a basic understanding of PHP, Magento 2, and the command line interface (CLI).
+These practices keep a Mage-OS project consistent, reviewable and deployable, from the first commit to production.
 
-## Local Development Environment
+## Local development environment
 
-To start with, it is essential to have a local development environment set up. This ensures that developers have a
-consistent and isolated environment for building and testing Magento 2 projects. Here are the recommended tools and
-configurations:
+Develop in an environment that matches production, so problems show up before they reach the live store. A
+container-based environment makes this easy; the [installation guide](/docs/{{version}}/installation-guide) shows a
+setup with Warden. The environment needs:
 
-- **PHP**: Install the latest version of PHP (compatible with Magento 2) and configure it with commonly used extensions.
-- **Composer**: Install Composer, the dependency management tool for PHP. Composer simplifies the installation and
-  management of Magento 2 and third-party extensions.
-- **Web Server**: Set up a web server (e.g., Apache or Nginx) and configure it to serve Magento 2 projects.
-- **Database**: Install and configure a MySQL database server, which is the recommended database engine for Magento 2.
-- **Magento 2**: Install a clean instance of Magento 2 using Composer or the command-line interface.
+- **PHP**: the version you run in production. Mage-OS 4.0 supports PHP 8.3, 8.4 and 8.5.
+- **Composer 2**, to install Mage-OS and extensions.
+- **Web server**: nginx or Apache with PHP-FPM.
+- **Database**: MariaDB 11.4 or MySQL 8.4.
+- **OpenSearch 3**: Mage-OS doesn't run without a search engine.
+- **Optional services**: Valkey, Varnish and RabbitMQ, if production uses them.
 
-## Version Control
+Create the project with
+`composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition .`, install it as
+described in the installation guide, and switch to developer mode with `bin/magento deploy:mode:set developer`.
 
-Version control is crucial for tracking changes, collaborating with other developers, and ensuring code integrity. Git
-is the recommended version control system for Magento 2 projects. Here are the main aspects to consider:
+## Version control
 
-- **Repository Structure**: Create a repository at the root of your Magento 2 project. Add the necessary configuration
-  files to exclude irrelevant files from version control (e.g., `vendor/` directory, environment-specific
-  configurations).
-- **Ignored Files**: Create a `.gitignore` file to exclude files and directories that should not be versioned. This file
-  should include common Magento 2 files and directories that are not required in a development workflow.
-- **Branches**: Use branches to separate different development tasks or features. Create a new branch for each task and
-  merge it back into the main branch (usually `master` or `develop`) once completed. This approach ensures that the main
-  branch always contains stable and tested code.
-- **Commit Messages**: Provide meaningful and concise commit messages that describe the changes made in each commit. Use
-  imperative verbs to indicate the purpose of the commit (e.g., "Add feature X," "Fix issue Y").
-- **Tags**: Use tags to mark important milestones or releases in your project. This makes it easier to track and
-  reference specific versions of your codebase.
+Git is the recommended version control system for Mage-OS projects.
 
-## Branching Strategy
+- **Repository structure**: create the repository at the root of the Mage-OS project. Commit `composer.json`,
+  `composer.lock`, `app/etc/config.php` and your own code in `app/code` and `app/design`. Install extensions with
+  Composer instead of copying them into `app/code`.
+- **Ignored files**: copy `.gitignore.sample` from the project root to `.gitignore`. It tracks `app/etc/config.php`, so
+  every checkout enables the same modules, and ignores `app/etc/env.php`, `auth.json`, `vendor/`, `generated/`,
+  `pub/static/`, `var/`, the standard folders in `pub/media/`, the whole `dev/` directory, and `package.json` and
+  `Gruntfile.js` in the project root. Add rules for what it misses: it ignores `node_modules` only in the project root,
+  not in a Hyvä theme's `web/tailwind` directory, and it doesn't cover folders that extensions create in `pub/media/`.
+- **Branches**: create a branch for each task and merge it into the main branch once it's reviewed and tested, so the
+  main branch always contains stable code.
+- **Commit messages**: describe what each commit changes, in the imperative ("Add feature X", "Fix issue Y").
+- **Tags**: tag every release, so you can find and redeploy any version of your code.
 
-Having a well-defined branching strategy helps streamline the development process and enables collaboration between team
-members. The following branching model, known as Gitflow, is recommended:
+## Branching strategy
 
-- **Master Branch**: The `master` branch should always contain stable and production-ready code. Never commit directly
-  to this branch; instead, use it to represent the latest release version.
-- **Develop Branch**: The `develop` branch acts as the main integration branch for new features and bug fixes.
-  Developers should create feature branches from this branch and merge their changes back into it. This branch should
-  ideally always be deployable and tested.
-- **Feature Branches**: Developers create feature branches from the `develop` branch when working on new features or
-  significant changes. Once completed, these branches are merged back into the `develop` branch.
-- **Release Branches**: When preparing for a new release, create a release branch from the `develop` branch. This branch
-  allows for last-minute bug fixes and fine-tuning before the release. Once the release is ready, merge the release
-  branch back into both the `develop` and `master` branches.
-- **Hotfix Branches**: Hotfix branches are created from the `master` branch to fix critical issues in a live production
-  environment. Once fixed, the hotfix branch should be merged into both the `develop` and `master` branches.
+A defined branching model lets several developers work in parallel. Gitflow is a common choice:
 
-## Coding Standards
+- **Main branch** (`main` or `master`): production-ready code only. Don't commit to it directly; each merge represents
+  a release.
+- **Develop branch**: the integration branch for features and fixes. It should always build and pass its tests.
+- **Feature branches**: branch off `develop` for each feature or larger change, and merge back into `develop` when it's
+  done.
+- **Release branches**: branch off `develop` to prepare a release and take last-minute fixes, then merge into both the
+  main branch and `develop`.
+- **Hotfix branches**: branch off the main branch to fix a critical production issue, then merge into both the main
+  branch and `develop`.
 
-Consistent coding standards help maintain code readability and improve collaboration among developers. For Magento 2
-projects, it is recommended to follow the Magento Coding Standard (MCS), which is based on the PSR-2 standard with
-additional Magento-specific rules. Here's how you can enforce coding standards:
+## Coding standards
 
-- **Code Sniffer**: Use PHP_CodeSniffer with the Magento 2 coding standard installed to automatically check your code
-  for compliance. You can run the code sniffer from the command line or integrate it with your development environment.
-- **IDE Integration**: Configure your IDE (e.g., PhpStorm, Visual Studio Code) to automatically format your code
-  according to the coding standard. This ensures that your code is consistently formatted as you write it.
-- **Pre-commit Hooks**: Set up pre-commit hooks to check and reject commits that violate the coding standard. This
-  prevents non-compliant code from being committed to the repository.
+Follow the Magento2 coding standard. The Mage-OS project template already requires `mage-os/magento-coding-standard` as
+a development dependency, so you can check your code right away:
 
-## Code Review
+```bash
+vendor/bin/phpcs --standard=Magento2 app/code/Vendor
+```
 
-Code review is an essential part of the development process, helping identify bugs, improve code quality, and facilitate
-knowledge sharing. Here are some recommended practices for effective code reviews:
+- **Code sniffer**: run `phpcs` from the command line or in your CI pipeline. See
+  [Magento 2 coding standards](/docs/{{version}}/magento-2-coding-standards) and
+  [Static testing](/docs/{{version}}/static-testing).
+- **IDE integration**: configure your IDE (for example PhpStorm or Visual Studio Code) to run the Magento2 standard
+  while you write code.
+- **Pre-commit hooks**: reject commits that violate the standard before they reach the repository.
 
-- **Pull Requests**: Use pull requests or merge requests to initiate code reviews. These mechanisms provide a
-  transparent and collaborative way to review and discuss proposed changes.
-- **Reviewers**: Assign reviewers who are knowledgeable in the relevant areas of the codebase. Having multiple reviewers
-  ensures a thorough review and minimizes the chance of overlooking potential issues.
-- **Structured Reviews**: Establish a checklist or guidelines for reviewers to follow during code reviews. This ensures
-  consistency and helps reviewers focus on specific aspects of the code (e.g., functionality, performance, security).
-- **Constructive Feedback**: Provide constructive feedback that helps the developer understand the reasoning behind
-  suggested changes. Focus on improving the code rather than criticizing the developer.
-- **Automated Tools**: Utilize automated tools (e.g., static analysis, security scanners) to supplement code reviews and
-  identify potential issues that may have been missed.
+## Code review
 
-## Continuous Integration
+Code review finds bugs early, improves code quality and spreads knowledge across the team.
 
-Continuous Integration (CI) is a practice that automates the process of building, testing, and deploying code changes.
-CI helps catch issues early and ensures that the codebase is always in a deployable state. Here's how to set up a CI
-pipeline for Magento 2 projects:
+- **Pull requests**: review every change in a pull request or merge request before it's merged.
+- **Reviewers**: assign reviewers who know the affected part of the code base.
+- **Checklist**: agree on what reviewers check, for example functionality, performance, security and upgrade safety.
+- **Constructive feedback**: explain why you suggest a change, and focus on the code, not the person.
+- **Automated checks**: let CI run the coding standard, static analysis and tests, so reviewers can focus on the logic.
 
-- **Build Environment**: Configure a build environment that closely resembles the production environment. This includes
-  installing the necessary dependencies and configuring the web server and database.
-- **Build Scripts**: Create build scripts (e.g., bash scripts, CI configuration files) that automate the build, test,
-  and deployment processes. These scripts should be versioned and executed by the CI server.
-- **Automated Tests**: Write automated tests (e.g., unit tests, integration tests) that cover critical parts of the
-  codebase. These tests should be executed as part of the CI pipeline to ensure code quality and prevent regressions.
-- **Static Analysis**: Integrate static analysis tools (e.g., PHPStan, SonarQube) into the CI pipeline to catch code
-  issues and enforce coding standards.
-- **Deployment**: Automate the deployment process as much as possible. Use tools like Capistrano, Deployer, or custom
-  scripts to deploy the code to staging or production environments. Ensure that deployments are reversible and have
-  proper rollback mechanisms.
+## Continuous integration
+
+Run these checks automatically on every pull request:
+
+- **Coding standard**: `vendor/bin/phpcs --standard=Magento2` on your modules.
+- **Static analysis**: PHPStan; the project template already requires `phpstan/phpstan` as a development dependency.
+- **Tests**: unit and integration tests for your modules. See [Unit testing](/docs/{{version}}/unit-testing) and
+  [Integration testing](/docs/{{version}}/integration-testing).
+- **Build**: `composer install --no-dev`, `bin/magento setup:di:compile` and `bin/magento setup:static-content:deploy`.
+  The build doesn't need a web server or a database, as long as `app/etc/config.php` contains your websites and stores
+  (`bin/magento app:config:dump scopes`), and a failing compile is caught before it reaches a server.
+  [Deploying to production](/docs/{{version}}/production-deployment) has a GitHub Actions example.
+
+Keep the pipeline configuration in the repository, next to the code it checks.
 
 ## Deployment
 
-Deploying Magento 2 projects requires careful consideration to ensure a smooth transition from development to
-production. Here are some recommended best practices for deployment:
-
-- **Environment Configuration**: Maintain separate configuration files for each environment (e.g., development, staging,
-  production). These files should contain environment-specific settings such as database credentials and cache
-  configurations.
-- **Dependency Management**: Ensure that all dependencies are correctly installed on the production environment. Use
-  Composer to manage and install both Magento 2 and third-party extensions.
-- **Compilation and Cache**: Compile and deploy static assets (e.g., JavaScript, CSS) to minimize server-side processing
-  and improve frontend performance. Clear the cache after deployment to ensure that the latest changes are reflected.
-- **Database Migration**: Use Magento 2's built-in database migration tools (
-  e.g., `setup:upgrade`, `setup:db-schema:upgrade`) to update the database schema and data. These tools handle
-  versioning and ensure that the database is in sync with the codebase.
-- **Monitoring**: Set up monitoring tools (e.g., New Relic, Nagios) to track the health and performance of your Magento
-  2 application. Monitoring provides insights into potential issues and helps you proactively address them.
-
-## Conclusion
-
-Following these recommended development workflows will help ensure a structured, efficient, and collaborative
-development process for Magento 2 projects. By setting up a local development environment, implementing version control,
-enforcing coding standards, performing code reviews, integrating continuous integration, and following best practices
-for deployment, developers can build and maintain high-quality Magento 2 applications.
+Deploy a build that passed CI, never a working copy. [Deploying to production](/docs/{{version}}/production-deployment)
+covers the server stack, the split between `app/etc/config.php` and `app/etc/env.php`, production mode, and the build
+and deploy commands, including when `setup:upgrade` and maintenance mode are needed.

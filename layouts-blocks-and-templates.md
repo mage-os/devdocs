@@ -1,159 +1,241 @@
-# Layouts, Blocks, and Templates Documentation
+---
+description: How Mage-OS builds storefront pages from layout XML, containers, blocks, templates and view models, with a working product list example.
+keywords: Mage-OS layout XML, layout handle, container, block, template, phtml, view model, ArgumentInterface, escaper, page_configuration.xsd
+---
+
+# Layouts, blocks and templates
 
 [TOC]
 
-## Introduction
+Every storefront page is assembled from layout XML. The layout places containers and blocks on the page,
+blocks render `.phtml` templates, and view models give templates their data. This works the same in Luma and Hyvä
+themes; only the markup and JavaScript inside the templates differ (see
+[Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack)).
 
-In Magento 2, layouts, blocks, and templates form the backbone of the presentation layer of your online store.
-Understanding how these components work together is crucial for customizing the appearance and functionality of your
-Magento store. This documentation provides an in-depth overview of layouts, blocks, and templates, including their
-definitions, relationships, and usage examples.
+## Layout files and handles
 
-## Layouts
+Layout files are named after a *handle*. Mage-OS loads the handles of the current request and merges every file
+with that name from all modules and the active theme chain:
 
-### Definition
+| Handle | Applies to |
+|--------|-----------|
+| `default` | every page |
+| `cms_index_index` | the home page |
+| `catalog_product_view` | product pages |
+| `<route>_<controller>_<action>` | the page of that controller action, for example `checkout_cart_index` |
 
-Layouts in Magento 2 are XML files that define the structure and content of a page. They specify the positioning and
-rendering of blocks and containers within a page. Layout files are located in the `app/design/frontend/`
-or `app/design/adminhtml/` directory of your Magento installation.
-
-### Structure
-
-A layout file consists of a `<layout>` root node, which can contain multiple `<block>` and `<container>` nodes.
-The `<block>` nodes represent individual blocks of content, while the `<container>` nodes define areas within the layout
-where blocks can be dynamically added.
-
-### Usage Example
-
-Consider a scenario where you want to add a banner to the homepage of your Magento store. To achieve this, you would
-create a custom layout file named `cms_index_index.xml` within your theme's layout directory. Within this file, you
-would define a new block that corresponds to your banner, specifying its template and other attributes.
+A module keeps its layout files in `view/frontend/layout/`; a theme keeps them in `<Vendor_Module>/layout/`.
+Each file is a `<page>` element validated by `page_configuration.xsd`:
 
 ```xml
-<layout xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      layout="1column"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <title>Our story</title>
+    </head>
+    <body>
+        <referenceBlock name="breadcrumbs" remove="true"/>
+    </body>
+</page>
+```
+
+The optional `layout` attribute sets the page layout (columns). `<head>` adds assets and meta data, `<body>`
+changes the page structure. The [layout.xml reference](/docs/{{version}}/layout_xml) lists every instruction.
+
+## Containers and blocks
+
+The body of a page is a tree of two element types:
+
+- A **container** has no PHP class and no template. It renders its children in order, optionally wrapped in an
+  HTML element. `htmlTag`, `htmlClass`, `htmlId` and `label` exist only on containers. Examples: `content`,
+  `sidebar.main`, `footer`.
+- A **block** is a PHP object that produces HTML, usually by rendering a template. Its class defaults to
+  `Magento\Framework\View\Element\Template`. Examples: `logo`, `breadcrumbs`.
+
+You add new elements with `<block>` and `<container>`, and change existing ones with `<referenceBlock>` and
+`<referenceContainer>`:
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
         <referenceContainer name="content">
-            <block class="Magento\Framework\View\Element\Template" name="custom_banner"
-                   template="Vendor_Module::banner.phtml" after="cms_page">
+            <container name="vendor.promo" htmlTag="section" htmlClass="vendor-promo" before="-">
+                <block class="Magento\Framework\View\Element\Template"
+                       name="vendor.promo.banner"
+                       template="Vendor_Module::promo/banner.phtml"/>
+            </container>
+        </referenceContainer>
+        <referenceBlock name="report.bugs" remove="true"/>
+    </body>
+</page>
+```
+
+- `before` and `after` take a sibling's name; `-` means first (`before="-"`) or last (`after="-"`).
+- `<move element="..." destination="..."/>` puts an existing element into another parent.
+- On `referenceBlock` and `referenceContainer`, `remove="true"` removes the element; `display="false"` hides it
+  but keeps it in the structure.
+- `ifconfig="section/group/field"` on a block renders it only when that config flag is set.
+
+> **Warning**
+> `cacheable="false"` on a single block makes the whole page uncacheable for the full page cache. Load
+> customer-specific data with JavaScript instead.
+
+## Templates
+
+A template is a `.phtml` file in the module's `view/frontend/templates/` directory (or in the theme's
+`<Vendor_Module>/templates/`). Layout refers to it as `Vendor_Module::path/to/file.phtml`. Mage-OS makes four
+variables available in every template:
+
+- `$block`: the block that renders the template.
+- `$escaper`: `Magento\Framework\Escaper`.
+- `$secureRenderer`: `Magento\Framework\View\Helper\SecureHtmlRenderer`, for `<script>` and `<style>` tags.
+- `$localeFormatter`: `Magento\Framework\Locale\LocaleFormatter`, which formats numbers for the store's locale
+  (`formatNumber()`).
+
+Escape every value you print, using the method that matches the context:
+
+| Context | Method |
+|---------|--------|
+| HTML text | `$escaper->escapeHtml($value)` |
+| HTML attribute | `$escaper->escapeHtmlAttr($value)` |
+| URL in `href` or `src` | `$escaper->escapeUrl($url)` |
+| String inside JavaScript | `$escaper->escapeJs($value)` |
+
+Mark output that is already safe HTML (for example a rendered child block) with `/* @noEscape */` so the coding
+standard knows it is intentional. Translate texts with `__('Text')`.
+
+## View models
+
+Templates should not contain logic, and you rarely need your own block class. Put the logic in a view model
+instead: a plain class that implements `Magento\Framework\View\Element\Block\ArgumentInterface`. It gets its
+dependencies through the constructor, and layout XML passes it to a standard `Template` block as an
+`xsi:type="object"` argument. Unlike custom blocks, view models don't depend on the block constructor, so they
+survive upgrades and are easy to test. Hyvä templates use view models the same way.
+
+### Example: newest products on the home page
+
+The view model loads the newest enabled, visible products of the current store:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\ViewModel;
+
+use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Catalog\Model\Product\Attribute\Source\Status;
+use Magento\Catalog\Model\Product\Visibility;
+use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Magento\Store\Model\StoreManagerInterface;
+
+class NewProducts implements ArgumentInterface
+{
+    public function __construct(
+        private readonly CollectionFactory $collectionFactory,
+        private readonly Visibility $visibility,
+        private readonly StoreManagerInterface $storeManager,
+    ) {
+    }
+
+    /**
+     * @return ProductInterface[]
+     */
+    public function getProducts(int $limit = 5): array
+    {
+        $collection = $this->collectionFactory->create();
+        $collection->addStoreFilter($this->storeManager->getStore())
+            ->addAttributeToSelect('name')
+            ->addAttributeToFilter('status', Status::STATUS_ENABLED)
+            ->setVisibility($this->visibility->getVisibleInCatalogIds())
+            ->addUrlRewrite()
+            ->addAttributeToSort('created_at', 'DESC')
+            ->setPageSize($limit)
+            ->setCurPage(1);
+
+        return $collection->getItems();
+    }
+}
+```
+
+`view/frontend/layout/cms_index_index.xml` adds a block to the home page and hands it the view model and a
+title:
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="content">
+            <block class="Magento\Framework\View\Element\Template"
+                   name="vendor.new.products"
+                   template="Vendor_Module::product/new-products.phtml"
+                   after="-">
                 <arguments>
-                    <argument name="banner_text" xsi:type="string">Welcome to our store!</argument>
+                    <argument name="view_model" xsi:type="object">Vendor\Module\ViewModel\NewProducts</argument>
+                    <argument name="title" xsi:type="string" translate="true">New in our shop</argument>
                 </arguments>
             </block>
         </referenceContainer>
     </body>
-</layout>
+</page>
 ```
 
-In this example, we've created a block named `custom_banner` and associated it with the `Vendor_Module::banner.phtml`
-template. We've also passed a custom argument `banner_text` to the block, which can be accessed within the template.
-
-## Blocks
-
-### Definition
-
-Blocks in Magento 2 are PHP classes that handle the business logic and rendering of specific sections of a webpage. They
-encapsulate data and functionality, which can be accessed and manipulated within the associated templates. Blocks are
-instantiated and configured within layout files using the `<block>` nodes.
-
-### Usage Example
-
-Suppose you want to create a block that displays a list of recently added products. You would create a custom PHP block
-class, `RecentProducts`, which extends the `Magento\Framework\View\Element\Template` class. Within this class, you would
-define a method, `getRecentProducts()`, that retrieves the necessary data and returns it to the template.
+`view/frontend/templates/product/new-products.phtml` reads both arguments with `getData()` and escapes everything
+it prints:
 
 ```php
 <?php
-
-namespace Vendor\Module\Block;
-
-use Magento\Framework\View\Element\Template;
-
-class RecentProducts extends Template
-{
-    protected $productCollectionFactory;
-
-    public function __construct(
-        Template\Context $context,
-        \Magento\Catalog\Model\ResourceModel\Product\CollectionFactory $productCollectionFactory,
-        array $data = []
-    ) {
-        $this->productCollectionFactory = $productCollectionFactory;
-        parent::__construct($context, $data);
-    }
-
-    public function getRecentProducts()
-    {
-        $collection = $this->productCollectionFactory->create();
-        $collection->addAttributeToSelect('*')
-            ->setOrder('created_at', 'DESC')
-            ->setPageSize(5);
-            
-        return $collection;
-    }
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Vendor\Module\ViewModel\NewProducts $viewModel
+ */
+$viewModel = $block->getData('view_model');
+$products = $viewModel->getProducts();
+if (!$products) {
+    return;
 }
-```
-
-Now, in your layout file, you can add the `RecentProducts` block to the desired container.
-
-```xml
-<block class="Vendor\Module\Block\RecentProducts" name="recent_products"
-       template="Vendor_Module::recent_products.phtml"/>
-```
-
-In the associated template file, `recent_products.phtml`, you can access the data returned by the `getRecentProducts()`
-method using the `$block` object.
-
-```php
-<?php
-/** @var \Vendor\Module\Block\RecentProducts $block */
-
-$recentProducts = $block->getRecentProducts();
-
-foreach ($recentProducts as $product) {
-    // Display product details
-}
-```
-
-## Templates
-
-### Definition
-
-Templates in Magento 2 are PHP files that handle the presentation logic of a block. They define the HTML structure and
-styling for a specific block. Templates are associated with blocks within layout files using the `template` attribute of
-the `<block>` nodes.
-
-### Usage Example
-
-Consider the previous example of the `RecentProducts` block. In order to display the list of recent products, you would
-create a template file named `recent_products.phtml` within your theme's template directory. Inside this file, you would
-write the necessary HTML and PHP code to render the list.
-
-```html+php
-<?php
-/** @var \Vendor\Module\Block\RecentProducts $block */
-$recentProducts = $block->getRecentProducts();
 ?>
-
-<div class="recent-products">
-    <h2>Recently Added Products</h2>
+<div class="block vendor-new-products">
+    <h2><?= $escaper->escapeHtml($block->getData('title')) ?></h2>
     <ul>
-        <?php foreach ($recentProducts as $product): ?>
+        <?php foreach ($products as $product): ?>
             <li>
-                <a href="<?php echo $block->getProductUrl($product); ?>"><?php echo $product->getName(); ?></a>
-                <span class="price"><?php echo $product->getPrice(); ?></span>
+                <a href="<?= $escaper->escapeUrl($product->getProductUrl()) ?>">
+                    <?= $escaper->escapeHtml($product->getName()) ?>
+                </a>
             </li>
         <?php endforeach; ?>
     </ul>
 </div>
 ```
 
-In this template, we iterate over the `$recentProducts` array and generate the necessary HTML markup for each product.
-We can access the product data and methods provided by the block using the `$block` object.
+Run `bin/magento cache:flush` after adding or changing layout files and templates.
 
-## Conclusion
+Some things to keep in mind with this example:
 
-Understanding the concepts of layouts, blocks, and templates is essential for customizing the appearance and
-functionality of your Magento 2 store. Layouts define the structure of a page, blocks handle business logic and
-rendering, and templates handle the presentation logic. By leveraging these components effectively, you can create a
-highly customizable and visually appealing online store.
+- Don't print `$product->getPrice()`. It ignores special prices, catalog price rules, tax and currency. Catalog
+  lists render prices through the pricing framework; see `getProductPrice()` in
+  `Magento\Catalog\Block\Product\ListProduct` and its use in `Magento_Catalog::product/list.phtml`.
+- The full page cache stores the block's HTML together with the home page. Saving a product doesn't refresh the
+  home page, so a new product appears once that page's cache entry is cleaned or expires.
+
+## Custom block classes
+
+A block class of your own (extending `Magento\Framework\View\Element\Template`) is only worth it when you need
+block behavior, such as a custom cache key (`getCacheKeyInfo()`) or a block that implements
+`Magento\Widget\Block\BlockInterface` for [widgets](/docs/{{version}}/widgets). For data, use a view model.
+
+## Luma and Hyvä
+
+Layout XML, blocks and view models are identical in both stacks, and a Hyvä theme reads the same layout handles.
+The templates differ: Luma templates initialize JavaScript with `data-mage-init` or `text/x-magento-init` (see
+[JavaScript in Luma themes](/docs/{{version}}/javascript-in-magento-2)), while Hyvä templates use Alpine.js and
+Tailwind (see [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components)). That is why modules with
+Luma templates need a compatibility module on Hyvä; see [Hyvä module compatibility](/docs/{{version}}/hyva-module-compatibility).

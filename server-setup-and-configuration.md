@@ -1,148 +1,187 @@
-# Server Setup and Configuration Documentation
+---
+description: Prepare a Linux server for Mage-OS 4.0 with PHP-FPM, MariaDB or MySQL, OpenSearch, and nginx or Apache connected to PHP-FPM.
+keywords: Mage-OS, server setup, PHP-FPM, nginx, Apache, MariaDB, MySQL, OpenSearch, Debian, Ubuntu, file permissions
+---
+
+# Server setup and configuration
 
 [TOC]
 
-This documentation provides step-by-step instructions for setting up and configuring a server for hosting PHP-based
-applications, specifically focusing on Magento 2. It assumes that the reader has some familiarity with programming, PHP,
-and Magento 2.
+This page prepares a Linux server for Mage-OS 4.0: PHP-FPM, the database, OpenSearch, and a web server that passes PHP
+requests to PHP-FPM. The commands are for Debian and Ubuntu with PHP 8.4; adjust package names and paths for other
+distributions. To connect Valkey, Varnish and RabbitMQ, set up cron and production mode, and deploy code, see
+[Deploying to production](/docs/{{version}}/production-deployment).
 
-## Server Requirements
+## Requirements
 
-Before setting up the server, make sure it meets the following minimum requirements:
+- A current Linux distribution with long-term support, such as Debian 13 or Ubuntu 24.04 LTS. CentOS Linux is
+  end-of-life; don't use it for new servers.
+- PHP 8.3, 8.4 or 8.5: PHP-FPM for the web server, the CLI for `bin/magento` and cron.
+- MariaDB 11.4 or MySQL 8.4.
+- OpenSearch 3.
+- nginx 1.28 or Apache 2.4.
+- [Composer 2](https://getcomposer.org/download/).
+- Recommended for production: Valkey 8 and Varnish 7.7. RabbitMQ 4.1 is optional.
 
-- Operating System: Linux, preferably CentOS or Ubuntu.
-- Web Server: Apache or Nginx.
-- Database Server: MySQL or MariaDB.
-- PHP: Version 8.1 or later, with the necessary extensions for Magento 2.
-- Search Engine: Opensearch ( recommended ) or Elasticsearch
-- composer
+The [Mage-OS system requirements](https://mage-os.org/get-started/system-requirements) list the minimum versions and
+the supported operating systems.
 
-## Software Stack
+## PHP
 
-### Web Server
-
-Choose either Apache or Nginx as your web server. Here's an example of installing and configuring Apache:
-
-```bash
-$ sudo apt update
-$ sudo apt install apache2
-$ a2enmod rewrite headers ssl expires brotli
-```
-
-After installation, configure Apache by editing the main configuration file located at `/etc/apache2/apache2.conf`.
-
-Most of the Apache2 settings are done by Magentos .htaccess file for Apache2. There are some things you should consider.
-
-* Make sure to enable deflate and brotli for compression.
-Set up an SSL certificate and redirect to SSL. You can use [let's encrypt](https://letsencrypt.org/de/) or similar services for a free SSL certificate.
-* Make sure, to use a PHP process manager like php-fpm or nginx-unit and set up enough PHP processes for your expected traffic.
-
-As nginx can't parse the .htaccess file, you need to set up with a magento configuration. You can use the one [provided by magento](https://github.com/mage-os/mageos-magento2/blob/2.4-develop/nginx.conf.sample).
-
-### Database Server
-
-Choose either MySQL or MariaDB as your database server. Here's an example of installing and configuring MySQL:
+Mage-OS 4.0 needs these PHP extensions: `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `hash`, `iconv`, `intl`,
+`mbstring`, `openssl`, `pdo_mysql`, `simplexml`, `soap`, `sockets`, `sodium`, `xsl`, `zip` and `zlib`. Debian 13 ships
+PHP 8.4:
 
 ```bash
-$ sudo apt update
-$ sudo apt install mysql-server
+sudo apt update
+sudo apt install php8.4-fpm php8.4-cli php8.4-bcmath php8.4-curl php8.4-gd php8.4-intl \
+    php8.4-mbstring php8.4-mysql php8.4-opcache php8.4-soap php8.4-xml php8.4-zip
 ```
 
-During the installation, you will be prompted to set the root password for MySQL. Make sure to choose a strong password.
-
-Make sure to use MySQL 8.0 or later.
-
-If your operating system, doesn't support MySQL 8.0, install the software  repositories provided by MySQL.
-
-### PHP
-
-Magento 2 requires PHP 8.1 or later. Here's an example of installing PHP and the necessary extensions:
+Ubuntu 24.04 ships PHP 8.3: use `php8.3-*` package names, or get newer PHP versions from
+[Ondřej Surý's repository](https://deb.sury.org/). Once the project is installed, check that no extension is missing:
 
 ```bash
-$ sudo apt update
-$ sudo apt install php8.2 php8.2-apcu php8.2-amqp php8.2-bcmath php8.2-bz2 php8.2-cli php8.2-common php8.2-curl php8.2-dba php8.2-fpm php8.2-gd php8.2-igbinary php8.2-imagick php8.2-imap php8.2-intl php8.2-mbstring php8.2-memcached php8.2-msgpack php8.2-mysql php8.2-opcache php8.2-phpdbg php8.2-redis php8.2-soap php8.2-sqlite3 php8.2-xml php8.2-zip
+cd /var/www/shop
+composer check-platform-reqs --no-dev
 ```
 
-After installation, update the PHP configuration file located at `/etc/php/8.2/fpm/php.ini` and make the necessary
-changes.
+The `redis` and `igbinary` extensions are optional. Mage-OS uses them for the cache when they're loaded.
 
-To keep up to date with PHP, you should take a look at the repository provided by [Ondřej Surý](https://deb.sury.org/)
-
-### composer
-
-Fetch the latest composer.phar for https://getcomposer.org/download/
-
-### searchengine
-
-By default, Magento requires Opensearch or Elasticsearch as a search engine. 
-
-As Elasticsearch changed its licensing model to a non open-source license with 7.17, it won't be provided by most providers of managed hostings in most version.
-
-Instead, you can use the [opensearch](https://opensearch.org/) fork which provides updates under the Apache 2.0 license. You can download it, from the [opensearch homepage](https://opensearch.org/downloads.html)
-
-## Server Setup
-
-### Installing and Configuring the Web Server
-
-1. Install the chosen web server software (Apache or Nginx) as described in the previous section.
-2. Configure the web server to listen on the appropriate IP address and port.
-3. Set up virtual hosts to point to the pub folder inside your Magento 2 installation directory.
-4. Enable necessary modules and configurations, such as SSL/TLS, if required.
-
-### Setting up the database Server
-
-1. Install the chosen database server software (MySQL or MariaDB) as described in the previous section.
-2. Secure the database server by running the security script provided by the database software.
-3. Create a new database and database user for Magento 2, and grant the necessary privileges to the user.
-4. It's recommended to increase the InnoDB Buffer pool to make use of your available memory on production servers.
-
-### Configuring PHP
-
-1. Update the PHP configuration file (`php.ini`) to set the necessary values.
-2. Adjust PHP settings related to memory limits, file uploads, and execution time as needed.
-3. Make sure the required PHP extensions for Magento 2 are enabled.
-4. For production servers, make sure to increase the PHP Opcache for performance.
-   
-
-## Magento 2 Specific Configuration
-
-### File and Directory Permissions
-
-Magento 2 requires specific file and directory permissions for proper functioning. Here's an example of setting
-permissions:
+Mage-OS ships production PHP settings: `vendor/mage-os/magento2-base/php-fpm.ini.dist` for PHP-FPM and
+`vendor/mage-os/magento2-base/php-cli.ini.dist` for the CLI. Copy them into PHP's configuration and reload PHP-FPM:
 
 ```bash
-$ cd /var/www/html/magento2
-$ find var generated vendor pub/static pub/media app/etc -type f -exec chmod u+w {} +
-$ find var generated vendor pub/static pub/media app/etc -type d -exec chmod u+w {} +
-$ chmod u+x bin/magento
+cd /var/www/shop
+sudo cp vendor/mage-os/magento2-base/php-fpm.ini.dist /etc/php/8.4/fpm/conf.d/99-mage-os.ini
+sudo cp vendor/mage-os/magento2-base/php-cli.ini.dist /etc/php/8.4/cli/conf.d/99-mage-os.ini
+sudo systemctl reload php8.4-fpm
 ```
 
-### URL Rewrites
+These settings turn off `opcache.validate_timestamps`, so PHP-FPM must be reloaded after every deployment.
 
-To enable user-friendly URLs in Magento 2, URL rewriting must be enabled. Here's an example of configuring URL rewrites
-for Apache:
+Run PHP-FPM as the user that owns the project files; the same user runs `bin/magento` and cron. The default pool,
+`/etc/php/8.4/fpm/pool.d/www.conf`, runs as `www-data`: change its `user` and `group`, or add a pool for your user.
+Set `pm.max_children` to the number of PHP processes your memory can hold.
+
+## Database
+
+Install MariaDB 11.4 or later, or MySQL 8.4. If your distribution ships an older version, use the vendor's repository
+([MariaDB](https://mariadb.org/download/), [MySQL](https://dev.mysql.com/downloads/repo/apt/)). Secure the server with
+`sudo mariadb-secure-installation` (MySQL: `sudo mysql_secure_installation`), then create a database and a user for
+Mage-OS:
 
 ```bash
-$ sudo a2enmod rewrite
-$ sudo service apache2 restart
+sudo mariadb <<'SQL'
+CREATE DATABASE magento;
+CREATE USER 'magento'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON magento.* TO 'magento'@'localhost';
+SQL
 ```
 
-For Nginx, there is nothing special to do.
+With MySQL, run `sudo mysql` instead of `sudo mariadb`. On a production server, make `innodb_buffer_pool_size` as large
+as your memory allows, ideally larger than the database.
 
-### Optional components
+## OpenSearch
 
-In addition to the requirements, there are some optional components you can install:
+Install OpenSearch 3 from the [OpenSearch downloads](https://opensearch.org/downloads.html) and enable the service.
+Mage-OS 4.0 uses OpenSearch by default. Elasticsearch 8 still works but is deprecated, and Elasticsearch 7 is no longer
+supported. If OpenSearch requires a login, pass `--opensearch-enable-auth=1`, `--opensearch-username` and
+`--opensearch-password` to `bin/magento setup:install`. Don't expose port 9200 to the internet.
 
-* You can install varnish as an FPC before magento, for high-performance shops.
-* You can move sessions and magento cache inside a Redis instance. You should use this when you plan to use more than one server.
-* You can use RabbitMQ as an alternative message queue.
-You can move the lock provider from the database to zookeeper. 
+## Web server
 
+Point the web server at the `pub/` directory of the project and pass PHP requests to PHP-FPM. The examples assume the
+project is in `/var/www/shop` and PHP-FPM listens on the Debian and Ubuntu default socket for PHP 8.4,
+`/run/php/php8.4-fpm.sock`.
 
-## Conclusion
+### nginx
 
-With this documentation, you should now have a server set up and properly configured to host PHP-based applications,
-specifically Magento 2. Make sure to follow best practices for security and performance optimization. Remember to keep
-your server software and dependencies up to date to ensure a stable and secure environment for your applications. Happy
-coding!
+```bash
+sudo apt install nginx
+```
+
+Mage-OS ships `nginx.conf.sample` in the project root. It sets the document root to `$MAGE_ROOT/pub`, contains the
+rewrite and access rules, and passes PHP requests to an upstream named `fastcgi_backend`. Define both in your server
+configuration, for example in `/etc/nginx/sites-available/shop.conf`:
+
+```nginx
+upstream fastcgi_backend {
+    server unix:/run/php/php8.4-fpm.sock;
+}
+
+server {
+    listen 80;
+    server_name shop.example.com;
+    set $MAGE_ROOT /var/www/shop;
+    include /var/www/shop/nginx.conf.sample;
+}
+```
+
+Enable the site and reload nginx:
+
+```bash
+sudo ln -s /etc/nginx/sites-available/shop.conf /etc/nginx/sites-enabled/shop.conf
+sudo nginx -t
+sudo systemctl reload nginx
+```
+
+Add HTTPS with a certificate, for example from [Let's Encrypt](https://letsencrypt.org/). With Varnish, this server
+becomes the backend behind Varnish; [Deploying to production](/docs/{{version}}/production-deployment) shows the ports.
+
+### Apache
+
+Install Apache, enable the modules Mage-OS needs, and enable the PHP-FPM configuration that the `php8.4-fpm` package
+provides. Together with `proxy_fcgi` and `setenvif`, it passes `.php` requests to the PHP-FPM socket:
+
+```bash
+sudo apt install apache2
+sudo a2enmod proxy_fcgi setenvif rewrite headers expires deflate ssl
+sudo a2enconf php8.4-fpm
+```
+
+The rewrite and access rules are in Mage-OS's `.htaccess` files, so the virtual host must allow them with
+`AllowOverride All`. Create `/etc/apache2/sites-available/shop.conf`:
+
+```text
+<VirtualHost *:80>
+    ServerName shop.example.com
+    DocumentRoot /var/www/shop/pub
+
+    <Directory /var/www/shop/pub>
+        AllowOverride All
+        Require all granted
+    </Directory>
+</VirtualHost>
+```
+
+Enable the site and reload Apache:
+
+```bash
+sudo a2ensite shop
+sudo apachectl configtest
+sudo systemctl reload apache2
+```
+
+Add HTTPS with a certificate, for example from [Let's Encrypt](https://letsencrypt.org/).
+
+## File ownership and permissions
+
+One user owns the project, runs `bin/magento` and cron, and is the user of the PHP-FPM pool. As that user, make the
+directories Mage-OS writes to writable, make `bin/magento` executable, and hide `app/etc/env.php` from other users,
+because it holds the database password and the encryption key:
+
+```bash
+cd /var/www/shop
+find var generated vendor pub/static pub/media app/etc -type f -exec chmod u+w {} +
+find var generated vendor pub/static pub/media app/etc -type d -exec chmod u+w {} +
+chmod u+x bin/magento
+chmod o-rwx app/etc/env.php
+```
+
+Don't run `bin/magento` as root. Files it creates would belong to root, and PHP-FPM couldn't write to them.
+
+## Next steps
+
+[Deploying to production](/docs/{{version}}/production-deployment) covers the rest of the setup: Valkey for the cache
+and sessions, Varnish, RabbitMQ, cron, production mode, and the build and deploy sequence.

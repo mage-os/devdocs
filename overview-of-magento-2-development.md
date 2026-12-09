@@ -1,285 +1,370 @@
-# Magento 2 Development Overview
+---
+description: Start developing for Mage-OS with developer mode, the bin/magento commands to run after each change, and a first module and theme.
+keywords: Mage-OS development, getting started, developer mode, bin/magento, cache, setup:upgrade, debugging, first module, controller, view model, observer, theme.xml
+---
+
+# Getting started with Mage-OS development
 
 [TOC]
 
-## Introduction
+You customize Mage-OS with your own modules and themes. Never edit files in `vendor/`: your changes would be lost
+with the next update. This page assumes an installed store (see the
+[Installation guide](/docs/{{version}}/installation-guide)). The
+[Architectural overview](/docs/{{version}}/overview-of-the-architectural-components) explains the concepts behind
+the steps below.
 
-Welcome to the overview of Magento 2 development! In this document, we will provide you with a comprehensive
-understanding of the key concepts, tools, and techniques involved in developing with Magento 2. Whether you are a
-seasoned Magento developer or new to the platform, this documentation will serve as a valuable resource to further
-enhance your skills and knowledge.
+## Where your code goes
 
-## Architecture <a name="architecture"></a>
+| What | Path | Details |
+|------|------|---------|
+| Modules: PHP code, configuration, layouts, templates | `app/code/<Vendor>/<Module>/`, or a Composer package | [Module development](/docs/{{version}}/module-development) |
+| Themes: the look of the storefront | `app/design/frontend/<Vendor>/<theme>/` | [Theme development](/docs/{{version}}/theme-development) |
+| Language packs | `app/i18n/<Vendor>/<language>/` | [Component types](/docs/{{version}}/brief-explanation-of-each-component) |
 
-Magento 2 follows a modular architecture that allows for easy customization and extension. The core functionality is
-divided into separate modules, which can be customized or extended as per your business requirements. The modular
-structure also promotes code reusability and maintainability.
+Run every `bin/magento` command from the project root. If your PHP runs in Docker, run them inside the PHP
+container.
 
-## Modules <a name="modules"></a>
+## Switch to developer mode
 
-Modules are the building blocks of Magento 2. They encapsulate specific functionalities and can be easily added,
-removed, or disabled. A module consists of various components such as controllers, models, blocks, and templates.
-
-To create a custom module, you need to define its structure in the `app/code` directory. Let's take an example of a
-module named `MyCompany_MyModule`.
-
-```markdown
-app/
-code/
-MyCompany/
-MyModule/
-etc/
-module.xml
-registration.php
+```bash
+bin/magento deploy:mode:show
+bin/magento deploy:mode:set developer
 ```
 
-The `module.xml` file defines the module's configuration, while `registration.php` registers the module with Magento.
+In developer mode, Mage-OS:
 
-## Themes <a name="themes"></a>
+- shows exceptions with their stack trace in the browser, on the Ignition error page,
+- creates static view files (CSS, JavaScript, images) on the first request instead of requiring
+  `setup:static-content:deploy`,
+- creates generated classes (factories, proxies, plugin interceptors) in `generated/code/` when they're first
+  needed,
+- writes debug messages to `var/log/debug.log`.
 
-Themes in Magento 2 control the visual appearance of your store. They consist of various components such as layouts,
-templates, CSS, and JavaScript files. You can create a custom theme to give your store a unique look and feel.
+Switching to developer mode deletes `generated/code/`, `generated/metadata/`, `var/cache/`,
+`var/view_preprocessed/pub/static/` and `pub/static/`. Don't run `bin/magento setup:di:compile` while you develop: as long as
+the compiled configuration is in `generated/metadata/`, Mage-OS uses it and ignores your changes to `di.xml`, even after
+`cache:flush`. To undo a compilation, run `rm -rf generated/metadata/*` and `bin/magento cache:flush`.
 
-To create a custom theme, define its structure in the `app/design` directory. For example, to create a theme
-named `MyCompany/mytheme`, the directory structure would be as follows:
+The caches stay on in developer mode. While you work on layouts and templates, you can turn off the three caches
+that hide such changes. Clean the page cache first: while `full_page` is off, `cache:flush` no longer purges Varnish,
+so pages that Varnish has already cached keep coming from Varnish:
 
-```markdown
-app/
-design/
-frontend/
-MyCompany/
-mytheme/
-etc/
-view.xml
-registration.php
+```bash
+bin/magento cache:clean full_page
+bin/magento cache:disable layout block_html full_page
 ```
 
-The `view.xml` file allows you to configure various aspects of the theme, such as image sizes, widgets, and responsive
-behavior.
+Turn them on again before you test performance: `bin/magento cache:enable layout block_html full_page`.
 
-## Layouts <a name="layouts"></a>
+> **Note**
+> Admin two-factor authentication is on by default. On a local machine you can turn it off with
+> `bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth`. Disable both modules together, because
+> `MageOS_PasskeyAuth` depends on `Magento_TwoFactorAuth`. Never do this on a public server.
 
-Layouts in Magento 2 define the structure and composition of the pages. They are XML files that specify the arrangement
-of blocks and containers on a page. Layout files are located in the `app/design` directory.
+## Commands after a change
 
-Here's an example of a layout file named `catalog_product_view.xml`:
+| You changed | Run |
+|-------------|-----|
+| Added a module, or changed `module.xml`, `db_schema.xml`, a data patch or a schema patch | `bin/magento setup:upgrade` |
+| XML configuration (`events.xml`, `routes.xml`, `config.xml`, `system.xml`, layout XML, preferences and arguments in `di.xml`), or added a controller | `bin/magento cache:flush` |
+| Added, changed or removed a plugin | `rm -rf generated/code/* generated/metadata/*`, then `bin/magento cache:flush` |
+| The constructor of a class that has plugins, or the public methods of a class that is injected as a proxy | `rm -rf generated/code/Vendor/Module`, then `bin/magento cache:flush` |
+| A template (`.phtml`) | `bin/magento cache:clean block_html full_page`, if these caches are on |
+| A translation CSV file | `bin/magento cache:clean translate full_page` |
+
+Plugins need more than `cache:flush` because Mage-OS compiles the plugin calls into the generated interceptor classes
+and keeps its plugin list in `generated/metadata/`. Until you delete both, the old plugins keep running.
+
+Other commands you'll use often:
+
+```bash
+bin/magento module:status                # list enabled and disabled modules
+bin/magento module:enable Vendor_Module  # enable a module, then run setup:upgrade
+bin/magento cache:status                 # show which caches are on
+bin/magento indexer:reindex              # rebuild all indexes
+bin/magento cron:run                     # run due cron jobs once
+bin/magento list                         # show every command
+```
+
+## Debug
+
+- **Logs** are in `var/log/`: `system.log` gets messages from `info` level up, `exception.log` the logged
+  exceptions, and `debug.log` every message including the `debug` level. In developer mode, an uncaught exception
+  is shown in the browser but not written to `exception.log`. In default and production mode, the error page shows
+  a report number instead; the report is in `var/report/<number>` and the exception in `exception.log`.
+- **Template hints** show the template and block class of every block on the storefront. They appear after the
+  configuration and page caches are cleaned:
+
+  ```bash
+  bin/magento dev:template-hints:enable
+  bin/magento cache:clean config full_page
+  ```
+
+  Turn them off with `bin/magento dev:template-hints:disable` and clean the same caches.
+
+- **Query log** writes every SQL query to `var/debug/db.log`:
+
+  ```bash
+  bin/magento dev:query-log:enable
+  bin/magento dev:query-log:disable
+  ```
+
+- **DI configuration** of a class, including its preference, constructor arguments and plugins:
+
+  ```bash
+  bin/magento dev:di:info "Magento\Catalog\Api\ProductRepositoryInterface"
+  ```
+
+- **Xdebug** works as in any PHP application. Run it only when you need it: it slows Mage-OS down a lot.
+
+## Build a first module
+
+This module adds a storefront page at `/hello` that greets the visitor with the store name. Create these files in
+`app/code/Vendor/Module/`:
+
+```text
+app/code/Vendor/Module/
+├── Controller/Index/Index.php
+├── ViewModel/Greeting.php
+├── etc/
+│   ├── frontend/routes.xml
+│   └── module.xml
+├── view/frontend/
+│   ├── layout/vendor_module_index_index.xml
+│   └── templates/greeting.phtml
+└── registration.php
+```
+
+`registration.php` registers the module:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Magento\Framework\Component\ComponentRegistrar;
+
+ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR__);
+```
+
+`etc/module.xml` names it:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="Vendor_Module"/>
+</config>
+```
+
+`etc/frontend/routes.xml` assigns the front name `hello` to the module:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:App/etc/routes.xsd">
+    <router id="standard">
+        <route id="vendor_module" frontName="hello">
+            <module name="Vendor_Module"/>
+        </route>
+    </router>
+</config>
+```
+
+`Controller/Index/Index.php` handles `/hello`, which is short for `/hello/index/index`. It returns a page result:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Controller\Index;
+
+use Magento\Framework\App\Action\HttpGetActionInterface;
+use Magento\Framework\View\Result\Page;
+use Magento\Framework\View\Result\PageFactory;
+
+class Index implements HttpGetActionInterface
+{
+    public function __construct(
+        private readonly PageFactory $pageFactory
+    ) {
+    }
+
+    public function execute(): Page
+    {
+        $page = $this->pageFactory->create();
+        $page->getConfig()->getTitle()->set(__('Hello'));
+
+        return $page;
+    }
+}
+```
+
+`view/frontend/layout/vendor_module_index_index.xml` adds a block to the page. The file name is the layout handle:
+route ID, controller and action. The block gets a view model, a class that gives the template its data:
 
 ```xml
 <?xml version="1.0"?>
 <page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
       xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
     <body>
-        <referenceBlock name="product.info.stock.sku" remove="true"/>
-        <move element="product.info.review" destination="product.info.main" before="-"/>
+        <referenceContainer name="content">
+            <block class="Magento\Framework\View\Element\Template" name="vendor.module.greeting"
+                   template="Vendor_Module::greeting.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Vendor\Module\ViewModel\Greeting</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
     </body>
 </page>
 ```
 
-In this example, we remove the SKU block from the product page and move the review block before all other blocks within
-the `product.info.main` container.
-
-## Blocks <a name="blocks"></a>
-
-Blocks in Magento 2 encapsulate reusable components that provide specific functionalities. They are PHP classes
-responsible for handling business logic and generating HTML output. Blocks can be referenced and manipulated within
-layout XML files.
-
-Here's an example of a block class named `MyCompany\MyModule\Block\Product\View`:
+`ViewModel/Greeting.php`. View models implement `ArgumentInterface` and get their dependencies through the
+constructor, so you don't need a block class of your own:
 
 ```php
 <?php
 
-namespace MyCompany\MyModule\Block\Product;
+declare(strict_types=1);
 
-use Magento\Framework\View\Element\Template;
+namespace Vendor\Module\ViewModel;
 
-class View extends Template
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Magento\Store\Model\StoreManagerInterface;
+
+class Greeting implements ArgumentInterface
 {
-    public function getProduct()
+    public function __construct(
+        private readonly StoreManagerInterface $storeManager
+    ) {
+    }
+
+    public function getStoreName(): string
     {
-        return $this->_coreRegistry->registry('current_product');
+        return (string)$this->storeManager->getStore()->getName();
     }
 }
 ```
 
-In this example, the block extends the `Template` class and provides a method to retrieve the current product from the
-registry.
-
-## Models <a name="models"></a>
-
-Models in Magento 2 represent the business entities and handle data manipulation. They interact with the database and
-provide an interface for retrieving, creating, updating, and deleting records.
-
-Here's an example of a model class named `MyCompany\MyModule\Model\Product`:
+`view/frontend/templates/greeting.phtml` prints the data and escapes it:
 
 ```php
 <?php
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
 
-namespace MyCompany\MyModule\Model;
-
-use Magento\Framework\Model\AbstractModel;
-
-class Product extends AbstractModel
-{
-    protected function _construct()
-    {
-        $this->_init(\MyCompany\MyModule\Model\ResourceModel\Product::class);
-    }
-}
+/** @var \Vendor\Module\ViewModel\Greeting $viewModel */
+$viewModel = $block->getData('view_model');
+?>
+<p><?= $escaper->escapeHtml(__('Welcome to %1.', $viewModel->getStoreName())) ?></p>
 ```
 
-In this example, the model extends the `AbstractModel` class and initializes the resource model.
+Enable the module and open `https://<your store>/hello`:
 
-## Controllers <a name="controllers"></a>
-
-Controllers in Magento 2 handle incoming HTTP requests and generate responses. They are responsible for executing the
-requested action and rendering the appropriate view. Controllers can be extended or overridden to modify the default
-behavior.
-
-Here's an example of a controller class named `MyCompany\MyModule\Controller\Product\View`:
-
-```php
-<?php
-
-namespace MyCompany\MyModule\Controller\Product;
-
-use Magento\Framework\App\Action\Action;
-use Magento\Framework\App\Action\Context;
-use Magento\Framework\View\Result\PageFactory;
-
-class View extends Action
-{
-    protected $resultPageFactory;
-
-    public function __construct(Context $context, PageFactory $resultPageFactory)
-    {
-        parent::__construct($context);
-        $this->resultPageFactory = $resultPageFactory;
-    }
-
-    public function execute()
-    {
-        return $this->resultPageFactory->create();
-    }
-}
+```bash
+bin/magento module:enable Vendor_Module
+bin/magento setup:upgrade
 ```
 
-In this example, the controller extends the `Action` class and uses the `PageFactory` to generate a result page.
+[Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates) and
+[routes.xml](/docs/{{version}}/routes_xml) explain the details.
 
-## Events and Observers <a name="events-and-observers"></a>
+## React to an event
 
-Events and observers in Magento 2 provide a way to extend or modify the default behavior without modifying the core
-code. Events are dispatched at specific points in the code, and observers listen for these events and execute custom
-logic.
+Observers run your code when core code dispatches an event. When a customer adds a product to the cart on the
+storefront, `Magento\Checkout\Model\Cart::addProduct()` dispatches `checkout_cart_product_add_after` with the
+data keys `quote_item` and `product`. Register an observer in `etc/frontend/events.xml`:
 
-Here's an example of an event dispatch in Magento 2:
-
-```php
-<?php
-
-namespace MyCompany\MyModule\Controller\Product;
-
-use Magento\Framework\Event\ManagerInterface;
-
-class View extends \Magento\Framework\App\Action\Action
-{
-    protected $eventManager;
-
-    public function __construct(Context $context, ManagerInterface $eventManager)
-    {
-        parent::__construct($context);
-        $this->eventManager = $eventManager;
-    }
-
-    public function execute()
-    {
-        // Dispatch the event
-        $this->eventManager->dispatch('my_module_product_view', ['product' => $product]);
-    }
-}
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="checkout_cart_product_add_after">
+        <observer name="vendor_module_log_added_product" instance="Vendor\Module\Observer\LogAddedProduct"/>
+    </event>
+</config>
 ```
 
-An observer can then listen to this event and perform custom actions. For example:
+`Observer/LogAddedProduct.php` reads the product from the event and logs its SKU to `var/log/system.log`:
 
 ```php
 <?php
 
-namespace MyCompany\MyModule\Observer;
+declare(strict_types=1);
 
+namespace Vendor\Module\Observer;
+
+use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Framework\Event\Observer;
 use Magento\Framework\Event\ObserverInterface;
+use Psr\Log\LoggerInterface;
 
-class ProductView implements ObserverInterface
+class LogAddedProduct implements ObserverInterface
 {
-    public function execute(Observer $observer)
+    public function __construct(
+        private readonly LoggerInterface $logger
+    ) {
+    }
+
+    public function execute(Observer $observer): void
     {
-        $product = $observer->getData('product');
-        // Perform custom logic
+        /** @var ProductInterface $product */
+        $product = $observer->getEvent()->getData('product');
+        $this->logger->info('Product added to cart', ['sku' => $product->getSku()]);
     }
 }
 ```
 
-## Plugins <a name="plugins"></a>
+Run `bin/magento cache:flush` and add a product to the cart. To change what a method does or returns instead, write
+a plugin. See [Events and observers](/docs/{{version}}/events) and [Plugins](/docs/{{version}}/plugins).
 
-Plugins in Magento 2 provide a way to modify or extend the behavior of public class methods. They allow you to intercept
-method calls and perform custom actions before, after, or around the original method execution.
+## Create a first theme
 
-Here's an example of a plugin class:
+A theme needs `registration.php` and `theme.xml`. Everything else it inherits from its parent:
+
+```text
+app/design/frontend/Vendor/theme/
+├── registration.php
+└── theme.xml
+```
+
+`theme.xml`:
+
+```xml
+<?xml version="1.0"?>
+<theme xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/theme.xsd">
+    <title>Vendor Theme</title>
+    <parent>Magento/luma</parent>
+</theme>
+```
+
+`registration.php`:
 
 ```php
 <?php
 
-namespace MyCompany\MyModule\Plugin;
+declare(strict_types=1);
 
-class MyPlugin
-{
-    public function beforeSomeMethod($subject, $arg1, $arg2)
-    {
-        // Perform actions before the original method
-        return [$arg1, $arg2];
-    }
+use Magento\Framework\Component\ComponentRegistrar;
 
-    public function afterSomeMethod($subject, $result)
-    {
-        // Perform actions after the original method
-        return $result;
-    }
-
-    public function aroundSomeMethod($subject, callable $proceed, $arg1, $arg2)
-    {
-        // Perform actions before the original method
-        $result = $proceed($arg1, $arg2);
-        // Perform actions after the original method
-        return $result;
-    }
-}
+ComponentRegistrar::register(ComponentRegistrar::THEME, 'frontend/Vendor/theme', __DIR__);
 ```
 
-In this example, the `beforeSomeMethod()` method is called before the original method, `afterSomeMethod()` is called
-after the original method, and `aroundSomeMethod()` is called both before and after the original method.
+Run `bin/magento setup:upgrade` to register the theme, then select it in the admin under **Content > Design >
+Configuration**. To build a theme on Hyvä instead of Luma, and to override templates and styles, see
+[Theme development](/docs/{{version}}/theme-development).
 
-## Web APIs <a name="web-apis"></a>
+## Related pages
 
-Magento 2 provides a comprehensive set of web APIs that allow external systems to interact with the platform. Web APIs
-enable you to create, read, update, and delete data using standard HTTP methods.
-
-To use web APIs, you need to define your API endpoints and specify the required authentication and permissions. Magento
-provides a range of authentication methods such as OAuth, token-based, and guest access.
-
-For example, to create a custom API endpoint to retrieve product information, you would define the endpoint in a
-module's `etc/webapi.xml` file and implement the corresponding interface and class.
-
-## Testing <a name="testing"></a>
-
-Magento 2 emphasizes the importance of testing by providing a robust testing framework. The framework includes unit
-tests, integration tests, and functional tests. Writing tests for your custom modules and themes helps ensure the
-stability and reliability of your codebase.
-
-Magento 2 uses PHPUnit as the testing framework. You can write tests for your modules in the `Test/Unit` directory and
-execute them using the command-line interface.
-
-## Conclusion
-
-This overview of Magento 2 development has provided you with a solid foundation to delve deeper into the various aspects
-of Magento 2. Armed with this knowledge, you are now equipped to create custom modules, themes, and extensions, and
-harness the power of Magento 2 to build scalable and robust e-commerce solutions. Happy coding!
+- [Architectural overview](/docs/{{version}}/overview-of-the-architectural-components)
+- [Module development](/docs/{{version}}/module-development)
+- [Theme development](/docs/{{version}}/theme-development)
+- [CLI commands](/docs/{{version}}/cli-commands)
+- [Service contracts](/docs/{{version}}/service-contracts)
+- [Recommended development workflows](/docs/{{version}}/recommended-development-workflows)
+- [Unit testing](/docs/{{version}}/unit-testing)

@@ -1,52 +1,57 @@
 - ## Introduction
-  - [Overview of Magento 2](/docs/{{version}}/overview-of-magento-2)
+  - [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2)
   - [Core features](/docs/{{version}}/core-features)
+  - [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers)
   - [Versions and updates](/docs/{{version}}/versions-and-updates)
 - ## Getting Started
+  - [System requirements](/docs/{{version}}/system-requirements)
   - [Installation guide](/docs/{{version}}/installation-guide)
   - [Basic configuration](/docs/{{version}}/basic-configuration)
   - [Troubleshooting](/docs/{{version}}/troubleshooting-common-installation-issues)
+  - [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os)
 - ## Magento 2 Architecture
   - [Architectural overview](/docs/{{version}}/overview-of-the-architectural-components)
-  - [Diagrams to visually represent the architecture](/docs/{{version}}/diagrams-to-visually-represent-the-architecture)
   - [Brief explanation of each component](/docs/{{version}}/brief-explanation-of-each-component)
 - ## Development Basics
   - [Getting Started](/docs/{{version}}/overview-of-magento-2-development)
   - [Directory Structure](/docs/{{version}}/directory-structure)
-  - [The Magento application](/docs/{{version}}/the-magento-application)
   - [Service Contracts](/docs/{{version}}/service-contracts)
   - [Data interfaces and Models](/docs/{{version}}/data-interfaces-and-models)
+  - [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice)
+  - [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views)
 - ## Frontend Development
+  - [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack)
   - [Theme development](/docs/{{version}}/theme-development)
-  - [Layouts, Blocks, and Templates](/docs/{{version}}/layouts-blocks-and-templates)
-  - [JavaScript in Magento 2](/docs/{{version}}/javascript-in-magento-2)
-  - [CSS preprocessing](/docs/{{version}}/css-preprocessing)
+  - [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates)
   - [Widgets](/docs/{{version}}/widgets)
-  - [UI Components](/docs/{{version}}/ui-components)
-  - [KnockoutJS integration](/docs/{{version}}/knockoutjs-integration)
-  - [RequireJS](/docs/{{version}}/requirejs)
+- ## Hyvä
+  - [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started)
+  - [Alpine.js components](/docs/{{version}}/hyva-alpine-components)
+  - [Compatibility modules](/docs/{{version}}/hyva-module-compatibility)
+- ## Luma
+  - [Styling Luma themes with LESS](/docs/{{version}}/css-preprocessing)
+  - [JavaScript in Luma themes](/docs/{{version}}/javascript-in-magento-2)
+  - [UI components and Knockout](/docs/{{version}}/ui-components)
 - ## Backend Development
   - [Module development](/docs/{{version}}/module-development)
   - [Database access & ORM](/docs/{{version}}/database-access-and-orm)
   - [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
   - [Cron Jobs](/docs/{{version}}/cron-jobs)
   - [CLI Commands](/docs/{{version}}/cli-commands)
-  - [Events](/docs/{{version}}/events)
+  - [Events and observers](/docs/{{version}}/events)
   - [Plugins](/docs/{{version}}/plugins)
-  - [Observers](/docs/{{version}}/observers)
-  - [Web APIs](/docs/{{version}}/web-api)
   - [Indexers](/docs/{{version}}/indexers)
   - [Cache Management](/docs/{{version}}/cache-management)
   - [Logging](/docs/{{version}}/logging)
   - [Search](/docs/{{version}}/search)
   - [Email Templates](/docs/{{version}}/email-templates)
   - [i18n](/docs/{{version}}/i18n)
+  - [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)
 - ## APIs
-  - [Overview of Magento 2 APIs](/docs/{{version}}/overview-of-magento-2-apis)
+  - [Web API overview](/docs/{{version}}/overview-of-magento-2-apis)
   - [REST](/docs/{{version}}/rest-apis)
-  - [SOAP](/docs/{{version}}/soap-apis)
   - [GraphQL](/docs/{{version}}/graphql-apis)
-  - [How to use and extend APIs](/docs/{{version}}/how-to-use-and-extend-apis)
+  - [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)
 - ## Testing
   - [Unit testing](/docs/{{version}}/unit-testing)
   - [Integration testing](/docs/{{version}}/integration-testing)
@@ -54,29 +59,24 @@
   - [Performance testing](/docs/{{version}}/performance-testing)
   - [Static testing](/docs/{{version}}/static-testing)
   - [JavaScript testing](/docs/{{version}}/javascript-testing)
-  - [Testing tools](/docs/{{version}}/testing-tools)
 - ## Extensions
   - [Developing extensions in Magento 2](/docs/{{version}}/developing-extensions-in-magento-2)
-  - [Extension use cases](/docs/{{version}}/extension-use-cases)
   - [Best practices for extension development](/docs/{{version}}/best-practices-for-extension-development)
 - ## Security
   - [Security features in Magento 2](/docs/{{version}}/security-features-in-magento-2)
   - [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development)
   - [Reporting security issues](/docs/{{version}}/reporting-security-issues)
+  - [Content Security Policy](/docs/{{version}}/content-security-policy)
 - ## Performance & Scalability
   - [Performance best practices](/docs/{{version}}/performance-best-practices)
   - [Scalability options](/docs/{{version}}/scalability-options-and-recommendations)
 - ## Deployment & DevOps
   - [Development workflows](/docs/{{version}}/recommended-development-workflows)
-  - [CI/CD with Magento 2](/docs/{{version}}/continious-integration-continious-deployment)
   - [Server setup](/docs/{{version}}/server-setup-and-configuration)
+  - [Deploying to production](/docs/{{version}}/production-deployment)
 - ## Tutorials & Examples
-
-  - [Collection of real-world examples, and step-by-step tutorials](/docs/{{version}}/collection-of-real-world-examples-and-step-by-step-tutorials)
-  - [Case studies of problem-solving in Magento 2](/docs/{{version}}/case-studies-of-problem-solving-in-magento-2)
   - [Add custom shipping carrier](/docs/{{version}}/add-custom-shipping-carrier)
   - [How to add your own product-links providers](/docs/{{version}}/how-to-add-your-own-products-links-providers)
-
 - ## Mage-OS modules
   - [Overview](/docs/{{version}}/mage-os-modules)
   - [Returns (RMA)](/docs/{{version}}/mage-os-module-rma)
@@ -98,8 +98,8 @@
 - ## File References
   - [acl.xml](/docs/{{version}}/acl_xml)
   - [cache.xml](/docs/{{version}}/cache_xml)
-  - [cron_jobs.xml](/docs/{{version}}/cron_jobs_xml)
   - [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
+  - [crontab.xml](/docs/{{version}}/crontab_xml)
   - [db_schema.xml](/docs/{{version}}/db_schema_xml)
   - [di.xml](/docs/{{version}}/di_xml)
   - [email_templates.xml](/docs/{{version}}/email_templates_xml)
@@ -107,7 +107,7 @@
   - [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml)
   - [fieldset.xml](/docs/{{version}}/fieldset_xml)
   - [indexer.xml](/docs/{{version}}/indexer_xml)
-  - [layout.xml](/docs/{{version}}/layout_xml)
+  - [Layout XML](/docs/{{version}}/layout_xml)
   - [menu.xml](/docs/{{version}}/menu_xml)
   - [routes.xml](/docs/{{version}}/routes_xml)
   - [system.xml](/docs/{{version}}/system_xml)
@@ -117,4 +117,3 @@
 - ## References
   - [Glossary of terms](/docs/{{version}}/glossary-of-terms)
   - [Magento 2 coding standards](/docs/{{version}}/magento-2-coding-standards)
-  - [API reference](/docs/{{version}}/api-reference)
