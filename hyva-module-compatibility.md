@@ -27,6 +27,13 @@ The storefront part of a module is Luma-only when it depends on something that H
 On a Hyvä page this shows up as JavaScript errors in the browser console, such as `require is not defined`, and as
 missing or unstyled output. Modules without storefront output, such as admin pages, cron jobs or APIs, need no changes.
 
+To find the Luma-only files of an installed module before you open a page, search its frontend directory. Every file
+the command prints needs a Hyvä replacement:
+
+```bash
+grep -rlE "data-mage-init|x-magento-init|requirejs-config|uiComponent" vendor/<vendor>/<module>/view/frontend
+```
+
 ## Add Hyvä support to your own module
 
 If you maintain the module, ship Hyvä support in the module itself. One installation can then serve Luma and Hyvä
@@ -149,8 +156,10 @@ cached configuration, so without `cache:clean` it can miss a new observer or kee
 `module:enable` and `module:disable`: they update `hyva-themes.json` before they clean the caches, so a module you
 just enabled can be missing from it until you run the two commands.
 
-A theme can leave a registered module out of its build with an `exclude` entry in `web/tailwind/hyva.config.json`;
-add `"keepSource": true` to still scan its templates but skip its CSS:
+A theme can add a module that doesn't register itself with an `include` entry in `web/tailwind/hyva.config.json`, as
+[Getting started with Hyvä](/docs/{{version}}/hyva-getting-started#content-create-a-child-theme) does for the parent
+theme. It can leave a registered module out of its build with an `exclude` entry; add `"keepSource": true` to still
+scan its templates but skip its CSS:
 
 ```json
 {
@@ -167,7 +176,9 @@ add `"keepSource": true` to still scan its templates but skip its CSS:
 When you can't change the original module, for example a third-party extension, a separate compatibility module
 re-implements the parts that don't work on Hyvä. With `hyva-themes/magento2-compat-module-fallback`, it overrides the
 original module's templates without any layout XML. In this example the original module is `Vendor_Module` and the
-compatibility module is `Vendor_ModuleHyva`.
+compatibility module is `Vendor_ModuleHyva`. If converting the module isn't worth it, its pages can instead be served
+with a Luma theme through Hyvä's theme fallback, as described at the end of
+[Checkout options with Hyvä](/docs/{{version}}/choosing-a-frontend-stack#content-checkout-options-with-hyvä).
 
 Require `hyva-themes/magento2-compat-module-fallback` in the compatibility module's `composer.json`, and load the
 module after the original module and after `Hyva_CompatModuleFallback`. `etc/module.xml`:
@@ -230,6 +241,10 @@ Notes:
 - Hyvä's own compatibility modules are named `Hyva_<OriginalVendor><OriginalModule>` (package
   `hyva-themes/magento2-<original-package>`). For packages published elsewhere, Hyvä recommends `hyva` in the
   package name, for example `vendor/module-hyva`.
+
+To check a converted module, open its pages on a Hyvä store view with the browser console open: no
+`require is not defined` errors should appear. `bin/magento hyva:config:generate --dump` should list the module, and
+after `npm run build`, the theme's `web/css/styles.css` should contain the Tailwind classes of its templates.
 
 Hyvä's guides walk through the conversion itself:
 [development guidelines](https://docs.hyva.io/hyva-themes/compatibility-modules/development-guidelines.html),
