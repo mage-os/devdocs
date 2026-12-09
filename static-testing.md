@@ -20,10 +20,13 @@ Run all commands from the project root. If you develop with Docker, run them ins
 vendor/bin/phpcs --standard=Magento2 app/code/Vendor/Module
 ```
 
-The Magento2 standard checks PHP, PHTML, XML, GraphQL schema, Less, HTML and JavaScript files. It reports errors and
-warnings; add `-n` to show errors only. For a module that you develop outside `app/code`, pass the directory that
-contains its source. PHP_CodeSniffer 3.13 prints a list of `DEPRECATED` notices about the standard's GraphQL and Less
-sniffs before the report. They don't affect the result.
+The Magento2 standard checks PHP, PHTML, XML, GraphQL schema, Less and HTML files. Its ruleset also passes `.js` files
+to PHP_CodeSniffer, but reads them as PHP, so they produce no findings: a file with `eval()` and a synchronous Ajax call
+passed without a warning. The JavaScript rules ship as an ESLint configuration, see
+[Coding standards](/docs/{{version}}/coding-standards). PHP_CodeSniffer reports errors and warnings; add `-n` to show
+errors only. For a module that you develop outside `app/code`, pass the directory that contains its source.
+PHP_CodeSniffer 3.13 prints a list of `DEPRECATED` notices about the standard's GraphQL and Less sniffs before the
+report. They don't affect the result.
 
 Many findings, such as whitespace and brace placement, can be fixed automatically. `phpcbf` changes the files in place
 and lists how many problems it fixed and how many are left:
