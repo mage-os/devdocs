@@ -35,7 +35,9 @@ vendor/bin/phpcbf --standard=Magento2 app/code/Vendor/Module
 ```
 
 The standard reports errors and warnings. Add `-n` to see errors only, for example to clean up old code step by step.
-`-n` also hides unescaped output in templates, which the standard reports as a warning.
+`-n` also hides unescaped output in templates, which the standard reports as a warning. Add `-s` to print the sniff
+code after each message, such as `(Magento2.Security.XssTemplate.FoundUnescaped)` after "Unescaped output detected."
+The first three parts of the code are the rule name that the table below and `phpcs:ignore` use.
 
 ## Formatting
 
@@ -90,16 +92,14 @@ class PriceCalculator
 
 ## Where code goes
 
-- Project modules: `app/code/<Vendor>/<Module>/`. Project themes: `app/design/frontend/<Vendor>/<theme>/` and
-  `app/design/adminhtml/<Vendor>/<theme>/`. Language packages: `app/i18n/<Vendor>/<package>/`.
-- `lib/` is in the project root, not under `app/`: `lib/internal/` holds libraries and `lib/web/` the JavaScript and
-  CSS libraries of the core.
-- Composer packages, including Mage-OS itself, are in `vendor/`. Never change files there.
-- Inside a module, keep the usual directories: `Api/` and `Api/Data/` for service contracts, `Block/`, `Controller/`,
-  `Model/` and `Model/ResourceModel/`, `Observer/`, `Plugin/`, `ViewModel/`, `Setup/Patch/Data/` and
-  `Setup/Patch/Schema/`, `etc/`, `i18n/`, `view/` and `Test/`.
+Inside a module, keep the usual directories: `Api/` and `Api/Data/` for service contracts, `Block/`, `Controller/`,
+`Model/` and `Model/ResourceModel/`, `Observer/`, `Plugin/`, `ViewModel/`, `Setup/Patch/Data/` and
+`Setup/Patch/Schema/`, `etc/`, `i18n/`, `view/` and `Test/`. Never change files in `vendor/`. Where modules, themes and
+language packages go in a project is described on [Directory structure](/docs/{{version}}/directory-structure).
 
-See [Directory structure](/docs/{{version}}/directory-structure) for the whole project.
+The standard doesn't check how you design classes: constructor injection, no object manager, interfaces instead of
+classes and cheap constructors. These rules are on
+[Best practices for extension development](/docs/{{version}}/best-practices-for-extension-development#content-dependency-injection).
 
 ## Rules people hit most
 
