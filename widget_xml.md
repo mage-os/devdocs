@@ -108,6 +108,17 @@ Inserted into a CMS page, the widget becomes a directive with the parameter valu
 {{widget type="Vendor\Module\Block\Widget\Questions" title="Shipping" limit="5" show_answers="1" template="Vendor_Module::widget/questions/list.phtml"}}
 ```
 
+On the storefront, the directive is replaced by the output of the block, rendered with the selected template. The two
+templates of the example aren't shown here; [Widgets](/docs/{{version}}/widgets#content-the-template) builds a complete
+widget with its template. Parameter values are merchant input, so escape them in the template like any other value.
+In a Hyvä theme, the templates must work without Luma JavaScript; see
+[Widgets in Luma and Hyvä](/docs/{{version}}/widgets#content-widgets-in-luma-and-hyvä).
+
+Widget output is part of the page that contains it, and the full page cache stores it with the page. If the widget
+shows data that changes, such as products or questions, implement `Magento\Framework\DataObject\IdentityInterface` in
+the block and return the cache tags of that data from `getIdentities()`. The page cache adds them to the page, so
+cleaning a tag when the data is saved also cleans the page.
+
 ## Reference
 
 ### widgets
@@ -124,7 +135,7 @@ Contains `label`, `description`, `parameters` and `containers`, each at most onc
 | `class` | yes, after merging | Block class; must implement `Magento\Widget\Block\BlockInterface`. It becomes the `type` of the directive. |
 | `is_email_compatible` | no | `true` makes the widget available in the editor of newsletter templates and the newsletter queue. |
 | `placeholder_image` | no | Image the editor shows in place of the widget, as `Vendor_Module::images/file.png`. |
-| `ttl` | no | Integer. Core sets it on some widgets, but the widget configuration reader of Mage-OS 4.1 doesn't use it. |
+| `ttl` | no | Integer. Don't set it: core sets it on some widgets, but the widget configuration reader of Mage-OS 4.1 ignores it. |
 
 `label` (name in the widget type list) and `description` (text below it) are required after merging. Both take
 `translate="true"`.
@@ -146,10 +157,13 @@ on its type.
 | `xsi:type` | Form field | Type-specific content |
 |------------|------------|-----------------------|
 | `text` | Text input | Optional `<value>`: the default value. |
-| `select` | Dropdown | `<options>` with `option` elements, or a `source_model` attribute with a class that has `toOptionArray()`, such as `Magento\Config\Model\Config\Source\Yesno`. Use this for Yes/No; there is no boolean type. |
+| `select` | Dropdown | `<options>` with `option` elements, or a `source_model` attribute with a class that has `toOptionArray()`, such as `Magento\Config\Model\Config\Source\Yesno`. |
 | `multiselect` | Multi-select | Like `select`. |
 | `block` | Custom renderer, for example an entity chooser | A required `<block class="...">` with an optional `<data>` that passes `item` elements to the renderer. Core example: `Magento\Cms\Block\Adminhtml\Block\Widget\Chooser` in the CMS Static Block widget. |
 | `conditions` | Rule conditions | A required `class` attribute, for example `Magento\CatalogWidget\Block\Product\Widget\Conditions` in the Catalog Products List widget. |
+
+There is no boolean type. For a Yes/No field, use a `select` with the source model
+`Magento\Config\Model\Config\Source\Yesno`, as `show_answers` in the example does.
 
 ### depends
 
@@ -195,8 +209,9 @@ passed to the block as `template`, which replaces the block's default `$_templat
 - For a widget instance, the Template field lists only the options that the chosen container allows: Mage-OS looks up
   the `template` entries of that `container` and resolves each `value` to the option with that `name`. In the example,
   the `content` container offers both templates, `sidebar.additional` only the list.
-- Without `<containers>`, a widget instance can be placed in every container that has a `label` in the layout, and all
-  template options are offered.
+- Without `<containers>`, a widget instance can be placed in every container that has a `label` in the layout of any
+  theme, including the header and footer, and all template options are offered. List the containers your templates
+  are made for.
 
 Use `Vendor_Module::` paths in option values. A path without a module prefix, like `widget/static_block/default.phtml`
 in `Magento_Cms`, is resolved relative to the module of the block class.
