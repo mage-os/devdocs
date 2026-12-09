@@ -10,7 +10,8 @@ keywords: Mage-OS, webapi.xml, REST API, SOAP, route, service contract, ACL reso
 `webapi.xml` publishes methods of service contract interfaces as REST and SOAP endpoints. Each `route` maps an HTTP
 method and a URL to one interface method and declares who may call it.
 `Magento\Webapi\Model\Config\Reader` reads the files of all modules; the result is cached in the `config_webservice`
-cache type, so run `bin/magento cache:clean config_webservice` after a change.
+cache type, so run `bin/magento cache:clean config_webservice` after a change. Until then, a new route answers HTTP 404
+with `Request does not match any route.`
 
 ## Location and merging
 
@@ -31,7 +32,8 @@ How a route maps to the service contract:
   an interface used in `webapi.xml` has no `@return`, every REST request fails with HTTP 500
   (`Method's return type must be specified using @return annotation`).
 - `service` `class` names an interface. Map it to its implementation with a `preference` in
-  [di.xml](/docs/{{version}}/di_xml).
+  [di.xml](/docs/{{version}}/di_xml). Data interfaces in the request need a preference too; without one, the request
+  fails with `Cannot instantiate interface Vendor\Module\Api\Data\QuestionInterface`.
 
 ## Example
 
@@ -113,9 +115,29 @@ interface QuestionRepositoryInterface
 }
 ```
 
-`QuestionInterface` is a data interface with getters and setters (`getQuestionId()`, `setQuestionId()`, ...);
-`CustomerQuestionsInterface::getList(int $customerId)` returns `\Vendor\Module\Api\Data\QuestionInterface[]`. Map the
-interfaces to their implementations in `etc/di.xml`:
+The interface of the `mine` route, `Api/CustomerQuestionsInterface.php`. The `@return` tag with `[]` makes the Web API
+return a JSON array of questions:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Api;
+
+interface CustomerQuestionsInterface
+{
+    /**
+     * @param int $customerId
+     * @return \Vendor\Module\Api\Data\QuestionInterface[]
+     */
+    public function getList(int $customerId): array;
+}
+```
+
+`QuestionInterface` is a data interface with getters and setters (`getQuestionId()`, `setQuestionId()`, ...), as
+described in [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models). Map the interfaces to their
+implementations in `etc/di.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -159,7 +181,7 @@ Child of `route`. The schema makes it optional, but every route needs one.
 
 | Attribute (of `resource`) | Required | Description |
 |-----------|----------|-------------|
-| `ref` | yes | An ACL resource id from `acl.xml`, such as `Vendor_Module::faq_questions`, or one of two special values: `self` allows a customer authenticated with a customer token (Admin tokens pass the check too, but then `%customer_id%` is empty), `anonymous` allows every caller without authentication. |
+| `ref` | yes | An ACL resource id from `acl.xml`, such as `Vendor_Module::faq_questions`, or one of two special values: `self` allows a customer authenticated with a customer token (admin tokens of a role with **Resource Access: All** pass the check too, but then `%customer_id%` is empty), `anonymous` allows every caller without authentication. |
 
 > **Warning**
 > `anonymous` routes are public. Never use `anonymous` or
@@ -202,8 +224,20 @@ curl -s https://example.com/rest/default/V1/vendor-faq/mine/questions \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-Routes protected by an ACL resource need an Admin user token or an integration (System > Extensions > Integrations)
-whose role allows that resource. See [REST APIs](/docs/{{version}}/rest-apis) for authentication.
+The token request returns the token as a JSON string, which `tr` strips of its quotes. The second request returns a
+JSON array with one object per question of that customer, with the keys of `QuestionInterface` in snake case, such as
+`question_id`.
+
+Routes protected by an ACL resource need an admin user token or an integration (System > Extensions > Integrations)
+whose role allows that resource. With `Magento_TwoFactorAuth` enabled, as it is by default, the admin token endpoint
+doesn't return a token, and an integration's access token works as a bearer token only after you allow it; both are
+described in [Authentication](/docs/{{version}}/web-api-overview#content-authentication).
+
+The [Web API overview](/docs/{{version}}/web-api-overview) also covers search criteria for `getList()` routes, the
+schema of all routes (`/rest/all/schema?services=all`), SOAP service names and the asynchronous and bulk endpoints,
+which [webapi_async.xml](/docs/{{version}}/webapi_async_xml) configures.
+[Errors and HTTP status codes](/docs/{{version}}/rest-apis#content-errors-and-http-status-codes) lists the status codes
+and their typical causes.
 
 ## Related pages
 
