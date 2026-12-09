@@ -8,8 +8,9 @@ keywords: Mage-OS, installation, troubleshooting, OpenSearch, database version, 
 [TOC]
 
 Each section starts with the error or symptom you see, then shows the fix. Before you start, compare your server
-with the requirements in the [installation guide](/docs/{{version}}/installation-guide) and
-[server setup](/docs/{{version}}/server-setup-and-configuration).
+with [System requirements](/docs/{{version}}/system-requirements) and
+[server setup](/docs/{{version}}/server-setup-and-configuration). The known issues of the `bin/magento install` wizard
+are listed in the [installation guide](/docs/{{version}}/installation-guide#content-known-issues).
 
 ## OpenSearch connection fails
 
@@ -26,6 +27,10 @@ off. Mage-OS 4.1 needs a search engine; there is no fallback to MySQL search.
 
 The `bin/magento install` wizard tests the connection before it installs anything. If the test fails, it shows
 "Search engine connection failed" and lets you enter the values again.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the wizard offers Elasticsearch 7 when it finds no search engine, and `setup:install`
+> rejects it ([mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)). Choose OpenSearch.
 
 Check these points:
 
@@ -230,8 +235,9 @@ extensions Mage-OS 4.1 needs.
 Two-factor authentication (`Magento_TwoFactorAuth`) is on by default. At the first admin login, Mage-OS shows "You need
 to configure Two-Factor Authorization in order to proceed to your store's admin area" and emails the admin user a link,
 with the subject "2FA configuration required for" and the store name. The link opens a page where you choose the
-providers: Google Authenticator, U2F (YubiKey and others) or Passkey. On a local installation without mail delivery,
-that email never arrives. You have two options:
+providers: Google Authenticator, U2F (YubiKey and others) or Passkey. Duo Security and Authy appear only once their
+API credentials are configured. On a local installation without mail delivery, that email never arrives. You have two
+options:
 
 - Catch the email with a local mail catcher such as Mailpit and configure 2FA as you would in production.
 - On a local installation only, turn 2FA off as described in
@@ -273,7 +279,8 @@ In developer mode, the error stops every command. In default and production mode
 
 The same happens with your own commands if they, or the classes they depend on, read the database or call an API while
 they're created. If you maintain the command, move that work from the constructor to `execute()`. If the work happens
-in a dependency, inject the dependency as a proxy, which creates the real object only when it's first used:
+in a dependency, inject the dependency as a proxy, which creates the real object only when it's first used. In the
+`etc/di.xml` of the module that has the command:
 
 ```xml
 <?xml version="1.0"?>
