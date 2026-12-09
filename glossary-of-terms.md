@@ -133,7 +133,7 @@ Mage-OS ships both.
 
 ## M
 
-**Mage-OS**: A community distribution of Magento Open Source. Mage-OS 4.0 is based on Magento Open Source 2.4.9. Its
+**Mage-OS**: A community distribution of Magento Open Source. Mage-OS 4.1 is based on Magento Open Source 2.4.9. Its
 packages are named `mage-os/*`, while PHP namespaces (`Magento\...`) and the `bin/magento` CLI are unchanged.
 
 **Message queue**: Runs work asynchronously: publishers send messages to topics, and consumers process them, started

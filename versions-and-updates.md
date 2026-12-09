@@ -22,7 +22,7 @@ release:
 | Minor        | `3.6.0` | Security patches and compatibility updates                       | After each upstream security release          |
 | Patch        | `2.2.1` | Critical fixes that can't wait for the next minor release         | As needed                                     |
 
-Every Mage-OS release is built on a Magento Open Source release. For example, Mage-OS 4.0.0 is based on Magento Open
+Every Mage-OS release is built on a Magento Open Source release. For example, Mage-OS 4.1.0 is based on Magento Open
 Source 2.4.9.
 
 ## Supported Versions
@@ -64,16 +64,33 @@ The `versions` line shows the installed version.
 Back up your database and files before you upgrade, and test the upgrade in a staging environment first. Before a major
 upgrade, also read the release notes for breaking changes and check the system requirements.
 
-Projects created from the Mage-OS project template pin the exact product version in `composer.json`, so set the version
-you want first. Replace `4.0.0` with the version you're upgrading to:
+Projects created from the Mage-OS project template pin exact versions in `composer.json`: the product package, the
+plugins `mage-os/composer-root-update-plugin` and `mage-os/composer-dependency-version-audit-plugin`, and under
+`require-dev` `mage-os/magento-coding-standard` and `mage-os/magento2-functional-testing-framework`.
+`composer require-commerce`, a command of the root update plugin, sets all five to the new version. Replace `4.1.0`
+with the version you're upgrading to:
 
 ```bash
 bin/magento maintenance:enable
-composer require mage-os/product-community-edition:4.0.0 --no-update
-composer update mage-os/product-community-edition --with-all-dependencies
+composer require-commerce mage-os/product-community-edition:4.1.0 --no-update
+composer update
 bin/magento setup:upgrade
 bin/magento setup:di:compile
 bin/magento setup:static-content:deploy -f
 bin/magento cache:flush
 bin/magento maintenance:disable
 ```
+
+This upgrade from 4.0.0 to 4.1.0 ran on a developer-mode test store with 1,200 products. Every command succeeded, and
+afterwards `bin/magento --version` printed `Mage-OS CLI 4.1.0 (based on Magento 2.4.9)`. Before `setup:upgrade` and
+`cache:flush` it still printed 4.0.0. Two shortcuts failed on that store:
+
+- `composer require mage-os/product-community-edition:4.1.0 --no-update` changes only the product line and prints an
+  error recommending `require-commerce`. `composer update` then fails, because the product package requires the audit
+  plugin in the same version, which is still pinned to the old one.
+- `composer update mage-os/product-community-edition --with-all-dependencies` fails even after `require-commerce`,
+  because the root update plugin and the two `require-dev` packages are root requirements of their own. Run the full
+  `composer update`. It also updates the other packages within their constraints, which is why you test it first.
+
+`require-commerce` rewrites `composer.json` with four-space indentation. The content stays the same apart from the
+versions.

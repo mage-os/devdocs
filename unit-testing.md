@@ -8,7 +8,7 @@ keywords: Mage-OS, unit testing, PHPUnit 12, test doubles, stubs, mocks, data pr
 [TOC]
 
 A unit test checks one class in isolation. You replace the class's dependencies with test doubles, so the test needs no
-database, no installed store and runs in milliseconds. Mage-OS 4.0 uses PHPUnit 12.5: the project's `composer.json`
+database, no installed store and runs in milliseconds. Mage-OS 4.1 uses PHPUnit 12.5: the project's `composer.json`
 requires `phpunit/phpunit` `^12.0` in `require-dev`, and the PHPUnit configuration for unit tests ships in
 `dev/tests/unit/phpunit.xml.dist`.
 
@@ -59,9 +59,9 @@ passes extra PHPUnit options through `-c`, written without spaces:
 bin/magento dev:tests:run unit -c'--filter=FreeShippingHintTest'
 ```
 
-Don't rely on its result for your own tests: in Mage-OS 4.0 it ends with `FAILED` even when they pass. The core suite
-triggers four PHPUnit warnings about the version requirements of a core test, and with a filter the two framework suites
-find no tests, which PHPUnit 12 also treats as a failure.
+Don't rely on its result for your own tests: in Mage-OS 4.0 and 4.1 it ends with `FAILED` even when they pass. The core
+suite triggers four PHPUnit warnings about the version requirements of a core test, and with a filter the two framework
+suites find no tests, which PHPUnit 12 also treats as a failure.
 
 In PhpStorm, select `dev/tests/unit/phpunit.xml.dist` as the default configuration file of the PHPUnit test framework
 settings, then run tests from the gutter icons.

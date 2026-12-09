@@ -83,7 +83,7 @@ npx grunt spec:luma --file=dev/tests/js/jasmine/tests/app/code/Vendor/Module/fro
 bin/magento setup:static-content:deploy -f --area adminhtml --theme Magento/backend en_US
 ```
 
-In Mage-OS 4.0, the Admin run reports two failures in the core `validate-admin-password` specs of
+In Mage-OS 4.0 and 4.1, the Admin run reports two failures in the core `validate-admin-password` specs of
 `tests/lib/mage/validation.test.js`. They aren't caused by your code.
 
 ## Write a spec for your module

@@ -21,7 +21,7 @@ The browser decides what to do with these hints. Browsers without support ignore
 
 ## Is it active after installation?
 
-Yes. The module is enabled in a fresh Mage-OS 4.0.0 installation:
+Yes. The module is enabled in a fresh Mage-OS 4.1.0 installation:
 
 ```shell
 bin/magento module:status MageOS_ThemeOptimization

@@ -7,7 +7,7 @@ keywords: Mage-OS, performance testing, generate-fixtures, performance toolkit, 
 
 [TOC]
 
-Most performance problems only show up with a realistic amount of data. Mage-OS 4.0 ships the tools to create that data
+Most performance problems only show up with a realistic amount of data. Mage-OS 4.1 ships the tools to create that data
 and to find out where a request spends its time: a data generator, a profiler, a database query log and cache debug
 headers. Use them on a test or staging instance, never on a production store.
 
@@ -36,10 +36,10 @@ rules, coupon codes and tax rates.
 Run the command from the project root, because the profile path is relative to the current directory. Stop cron while
 it runs.
 
-In Mage-OS 4.0, the shipped profiles stop at `Generating admin users... Your password must be at least 12 characters.`:
-Mage-OS requires Admin passwords of at least 12 characters, and the generator creates shorter ones. Generate the data
-without Admin users from a copy of the profile. Keep the copy in the same directory, because the profile includes other
-files by relative paths:
+In Mage-OS 4.0 and 4.1, the shipped profiles stop at `Generating admin users... Your password must be at least 12
+characters.`: Mage-OS requires Admin passwords of at least 12 characters, and the generator creates shorter ones.
+Generate the data without Admin users from a copy of the profile. Keep the copy in the same directory, because the
+profile includes other files by relative paths:
 
 ```bash
 cp setup/performance-toolkit/profiles/ce/small.xml setup/performance-toolkit/profiles/ce/small-no-admins.xml
@@ -53,7 +53,7 @@ The command prints the planned amounts, generates the data, sets the indexer mod
 profiles take much longer. With `--skip-reindex` (`-s`), it skips the reindex, and you run `bin/magento indexer:reindex`
 yourself later.
 
-The profiles only create data. Mage-OS 4.0 ships no load test scenarios, so drive traffic against the generated store
+The profiles only create data. Mage-OS 4.1 ships no load test scenarios, so drive traffic against the generated store
 with a load testing tool of your choice, such as JMeter, k6 or Gatling.
 
 ## Profile requests with the built-in profiler
@@ -148,7 +148,7 @@ curl -s -o /dev/null -D - https://shop.example.test/ | grep -i '^x-magento-cache
   with the value `HIT`, `MISS` or `UNCACHEABLE`. In developer mode, Varnish also keeps the `Age` header. Other VCLs use
   other headers: the Varnish image of the Warden development environment, for example, sends `X-Cache: HIT` or `MISS`.
 
-On a new Mage-OS 4.0 installation, `bin/magento varnish:vcl:generate` fails with
+On a new Mage-OS 4.0 or 4.1 installation, `bin/magento varnish:vcl:generate` fails with
 `explode(): Argument #2 ($string) must be of type string, null given`: it reads the Varnish settings from the
 configuration, where they have no default values. Pass all four settings as options, or set them once with
 `bin/magento config:set` (paths `system/full_page_cache/varnish/access_list`, `backend_host`, `backend_port` and

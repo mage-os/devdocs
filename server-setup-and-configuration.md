@@ -1,5 +1,5 @@
 ---
-description: Prepare a Linux server for Mage-OS 4.0 with PHP-FPM, MariaDB or MySQL, OpenSearch, and nginx or Apache connected to PHP-FPM.
+description: Prepare a Linux server for Mage-OS 4.1 with PHP-FPM, MariaDB or MySQL, OpenSearch, and nginx or Apache connected to PHP-FPM.
 keywords: Mage-OS, server setup, PHP-FPM, nginx, Apache, MariaDB, MySQL, OpenSearch, Debian, Ubuntu, file permissions
 ---
 
@@ -7,7 +7,7 @@ keywords: Mage-OS, server setup, PHP-FPM, nginx, Apache, MariaDB, MySQL, OpenSea
 
 [TOC]
 
-This page prepares a Linux server for Mage-OS 4.0: PHP-FPM, the database, OpenSearch, and a web server that passes PHP
+This page prepares a Linux server for Mage-OS 4.1: PHP-FPM, the database, OpenSearch, and a web server that passes PHP
 requests to PHP-FPM. The commands are for Debian and Ubuntu with PHP 8.4; adjust package names and paths for other
 distributions. To connect Valkey, Varnish and RabbitMQ, set up cron and production mode, and deploy code, see
 [Deploying to production](/docs/{{version}}/production-deployment).
@@ -28,7 +28,7 @@ the supported operating systems.
 
 ## PHP
 
-Mage-OS 4.0 needs these PHP extensions: `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `hash`, `iconv`, `intl`,
+Mage-OS 4.1 needs these PHP extensions: `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `hash`, `iconv`, `intl`,
 `mbstring`, `openssl`, `pdo_mysql`, `simplexml`, `soap`, `sockets`, `sodium`, `xsl`, `zip` and `zlib`. Debian 13 ships
 PHP 8.4:
 
@@ -85,7 +85,7 @@ as your memory allows, ideally larger than the database.
 ## OpenSearch
 
 Install OpenSearch 3 from the [OpenSearch downloads](https://opensearch.org/downloads.html) and enable the service.
-Mage-OS 4.0 uses OpenSearch by default. Elasticsearch 8 still works but is deprecated, and Elasticsearch 7 is no longer
+Mage-OS 4.1 uses OpenSearch by default. Elasticsearch 8 still works but is deprecated, and Elasticsearch 7 is no longer
 supported. If OpenSearch requires a login, pass `--opensearch-enable-auth=1`, `--opensearch-username` and
 `--opensearch-password` to `bin/magento setup:install`. Don't expose port 9200 to the internet.
 

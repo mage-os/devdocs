@@ -7,7 +7,7 @@ keywords: Mage-OS, MageOS_PageBuilderWidget, MageOS_PageBuilderTemplateImportExp
 
 [TOC]
 
-Mage-OS 4.0.0 adds two modules to the Page Builder of Magento Open Source. They don't depend on each other.
+Mage-OS 4.1.0 adds two modules to the Page Builder of Magento Open Source. They don't depend on each other.
 
 - `MageOS_PageBuilderWidget` (`mage-os/module-page-builder-widget`) adds a Page Builder content type, **CMS Widget**. An
   editor places any Magento widget on the stage, and the stage shows a preview of it. The module also lets a
@@ -17,7 +17,7 @@ Mage-OS 4.0.0 adds two modules to the Page Builder of Magento Open Source. They 
 
 ## What the modules do and whether they are active
 
-Both are enabled in a fresh Mage-OS 4.0.0 installation:
+Both are enabled in a fresh Mage-OS 4.1.0 installation:
 
 ```shell
 bin/magento module:status MageOS_PageBuilderWidget MageOS_PageBuilderTemplateImportExport

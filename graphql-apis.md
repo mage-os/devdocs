@@ -199,7 +199,7 @@ Mage-OS caches GraphQL responses in the full page cache, that is, in Varnish or 
 - Query responses carry an `X-Magento-Cache-Id` header that identifies the context: store, currency, customer group,
   customer tax rate and login state. Store the latest value and send it back as a request header on later GET
   requests. Varnish adds it, together with the `Store` and `Content-Currency` headers, to the cache key, so customers
-  in different groups get different cached responses. The Varnish configuration of Mage-OS 4.0 passes authenticated
+  in different groups get different cached responses. The Varnish configuration of Mage-OS 4.1 passes authenticated
   GraphQL requests without an `X-Magento-Cache-Id` header to the backend uncached.
 
 ## Add your own query
@@ -265,7 +265,7 @@ type VendorProductSummary @doc(description: "A short summary of a product.") {
 ### Write the resolver
 
 A resolver implements `Magento\Framework\GraphQl\Query\ResolverInterface`. Its only method has this signature in
-Mage-OS 4.0:
+Mage-OS 4.1:
 
 ```php
 public function resolve(

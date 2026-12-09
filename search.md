@@ -12,7 +12,7 @@ Mage-OS hands quick search, advanced search and layered navigation to an externa
 
 ## Search engines
 
-OpenSearch is the default engine (`opensearch`); Mage-OS 4.0.0 is tested with OpenSearch 3. Elasticsearch 8
+OpenSearch is the default engine (`opensearch`); Mage-OS 4.1.0 is tested with OpenSearch 3. Elasticsearch 8
 (`elasticsearch8`) still works but is deprecated: the admin lists it as "Elasticsearch 8 (Deprecated)".
 Elasticsearch 7 has been removed: `setup:install` rejects `--search-engine=elasticsearch7`, and a store that still
 has `catalog/search/engine` set to `elasticsearch7` uses OpenSearch instead and logs "elasticsearch7 search

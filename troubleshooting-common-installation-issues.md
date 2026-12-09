@@ -1,5 +1,5 @@
 ---
-description: Fix the errors people hit most when installing Mage-OS 4.0, from OpenSearch and database versions to permissions, memory and admin 2FA.
+description: Fix the errors people hit most when installing Mage-OS 4.1, from OpenSearch and database versions to permissions, memory and admin 2FA.
 keywords: Mage-OS, installation, troubleshooting, OpenSearch, database version, document root, file permissions, memory_limit, static content deploy, PHP extensions, two-factor authentication
 ---
 
@@ -22,7 +22,7 @@ Could not validate a connection to the OpenSearch. No alive nodes found in your 
 The text after the first sentence comes from the search client and depends on the problem. At this point,
 `setup:install` has already created the database tables, and it leaves the store in maintenance mode. Fix the
 connection, then run the same `setup:install` command again: it finishes the installation and turns maintenance mode
-off. Mage-OS 4.0 needs a search engine; there is no fallback to MySQL search.
+off. Mage-OS 4.1 needs a search engine; there is no fallback to MySQL search.
 
 The `bin/magento install` wizard tests the connection before it installs anything. If the test fails, it shows
 "Search engine connection failed" and lets you enter the values again.
@@ -74,10 +74,10 @@ bin/magento indexer:reindex catalogsearch_fulltext
 Current version of RDBMS is not supported. Used Version: 9.1.0. Supported versions: MySQL-8, MySQL-8.4, MySQL-5.7, ...
 ```
 
-Mage-OS 4.0 checks the database version when `setup:install` or `setup:upgrade` installs or updates the database
+Mage-OS 4.1 checks the database version when `setup:install` or `setup:upgrade` installs or updates the database
 schema. Nothing else checks it: after a database server upgrade, the storefront keeps running, and the error appears at
-the next `setup:upgrade`. Mage-OS 4.0 accepts MySQL 5.7 and 8.0 to 8.4, and MariaDB 10.2 to 12.x; MySQL 9 is rejected.
-Use one of the versions Mage-OS 4.0 was tested with: **MariaDB 11.4** or **MySQL 8.4**. The accepted patterns are the
+the next `setup:upgrade`. Mage-OS 4.1 accepts MySQL 5.7 and 8.0 to 8.4, and MariaDB 10.2 to 12.x; MySQL 9 is rejected.
+Use one of the versions Mage-OS 4.1 was tested with: **MariaDB 11.4** or **MySQL 8.4**. The accepted patterns are the
 `supportedVersionPatterns` of `Magento\Framework\DB\Adapter\SqlVersionProvider` in `app/etc/di.xml`.
 
 If the error is about the connection instead (`SQLSTATE[HY000] [2002]` or `[1045] Access denied`), check
@@ -86,7 +86,7 @@ If the error is about the connection instead (`SQLSTATE[HY000] [2002]` or `[1045
 
 ## Storefront returns 404 or 403
 
-The web server's document root points to the project root instead of `pub/`. Mage-OS 4.0 has no `index.php` in the
+The web server's document root points to the project root instead of `pub/`. Mage-OS 4.1 has no `index.php` in the
 project root: the entry point is `pub/index.php`, and the browser loads static files and media from `pub/static/` and
 `pub/media/`.
 
@@ -206,7 +206,7 @@ In production mode the command runs without `-f`.
 `composer create-project` or `composer install` stops with a message such as:
 
 ```text
-- mage-os/framework 4.0.0 requires ext-intl * -> it is missing from your system. Install or enable PHP's intl extension.
+- mage-os/framework 4.1.0 requires ext-intl * -> it is missing from your system. Install or enable PHP's intl extension.
 ```
 
 `composer install` adds "Your lock file does not contain a compatible set of packages. Please run composer update."
@@ -221,7 +221,7 @@ composer check-platform-reqs --no-dev
 ```
 
 Each missing extension is marked `missing`. [Server setup](/docs/{{version}}/server-setup-and-configuration) lists the
-extensions Mage-OS 4.0 needs.
+extensions Mage-OS 4.1 needs.
 
 ## Admin login waits for a 2FA email that never arrives
 
@@ -242,9 +242,9 @@ that email never arrives. You have two options:
   On its own, `module:disable Magento_TwoFactorAuth` fails with "Cannot disable Magento_TwoFactorAuth because modules
   depend on it".
 
-The `bin/magento install` wizard offers to turn 2FA off for development environments, but in Mage-OS 4.0.0 this fails
-with "Could not disable 2FA automatically", and the command it suggests fails for the reason above. Run the command
-above instead. Never turn 2FA off on a production store.
+The `bin/magento install` wizard offers to turn 2FA off for development environments, but in Mage-OS 4.0.0 and 4.1.0
+this fails with "Could not disable 2FA automatically", and the command it suggests fails for the reason above. Run the
+command above instead. Never turn 2FA off on a production store.
 
 ## bin/magento fails with "Exception during console commands initialization"
 
@@ -253,11 +253,11 @@ Exception during console commands initialization: The store that was requested w
 ```
 
 As soon as `app/etc/env.php` contains an installation date, `bin/magento` creates the console commands of all enabled
-modules when it starts. Some of them, including commands that ship with Mage-OS 4.0.0, read the store configuration
-while they're created, which fails while the database is empty. This happens when you install into a new, empty
-database and the `app/etc/env.php` of an earlier installation is still there: every command fails, `setup:install`
-included. Back up the old configuration outside the checkout before the new installation. Run these commands as the
-file owner, with a home directory outside the project. The backup contains credentials and the encryption key.
+modules when it starts. Some of them, including commands that ship with Mage-OS 4.0.0 and 4.1.0, read the store
+configuration while they're created, which fails while the database is empty. This happens when you install into a new,
+empty database and the `app/etc/env.php` of an earlier installation is still there: every command fails, `setup:install`
+included. Back up the old configuration outside the checkout before the new installation. Run these commands as the file
+owner, with a home directory outside the project. The backup contains credentials and the encryption key.
 
 ```bash
 backup_dir=$(mktemp -d "$HOME/mage-os-config.XXXXXXXX") &&

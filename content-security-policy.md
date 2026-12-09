@@ -1,5 +1,5 @@
 ---
-description: How the Content Security Policy works in Mage-OS 4.0.0 - report-only and restrict mode, csp_whitelist.xml, nonces and hashes, checkout, SRI and reports.
+description: How the Content Security Policy works in Mage-OS 4.1.0 - report-only and restrict mode, csp_whitelist.xml, nonces and hashes, checkout, SRI and reports.
 keywords: Mage-OS CSP, Content Security Policy, Magento_Csp, report-only, csp_whitelist.xml, SecureHtmlRenderer, nonce, unsafe-inline, unsafe-eval, Subresource Integrity, report-uri, env.php, magerun2
 ---
 
@@ -10,7 +10,7 @@ keywords: Mage-OS CSP, Content Security Policy, Magento_Csp, report-only, csp_wh
 `Magento_Csp` adds a Content Security Policy (CSP) header to every storefront and Admin response. The browser uses it
 to decide which scripts, styles, images, frames and connections a page may load, and what it does with the rest: it
 either blocks them (restrict mode) or only reports them (report-only mode). This page describes the default policy in
-Mage-OS 4.0.0, how to change it, and how to write code that works under a strict policy. Checks on the running store
+Mage-OS 4.1.0, how to change it, and how to write code that works under a strict policy. Checks on the running store
 use `curl` and the browser console, and the examples belong to a module `Vendor_Module`.
 
 ## The default policy
@@ -30,7 +30,7 @@ a page sends:
 curl -sk -D - -o /dev/null https://app.example.test/ | grep -i '^content-security-policy'
 ```
 
-On a fresh Mage-OS 4.0.0 store the storefront sends this (hosts shortened):
+On a fresh Mage-OS 4.0.0 store the storefront sends this (hosts shortened). 4.1.0 doesn't change the policy:
 
 ```text
 content-security-policy-report-only: font-src www.paypalobjects.com data: 'self' 'unsafe-inline'; form-action ... 'self'

@@ -43,7 +43,7 @@ Copy the template and edit the copy:
 cp dev/tests/integration/etc/install-config-mysql.php.dist dev/tests/integration/etc/install-config-mysql.php
 ```
 
-Every key is an option of `bin/magento setup:install`. The Mage-OS 4.0 template contains the database, search engine,
+Every key is an option of `bin/magento setup:install`. The Mage-OS 4.1 template contains the database, search engine,
 admin and RabbitMQ settings:
 
 ```php

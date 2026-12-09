@@ -7,12 +7,14 @@ keywords: Mage-OS, MageOS_AiBase, MageOS_AutomaticTranslation, AI, OpenAI, Anthr
 
 [TOC]
 
-Mage-OS 4.0.0 ships two AI modules that have no code in common:
+Mage-OS 4.1.0 ships two AI modules that have no code in common:
 
-- `MageOS_AiBase` (`mage-os/module-ai-base`) is infrastructure. It stores the credentials of AI providers, gives other
-  modules one PHP client for all of them, and records how many tokens each module uses.
-- `MageOS_AutomaticTranslation` (`mage-os/module-automatic-translation`) translates products, categories and CMS
-  content. It has its own engine settings (DeepL, OpenAI, Google Gemini) and does not use `MageOS_AiBase` in 4.0.0:
+- `MageOS_AiBase` (`mage-os/module-ai-base`, version 1.1.0 in Mage-OS 4.0.0 and 4.1.0) is infrastructure. It stores the
+  credentials of AI providers, gives other modules one PHP client for all of them, and records how many tokens each
+  module uses.
+- `MageOS_AutomaticTranslation` (`mage-os/module-automatic-translation`, version 2.4.2 in Mage-OS 4.1.0 and 2.4.0 in
+  4.0.0) translates products, categories and CMS content. It has its own engine settings (DeepL, OpenAI, Google Gemini)
+  and does not use `MageOS_AiBase` in 4.0.0 or 4.1.0:
   nothing in its source refers to it, and its API keys are not shared with it.
 
 Both modules only add Admin screens, CLI commands and cron jobs. They don't change the storefront.
@@ -30,7 +32,7 @@ Both modules only add Admin screens, CLI commands and cron jobs. They don't chan
 - **Usage tracking.** Every call made through that client is logged with token counts (never prompts or answers) and
   shown under **Reports > Mage-OS AI > AI Token Usage** and by `bin/magento mageos:ai:usage`.
 
-A fresh 4.0.0 installation has no provider configured, so AiBase does nothing until a module asks for a client. Only the
+A fresh 4.1.0 installation has no provider configured, so AiBase does nothing until a module asks for a client. Only the
 OpenAI and Anthropic bridges (`symfony/ai-open-ai-platform`, `symfony/ai-anthropic-platform`) are installed with it. The
 other providers can be configured, but the built-in client and **Test Connection** work only after you install their
 bridge package (for example `symfony/ai-ollama-platform`). The Admin form lists the missing packages next to the
@@ -49,7 +51,7 @@ provider buttons.
 
 ## Is it active after installation?
 
-Both modules are enabled in a fresh 4.0.0 installation:
+Both modules are enabled in a fresh 4.1.0 installation:
 
 ```shell
 bin/magento module:status MageOS_AiBase MageOS_AutomaticTranslation
@@ -169,8 +171,11 @@ consumer, store id, input, output, total, cache and reasoning tokens, `streamed`
 `mageos_ai_usage_daily` (daily totals with a unique key on date, service, model, consumer and store).
 AutomaticTranslation adds no tables. Its data patches create two product attributes, `skip_translation` and
 `last_translation_date`, both store-view scoped, and move the old `automatic_translation/...` config paths to the new
-ones. The module writes its own log files, `var/log/translate-product.log` and `var/log/translate-attribute.log`, when a
-translation fails.
+ones. In version 2.4.0 (Mage-OS 4.0.0) the old rows stayed in `core_config_data`, with the API keys readable in plain
+text. Version 2.4.1 adds the patch `DeleteLegacyConfigPaths`, which deletes them. On a store upgraded to 4.1.0 the patch
+was applied and no `automatic_translation/%` rows were left. Version 2.4.2 only replaces the abandoned DeepL Composer
+package `deeplcom/deepl-php` with `deepl/deepl-php`. The module writes its own log files,
+`var/log/translate-product.log` and `var/log/translate-attribute.log`, when a translation fails.
 
 ## Admin screens and ACL
 
@@ -542,9 +547,11 @@ Both commands worked with the other module enabled, because the modules are inde
 
 ## Known problems
 
-- **ACL resource missing.** ([module-automatic-translation#81](https://github.com/mage-os/module-automatic-translation/issues/81)) The **AI Integration** section uses `Magento_Backend::ai_integration`, which no `acl.xml` in
-  the installation declares (checked by walking the ACL resource tree). A role that does not have access to all
-  resources has no checkbox for that section in the role editor.
+- **ACL resource missing.**
+  ([module-automatic-translation#81](https://github.com/mage-os/module-automatic-translation/issues/81)) The **AI
+  Integration** section uses `Magento_Backend::ai_integration`, which no `acl.xml` in the installation declares (checked
+  by walking the ACL resource tree). A role that does not have access to all resources has no checkbox for that section
+  in the role editor. Version 2.4.3 fixes it, but Mage-OS 4.1.0 ships 2.4.2.
 - **Two settings pages for AI.** AI Base (`Mage-OS` tab) and Automatic Translation (`Services` tab) keep separate
   credentials. A provider configured in one is not visible in the other.
 - **Unverified here.** No real provider was called, so DeepL, OpenAI and Gemini translation, the model lists, Test

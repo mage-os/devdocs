@@ -15,7 +15,7 @@ Develop in an environment that matches production, so problems show up before th
 container-based environment makes this easy; the [installation guide](/docs/{{version}}/installation-guide) shows a
 setup with Warden. The environment needs:
 
-- **PHP**: the version you run in production. Mage-OS 4.0 supports PHP 8.3, 8.4 and 8.5.
+- **PHP**: the version you run in production. Mage-OS 4.1 supports PHP 8.3, 8.4 and 8.5.
 - **Composer 2**, to install Mage-OS and extensions.
 - **Web server**: nginx or Apache with PHP-FPM.
 - **Database**: MariaDB 11.4 or MySQL 8.4.

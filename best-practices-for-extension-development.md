@@ -201,7 +201,7 @@ class AddDefaultReasons implements DataPatchInterface
   [Coding standards](/docs/{{version}}/coding-standards) and [Static testing](/docs/{{version}}/static-testing).
 - Write [unit tests](/docs/{{version}}/unit-testing) for your logic, in `Test/Unit/`, and
   [integration tests](/docs/{{version}}/integration-testing) for code that uses the database or configuration, in
-  `Test/Integration/`. Mage-OS 4.0 uses PHPUnit 12.
+  `Test/Integration/`. Mage-OS 4.1 uses PHPUnit 12.
 - Run `bin/magento setup:di:compile` in CI. Production mode uses compiled code, and the compiler fails on DI errors
   that developer mode may not show.
 - Wrap texts in `__()` and ship `i18n/en_US.csv`. See [Internationalization](/docs/{{version}}/i18n).

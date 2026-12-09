@@ -177,7 +177,7 @@ controller runs, and the matching `controller_action_postdispatch_*` events afte
 is route, controller and action joined by underscores, for example
 `controller_action_predispatch_checkout_cart_add`. The data keys are `controller_action` and `request`.
 
-**Frequently used events in Mage-OS 4.0.0:**
+**Frequently used events in Mage-OS 4.1.0:**
 
 | Event | Dispatched by | Data keys |
 |-------|---------------|-----------|

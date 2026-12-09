@@ -1,5 +1,5 @@
 ---
-description: The settings of the Mago AI assistant in Mage-OS 4.0.0, the three access checks behind every tool call, what Mago stores and masks, its REST routes, commands, cron jobs and tables.
+description: The settings of the Mago AI assistant in Mage-OS 4.1.0, the three access checks behind every tool call, what Mago stores and masks, its REST routes, commands, cron jobs and tables.
 keywords: Mage-OS, Mago, MagoAssistant_Mago, configuration, ACL, skill permissions, privacy, PII masking, REST API, cron
 ---
 
@@ -9,8 +9,8 @@ keywords: Mage-OS, Mago, MagoAssistant_Mago, configuration, ACL, skill permissio
 
 This page is the reference for running Mago: where its settings are, who may do what with it, what it stores, what
 leaves the store and how to turn it off. [Mago AI assistant](/docs/{{version}}/mago-ai-assistant) explains how a chat
-turn works. Everything was read from version 1.1.0, the version in Mage-OS 4.0.0, and run on a 4.0.0 store unless a
-line says otherwise.
+turn works. Everything was read from version 1.1.0, the version in Mage-OS 4.0.0 and 4.1.0, and run on a 4.0.0 store
+unless a line says otherwise.
 
 ## Configuration
 

@@ -1,5 +1,5 @@
 ---
-description: MageOS_RMA in Mage-OS 4.0.0 adds return requests for customers, guests and the Admin, with settings, CLI commands, events, REST and GraphQL APIs.
+description: MageOS_RMA in Mage-OS 4.1.0 adds return requests for customers, guests and the Admin, with settings, CLI commands, events, REST and GraphQL APIs.
 keywords: Mage-OS, MageOS_RMA, RMA, returns, return merchandise authorization, withdrawal, rma:list, rma:cleanup, GraphQL, REST
 ---
 
@@ -7,11 +7,17 @@ keywords: Mage-OS, MageOS_RMA, RMA, returns, return merchandise authorization, w
 
 [TOC]
 
-`MageOS_RMA` (package `mage-os/module-rma`, version 2.5.1 in Mage-OS 4.0.0) adds return requests, called RMAs, to the
-store. A customer or guest asks for a return from the order page, an administrator can create one in the Admin, and a
-headless frontend can use GraphQL. Each RMA has a status, a reason, a preferred resolution, items with a quantity and a
-condition, and a comment thread with file attachments. [Core features](/docs/{{version}}/core-features) lists the other
-modules Mage-OS adds.
+`MageOS_RMA` (package `mage-os/module-rma`, version 2.6.1 in Mage-OS 4.1.0 and 2.5.1 in 4.0.0) adds return requests,
+called RMAs, to the store. A customer or guest asks for a return from the order page, an administrator can create one in
+the Admin, and a headless frontend can use GraphQL. Each RMA has a status, a reason, a preferred resolution, items with
+a quantity and a condition, and a comment thread with file attachments. [Core features](/docs/{{version}}/core-features)
+lists the other modules Mage-OS adds.
+
+This page was written on Mage-OS 4.0.0 with version 2.5.1. Version 2.6 adds store view values for the lookup entities,
+three events, a service contract for creating returns and extension points in the create forms. Those parts were read
+from the 2.6.1 source, and the events were checked on a store upgraded to Mage-OS 4.1.0. Version 2.6.1 also stores
+uploaded attachments under random temporary names. Files that were uploaded before the update but not yet submitted
+have to be uploaded again.
 
 ## What the module does and whether it is active
 
@@ -37,7 +43,10 @@ Default data after `setup:upgrade`:
 | `rma_item_condition` | `damaged`, `opened`, `unopened` |
 
 The seven statuses other than `need_details` are protected: the Admin doesn't let you delete them. You can add your own
-statuses, reasons, resolution types and conditions, and give each one a label per store view.
+statuses, reasons, resolution types and conditions, and give each one a label per store view. Since 2.6.0 you can
+also turn each one on or off and change its sort order per store view, in the section **Store View Specific Status and
+Sort Order** of its edit form. The customer and guest forms use the values of the current store view. The Admin always
+uses the defaults.
 
 ## Configuration
 
@@ -168,7 +177,7 @@ not by cron.
 | `rma_comment` | Comments: `rma_id`, `author_type` (`customer` or `admin`), `author_name`, `comment`, `is_visible_to_customer` |
 | `rma_attachment` | Uploaded files: `rma_id`, optional `comment_id`, `file_name`, `file_path`, `file_size`, `mime_type` |
 | `rma_status`, `rma_reason`, `rma_resolution_type`, `rma_item_condition` | Lookup values: `code`, `label`, `is_active`, `sort_order` |
-| `rma_status_label`, `rma_reason_label`, `rma_resolution_type_label`, `rma_item_condition_label` | Label per store view: lookup ID, `store_id`, `label` |
+| `rma_status_label`, `rma_reason_label`, `rma_resolution_type_label`, `rma_item_condition_label` | Values per store view: lookup ID, `store_id`, `label`, and since 2.6.0 `is_active` and `sort_order`. All three are nullable, and `NULL` means the default |
 
 `rma_entity` has foreign keys to `sales_order`, `customer_entity`, `store` and the lookup tables.
 
@@ -190,18 +199,39 @@ not by cron.
 | `rma_canceled_after` | New status `canceled_by_customer` | same |
 | `rma_resolved_after` | New status `resolved` | same |
 
+Version 2.6.0 adds three events outside `RMARepository`:
+
+| Event | Dispatched by | Data |
+|-------|---------------|------|
+| `rma_item_create_before` | `RmaSubmitService::saveItems()`, before each item of a submitted request is saved | `item`, `item_data`, `order` |
+| `rma_item_create_after` | The same method, after the item was saved | `item`, `item_data`, `order` |
+| `rma_email_send_before` | `Service\Email\Sender`, before each RMA email is sent | `rma`, `email_type`, `transport` |
+
 Things to know, all from `RMARepository` and `RmaSubmitService`:
 
 - The generic and the specific status event fire in that order. `need_details` and `new_request` have no specific event.
 - A new RMA fires only `rma_created_after`, even when auto-approve gives it the status `approved`. So
   `rma_approved_after` does not fire for auto-approved returns (read from the code, not run).
 - `rma_commit_after` is dispatched only by `RmaSubmitService::createRma()`, after the database transaction was
-  committed. The customer and guest forms and the GraphQL mutations call it, and the module sends the new-RMA emails
-  from it. The Admin form (`Controller\Adminhtml\Rma\Save`), the REST API and a direct `RMARepositoryInterface::save()`
-  don't call it, so an RMA created there sends no new-RMA email (read from the code, not run).
+  committed. The customer and guest forms, the GraphQL mutations and, since 2.6.0, code that uses
+  `RmaManagementInterface` call it, and the module sends the new-RMA emails from it. The Admin form
+  (`Controller\Adminhtml\Rma\Save`), the REST API and a direct `RMARepositoryInterface::save()` don't call it, so an RMA
+  created there sends no new-RMA email (read from the code, not run).
 - The module itself observes `rma_commit_after` (`MageOS\RMA\Observer\SendNewRmaEmails`) and
   `rma_status_change_after` (`SendStatusChangeEmail`).
 - `$rma->getData('is_new')` is set after the save and tells you whether the RMA was just created.
+- `item_data` holds the fields posted for the item, including fields the module doesn't know, such as a field another
+  module adds to the form. In `rma_item_create_before` the item has no ID yet.
+- `email_type` is one of the `SenderInterface::EMAIL_TYPE_*` constants: `customer_new`, `customer_status_change` or
+  `admin_new`. `transport` is a `DataObject` with `template_id` and `template_vars`, and the email is sent with what the
+  observers leave in it. According to the README, an exception from an observer is logged like a failed send, and the
+  email isn't sent.
+- On the 4.1.0 test store, a guest return created with the `createGuestReturn` mutation shown below fired
+  `rma_item_create_before` (item without an ID), `rma_item_create_after` (item ID 1) and `rma_email_send_before` twice:
+  with `customer_new` and `rma_email_customer_new_template`, and with `admin_new` and `rma_email_admin_new_template`.
+  The admin email needs **Admin Notification Email** to be set.
+- Since 2.6.0, `Service\Email\Sender::__construct()` takes `EventManagerInterface` as its last argument. A subclass that
+  calls `parent::__construct()` has to pass it too.
 
 Example 1: write a log line when an RMA is approved. This ran on Mage-OS 4.0.0 in a throwaway module `Docs_RmaDemo`.
 
@@ -278,9 +308,15 @@ main.INFO: RMA approved {"increment_id":"RMA-000000003","old_status_id":1,"new_s
 The interfaces in `Api/` are marked `@api` and are the stable surface: `RMARepositoryInterface`,
 `StatusRepositoryInterface`, `ReasonRepositoryInterface`, `ResolutionTypeRepositoryInterface`,
 `ItemConditionRepositoryInterface`, `ItemRepositoryInterface`, `CommentRepositoryInterface`,
-`AttachmentRepositoryInterface`, `RmaItemManagementInterface`, `RmaCommentManagementInterface`, the data interfaces in
-`Api/Data/` and `Api\Email\SenderInterface`. `etc/di.xml` binds each one to its model with a preference. Use a plugin on
-a repository to add rules around a save. See [Plugins](/docs/{{version}}/plugins).
+`AttachmentRepositoryInterface`, `RmaItemManagementInterface`, `RmaCommentManagementInterface`, since 2.6.0
+`RmaManagementInterface`, the data interfaces in `Api/Data/` and `Api\Email\SenderInterface`. `etc/di.xml` binds each
+one to its model with a preference. Use a plugin on a repository to add rules around a save. See
+[Plugins](/docs/{{version}}/plugins).
+
+To create a return from code, use `RmaManagementInterface::createRma()`, which `etc/di.xml` binds to
+`Service\RmaSubmitService`. It runs the eligibility and quantity checks, saves the RMA with its items and attachments in
+one transaction and dispatches `rma_commit_after`. `RMARepositoryInterface::save()` does none of that. The interface
+has no REST route.
 
 Example 2: a plugin that logs every save. In the same module as above, `etc/di.xml`:
 
@@ -346,6 +382,20 @@ Admin handles: `rma_rma_index`, `rma_rma_edit` and the same pair for `rma_status
 `rma_resolutiontype_*` and `rma_itemcondition_*`. The Admin grids and forms are UI components: `rma_listing`,
 `rma_form` and `rma_status_listing`, `rma_reason_form` and so on. See
 [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates).
+
+Since 2.6.0 the create forms render child blocks at fixed places, so another module can add fields without replacing
+the templates. Add the blocks to `rma.customer.create` or `rma.guest.create` in layout XML with one of these aliases:
+
+| Alias | Where it is rendered | Templates |
+|-------|----------------------|-----------|
+| `additional` | After the form fields, inside the form | Luma and Hyvä |
+| `item_columns_head` | After the last header cell of the items table. Output a `<th>`. | Hyvä |
+| `item_columns` | After the last cell of each item row. Output a `<td>`. It is inside the Alpine `x-for`, so `item` is in scope. | Hyvä |
+
+On Luma, `MageOS_RMA/js/rma-create` builds the items table. After each render it triggers `rmaItemsRendered` on
+`#rma-create-form`, with the items as argument, and every row has a `data-item-id` attribute. Fields named
+`items[<order_item_id>][<field>]` reach the `rma_item_create_*` events in `item_data`. The extension points were read
+from the 2.6.1 source and README, not run.
 
 ### Web API
 
@@ -445,6 +495,7 @@ customer isn't authorized." The customer mutations and queries with a token were
   reading the code, the email itself was not tested.
 - **The REST API doesn't check eligibility.** ([module-rma#71](https://github.com/mage-os/module-rma/issues/71)) `POST /V1/rma` accepted an RMA for an order with status `pending`, and
   `POST /V1/rma/:rmaId/items` accepted `qty_requested` 99 for a line with quantity 1.
+- **Still open in 2.6.1.** The four issues above were reproduced on 2.6.1 as well.
 - **Email delivery was not verified.** The test store sends mail through `sendmail`, and no mail was captured. The
   customer email path logged no error when a guest created an RMA.
 

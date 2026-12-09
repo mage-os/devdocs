@@ -1,5 +1,5 @@
 ---
-description: MageOS_AdminActivityLog in Mage-OS 4.0.0 records what Admin users change and when they sign in, with settings, cron cleanup, tables and adminactivity.xml.
+description: MageOS_AdminActivityLog in Mage-OS 4.1.0 records what Admin users change and when they sign in, with settings, cron cleanup, tables and adminactivity.xml.
 keywords: Mage-OS, MageOS_AdminActivityLog, admin activity log, audit log, login log, adminactivity.xml, admin_activity, clear log
 ---
 
@@ -7,12 +7,12 @@ keywords: Mage-OS, MageOS_AdminActivityLog, admin activity log, audit log, login
 
 [TOC]
 
-`MageOS_AdminActivityLog` (package `mage-os/module-admin-activity-log`, version 2.0.4 in Mage-OS 4.0.0) writes an audit
-trail of the Admin. It records who created, changed or deleted an entity such as a product, a CMS page or a system
-setting, with the old and new value of each changed field, and it records every Admin sign-in, failed sign-in and
+`MageOS_AdminActivityLog` (package `mage-os/module-admin-activity-log`, version 2.0.4 in Mage-OS 4.0.0 and 4.1.0) writes
+an audit trail of the Admin. It records who created, changed or deleted an entity such as a product, a CMS page or a
+system setting, with the old and new value of each changed field, and it records every Admin sign-in, failed sign-in and
 sign-out with IP address and browser. It is a fork of the KiwiCommerce Admin Activity extension. Both logs are read in
-the Admin, and nothing is sent anywhere else.
-[Core features](/docs/{{version}}/core-features) lists the other modules Mage-OS adds.
+the Admin, and nothing is sent anywhere else. [Core features](/docs/{{version}}/core-features) lists the other modules
+Mage-OS adds.
 
 ## What the module does and whether it is active
 

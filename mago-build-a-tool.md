@@ -1,5 +1,5 @@
 ---
-description: Give the Mago AI assistant a new ability from your own module in Mage-OS 4.0.0, with the scaffold command, a complete read tool, the privacy classification, the verify command and a test in the chat.
+description: Give the Mago AI assistant a new ability from your own module in Mage-OS 4.1.0, with the scaffold command, a complete read tool, the privacy classification, the verify command and a test in the chat.
 keywords: Mage-OS, Mago, ToolInterface, ToolRegistry, mago:tool:create, mago:tool:verify, PiiClass, custom skill, di.xml
 ---
 
@@ -7,11 +7,11 @@ keywords: Mage-OS, Mago, ToolInterface, ToolRegistry, mago:tool:create, mago:too
 
 [TOC]
 
-A tool is what lets Mago read or change something. Your module adds one with a PHP class and one `di.xml` entry.
-Nothing in `vendor/mago-assistant/magento2-mago` is edited. This page builds a small read tool,
-`vendor_newsletter_stats`, which counts newsletter subscribers by status, and runs it in the chat. The commands and
-output below come from a Mage-OS 4.0.0 store with Mago 1.1.0. Read [Mago AI assistant](/docs/{{version}}/mago-ai-assistant)
-first if you don't know how a tool call runs.
+A tool is what lets Mago read or change something. Your module adds one with a PHP class and one `di.xml` entry. Nothing
+in `vendor/mago-assistant/magento2-mago` is edited. This page builds a small read tool, `vendor_newsletter_stats`, which
+counts newsletter subscribers by status, and runs it in the chat. The commands and output below come from a Mage-OS
+4.0.0 store with Mago 1.1.0, the version Mage-OS 4.1.0 ships as well. Read [Mago AI
+assistant](/docs/{{version}}/mago-ai-assistant) first if you don't know how a tool call runs.
 
 ## What a tool has to answer
 
@@ -86,8 +86,9 @@ Two things to fix by hand:
 
 - `etc/module.xml` lists only `MagoAssistant_Mago` in `<sequence>`. Add the modules your tool reads from, here
   `Magento_Newsletter`, and add them to `require` in `composer.json`.
-- The generated `composer.json` requires `mago-assistant/magento2-mago` in version `^2.0`. Mage-OS 4.0.0 installs 1.1.0,
-  so change it to `^1.1` before you install the module with Composer. In `app/code` the file is not evaluated.
+- The generated `composer.json` requires `mago-assistant/magento2-mago` in version `^2.0`. Mage-OS 4.0.0 and 4.1.0
+  install 1.1.0, so change it to `^1.1` before you install the module with Composer. In `app/code` the file is not
+  evaluated.
 
 ## 3. Write the class
 

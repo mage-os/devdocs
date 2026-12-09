@@ -1,5 +1,5 @@
 ---
-description: Where Mage-OS 4.0.0 differs from stock Magento Open Source and from what tutorials and AI assistants assume, with known issues and workarounds.
+description: Where Mage-OS 4.1.0 differs from stock Magento Open Source and from what tutorials and AI assistants assume, with known issues and workarounds.
 keywords: Mage-OS, Magento Open Source, differences, compiled plugins, interceptors, OpenSearch, Valkey, two-factor authentication, Varnish, known issues
 ---
 
@@ -7,7 +7,7 @@ keywords: Mage-OS, Magento Open Source, differences, compiled plugins, intercept
 
 [TOC]
 
-Mage-OS 4.0.0 is Magento Open Source 2.4.9 plus community fixes, extra modules and changed defaults. Most Magento
+Mage-OS 4.1.0 is Magento Open Source 2.4.9 plus community fixes, extra modules and changed defaults. Most Magento
 documentation, tutorials and AI assistants describe stock Magento, and a few of their instructions fail on Mage-OS or
 behave differently. This page lists those differences. Read it before you follow a Magento guide, and give it to your
 AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) explains the project, and
@@ -26,22 +26,24 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 - **PHP 8.3, 8.4 or 8.5.** The `mage-os/product-community-edition` package requires `~8.3.0||~8.4.0||~8.5.0`.
 - **Packages come from `https://repo.mage-os.org/`** and are installed to `vendor/mage-os/`. Install a project with
   `composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition .`
-- **The version command** prints both versions: `bin/magento --version` shows `Mage-OS CLI 4.0.0 (based on Magento 2.4.9)`.
+- **The version command** prints both versions: `bin/magento --version` shows `Mage-OS CLI 4.1.0 (based on Magento
+  2.4.9)`.
 - **An interactive installer** runs with `bin/magento install`. It asks for the environment, database, admin user,
   store, search engine, Redis, RabbitMQ and theme (Hyvä or Luma). `bin/magento setup:install` still works. See the
   [installation guide](/docs/{{version}}/installation-guide).
-- **Some upstream modules are missing.** Mage-OS 4.0.0 doesn't install the Adobe IMS and Adobe Stock modules,
-  Advanced Reporting (`Magento_Analytics`) or `Magento_Marketplace`. Check `bin/magento module:status` before you rely
-  on a core module you know from Magento. [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os)
-  says what to do when an extension requires one of them.
+- **Some upstream modules are missing.** Mage-OS 4.1.0 doesn't install the Adobe IMS and Adobe Stock modules, Advanced
+  Reporting (`Magento_Analytics`) or `Magento_Marketplace`. Check `bin/magento module:status` before you rely on a core
+  module you know from Magento. [Migrate from Magento Open
+  Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os) says what to do when an extension requires one of
+  them.
 
 ## Services
 
 - **Search is OpenSearch.** `--search-engine` accepts `opensearch` and `elasticsearch8`. There is no MySQL search
   engine: `bin/magento setup:upgrade` stops on a store that still uses it.
 - **Valkey works as cache and page cache.** `setup:config:set --cache-backend` and `--page-cache` accept `redis` and
-  `valkey`. Give each installation separate logical databases for its caches. In 4.0.0, `cache:flush` clears the
-  shared `cache:all_ids` index even when installations in the same database have different cache prefixes.
+  `valkey`. Give each installation separate logical databases for its caches. In 4.0.0 and 4.1.0, `cache:flush` clears
+  the shared `cache:all_ids` index even when installations in the same database have different cache prefixes.
 - **Sessions in Valkey need the Redis handler.** `--session-save=valkey` is accepted but stores sessions in PHP's
   file storage (mage-os/mageos-magento2#435). Use `--session-save=redis` with the Valkey host instead.
 - **Varnish configuration comes from a bundled module.** `bin/magento varnish:vcl:generate` belongs to
@@ -101,25 +103,26 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 ## Tools
 
 - **Tests and standards:** PHPUnit 12, `mage-os/magento-coding-standard` for `phpcs --standard=Magento2`, and
-  `mage-os/magento2-functional-testing-framework` 4.0.0. See [Unit testing](/docs/{{version}}/unit-testing) and
-  [Coding standards](/docs/{{version}}/coding-standards).
+  `mage-os/magento2-functional-testing-framework` in the same version as Mage-OS. See [Unit
+  testing](/docs/{{version}}/unit-testing) and [Coding standards](/docs/{{version}}/coding-standards).
 - **magerun2** ships with Mage-OS: `vendor/bin/n98-magerun2`. Its `config:env:set` writes a value to
   `app/etc/env.php`, also for a path without a field in `system.xml`, which `bin/magento config:set` rejects (the
   Content Security Policy settings, for example).
 - **Other bundled packages:** `swissup/module-ignition`, `avstudnitz/scopehint2`, `element119/module-custom-admin-logo`
   and `mago-assistant/magento2-mago`, an AI assistant for the Admin.
 
-## Known issues in 4.0.0
+## Known issues in 4.0.0 and 4.1.0
 
-These are bugs in Mage-OS 4.0.0. The docs use the workarounds; remove them from your own code when the issue is
-fixed. All issues are on [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/issues).
+These are bugs in Mage-OS 4.0.0 and 4.1.0. The docs use the workarounds; remove them from your own code when the issue
+is fixed. All issues are on [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/issues). #435 and #440
+were fixed on `main` after 4.1.0 was released, so the fixes ship with the next release.
 
 | Issue | What happens | Workaround |
 |-------|--------------|------------|
-| [#435](https://github.com/mage-os/mageos-magento2/issues/435) | `--session-save=valkey` stores sessions in files | Use `--session-save=redis` with the Valkey host. |
+| [#435](https://github.com/mage-os/mageos-magento2/issues/435) | `--session-save=valkey` stores sessions in files | Use `--session-save=redis` with the Valkey host. Fixed after 4.1.0. |
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The installer offers Elasticsearch 7, and its option to disable 2FA fails | Choose OpenSearch. Disable both 2FA modules as shown above. |
 | [#439](https://github.com/mage-os/mageos-magento2/issues/439) | `varnish:vcl:generate` fails or writes a VCL that Varnish rejects | See [Production deployment](/docs/{{version}}/production-deployment). |
-| [#440](https://github.com/mage-os/mageos-magento2/issues/440) | `setup:performance:generate-fixtures` stops at "Generating admin users" | Set `<admin_users>0</admin_users>` in a copy of the profile. See [Performance testing](/docs/{{version}}/performance-testing). |
+| [#440](https://github.com/mage-os/mageos-magento2/issues/440) | `setup:performance:generate-fixtures` stops at "Generating admin users" | Set `<admin_users>0</admin_users>` in a copy of the profile. See [Performance testing](/docs/{{version}}/performance-testing). Fixed after 4.1.0. |
 | [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` writes an array to `env.php` and breaks `bin/magento` and the Admin | Run `config:set` without `--lock-env`. |
 | [#442](https://github.com/mage-os/mageos-magento2/issues/442) | `migrateDataFromAnotherTable` copies columns by position, and the old table is dropped | Declare the columns in the order of the old table. See [db_schema.xml](/docs/{{version}}/db_schema_xml). |
 | [#443](https://github.com/mage-os/mageos-magento2/issues/443) | Async bulk routes with a path parameter return 400 | Send the changes one by one to the async endpoint. See [Web APIs](/docs/{{version}}/web-api-overview). |
@@ -127,3 +130,6 @@ fixed. All issues are on [mage-os/mageos-magento2](https://github.com/mage-os/ma
 | [#445](https://github.com/mage-os/mageos-magento2/issues/445) | `dev:tests:run unit` exits with 1 even when every test passes | Run PHPUnit directly. See [Unit testing](/docs/{{version}}/unit-testing). |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. See [Troubleshooting](/docs/{{version}}/troubleshooting-common-installation-issues). |
 | [#450](https://github.com/mage-os/mageos-magento2/issues/450) | `#env()` placeholders and `MAGENTO_DC_` variables don't reach the database connection in `env.php` | Set the whole `db` section with `MAGENTO_DC__OVERRIDE`. See [Basic configuration](/docs/{{version}}/basic-configuration). |
+| [#492](https://github.com/mage-os/mageos-magento2/issues/492) | `module:enable` doesn't check the Composer `require` of the module you enable | Enable the modules it requires first. See [Module development](/docs/{{version}}/module-development). |
+| [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run the wizard in a terminal. Use `setup:install` in scripts. |
+| [#496](https://github.com/mage-os/mageos-magento2/issues/496) | The `env.php` backup of `bin/magento install` isn't in `.gitignore.sample` | Add `/app/etc/env.php.backup.*` to `.gitignore`. |

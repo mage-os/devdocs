@@ -21,7 +21,8 @@ This page creates one attribute of each kind in a module called `Vendor_Module`:
 | `AddCategoryAttribute` | `catalog_category` | `vendor_promo_text` (text, per store view). |
 | `AddCustomerAttribute` | `customer` | `vendor_loyalty_id` (text, in the account forms and the customer grid). |
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode.
+Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 doesn't change the code this page
+covers.
 
 ## Module skeleton
 

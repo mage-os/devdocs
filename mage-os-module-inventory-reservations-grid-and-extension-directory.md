@@ -11,8 +11,8 @@ Two small Admin modules share this page. Neither has CLI commands, cron jobs or 
 has a storefront part, so Luma and Hyvä are not a factor. [Core features](/docs/{{version}}/core-features) lists the
 other modules Mage-OS adds.
 
-| Module | Package | Version in 4.0.0 | What it adds |
-|--------|---------|------------------|--------------|
+| Module | Package | Version in 4.0.0 and 4.1.0 | What it adds |
+|--------|---------|----------------------------|--------------|
 | `MageOS_InventoryReservationsGrid` | `mage-os/module-inventory-reservations-grid` | 1.0.5 | An Admin grid of the rows in `inventory_reservation`, a button that removes balanced reservations, and an optional mass delete |
 | `MageOS_ExtensionDirectory` | `mage-os/module-extension-directory` | 1.1.0 | A page in the Admin that browses the Mage-OS Extension Directory, with the shop's installed modules and Magento version taken into account, and a dashboard tip |
 
@@ -184,7 +184,7 @@ It shows the [Mage-OS Extension Directory](https://directory.mage-os.org) inside
 bundled JavaScript interface, and the data is a JSON feed from `directory.mage-os.org` (built from PackageMaven test
 results, Packagist and GitHub). The module adds the shop's side: it reads the installed packages from `composer.lock`
 (never by running a command) and the Magento version, which drive "Installed" and "Update available" filters and "Tested
-with Mage-OS 4.0.0" badges.
+with Mage-OS" badges.
 
 It never installs anything. You shortlist modules, and the page builds a list for whoever maintains the store. In
 developer mode the list is a `composer require` command. This ran on the test store:

@@ -1,5 +1,5 @@
 ---
-description: The third-party packages in Mage-OS 4.0.0 (interceptors, Varnish, Ignition, Mago and more), with each one's purpose, settings, commands and how to disable it.
+description: The third-party packages in Mage-OS 4.1.0 (interceptors, Varnish, Ignition, Mago and more), with each one's purpose, settings, commands and how to disable it.
 keywords: Mage-OS, bundled modules, Creatuity_Interception, VarnishExtended, Pci4Compatibility, Ignition, Mago, ScopeHint, CustomAdminLogo, magerun2
 ---
 
@@ -7,17 +7,18 @@ keywords: Mage-OS, bundled modules, Creatuity_Interception, VarnishExtended, Pci
 
 [TOC]
 
-Mage-OS 4.0.0 installs eight third-party packages next to its own modules. Seven are Magento modules, and all seven were
+Mage-OS 4.1.0 installs eight third-party packages next to its own modules. Seven are Magento modules, and all seven were
 enabled on a fresh installation (`bin/magento module:status <name>`). The eighth, `n98/magerun2-dist`, is a command line
 tool. Each section tells you what the package does, the settings and commands a developer needs, and how to turn it off.
-Everything below was run on a Mage-OS 4.0.0 developer-mode store with Luma. For the modules by Mage-OS itself, see [Core
-features](/docs/{{version}}/core-features).
+Everything below was run on a Mage-OS 4.0.0 developer-mode store with Luma. Mage-OS 4.1.0 ships the same versions,
+except `aligent/magento2-pci-4-compatibility` 1.4.3, which was checked on a store upgraded to 4.1.0. For the modules by
+Mage-OS itself, see [Core features](/docs/{{version}}/core-features).
 
 | Package | Version | Module | Purpose |
 |---------|---------|--------|---------|
 | `creatuity/magento2-interceptors` | 1.3.8 | `Creatuity_Interception` | Compiles plugin calls into interceptor classes |
 | `elgentos/magento2-varnish-extended` | 2.0.7 | `Elgentos_VarnishExtended` | Extended Varnish VCL generation and settings |
-| `aligent/magento2-pci-4-compatibility` | 1.4.2 | `Aligent_Pci4Compatibility` | PCI DSS 4.0 rules for Admin accounts |
+| `aligent/magento2-pci-4-compatibility` | 1.4.3 (1.4.2 in 4.0.0) | `Aligent_Pci4Compatibility` | PCI DSS 4.0 rules for Admin accounts |
 | `swissup/module-ignition` | 1.3.4 | `Swissup_Ignition` | Error page with stack trace |
 | `mago-assistant/magento2-mago` | 1.1.0 | `MagoAssistant_Mago` | AI assistant in the Admin |
 | `avstudnitz/scopehint2` | 2.0.0 | `AvS_ScopeHint` | Shows values set in narrower scopes |
@@ -30,7 +31,7 @@ module here with tables. The others need a `cache:flush` after the change.
 ## Creatuity_Interception
 
 **What it does.** It replaces the generator of interceptor classes, so the plugin calls are written into the interceptor
-code instead of being looked up at run time. It also adds the cache type `compiled_plugins`. Mage-OS 4.0.0 uses it by
+code instead of being looked up at run time. It also adds the cache type `compiled_plugins`. Mage-OS 4.1.0 uses it by
 default. After you add, change or remove a plugin, delete `generated/code/*` and `generated/metadata/*` and flush the
 cache. See [Plugins](/docs/{{version}}/plugins).
 
@@ -132,8 +133,8 @@ when the Admin form checks a password. They don't apply to other ways of setting
 - `bin/magento admin:user:create` accepted the password `Abc12345`, with 8 characters.
 - The cron job's code, run from a script, disabled a user whose `logdate` was 100 days old and kept one with 10 days.
 
-**Command.** `bin/magento aligent:pci4:disable-inactive-accounts` is registered, but it fails in version 1.4.2 (see the
-known problems below). Use the cron job.
+**Command.** `bin/magento aligent:pci4:disable-inactive-accounts` is registered, but it fails in versions 1.4.2 and
+1.4.3 (see the known problems below). Use the cron job.
 
 **Turn it off.** `bin/magento module:disable Aligent_Pci4Compatibility` removed the command from `bin/magento list`. The
 password rule and the limits go with it. Check your PCI obligations before you do this on a production store.
@@ -251,14 +252,16 @@ vendor/bin/n98-magerun2 sys:cron:list
 `config:env:set <key> <value>` writes to `app/etc/env.php`, also for keys that `config:set` refuses. This is how
 settings without a field in `system.xml`, such as the Content Security Policy ones, can be set.
 
-**Turn it off.** The tool runs only when invoked. Mage-OS 4.0.0 requires the Composer package.
+**Turn it off.** The tool runs only when invoked. Mage-OS 4.1.0 requires the Composer package.
 
 ## Known problems
 
-- **`aligent:pci4:disable-inactive-accounts` always fails.** It prints "Undefined variable $e" in
-  `Console/DisableInactiveAccounts.php` line 49, because the `catch` block names the variable `$t` but reads `$e`, and
-  the call before it passes a `Phrase` to `OutputInterface::writeln()`, which throws a `TypeError` under `strict_types`.
-  The cron job isn't affected.
+- **`aligent:pci4:disable-inactive-accounts` always fails.** Every `writeln()` call in
+  `Console/DisableInactiveAccounts.php` passes a `Phrase`, the one in the `catch` block too, and
+  `OutputInterface::writeln()` rejects it with a `TypeError` under `strict_types`. In version 1.4.2 (Mage-OS 4.0.0) the
+  `catch` block also read an undefined `$e` and printed "Undefined variable $e". Version 1.4.3 (Mage-OS 4.1.0) fixes the
+  variable, but the command still stops with `Argument #1 ($messages) must be of type Traversable|array|string,
+  Magento\Framework\Phrase given`. The cron job isn't affected.
 - **Elgentos `varnish:vcl:generate` needs every option.** See above.
 - **Disabling Mago drops its tables.** See above.
 - **`config:set` can't set the Element119 logo fields.** See above.

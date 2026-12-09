@@ -1,5 +1,5 @@
 ---
-description: Deploy Mage-OS 4.0 to production with the right services, config.php and env.php, and a repeatable build and deploy sequence.
+description: Deploy Mage-OS 4.1 to production with the right services, config.php and env.php, and a repeatable build and deploy sequence.
 keywords: Mage-OS, production deployment, production mode, setup:config:set, setup:di:compile, setup:static-content:deploy, setup:upgrade, Varnish, Valkey, OpenSearch, RabbitMQ, cron
 ---
 
@@ -7,14 +7,14 @@ keywords: Mage-OS, production deployment, production mode, setup:config:set, set
 
 [TOC]
 
-This page takes an installed Mage-OS 4.0 store to production: connect the services, keep the configuration in files,
+This page takes an installed Mage-OS 4.1 store to production: connect the services, keep the configuration in files,
 and ship new code with a repeatable build and deploy sequence. Install the store first with the
 [installation guide](/docs/{{version}}/installation-guide). Run every `bin/magento` command from the project root as
 the user that owns the files and runs PHP-FPM, never as root.
 
 ## Server stack
 
-A production server for Mage-OS 4.0 runs these services:
+A production server for Mage-OS 4.1 runs these services:
 
 | Component                              | Needed                                                |
 |----------------------------------------|-------------------------------------------------------|
@@ -59,7 +59,7 @@ bin/magento indexer:reindex catalogsearch_fulltext
 
 ### Cache and page cache: Valkey
 
-Mage-OS 4.0 accepts `valkey` as a cache backend, with its own `--cache-backend-valkey-*` and `--page-cache-valkey-*`
+Mage-OS 4.1 accepts `valkey` as a cache backend, with its own `--cache-backend-valkey-*` and `--page-cache-valkey-*`
 options. For a Redis server, use `redis` with the matching `--cache-backend-redis-*` and `--page-cache-redis-*`
 options. Use a separate database number for the cache, the page cache and the sessions:
 
@@ -95,7 +95,7 @@ bin/magento setup:config:set -n \
 Unlike the cache options, the session options are saved without a connection check.
 
 > **Warning**
-> Don't use `--session-save=valkey` in Mage-OS 4.0.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage instead of Valkey.
+> Don't use `--session-save=valkey` in Mage-OS 4.0.0 and 4.1.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage instead of Valkey.
 
 ### Message queues: RabbitMQ
 
@@ -159,7 +159,7 @@ sudo systemctl restart varnish
 | `--output-file`                    | Write the VCL to this file instead of printing it.                           |
 
 > **Warning**
-> In Mage-OS 4.0.0, the bundled `Elgentos_VarnishExtended` module generates the VCL, with three pitfalls. Pass all four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period`: the command ignores the defaults that `--help` shows and fails when an option is missing and the matching field under **Full Page Cache > Varnish Configuration** in the Admin is empty. Keep `--export-version` at `6`, which selects the module's own template (VCL 4.1); with `7`, the file keeps unfilled `{{ ... }}` placeholders. The generated file contains `&#123;` in place of one `{`, which the `sed` command repairs; `varnishd -C` then confirms that Varnish can compile the file before you restart it.
+> In Mage-OS 4.0.0 and 4.1.0, the bundled `Elgentos_VarnishExtended` module generates the VCL, with three pitfalls. Pass all four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period`: the command ignores the defaults that `--help` shows and fails when an option is missing and the matching field under **Full Page Cache > Varnish Configuration** in the Admin is empty. Keep `--export-version` at `6`, which selects the module's own template (VCL 4.1); with `7`, the file keeps unfilled `{{ ... }}` placeholders. The generated file contains `&#123;` in place of one `{`, which the `sed` command repairs; `varnishd -C` then confirms that Varnish can compile the file before you restart it.
 
 In this example, Varnish listens on port 6081 and the web server serves Mage-OS on port 8080. Terminate TLS in front
 of Varnish, for example with nginx on port 443, and set the `X-Forwarded-Proto` header there. Mage-OS and the generated
@@ -317,7 +317,7 @@ fi
 
 - `setup:db:status` exits with `0` when the database is up to date and `2` when `setup:upgrade` is needed: for new or
   changed `db_schema.xml` files and for new schema or data patches. A new module without database changes keeps it at
-  `0`. In 4.0.0 a validator that throws an exception also returns status `2`. The script checks the command's
+  `0`. In 4.0.0 and 4.1.0 a validator that throws an exception also returns status `2`. The script checks the command's
   diagnostic and stops before enabling maintenance in that case. Any other nonzero status also stops the deploy.
 - Only when an upgrade is needed, `maintenance:enable` shows visitors a 503 page (`--ip=<address>` lets you in to check
   the store); Varnish keeps serving the pages it has cached. `setup:upgrade --keep-generated` updates the schema and

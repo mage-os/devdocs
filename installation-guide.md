@@ -178,9 +178,10 @@ settings, the store uses `en_US`, `America/Los_Angeles` and US dollars.
 bin/magento install
 ```
 
-Run it in a terminal, for example in `warden shell`. Without a terminal, as in a script or with
-`warden env exec -T`, it takes the default answers, fails to connect to a database on `localhost`, and keeps asking
-again. The wizard shows its progress as "[Step 3/21] Database Configuration" and asks for:
+Run it in a terminal, for example in `warden shell`. Without a terminal, as in a script or with `warden env exec -T`, it
+takes the default answers, fails to connect to a database on `localhost`, and keeps asking again
+([#493](https://github.com/mage-os/mageos-magento2/issues/493)). The wizard shows its progress as "[Step 3/21] Database
+Configuration" and asks for:
 
 1. **Environment**: development or production. Development sets developer mode and offers to turn off 2FA at the end.
 2. **Database**: host, name, user, password and table prefix. If it can't connect, it tries to create the database.
@@ -219,6 +220,14 @@ Known issues of the wizard in Mage-OS 4.0.0 and 4.1.0:
   if it finds no search engine, the wizard offers Elasticsearch 7, which `setup:install` rejects; choose OpenSearch.
   Its step that turns off 2FA prints "Could not disable 2FA automatically" and suggests a command that fails as well.
   2FA stays on; turn it off as shown in "Turn off 2FA on a development machine" below.
+- **Theme message** ([mage-os/mageos-magento2#494](https://github.com/mage-os/mageos-magento2/issues/494)): when the
+  theme installation fails, the last screen still says "Hyva theme has been installed". Check the theme under **Content
+  > Design > Configuration**.
+- **Document root** ([mage-os/mageos-magento2#495](https://github.com/mage-os/mageos-magento2/issues/495)): the wizard
+  always reports the project root as the document root, also when the web server serves `pub/`.
+- **`env.php` backup** ([mage-os/mageos-magento2#496](https://github.com/mage-os/mageos-magento2/issues/496)): the
+  backup of an existing `env.php` holds the same credentials and isn't in `.gitignore.sample`. Delete it or move it out
+  of the project.
 
 ## Set file ownership and permissions
 
@@ -342,8 +351,8 @@ mkdir -p ~/Projects/shop && cd ~/Projects/shop
 warden env-init shop magento2
 ```
 
-`warden env-init` writes a `.env` file. Its defaults match the requirements of Mage-OS 4.0.0: `PHP_VERSION=8.4`,
-`MYSQL_DISTRIBUTION=mariadb` with `MYSQL_DISTRIBUTION_VERSION=11.4`, `OPENSEARCH_VERSION=3.3`,
+`warden env-init` writes a `.env` file. Its defaults match the requirements of Mage-OS 4.0.0 and 4.1.0:
+`PHP_VERSION=8.4`, `MYSQL_DISTRIBUTION=mariadb` with `MYSQL_DISTRIBUTION_VERSION=11.4`, `OPENSEARCH_VERSION=3.3`,
 `RABBITMQ_VERSION=4.1` and `VARNISH_VERSION=7.7`. To use Valkey instead of Redis, change these lines in `.env`:
 
 ```text
@@ -446,6 +455,9 @@ These bugs affect the installation in Mage-OS 4.0.0 and 4.1.0. The list of all k
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The wizard offers Elasticsearch 7, and its step that turns off 2FA fails | Choose OpenSearch. Disable both 2FA modules yourself. |
 | [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` breaks `bin/magento` | Run `config:set` without `--lock-env`. |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. |
+| [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run it in a terminal. Use `setup:install` in scripts. |
+| [#494](https://github.com/mage-os/mageos-magento2/issues/494) | The wizard says the theme was installed when its installation failed | Check the theme under **Content > Design > Configuration**. |
+| [#496](https://github.com/mage-os/mageos-magento2/issues/496) | The wizard's `env.php` backup isn't in `.gitignore.sample` | Add `/app/etc/env.php.backup.*` to `.gitignore`. |
 
 ## Next steps
 

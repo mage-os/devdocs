@@ -47,7 +47,7 @@ return [
 ```
 
 > **Note**
-> Mage-OS 4.0.0 has no read replica support: it reads and writes through the `default` connection. A
+> Mage-OS 4.0.0 and 4.1.0 have no read replica support: it reads and writes through the `default` connection. A
 > `slave_connection` section under `db` is ignored, even when its host can't be reached. To scale the database, see
 > [Scalability options and recommendations](/docs/{{version}}/scalability-options-and-recommendations).
 

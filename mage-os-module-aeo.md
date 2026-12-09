@@ -1,5 +1,5 @@
 ---
-description: MageOS_Aeo serves llms.txt, llms-full.txt and llms.jsonl and adds AI crawler rules to robots.txt in Mage-OS 4.0.0. Settings, commands and extension points.
+description: MageOS_Aeo serves llms.txt, llms-full.txt and llms.jsonl and adds AI crawler rules to robots.txt in Mage-OS 4.1.0. Settings, commands and extension points.
 keywords: Mage-OS, MageOS_Aeo, llms.txt, llms-full.txt, llms.jsonl, AI crawlers, robots.txt, GPTBot, answer engine optimization, seo:rebuild
 ---
 
@@ -7,11 +7,12 @@ keywords: Mage-OS, MageOS_Aeo, llms.txt, llms-full.txt, llms.jsonl, AI crawlers,
 
 [TOC]
 
-`MageOS_Aeo` (package `mage-os/module-aeo`, version 1.1.2 in Mage-OS 4.0.0) makes a store readable for AI assistants. It
-serves three documents for each store view, `/llms.txt`, `/llms-full.txt` and `/llms.jsonl`, and it can add `Disallow`
-rules for AI crawlers to `robots.txt`. The documents are written to files in advance, never built during a request. The
-module depends on [MageOS_Seo](/docs/{{version}}/mage-os-module-seo) for the rebuild queue, the Organization record and
-the FAQ sources. Its own repository is [mage-os/module-aeo](https://github.com/mage-os/module-aeo).
+`MageOS_Aeo` (package `mage-os/module-aeo`, version 1.1.2 in Mage-OS 4.0.0 and 4.1.0) makes a store readable for AI
+assistants. It serves three documents for each store view, `/llms.txt`, `/llms-full.txt` and `/llms.jsonl`, and it can
+add `Disallow` rules for AI crawlers to `robots.txt`. The documents are written to files in advance, never built during
+a request. The module depends on [MageOS_Seo](/docs/{{version}}/mage-os-module-seo) for the rebuild queue, the
+Organization record and the FAQ sources. Its own repository is
+[mage-os/module-aeo](https://github.com/mage-os/module-aeo).
 
 ## Status after installation
 

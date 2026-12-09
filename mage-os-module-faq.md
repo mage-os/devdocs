@@ -1,5 +1,5 @@
 ---
-description: MageOS_Faq adds an FAQ Manager, a widget, a Page Builder element and FAQPage JSON-LD to Mage-OS 4.0.0. Table, widget, extension points and removal.
+description: MageOS_Faq adds an FAQ Manager, a widget, a Page Builder element and FAQPage JSON-LD to Mage-OS 4.1.0. Table, widget, extension points and removal.
 keywords: Mage-OS, MageOS_Faq, FAQ, FAQPage, JSON-LD, widget, Page Builder, structured data, FAQ Manager
 ---
 
@@ -7,10 +7,10 @@ keywords: Mage-OS, MageOS_Faq, FAQ, FAQPage, JSON-LD, widget, Page Builder, stru
 
 [TOC]
 
-`MageOS_Faq` (package `mage-os/module-faq`, version 1.1.0 in Mage-OS 4.0.0) manages FAQ entries and shows them on the
-storefront. It adds an FAQ Manager to the Admin, a widget and a Page Builder element that render a group of entries, and
-a matching `FAQPage` JSON-LD block. It depends on [MageOS_Seo](/docs/{{version}}/mage-os-module-seo), which holds the
-FAQ source pool and the menu, and the FAQs reach the `llms` documents of
+`MageOS_Faq` (package `mage-os/module-faq`, version 1.1.0 in Mage-OS 4.0.0 and 4.1.0) manages FAQ entries and shows them
+on the storefront. It adds an FAQ Manager to the Admin, a widget and a Page Builder element that render a group of
+entries, and a matching `FAQPage` JSON-LD block. It depends on [MageOS_Seo](/docs/{{version}}/mage-os-module-seo), which
+holds the FAQ source pool and the menu, and the FAQs reach the `llms` documents of
 [MageOS_Aeo](/docs/{{version}}/mage-os-module-aeo) through that pool. The repository is
 [mage-os/module-faq](https://github.com/mage-os/module-faq).
 

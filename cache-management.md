@@ -13,7 +13,7 @@ types. Each type tags its entries, so you can clean one type without touching th
 
 ## Cache types
 
-These are the cache types in Mage-OS 4.0.0. Use the id with the `bin/magento cache:*` commands.
+These are the cache types in Mage-OS 4.1.0. Use the id with the `bin/magento cache:*` commands.
 
 | Id | Label in the admin | Holds |
 |----|--------------------|-------|
@@ -53,7 +53,7 @@ bin/magento cache:flush
   layout XML or templates, and it's safe in production.
 - `cache:flush [<type>...]` empties the storage that the given types use. All types share one storage by
   default, so even `cache:flush layout` removes the entries of every type and the entries without a type tag.
-  With Valkey or Redis, Mage-OS 4.0.0 clears cache entries for the configured prefix and also deletes the
+  With Valkey or Redis, Mage-OS 4.0.0 and 4.1.0 clear cache entries for the configured prefix and also deletes the
   shared `cache:all_ids` index. Give each installation its own logical cache databases. Use `cache:flush`
   when `cache:clean` isn't enough.
 

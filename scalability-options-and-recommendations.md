@@ -1,5 +1,5 @@
 ---
-description: Run Mage-OS 4.0 on several web nodes behind a load balancer, with shared sessions, cache and media, Varnish, cron, queue workers, OpenSearch and the database.
+description: Run Mage-OS 4.1 on several web nodes behind a load balancer, with shared sessions, cache and media, Varnish, cron, queue workers, OpenSearch and the database.
 keywords: Mage-OS, scalability, load balancer, nginx, web nodes, Valkey, Redis, sessions, remote storage, S3, Varnish, cron, RabbitMQ, OpenSearch, database, CDN
 ---
 
@@ -80,7 +80,7 @@ bin/magento setup:config:set -n \
 ```
 
 > **Warning**
-> Don't use `--session-save=valkey` in Mage-OS 4.0.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works with a Valkey server.
+> Don't use `--session-save=valkey` in Mage-OS 4.0.0 and 4.1.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works with a Valkey server.
 
 The commands write to `app/etc/env.php`; copy that file to all nodes. The cache command stops with an error if it can't
 reach the server, but the session command saves its settings without checking them. With Varnish, the page cache
@@ -138,7 +138,7 @@ bin/magento setup:config:set -n --http-cache-hosts=10.0.0.30:6081,10.0.0.31:6081
 Copy `var/default.vcl` to every Varnish server and check it with `varnishd -C -f <file>` before you load it.
 
 > **Warning**
-> In Mage-OS 4.0.0, pass all four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period` to
+> In Mage-OS 4.0.0 and 4.1.0, pass all four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period` to
 > `varnish:vcl:generate`, and keep the default `--export-version`:
 > without them the command fails, and with `--export-version=7` the file keeps unfilled `{{ ... }}` placeholders. The
 > generated file contains `&#123;` in place of one `{`, which the `sed` command repairs.

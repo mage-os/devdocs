@@ -1,5 +1,5 @@
 ---
-description: How MageOS_ThemeAdminhtmlSwitcher selects the Admin theme in Mage-OS 4.0.0, what the M137 Admin theme is, how to build a child theme and what breaks it.
+description: How MageOS_ThemeAdminhtmlSwitcher selects the Admin theme in Mage-OS 4.1.0, what the M137 Admin theme is, how to build a child theme and what breaks it.
 keywords: Mage-OS, MageOS_ThemeAdminhtmlSwitcher, M137, admin theme, adminhtml, backend theme, child theme, active_theme
 ---
 
@@ -7,7 +7,7 @@ keywords: Mage-OS, MageOS_ThemeAdminhtmlSwitcher, M137, admin theme, adminhtml, 
 
 [TOC]
 
-Magento Open Source has no setting for the Admin theme: the Admin always uses `Magento/backend`. Mage-OS 4.0.0 adds two
+Magento Open Source has no setting for the Admin theme: the Admin always uses `Magento/backend`. Mage-OS 4.1.0 adds two
 packages that change this:
 
 - `MageOS_ThemeAdminhtmlSwitcher` (`mage-os/module-theme-adminhtml-switcher`) adds the setting **Active Admin Theme**
@@ -177,7 +177,7 @@ installed on the test store.
   loaded `adminhtml/Magento/backend/en_US/css/styles.css`, even though the config row still named another theme, because
   nothing applies the setting any more. After `module:enable MageOS_ThemeAdminhtmlSwitcher` and `setup:upgrade` the
   saved theme applied again. The module creates no tables, so nothing is dropped.
-- Mage-OS 4.0.0 requires the M137 theme, which in turn requires the switcher. Both packages stay installed.
+- Mage-OS 4.1.0 requires the M137 theme, which in turn requires the switcher. Both packages stay installed.
 
 ## Known problems
 

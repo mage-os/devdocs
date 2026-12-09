@@ -7,12 +7,12 @@ keywords: Mage-OS, functional testing, MFTF, Magento Functional Testing Framewor
 
 [TOC]
 
-Functional tests check complete features from the outside, against a running store. Mage-OS 4.0 ships two frameworks for
+Functional tests check complete features from the outside, against a running store. Mage-OS 4.1 ships two frameworks for
 them:
 
 - **MFTF** (Magento Functional Testing Framework) drives a real browser through Selenium. Tests are XML files in your
   module's `Test/Mftf` directory. The project's `require-dev` installs it as
-  `mage-os/magento2-functional-testing-framework` 4.0.0.
+  `mage-os/magento2-functional-testing-framework`, in the same version as Mage-OS, for example 4.1.0.
 - **API-functional tests** are PHPUnit tests that send REST, SOAP or GraphQL requests to the store. The framework lives in
   `dev/tests/api-functional`.
 

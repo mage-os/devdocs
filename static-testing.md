@@ -7,7 +7,7 @@ keywords: Mage-OS, static testing, PHP_CodeSniffer, phpcs, phpcbf, Magento2 codi
 
 [TOC]
 
-Static analysis checks code without running it, so it's the cheapest test you can add to a pull request. A Mage-OS 4.0
+Static analysis checks code without running it, so it's the cheapest test you can add to a pull request. A Mage-OS 4.1
 project already installs the tools: the project's `require-dev` contains `mage-os/magento-coding-standard` (the Magento2
 standard for PHP_CodeSniffer), `phpstan/phpstan`, `phpmd/phpmd` and `friendsofphp/php-cs-fixer`. The configurations that
 the core uses ship in `dev/tests/static`.
@@ -47,8 +47,8 @@ then checks the listed directories:
 </ruleset>
 ```
 
-The Magento2 standard includes PHPCompatibility sniffs, but its configuration targets PHP 8.1 and 8.2. To check your code
-against the PHP versions Mage-OS 4.0 supports, run the PHPCompatibility standard on its own:
+The Magento2 standard includes PHPCompatibility sniffs, but its configuration targets PHP 8.1 and 8.2. To check your
+code against the PHP versions Mage-OS 4.1 supports, run the PHPCompatibility standard on its own:
 
 ```bash
 vendor/bin/phpcs --standard=PHPCompatibility --runtime-set testVersion 8.3- app/code/Vendor/Module
@@ -83,7 +83,7 @@ vendor/bin/phpmd analyze app/code/Vendor/Module --format text \
     --ruleset dev/tests/static/testsuite/Magento/Test/Php/_files/phpmd/ruleset.xml
 ```
 
-Mage-OS 4.0 installs PHPMD 3, which uses the `analyze` command. The older form
+Mage-OS 4.1 installs PHPMD 3, which uses the `analyze` command. The older form
 `vendor/bin/phpmd <path> text <ruleset>` still works, but prints a deprecation notice.
 
 To accept a finding on purpose, add `@SuppressWarnings(PHPMD.RuleName)` to the docblock of the class or method, as the

@@ -1,5 +1,5 @@
 ---
-description: Make a Mage-OS 4.0 store fast with production mode, OPcache, Varnish, Valkey, scheduled indexers, queue consumers, image resizing and asset settings.
+description: Make a Mage-OS 4.1 store fast with production mode, OPcache, Varnish, Valkey, scheduled indexers, queue consumers, image resizing and asset settings.
 keywords: Mage-OS, performance, production mode, OPcache, Varnish, full page cache, Valkey, Redis, indexers, message queue consumers, catalog:images:resize, minification
 ---
 
@@ -70,8 +70,8 @@ sed -i 's/&#123;/{/g' var/default.vcl
 `2` selects Varnish. `--http-cache-hosts` tells Mage-OS where to send purge requests; list several servers separated
 by commas. `--access-list` lists the IP addresses Varnish accepts purge requests from: the servers that run Mage-OS.
 
-In Mage-OS 4.0.0, `varnish:vcl:generate` comes from the bundled `elgentos/magento2-varnish-extended` module, and it
-has three problems that the commands above work around:
+In Mage-OS 4.0.0 and 4.1.0, `varnish:vcl:generate` comes from the bundled `elgentos/magento2-varnish-extended` module,
+and it has three problems that the commands above work around:
 
 - Pass all four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period`: the command ignores the
   defaults that `--help` shows and stops with a PHP error when one is missing.
@@ -91,9 +91,9 @@ page that contains it uncacheable, so never use it in layouts that load on many 
 
 ## Keep the cache and sessions in Valkey
 
-By default, the cache lives in `var/cache/` and `var/page_cache/`. In production, use Valkey (or Redis).
-Give the cache, page cache and sessions separate logical databases. Give each installation its own cache databases
-as well. In 4.0.0, a flush clears the shared `cache:all_ids` index even when installations have different prefixes.
+By default, the cache lives in `var/cache/` and `var/page_cache/`. In production, use Valkey (or Redis). Give the cache,
+page cache and sessions separate logical databases. Give each installation its own cache databases as well. In 4.0.0 and
+4.1.0, a flush clears the shared `cache:all_ids` index even when installations have different prefixes.
 
 The memory limit and eviction policy apply to the entire server. Use a separate instance for sessions if they
 need an independent memory limit or eviction policy.
@@ -120,7 +120,7 @@ The page cache backend is only used with the built-in full page cache; with Varn
 options.
 
 > **Warning**
-> Don't use `--session-save=valkey` in Mage-OS 4.0.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works with a Valkey server.
+> Don't use `--session-save=valkey` in Mage-OS 4.0.0 and 4.1.0. The command accepts it, but there is no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works with a Valkey server.
 
 ## Run indexers on schedule, with cron
 

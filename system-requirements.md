@@ -89,9 +89,10 @@ which list is authoritative, both are given here:
 | Message queue | Optional | RabbitMQ 4.2 | RabbitMQ 4.1 |
 | Full page cache | Optional | Varnish 8.0 | Varnish 7.7 |
 
-- **`supported-services.json`** is in the root of [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/blob/4.0.0/supported-services.json)
-  and in every installation as `vendor/mage-os/magento2-base/supported-services.json`. The Mage-OS integration tests
-  run against these versions. The file is the same in 4.0.0 and 4.1.0.
+- **`supported-services.json`** is in the root of
+  [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/blob/4.1.0/supported-services.json) and in every
+  installation as `vendor/mage-os/magento2-base/supported-services.json`. The Mage-OS integration tests run against
+  these versions. The file is the same in 4.0.0 and 4.1.0.
 - **The CI matrix** is the `supported-version` action in
   [mage-os/github-actions](https://github.com/mage-os/github-actions/tree/main/supported-version), which extension
   pipelines use to install and test each Mage-OS release.
@@ -155,7 +156,7 @@ Mage-OS doesn't need Node.js to run. You need it only to build frontend assets:
 
 - **PHP 8.2 and older.** Mage-OS 2.3.0 was the last release that installs on PHP 8.2.
 - **Elasticsearch 7.** `--search-engine` accepts only `opensearch` and `elasticsearch8`. The `bin/magento install`
-  wizard of 4.0.0 still offers Elasticsearch 7
+  wizard of 4.0.0 and 4.1.0 still offers Elasticsearch 7
   ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)); choose OpenSearch.
 - **MySQL as search engine.** Mage-OS has no MySQL search engine. See
   [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).

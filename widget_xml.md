@@ -115,7 +115,7 @@ Contains `label`, `description`, `parameters` and `containers`, each at most onc
 | `class` | yes, after merging | Block class; must implement `Magento\Widget\Block\BlockInterface`. It becomes the `type` of the directive. |
 | `is_email_compatible` | no | `true` makes the widget available in the editor of newsletter templates and the newsletter queue. |
 | `placeholder_image` | no | Image the editor shows in place of the widget, as `Vendor_Module::images/file.png`. |
-| `ttl` | no | Integer. Core sets it on some widgets, but the widget configuration reader of Mage-OS 4.0 doesn't use it. |
+| `ttl` | no | Integer. Core sets it on some widgets, but the widget configuration reader of Mage-OS 4.1 doesn't use it. |
 
 `label` (name in the widget type list) and `description` (text below it) are required after merging. Both take `translate="true"`.
 

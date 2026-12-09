@@ -72,7 +72,7 @@ Only `composer.json`, `registration.php` and `etc/module.xml` are required. The 
 
 ### Require magento/* package names
 
-Mage-OS packages declare that they replace the Magento Open Source package with the same code. In Mage-OS 4.0.0,
+Mage-OS packages declare that they replace the Magento Open Source package with the same code. In Mage-OS 4.1.0,
 `vendor/mage-os/module-catalog/composer.json` contains `"replace": {"magento/module-catalog": "104.0.9"}`, and
 `mage-os/framework` replaces `magento/framework` 103.0.9. Composer accepts a replacing package wherever the replaced one
 is required, so:
@@ -280,7 +280,7 @@ class HelloCommand extends Command
 }
 ```
 
-Mage-OS 4.0 uses Symfony Console 7.4, where `execute()` must return an exit code: `Command::SUCCESS`,
+Mage-OS 4.1 uses Symfony Console 7.4, where `execute()` must return an exit code: `Command::SUCCESS`,
 `Command::FAILURE` or `Command::INVALID`. Register the command in `etc/di.xml`:
 
 ```xml

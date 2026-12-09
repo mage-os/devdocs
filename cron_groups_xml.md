@@ -72,7 +72,7 @@ scheduled. All times are in minutes.
 
 ### Core groups
 
-The groups declared by core modules in Mage-OS 4.0.0:
+The groups declared by core modules in Mage-OS 4.1.0:
 
 | Option | `default` (Magento_Cron) | `index` (Magento_Indexer) | `consumers` (Magento_MessageQueue) |
 |--------|--------------------------|---------------------------|------------------------------------|
@@ -84,7 +84,7 @@ The groups declared by core modules in Mage-OS 4.0.0:
 | `history_failure_lifetime` | 4320 | 4320 | 600 |
 | `use_separate_process` | 0 | 1 | 1 |
 
-Modules bundled with Mage-OS 4.0.0 declare more groups: `translate_products` and
+Modules bundled with Mage-OS 4.1.0 declare more groups: `translate_products` and
 `translate_select_attributes` (`MageOS_AutomaticTranslation`) and `mageos_shopping_feed`
 (`MageOS_ShoppingFeed`) use the values of `index` with a `history_failure_lifetime` of 600; `mago` and
 `mago_docs` (`MagoAssistant_Mago`) use 15, 20, 20, 60, 60, 600 and 0.

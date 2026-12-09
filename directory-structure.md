@@ -7,7 +7,7 @@ keywords: Mage-OS, directory structure, project root, app/etc, env.php, config.p
 
 [TOC]
 
-This page describes the project root that `composer create-project` installs for Mage-OS 4.0, what each directory
+This page describes the project root that `composer create-project` installs for Mage-OS 4.1, what each directory
 holds, who writes to it and whether it belongs in version control. For the files inside a module, theme or language
 pack, see [Component types](/docs/{{version}}/component-types).
 
@@ -151,11 +151,12 @@ and `var/view_preprocessed/`.
 | `NonComposerComponentRegistration.php` | Includes every file that matches those patterns; `composer.json` loads it under `autoload.files` | Composer | Yes |
 | `vendor_path.php` | The path of the `vendor/` directory, which `app/autoload.php` reads | Composer plugin `mage-os/magento-composer-installer` | Yes |
 
-Configure behaviour in a module's own `etc/di.xml`, not in `app/etc/di.xml`, which Composer overwrites. To keep
-settings in `config.php` and `env.php`, see [Deploying to production](/docs/{{version}}/production-deployment), and for
+Configure behaviour in a module's own `etc/di.xml`, not in `app/etc/di.xml`, which Composer overwrites. To keep settings
+in `config.php` and `env.php`, see [Deploying to production](/docs/{{version}}/production-deployment), and for
 environment variables, see [Basic configuration](/docs/{{version}}/basic-configuration). When `bin/magento install`
-replaces an existing `env.php`, it saves the old file as `app/etc/env.php.backup.<date>.php`. The backup holds the
-same credentials and `.gitignore.sample` doesn't ignore it, so delete it or move it out of the project.
+replaces an existing `env.php`, it saves the old file as `app/etc/env.php.backup.<date>.php`. The backup holds the same
+credentials and `.gitignore.sample` doesn't ignore it ([#496](https://github.com/mage-os/mageos-magento2/issues/496)),
+so delete it or move it out of the project.
 
 `app/bootstrap.php`, next to `app/etc/`, is loaded by every entry point. It checks the PHP version, registers the
 autoloader from `app/autoload.php` and sets the umask.

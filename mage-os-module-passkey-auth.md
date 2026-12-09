@@ -1,5 +1,5 @@
 ---
-description: MageOS_PasskeyAuth in Mage-OS 4.0.0 adds passkey sign-in for customers and a Passkey provider for Admin two-factor login, with settings, CLI, events and APIs.
+description: MageOS_PasskeyAuth in Mage-OS 4.1.0 adds passkey sign-in for customers and a Passkey provider for Admin two-factor login, with settings, CLI, events and APIs.
 keywords: Mage-OS, MageOS_PasskeyAuth, passkey, WebAuthn, FIDO2, two-factor authentication, 2FA, customer login, security:tfa:passkey:reset-all
 ---
 
@@ -7,8 +7,8 @@ keywords: Mage-OS, MageOS_PasskeyAuth, passkey, WebAuthn, FIDO2, two-factor auth
 
 [TOC]
 
-`MageOS_PasskeyAuth` (package `mage-os/module-passkey-auth`, version 1.0.2 in Mage-OS 4.0.0) does two separate things
-with WebAuthn passkeys, built on `web-auth/webauthn-lib`:
+`MageOS_PasskeyAuth` (package `mage-os/module-passkey-auth`, version 1.0.2 in Mage-OS 4.0.0 and 4.1.0) does two separate
+things with WebAuthn passkeys, built on `web-auth/webauthn-lib`:
 
 - **Customers** sign in to the storefront without a password. They register passkeys on a "My Passkeys" page, sign in
   with a button or the browser's autofill, and get an email when a passkey is added or removed. REST and GraphQL offer

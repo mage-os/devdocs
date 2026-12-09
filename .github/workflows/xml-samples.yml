@@ -27,9 +27,9 @@ jobs:
     runs-on: ubuntu-latest
     env:
       # The Mage-OS release whose XSD files the samples must match. Bump it with each major release.
-      MAGEOS_REF: "4.0.0"
+      MAGEOS_REF: "4.1.0"
       # Mage-OS modules in their own repositories whose XSD files the samples use, as
-      # <repository>@<tag>, at the versions Mage-OS 4.0.0 ships. Add one when a page shows
+      # <repository>@<tag>, at the versions Mage-OS 4.1.0 ships. Add one when a page shows
       # XML for another of these modules, and update the tags with MAGEOS_REF.
       MAGEOS_MODULES: >-
         module-admin-activity-log@2.0.4
