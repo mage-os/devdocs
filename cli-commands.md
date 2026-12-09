@@ -26,10 +26,8 @@ bin/magento help config:set   # arguments and options of a command
 | `bin/magento cache:clean [type ...]` | Removes the entries of the given cache types, or of all types. Disabled types are skipped. |
 | `bin/magento cache:flush [type ...]` | Empties the whole cache storage the given types use, including the entries of disabled types and of all other types in the same storage. |
 
-Use `cache:clean` in daily work, for example `bin/magento cache:clean config layout full_page` after changing XML
-configuration or layouts. `cache:flush` is the bigger hammer. On Valkey or Redis it deletes only the keys with the
-cache prefix of the installation (`id_prefix` in `app/etc/env.php`), so other applications that share the database
-keep their entries.
+[Cache management](/docs/{{version}}/cache-management#content-manage-the-cache-on-the-command-line) explains the
+difference between the two and when to use which.
 
 ## Configuration
 
@@ -65,13 +63,7 @@ bin/magento config:show general/locale/code --scope=stores --scope-code=default
 | `bin/magento indexer:show-mode [id ...]` | Shows the mode of the indexers. |
 | `bin/magento indexer:set-status {valid\|invalid\|suspended} [id ...]` | Sets the status directly. `suspended` pauses the indexer, for example during a large import. |
 
-```bash
-bin/magento indexer:set-mode schedule
-bin/magento indexer:reindex catalog_product_price catalogsearch_fulltext
-```
-
-In `schedule` mode the cron job `indexer_update_all_views` processes the changes, so cron must be running. See
-[Indexers](/docs/{{version}}/indexers) and [Cron jobs](/docs/{{version}}/cron-jobs).
+[Indexers](/docs/{{version}}/indexers) explains the modes and when to use each command.
 
 ## Setup and deployment
 

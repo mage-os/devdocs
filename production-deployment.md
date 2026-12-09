@@ -27,9 +27,9 @@ A production server for Mage-OS 4.1 runs these services:
 | Varnish                                | Recommended as full page cache                        |
 | RabbitMQ                               | Optional; without it, message queues use the database |
 
-For the supported and recommended version of each component, see the
-[Mage-OS system requirements](https://mage-os.org/get-started/system-requirements). To install the packages and connect
-the web server to PHP-FPM, see [Server setup and configuration](/docs/{{version}}/server-setup-and-configuration).
+For the tested version of each component, see [System requirements](/docs/{{version}}/system-requirements). To install
+the packages and connect the web server to PHP-FPM, see
+[Server setup and configuration](/docs/{{version}}/server-setup-and-configuration).
 
 ## Connect the services
 
@@ -119,6 +119,8 @@ exchanges and queues in RabbitMQ.
 By default, `bin/magento cron:run` starts the queue consumers. To run them under a process manager instead, start each
 one with `bin/magento queue:consumers:start <consumer>` and set `cron_consumers_runner` > `cron_run` to `false` in
 `env.php`.
+[Keep message queue consumers running](/docs/{{version}}/performance-best-practices#content-keep-message-queue-consumers-running)
+describes the settings.
 
 ### Full page cache: Varnish
 
@@ -208,9 +210,10 @@ save.
 | `app/etc/config.php` | Enabled and disabled modules, plus the settings you export or lock for every environment                                                         | Yes    |
 | `app/etc/env.php`    | Database credentials, encryption key (`crypt/key`), Admin URL path, cache, session and queue connections, `MAGE_MODE`, settings for this environment | No     |
 
-Copy `.gitignore.sample` from the project root to `.gitignore`: it tracks `config.php` and ignores `env.php`,
-`vendor/`, `generated/`, `pub/static/` and `var/`. Back up each `env.php` separately. Without its encryption key,
-encrypted values such as payment credentials can't be read.
+Commit `config.php` and keep `env.php` out of Git;
+[The project in Git](/docs/{{version}}/recommended-development-workflows#content-the-project-in-git) lists what
+`.gitignore.sample` covers and what to add. Back up each `env.php` separately. Without its encryption key, encrypted
+values such as payment credentials can't be read.
 
 Lock a setting in a file with `config:set`. Locked settings are read-only in the Admin:
 

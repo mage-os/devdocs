@@ -233,15 +233,8 @@ providers: Google Authenticator, U2F (YubiKey and others) or Passkey. On a local
 that email never arrives. You have two options:
 
 - Catch the email with a local mail catcher such as Mailpit and configure 2FA as you would in production.
-- On a local installation only, turn 2FA off. `MageOS_PasskeyAuth` depends on `Magento_TwoFactorAuth`, so disable
-  both in one command:
-
-  ```bash
-  bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth
-  ```
-
-  On its own, `module:disable Magento_TwoFactorAuth` fails with "Cannot disable Magento_TwoFactorAuth because modules
-  depend on it".
+- On a local installation only, turn 2FA off as described in
+  [Turn off 2FA on a development machine](/docs/{{version}}/installation-guide#content-turn-off-2fa-on-a-development-machine).
 
 > **Warning**
 > The `bin/magento install` wizard offers to turn 2FA off for development environments, but in Mage-OS 4.0.0 and 4.1.0

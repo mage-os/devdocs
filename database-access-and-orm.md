@@ -43,37 +43,8 @@ An entity needs four classes:
 | `Model/ResourceModel/Item.php` | Resource model: loads, saves and deletes rows of `vendor_module_item`. |
 | `Model/ResourceModel/Item/Collection.php` | Collection: loads a filtered, sorted list of models. |
 
-`Api/Data/ItemInterface.php`:
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace Vendor\Module\Api\Data;
-
-interface ItemInterface
-{
-    public const ITEM_ID = 'item_id';
-    public const SKU = 'sku';
-    public const TITLE = 'title';
-    public const IS_ACTIVE = 'is_active';
-
-    public function getItemId(): ?int;
-
-    public function getSku(): ?string;
-
-    public function setSku(string $sku): self;
-
-    public function getTitle(): ?string;
-
-    public function setTitle(?string $title): self;
-
-    public function isActive(): bool;
-
-    public function setIsActive(bool $isActive): self;
-}
-```
+`Api/Data/ItemInterface.php` has a constant per column and a getter and a setter per field;
+[Data interfaces and models](/docs/{{version}}/data-interfaces-and-models#content-data-interface) shows it.
 
 `Model/Item.php` stores its values with `getData()` and `setData()` and names its resource model in
 `_construct()`:

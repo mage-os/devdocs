@@ -89,7 +89,10 @@ link (`.../tfa/tfa/index/tfat/<tfaToken>/`): `POST /V1/tfa/provider/google/confi
 > Admin tokens are meant for people and scripts acting as an admin user. For system-to-system integrations, use an integration token: it has its own permissions and needs no one-time password.
 
 > **Warning**
-> On a local development instance you can disable 2FA so that `/V1/integration/admin/token` returns a token again: run `bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth` (passkey authentication depends on 2FA, so both go together), then `bin/magento setup:upgrade`. Never do this on a production store.
+> On a local development instance you can turn 2FA off, so that `/V1/integration/admin/token` returns a token again, as
+> described in
+> [Turn off 2FA on a development machine](/docs/{{version}}/installation-guide#content-turn-off-2fa-on-a-development-machine).
+> Never do this on a production store.
 
 ### Integration tokens
 

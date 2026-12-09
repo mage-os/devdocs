@@ -16,16 +16,12 @@ distributions. To connect Valkey, Varnish and RabbitMQ, set up cron and producti
 
 - A current Linux distribution with long-term support, such as Debian 13 or Ubuntu 24.04 LTS. CentOS Linux is
   end-of-life; don't use it for new servers.
-- PHP 8.3, 8.4 or 8.5: PHP-FPM for the web server, the CLI for `bin/magento` and cron.
-- MariaDB 11.4 or later, or MySQL 8.4. The tested versions are on
-  [System requirements](/docs/{{version}}/system-requirements#content-services).
-- OpenSearch 3.
-- nginx 1.28 or Apache 2.4.
-- [Composer 2](https://getcomposer.org/download/).
-- Recommended for production: Valkey 8 and Varnish 7.7. RabbitMQ 4.1 is optional.
+- PHP-FPM for the web server and the PHP CLI for `bin/magento` and cron.
+- MariaDB or MySQL, OpenSearch, nginx or Apache, and [Composer 2](https://getcomposer.org/download/).
+- Recommended for production: Valkey or Redis and Varnish. RabbitMQ is optional.
 
-The [Mage-OS system requirements](https://mage-os.org/get-started/system-requirements) list the minimum versions and
-the supported operating systems.
+[System requirements](/docs/{{version}}/system-requirements) lists the PHP versions and extensions and the service
+versions Mage-OS 4.1 is tested with.
 
 ## PHP
 

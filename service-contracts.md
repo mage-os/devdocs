@@ -28,66 +28,9 @@ The example on this page builds the service contract for the `vendor_module_item
 
 ## Data interface
 
-`Api/Data/ItemInterface.php` describes one item. The constants name the database columns:
-
-```php
-<?php
-
-declare(strict_types=1);
-
-namespace Vendor\Module\Api\Data;
-
-/**
- * An item of Vendor_Module.
- *
- * @api
- */
-interface ItemInterface
-{
-    public const ITEM_ID = 'item_id';
-    public const SKU = 'sku';
-    public const TITLE = 'title';
-    public const IS_ACTIVE = 'is_active';
-
-    /**
-     * @return int|null
-     */
-    public function getItemId(): ?int;
-
-    /**
-     * @return string|null
-     */
-    public function getSku(): ?string;
-
-    /**
-     * @param string $sku
-     * @return $this
-     */
-    public function setSku(string $sku): self;
-
-    /**
-     * @return string|null
-     */
-    public function getTitle(): ?string;
-
-    /**
-     * @param string|null $title
-     * @return $this
-     */
-    public function setTitle(?string $title): self;
-
-    /**
-     * @return bool
-     */
-    public function isActive(): bool;
-
-    /**
-     * @param bool $isActive
-     * @return $this
-     */
-    public function setIsActive(bool $isActive): self;
-}
-```
+`Api/Data/ItemInterface.php` describes one item, marked `@api`: a constant per database column and a getter and a setter
+per field. [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models#content-data-interface) shows the
+whole interface.
 
 The model `Vendor\Module\Model\Item` implements it. See
 [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models) for the model, the resource model and the

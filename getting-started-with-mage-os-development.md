@@ -57,9 +57,8 @@ bin/magento cache:disable layout block_html full_page
 Turn them on again before you test performance: `bin/magento cache:enable layout block_html full_page`.
 
 > **Note**
-> Admin two-factor authentication is on by default. On a local machine you can turn it off with
-> `bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth`. Disable both modules together, because
-> `MageOS_PasskeyAuth` depends on `Magento_TwoFactorAuth`. Never do this on a public server.
+> Admin two-factor authentication is on by default. To turn it off on a local machine, see
+> [Turn off 2FA on a development machine](/docs/{{version}}/installation-guide#content-turn-off-2fa-on-a-development-machine).
 
 ## Commands after a change
 
@@ -72,8 +71,9 @@ Turn them on again before you test performance: `bin/magento cache:enable layout
 | A template (`.phtml`) | `bin/magento cache:clean block_html full_page`, if these caches are on |
 | A translation CSV file | `bin/magento cache:clean translate layout full_page` |
 
-Plugins need more than `cache:flush` because Mage-OS compiles the plugin calls into the generated interceptor classes
-and keeps its plugin list in `generated/metadata/`. Until you delete both, the old plugins keep running.
+[Plugins](/docs/{{version}}/plugins) explains why plugins need more than `cache:flush`. The full table, with the
+narrower cache types and the frontend builds, is on
+[Development workflows](/docs/{{version}}/recommended-development-workflows#content-what-to-run-after-a-change).
 
 Other commands you'll use often:
 

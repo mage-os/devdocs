@@ -33,9 +33,9 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
   [installation guide](/docs/{{version}}/installation-guide).
 - **Some upstream modules are missing.** Mage-OS 4.1.0 doesn't install the Adobe IMS and Adobe Stock modules, Advanced
   Reporting (`Magento_Analytics`) or `Magento_Marketplace`. Check `bin/magento module:status` before you rely on a core
-  module you know from Magento. [Migrate from Magento Open
-  Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os) says what to do when an extension requires one of
-  them.
+  module you know from Magento.
+  [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os) says what to do when an
+  extension requires one of them.
 
 ## Services
 
@@ -57,16 +57,8 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 
 - **Plugins are compiled.** `creatuity/magento2-interceptors` generates the plugin calls into the interceptor
   classes, and the plugin list is kept in `generated/metadata/`. After you add, change or remove a plugin
-  declaration, `bin/magento cache:flush` isn't enough. In developer mode, delete the generated code as well:
-
-  ```bash
-  rm -rf generated/code/* generated/metadata/*
-  bin/magento cache:flush
-  ```
-
-  `setup:upgrade` without `--keep-generated` deletes it too. In production mode, don't delete these directories on a
-  live store: build the new code with `bin/magento setup:di:compile` and deploy it. See
-  [Plugins](/docs/{{version}}/plugins).
+  declaration, `bin/magento cache:flush` isn't enough: in developer mode, delete `generated/code/*` and
+  `generated/metadata/*` first. [Plugins](/docs/{{version}}/plugins) has the commands, also for production mode.
 - **There are 16 cache types.** `compiled_plugins`, from the interceptor module, is the extra one.
 - **Objects can be lazy.** On PHP 8.4 and later, after `setup:di:compile`, the object manager creates most core
   objects only when they are first used. The same goes for your own classes if their constructor does nothing but
@@ -86,14 +78,10 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 ## Admin and API security
 
 - **Two-factor authentication is on by default.** `Magento_TwoFactorAuth` offers several providers, such as Google
-  Authenticator, and with `MageOS_PasskeyAuth` passkeys. To turn it off on a development machine, disable both modules together:
-
-  ```bash
-  bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth
-  ```
-
-  On its own, `module:disable Magento_TwoFactorAuth` fails because `MageOS_PasskeyAuth` depends on it. Don't force a
-  provider with `config:set --lock-env twofactorauth/general/force_providers`: see the known issues.
+  Authenticator, and with `MageOS_PasskeyAuth` passkeys. To turn it off on a development machine, disable
+  `Magento_TwoFactorAuth` together with `MageOS_PasskeyAuth`, which depends on it, as described in
+  [Turn off 2FA on a development machine](/docs/{{version}}/installation-guide#content-turn-off-2fa-on-a-development-machine).
+  Don't force a provider with `config:set --lock-env twofactorauth/general/force_providers`: see the known issues.
 - **Admin passwords need 12 characters.** `Aligent_Pci4Compatibility` replaces the password rules with a minimum of 12
   characters. `setup:install` accepts a shorter password, but code that validates one, such as the fixture generator,
   doesn't.
@@ -103,8 +91,8 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 ## Tools
 
 - **Tests and standards:** PHPUnit 12, `mage-os/magento-coding-standard` for `phpcs --standard=Magento2`, and
-  `mage-os/magento2-functional-testing-framework` in the same version as Mage-OS. See [Unit
-  testing](/docs/{{version}}/unit-testing) and [Coding standards](/docs/{{version}}/coding-standards).
+  `mage-os/magento2-functional-testing-framework` in the same version as Mage-OS. See
+  [Unit testing](/docs/{{version}}/unit-testing) and [Coding standards](/docs/{{version}}/coding-standards).
 - **magerun2** ships with Mage-OS: `vendor/bin/n98-magerun2`. Its `config:env:set` writes a value to
   `app/etc/env.php`, also for a path without a field in `system.xml`, which `bin/magento config:set` rejects (the
   Content Security Policy settings, for example).

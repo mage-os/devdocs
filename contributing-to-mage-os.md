@@ -23,8 +23,8 @@ modules, documentation, testing new releases and answering questions on Discord.
 - Propose new features in the [Mage-OS Lab discussions](https://github.com/orgs/mage-os-lab/discussions). New modules
   usually start in [Mage-OS Lab](https://github.com/mage-os-lab), and mature Lab modules can become part of the
   distribution.
-- Ask in #tech on [Discord](https://discord.gg/8ARDbfhqwG), or join the technical meeting there every Tuesday at
-  3:00 PM CET.
+- Ask in #tech on Discord, or join the weekly technical meeting there. The invite link and the meeting time are on
+  [How to get help and support](/docs/{{version}}/how-to-get-help-and-support#content-mage-os-discord).
 
 ## Mage-OS or Magento Open Source?
 

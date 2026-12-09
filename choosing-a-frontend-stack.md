@@ -27,27 +27,12 @@ views of the same installation.
 
 ## What the installer offers
 
-The `bin/magento install` wizard asks **Install a theme?** and then offers two themes:
-
-- **Hyvä**, preselected and labeled as recommended. The wizard asks for your Hyvä project key and API token, then,
-  before Mage-OS itself is installed:
-  - adds the credentials to `auth.json` (an `http-basic` entry for `hyva-themes.repo.packagist.com`),
-  - adds the repository `https://hyva-themes.repo.packagist.com/<project-key>/` to `composer.json` under the name
-    `private-packagist`,
-  - runs `composer require hyva-themes/magento2-default-theme`.
-
-  After the installation it sets `design/theme/theme_id` to the Hyvä theme at the default scope and cleans the
-  `config`, `layout` and `full_page` caches.
-- **Luma**, which is already installed. The wizard changes nothing.
-
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the wizard writes the Hyvä project key as the Composer user name in `auth.json`, while
-> Hyvä's instructions use `token` ([mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)). The
-> Composer step can fail because of it.
-
-If you answer **no** to "Install a theme?", the wizard also keeps Luma. If the Composer step for Hyvä fails, the wizard
-asks whether to continue without Hyvä; if you continue, the store uses Luma and you can install Hyvä later as
-described in [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started).
+The `bin/magento install` wizard asks **Install a theme?** and offers two themes: **Hyvä**, preselected and labeled
+as recommended, for which it asks for your Hyvä project key and API token, and **Luma**, which is already installed. If
+you answer **no**, or if the Composer step for Hyvä fails and you continue without it, the store uses Luma. What the
+wizard does for Hyvä, and its known problem with the credentials, is on
+[Getting started with Hyvä](/docs/{{version}}/hyva-getting-started#content-with-the-install-wizard). The other
+questions are on the [Installation guide](/docs/{{version}}/installation-guide).
 
 ## Licensing and package access
 

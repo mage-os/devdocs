@@ -58,35 +58,11 @@ every deployment.
 
 The full page cache stores whole pages, so most visitors never reach PHP. The `full_page` cache type must be enabled
 (`bin/magento cache:status` shows it); **Stores > Configuration > Advanced > System > Full Page Cache > Caching
-Application** only chooses where pages are stored: `Built-in Cache` or `Varnish Cache`. Use Varnish in production:
-
-```bash
-bin/magento config:set system/full_page_cache/caching_application 2
-bin/magento setup:config:set -n --http-cache-hosts=127.0.0.1:6081
-bin/magento varnish:vcl:generate --access-list=127.0.0.1 --backend-host=127.0.0.1 --backend-port=8080 --grace-period=300 --output-file=var/default.vcl
-sed -i 's/&#123;/{/g' var/default.vcl
-```
-
-`2` selects Varnish. `--http-cache-hosts` tells Mage-OS where to send purge requests; list several servers separated
-by commas. `--access-list` lists the IP addresses Varnish accepts purge requests from: the servers that run Mage-OS.
-
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `varnish:vcl:generate` comes from the bundled `elgentos/magento2-varnish-extended` module
-> and has three problems ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)). The commands
-> above work around them:
-
-- Pass all four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period`: the command ignores the
-  defaults that `--help` shows and stops with a PHP error when one is missing.
-- Keep the default `--export-version` (6). Its VCL (`vcl 4.1`) works with Varnish 7 and later, while
-  `--export-version=7` writes a file with unreplaced placeholders such as `/* {{ host }} */`.
-- The file contains `&#123;` instead of `{` in one place, and Varnish refuses to load it; the `sed` command fixes that.
-
-Load `var/default.vcl` into Varnish. To check that pages come from Varnish, request a page and look at the
-`X-Magento-Cache-Debug` header that the VCL adds: `MISS` until Varnish has stored the page, then `HIT`.
-
-```bash
-curl -s -o /dev/null -D - https://shop.example.com/ | grep -i x-magento-cache-debug
-```
+Application** only chooses where pages are stored: `Built-in Cache` or `Varnish Cache`. Use Varnish in production.
+[Full page cache: Varnish](/docs/{{version}}/production-deployment#content-full-page-cache-varnish) has the commands,
+the VCL and the workarounds the bundled VCL generator needs, and
+[Check full page cache hits](/docs/{{version}}/performance-testing#content-check-full-page-cache-hits) shows how to
+confirm that pages come from the cache.
 
 Pages stay cacheable only if every block on them is. A single block with `cacheable="false"` in the layout makes every
 page that contains it uncacheable, so never use it in layouts that load on many pages, such as `default.xml`.
@@ -97,35 +73,9 @@ By default, the cache lives in `var/cache/` and `var/page_cache/`. In production
 page cache and sessions separate logical databases. Give each installation its own cache databases as well. In 4.0.0 and
 4.1.0, a flush clears the shared `cache:all_ids` index even when installations have different prefixes.
 
-The memory limit and eviction policy apply to the entire server. Use a separate instance for sessions if they
-need an independent memory limit or eviction policy.
-
-```bash
-bin/magento setup:config:set -n \
-    --cache-backend=valkey \
-    --cache-backend-valkey-server=127.0.0.1 \
-    --cache-backend-valkey-port=6379 \
-    --cache-backend-valkey-db=0 \
-    --page-cache=valkey \
-    --page-cache-valkey-server=127.0.0.1 \
-    --page-cache-valkey-port=6379 \
-    --page-cache-valkey-db=1
-bin/magento setup:config:set -n \
-    --session-save=redis \
-    --session-save-redis-host=127.0.0.1 \
-    --session-save-redis-port=6379 \
-    --session-save-redis-db=2
-```
-
-The page cache backend is only used with the built-in full page cache; with Varnish you can leave out the
-`--page-cache` options. For a Redis server, use `redis` and the `--cache-backend-redis-*` and `--page-cache-redis-*`
-options.
-
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, don't use `--session-save=valkey`
-> ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). The command accepts it, but there is
-> no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works
-> with a Valkey server.
+The memory limit and eviction policy apply to the entire server. Use a separate instance for sessions if they need an
+independent memory limit or eviction policy. The commands, and the `redis` session handler that sessions in Valkey need
+in 4.0.0 and 4.1.0, are in [Connect the services](/docs/{{version}}/production-deployment#content-connect-the-services).
 
 ## Run indexers on schedule, with cron
 

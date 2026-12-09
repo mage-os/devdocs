@@ -214,8 +214,8 @@ A page is cached only if no block in its layout has `cacheable="false"`. One suc
 uncacheable.
 
 To check, request a page twice: the `X-Magento-Cache-Debug` response header changes from `MISS` to `HIT`, and
-after you save an entity whose tag the page carries, it's `MISS` again. The built-in page cache sends the header
-in developer mode; with Varnish, the VCL from `bin/magento varnish:vcl:generate` adds it.
+after you save an entity whose tag the page carries, it's `MISS` again. When Mage-OS sends the header is described in
+[Check full page cache hits](/docs/{{version}}/performance-testing#content-check-full-page-cache-hits).
 
 For your own entity, return a tag per entity and a tag for lists of entities from the model:
 

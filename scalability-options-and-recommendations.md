@@ -63,27 +63,10 @@ With Varnish, the load balancer or TLS terminator sends its requests to Varnish,
 ## Share sessions and cache
 
 With file-based sessions, a customer whose next request lands on another node loses the login and the cart. With a
-file-based cache, cleaning the cache only affects one node. Keep both in Valkey (or Redis), and give the cache, the page
-cache and the sessions separate database numbers:
-
-```bash
-bin/magento setup:config:set -n \
-    --cache-backend=valkey \
-    --cache-backend-valkey-server=10.0.0.20 \
-    --cache-backend-valkey-port=6379 \
-    --cache-backend-valkey-db=0
-bin/magento setup:config:set -n \
-    --session-save=redis \
-    --session-save-redis-host=10.0.0.20 \
-    --session-save-redis-port=6379 \
-    --session-save-redis-db=2
-```
-
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, don't use `--session-save=valkey`
-> ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). The command accepts it, but there is
-> no `valkey` session handler, so sessions silently end up in PHP's default file storage. `--session-save=redis` works
-> with a Valkey server.
+file-based cache, cleaning the cache only affects one node. Keep both in Valkey (or Redis), with separate database
+numbers for the cache, the page cache and the sessions. Use the commands in
+[Connect the services](/docs/{{version}}/production-deployment#content-connect-the-services), with the address of the
+Valkey server instead of `127.0.0.1`, and the `redis` session handler that page describes.
 
 The commands write to `app/etc/env.php`; copy that file to all nodes. The cache command stops with an error if it can't
 reach the server, but the session command saves its settings without checking them. With Varnish, the page cache
@@ -140,11 +123,8 @@ bin/magento setup:config:set -n --http-cache-hosts=10.0.0.30:6081,10.0.0.31:6081
 
 Copy `var/default.vcl` to every Varnish server and check it with `varnishd -C -f <file>` before you load it.
 
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0 ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)), pass all
-> four of `--backend-host`, `--backend-port`, `--access-list` and `--grace-period` to `varnish:vcl:generate`, and keep
-> the default `--export-version`: without them the command fails, and with `--export-version=7` the file keeps unfilled
-> `{{ ... }}` placeholders. The generated file contains `&#123;` in place of one `{`, which the `sed` command repairs.
+The command above includes the workarounds that the VCL generator needs in 4.0.0 and 4.1.0; see
+[Full page cache: Varnish](/docs/{{version}}/production-deployment#content-full-page-cache-varnish).
 
 Mage-OS sends every purge to each server in the list. If one doesn't answer, the others are still purged and
 `var/log/system.log` gets an `Unresponsive cache server(s) hit` warning, but each purge request waits up to 10 seconds

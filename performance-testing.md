@@ -151,18 +151,9 @@ curl -s -o /dev/null -D - https://shop.example.test/ | grep -i '^x-magento-cache
   with the value `HIT`, `MISS` or `UNCACHEABLE`. In developer mode, Varnish also keeps the `Age` header. Other VCLs use
   other headers: the Varnish image of the Warden development environment, for example, sends `X-Cache: HIT` or `MISS`.
 
-> **Warning**
-> On a new Mage-OS 4.0.0 or 4.1.0 installation, `bin/magento varnish:vcl:generate` fails with `explode(): Argument #2
-> ($string) must be of type string, null given`
-> ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)): it reads the Varnish settings from the
-> configuration, where they have no default values. Pass all four settings as options, or set them once with
-> `bin/magento config:set` (paths `system/full_page_cache/varnish/access_list`, `backend_host`, `backend_port` and
-> `grace_period`):
-
-```bash
-bin/magento varnish:vcl:generate --access-list=localhost --backend-host=localhost --backend-port=8080 \
-    --grace-period=300 --output-file=var/default.vcl
-```
+To generate the VCL, follow
+[Full page cache: Varnish](/docs/{{version}}/production-deployment#content-full-page-cache-varnish), which includes the
+workarounds for the VCL generator in 4.0.0 and 4.1.0.
 
 Check which cache is active with `bin/magento config:show system/full_page_cache/caching_application` (`1` is the
 built-in cache, `2` is Varnish) and whether it's enabled with `bin/magento cache:status` (the `full_page` type).

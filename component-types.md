@@ -87,34 +87,10 @@ app/code/Vendor/Module/
 Static assets live in `view/<area>/web/`, not in the module root. The other area directories under `etc/`
 (`webapi_rest`, `webapi_soap`, `graphql`, `crontab`) hold `di.xml` and `events.xml` files for these areas.
 
-`registration.php`:
-
-```php
-<?php
-
-declare(strict_types=1);
-
-use Magento\Framework\Component\ComponentRegistrar;
-
-ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR__);
-```
-
-`etc/module.xml`. The `<sequence>` loads `Magento_Catalog` before this module:
-
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
-    <module name="Vendor_Module">
-        <sequence>
-            <module name="Magento_Catalog"/>
-        </sequence>
-    </module>
-</config>
-```
-
-Enable it with `bin/magento module:enable Vendor_Module` and `bin/magento setup:upgrade`. See
-[Module development](/docs/{{version}}/module-development).
+A module needs `registration.php`, which registers it as `Vendor_Module`, and `etc/module.xml`, which names it and can
+list modules to load first in `<sequence>`.
+[What a module consists of](/docs/{{version}}/module-development#content-what-a-module-consists-of) shows both files,
+`composer.json`, and how to enable the module.
 
 ### Commands come from modules
 
@@ -161,28 +137,9 @@ app/design/frontend/Vendor/theme/
 └── theme.xml
 ```
 
-`theme.xml` is required. It sets the title and the parent theme:
-
-```xml
-<?xml version="1.0"?>
-<theme xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-       xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/theme.xsd">
-    <title>Vendor Theme</title>
-    <parent>Magento/luma</parent>
-</theme>
-```
-
-`registration.php` uses the theme's full name, including the area:
-
-```php
-<?php
-
-declare(strict_types=1);
-
-use Magento\Framework\Component\ComponentRegistrar;
-
-ComponentRegistrar::register(ComponentRegistrar::THEME, 'frontend/Vendor/theme', __DIR__);
-```
+`theme.xml` is required and sets the title and the parent theme. `registration.php` registers the theme under its full
+name, including the area, such as `frontend/Vendor/theme`.
+[Create the theme](/docs/{{version}}/theme-development#content-create-the-theme) shows both files.
 
 Mage-OS ships the storefront themes `Magento/blank` and `Magento/luma`, the admin theme `Magento/backend`, and its
 own admin theme `MageOS/m137-admin-theme`. Hyvä themes have the same structure and build their CSS with Tailwind. See

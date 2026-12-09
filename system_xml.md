@@ -81,27 +81,9 @@ A module with its own tab and section. `etc/adminhtml/system.xml`:
 - `api_key` is shown as a password field and stored encrypted.
 - `endpoint` was renamed from an older field `url`; `config_path` keeps reading and writing the old path `vendor_faq/api/url`.
 
-The section is visible only to admin users whose role allows `Vendor_Module::faq_config`. Declare it in `etc/acl.xml` below `Magento_Config::config`:
-
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
-    <acl>
-        <resources>
-            <resource id="Magento_Backend::admin">
-                <resource id="Magento_Backend::stores">
-                    <resource id="Magento_Backend::stores_settings">
-                        <resource id="Magento_Config::config">
-                            <resource id="Vendor_Module::faq_config" title="FAQ Section" translate="title"/>
-                        </resource>
-                    </resource>
-                </resource>
-            </resource>
-        </resources>
-    </acl>
-</config>
-```
+The section is visible only to Admin users whose role allows `Vendor_Module::faq_config`. Declare that resource in
+`etc/acl.xml` below `Magento_Config::config`, as the [acl.xml example](/docs/{{version}}/acl_xml#content-example) does
+for its configuration section.
 
 Default values go into `etc/config.xml`. The "Use system value" checkbox (`canRestore="1"`) restores these values:
 
