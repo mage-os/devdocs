@@ -13,19 +13,10 @@ the files a module needs.
 
 ## Structure and registration
 
-Register the module in `registration.php`. `ComponentRegistrar::register()` takes three arguments, the component type,
-the component name and the path, and returns nothing:
-
-```php
-<?php
-
-declare(strict_types=1);
-
-use Magento\Framework\Component\ComponentRegistrar;
-
-ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR__);
-```
-
+- Register the module in `registration.php` with
+  `ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR__)`, and load that file through
+  `autoload.files` in `composer.json`.
+  [Create and package an extension](/docs/{{version}}/create-and-package-an-extension) shows both files.
 - Name the module `Vendor_Module`, the namespace `Vendor\Module` and the Composer package `vendor/module-name`. Don't
   use the `Magento_` or `MageOS_` prefixes, which belong to the core.
 - List every module you extend in the `<sequence>` of `etc/module.xml`, and require its package in `composer.json`.
@@ -33,7 +24,10 @@ ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR_
   Open Source.
 - Put configuration that applies to one area into that area's directory: `etc/frontend/`, `etc/adminhtml/`,
   `etc/webapi_rest/`, `etc/webapi_soap/` or `etc/graphql/`. A plugin or observer in `etc/di.xml` or `etc/events.xml`
-  runs everywhere, including cron and the CLI.
+  runs everywhere, including cron and the CLI. One in `etc/frontend/` doesn't run for REST or GraphQL requests, which
+  load the `webapi_rest` and `graphql` areas instead.
+- Give every configuration value a default in `etc/config.xml`. See
+  [Module development](/docs/{{version}}/module-development#content-add-a-configuration-value).
 - Prefix your tables, configuration paths, event names and layout block names with your vendor and module, for example
   `vendor_module_item`, so they can't collide with other extensions.
 
@@ -81,6 +75,9 @@ class FreeShippingChecker
     }
 }
 ```
+
+`getPrice()` returns the product's own `price` attribute, which fits simple products. Configurable products and bundles
+with a dynamic price take their price from their child products; read those through the product's price info instead.
 
 ## Database changes
 
@@ -192,8 +189,22 @@ class AddDefaultReasons implements DataPatchInterface
 - Let controllers that change data accept only POST (`HttpPostActionInterface`), and keep the form key check.
 - Store API keys and passwords from the Admin encrypted, with the `Magento\Config\Model\Config\Backend\Encrypted`
   backend model.
+- Render scripts with `SecureHtmlRenderer` instead of inline `<script>` tags and `onclick` attributes, and allow the
+  external hosts your module uses in `etc/csp_whitelist.xml`. The Content Security Policy is enforced on the checkout
+  and in every shop that switches it to restrict mode.
+- Log through `Psr\Log\LoggerInterface`, and keep passwords, tokens and personal data out of the logs.
 
 [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development) explains each point.
+
+## Performance
+
+- Don't load models or call repositories inside a loop. Load the items with one collection or one `getList()` call.
+- Select only the columns you need with `addAttributeToSelect()` or `addFieldToSelect()`.
+- Never set `cacheable="false"` on a block that appears on storefront pages: it turns off the full page cache for every
+  page that contains the block. Show customer-specific data with
+  [customer sections](/docs/{{version}}/private-content-on-luma) instead.
+- Cache expensive results, and clean them by tag when the data changes. See
+  [Performance best practices](/docs/{{version}}/performance-best-practices#content-write-fast-custom-code).
 
 ## Code quality and tests
 
@@ -205,9 +216,23 @@ class AddDefaultReasons implements DataPatchInterface
 - Run `bin/magento setup:di:compile` in CI. Production mode uses compiled code, and the compiler fails on DI errors
   that developer mode may not show.
 - Wrap texts in `__()` and ship `i18n/en_US.csv`. See [Internationalization](/docs/{{version}}/i18n).
-- If the module has storefront templates or JavaScript, check them in the theme your clients run. Luma uses RequireJS
-  and Knockout, Hyvä uses Alpine.js and Tailwind CSS, so Hyvä shops need a
-  [compatibility module](/docs/{{version}}/hyva-module-compatibility) for Luma-only storefront code.
+- If the module has storefront templates or JavaScript, check them in the theme your clients run. The Mage-OS
+  installation wizard offers both Hyvä and Luma, so expect shops on either. Luma uses RequireJS and Knockout, Hyvä uses
+  Alpine.js and Tailwind CSS, so Hyvä shops need a [compatibility module](/docs/{{version}}/hyva-module-compatibility)
+  for Luma-only storefront code.
+- Before you tag a release, run `composer validate` and the checks in
+  [Create and package an extension](/docs/{{version}}/create-and-package-an-extension#content-before-you-tag-a-release).
+
+The checks for a module in `app/code/Vendor/Module`, run from the project root:
+
+```bash
+vendor/bin/phpcs --standard=Magento2 app/code/Vendor/Module
+vendor/bin/phpstan analyse --level 1 --memory-limit=4G \
+    --configuration dev/tests/static/testsuite/Magento/Test/Php/_files/phpstan/phpstan.neon \
+    app/code/Vendor/Module
+bin/magento setup:di:compile
+(cd dev/tests/unit && ../../../vendor/bin/phpunit ../../../app/code/Vendor/Module/Test/Unit)
+```
 
 ## Related pages
 
