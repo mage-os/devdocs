@@ -1,471 +1,478 @@
 ---
-description: Learn how to install Mage-OS with this comprehensive guide. Includes step-by-step instructions, prerequisites, and troubleshooting tips for setting up your eCommerce platform.
-keywords: Mage-OS installation, Mage-OS setup, Mage-OS prerequisites, eCommerce platform, system requirements, Mage-OS installation guide, Mage-OS documentation, install Mage-OS, Mage-OS troubleshooting.
+description: Install Mage-OS 4 with Composer and setup:install or the bin/magento install wizard, then set up cron, 2FA and a local Warden environment.
+keywords: Mage-OS installation, install Mage-OS, composer create-project, repo.mage-os.org, setup:install, bin/magento install, OpenSearch, Valkey, Redis, cron, two-factor authentication, Warden, sample data
 communityNote: false
 ---
 
-# Installation Guide for Mage-OS
+# Installation guide
 
 [TOC]
 
-## Introduction
+This page installs Mage-OS 4 on a server or a development machine: create a database, create the project with
+Composer, install it, then set up file permissions and cron, check the result and sign in to the Admin. The last
+sections set up the same store locally with [Warden](https://warden.dev/). The commands were run on Mage-OS 4.0.0 and
+4.1.0.
 
-This installation guide provides step-by-step instructions for installing Mage-OS on your server. The guide assumes
-you have a basic understanding of programming concepts, specifically PHP and Magento 2. By following these instructions,
-you will be able to successfully install Mage-OS and start building your online store.
+To move an existing Magento Open Source project to Mage-OS instead, see
+[Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os).
 
-## Prerequisites
+## Before you start
 
-Before you install, check that your server meets the [system requirements](/docs/{{version}}/system-requirements) of
-the Mage-OS version you install.
+- Check the [system requirements](/docs/{{version}}/system-requirements) of the release you install.
+- Install PHP with its extensions, Composer, MariaDB or MySQL, OpenSearch and a web server as described in
+  [Server setup and configuration](/docs/{{version}}/server-setup-and-configuration). Valkey or Redis is optional but
+  recommended for the cache and the sessions; RabbitMQ is optional.
+- Use one system user for everything: it owns the files, runs Composer, `bin/magento` and cron, and is the user of the
+  PHP-FPM pool. Never run these commands as root.
 
-## Step 1: Download Mage-OS
+The examples install into `/var/www/shop` with services on the same host. Replace the passwords, host names and
+`shop.example.com` with your own values.
 
-The first step in the installation process is to download the Mage-OS package. You can use Composer to install it.
+## Create the database
 
-To download Mage-OS using Composer, open your command line interface and navigate to your project directory. Then, run
-the following command:
+Create an empty database and a user that may change it. With MariaDB, as root:
 
-```shell
-composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition .
+```bash
+sudo mariadb <<'SQL'
+CREATE DATABASE mageos;
+CREATE USER 'mageos'@'localhost' IDENTIFIED BY 'CHANGE_ME';
+GRANT ALL PRIVILEGES ON mageos.* TO 'mageos'@'localhost';
+SQL
 ```
 
-This command will download the latest version of Mage-OS and all its dependencies.
+With MySQL, run `sudo mysql` instead. If PHP runs on another host or in another container, replace `localhost` with
+that host's address, or with `%` to allow any host.
 
-### Option: Install Magento with a Mage-OS Mirror
+## Create the project
 
-If you would prefer to use Magento instead of Mage-OS, you can do that by using this command instead:
+Create the project from the Mage-OS package repository, which needs no access keys:
 
-```shell
-composer create-project --repository-url=https://mirror.mage-os.org/ magento/project-community-edition
+```bash
+composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition /var/www/shop
+cd /var/www/shop
 ```
 
-To host a mirror of your own, generate it with
-[generate-mirror-repo-js](https://github.com/mage-os/generate-mirror-repo-js).
+Composer installs the latest release and prints it in the second line, for example
+`Installing mage-os/project-community-edition (4.1.0)`. To install a specific release, add it to the package name:
+`mage-os/project-community-edition=4.0.0`. The target directory must be empty or not exist yet.
 
-### Option: Add Magento Marketplace support
+### Extensions from the Magento Marketplace
 
-If you install Mage-OS, or Magento 2 using a
-Magento mirror such as `mirror.mage-os.org`, you will not have automatic access to
-Magento / Adobe Commerce Marketplace. To install extensions from Marketplace, you need to configure
-`repo.magento.com` as a composer repository. This will let you install any of the modules you may have
-purchased from the Magento Marketplace.
+Mage-OS packages come from `repo.mage-os.org`. To install extensions you bought on the Magento Marketplace, add
+`repo.magento.com` for those vendors only, and store your Marketplace access keys in `auth.json`:
 
-It is also recommended that you either make use of Composer's
-[repository prioritisation](https://getcomposer.org/doc/articles/repository-priorities.md#canonical-repositories) or
-[repository filtering](https://getcomposer.org/doc/articles/repository-priorities.md#filtering-packages) features
-(or both) to allow both the Mage-OS (or mirror) and Marketplace repositories to coexist in your project.
-
-An example Composer repository configuration, adding repo.magento.com for `vendorC` and `vendorE` packages only:
-
-```json
-"repositories": {
-    "mage-os": {
-        "type": "composer",
-        "url": "https://repo.mage-os.org/"
-    },
-    "magento-marketplace": {
-        "type": "composer",
-        "url": "https://repo.magento.com",
-        "only": [
-            "vendorC/module-d",
-            "vendorE/*"
-        ]
-    }
-},
+```bash
+composer config repositories.magento-marketplace '{"type": "composer", "url": "https://repo.magento.com/", "only": ["vendorname/*"]}'
+composer config --auth http-basic.repo.magento.com PUBLIC_KEY PRIVATE_KEY
 ```
 
-## Step 2: Installation
+Replace `vendorname` with the vendor of the extension, and list one entry per vendor. With `only`, Composer takes
+nothing but these packages from `repo.magento.com`, so the Magento packages that Mage-OS replaces can't come from
+there. Keep `auth.json` out of version control.
 
-Post Composer package installation, your directory should resemble:
+## Install Mage-OS
 
-```shell
-YourWorkingDirectory
-|- CHANGELOG.md
-|- LICENSE.txt
-|- app/
-|- composer.json
-|- generated/
-|- nginx.conf.sample
-|- pub/
-|- vendor/
-|- COPYING.txt
-|- LICENSE_AFL.txt
-|- auth.json.sample
-|- composer.lock
-|- grunt-config.json.sample
-|- package.json.sample
-|- setup/
-|- Gruntfile.js.sample
-|- SECURITY.md
-|- bin/
-|  |- magento
-|- dev/
-|- lib/
-|- phpserver/
-|- var/
+There are two ways to install:
+
+- `bin/magento setup:install` takes every setting as an option. Use it for scripts, servers and repeatable
+  installations.
+- `bin/magento install` is an interactive wizard. It asks the questions one by one, detects local services, and runs
+  `setup:install` for you.
+
+### Install with setup:install
+
+This command connects the database, OpenSearch and Valkey, and creates the first Admin user. It stores the cache in
+Valkey database 0, the page cache in database 1 and the sessions in database 2:
+
+```bash
+bin/magento setup:install \
+    --db-host=localhost \
+    --db-name=mageos \
+    --db-user=mageos \
+    --db-password=CHANGE_ME \
+    --search-engine=opensearch \
+    --opensearch-host=localhost \
+    --opensearch-port=9200 \
+    --opensearch-index-prefix=shop \
+    --cache-backend=valkey \
+    --cache-backend-valkey-server=127.0.0.1 \
+    --cache-backend-valkey-port=6379 \
+    --cache-backend-valkey-db=0 \
+    --page-cache=valkey \
+    --page-cache-valkey-server=127.0.0.1 \
+    --page-cache-valkey-port=6379 \
+    --page-cache-valkey-db=1 \
+    --session-save=redis \
+    --session-save-redis-host=127.0.0.1 \
+    --session-save-redis-port=6379 \
+    --session-save-redis-db=2 \
+    --backend-frontname=shopadmin \
+    --admin-firstname=Store \
+    --admin-lastname=Owner \
+    --admin-email=owner@example.com \
+    --admin-user=owner \
+    --admin-password='CHANGE_ME_TOO'
 ```
 
-### Option: Interactive installer
+It ends with:
 
-Since Mage-OS 3.0, an interactive installer is available that you can run instead of the `setup:install` command below:
+```text
+[SUCCESS]: Magento installation complete.
+[SUCCESS]: Magento Admin URI: /shopadmin
+```
 
-```shell
+What the options do:
+
+| Options | Purpose |
+|---------|---------|
+| `--db-*` | The database and user you created. |
+| `--search-engine`, `--opensearch-*` | The OpenSearch connection. The installation stops if OpenSearch can't be reached. Add `--opensearch-enable-auth=1`, `--opensearch-username` and `--opensearch-password` if OpenSearch requires a login. Use a different `--opensearch-index-prefix` for each store that shares an OpenSearch server. |
+| `--cache-backend`, `--page-cache` | `valkey` or `redis`, with the matching `--cache-backend-valkey-*` and `--page-cache-valkey-*` (or `-redis-*`) options. Leave them out to keep the cache in files. |
+| `--session-save=redis` | Sessions in Valkey or Redis. Leave it out to store sessions in files. |
+| `--backend-frontname` | The Admin path. Without it, `setup:install` generates a random one. |
+| `--admin-*` | The first Admin user. Without these options, no Admin user is created. |
+
+> **Warning**
+> Don't use `--session-save=valkey`. In Mage-OS 4.0.0 and 4.1.0, it ignores the `--session-save-valkey-*` options and
+> stores sessions in PHP's file storage instead of Valkey
+> ([mage-os/mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis`
+> with the Valkey host, as above.
+
+For a Redis server, use `--cache-backend=redis` with `--cache-backend-redis-server`, `--cache-backend-redis-port` and
+`--cache-backend-redis-db`, and `--page-cache=redis` with the matching `--page-cache-redis-*` options. To use RabbitMQ
+for the message queues, add `--amqp-host`, `--amqp-port`, `--amqp-user`, `--amqp-password` and, if you don't use the
+default virtual host `/`, `--amqp-virtualhost`. Run `bin/magento setup:install --help` for all options.
+[Deploying to production](/docs/{{version}}/production-deployment) shows how to change these connections later and
+how to add Varnish.
+
+If `app/etc/env.php` from an earlier installation is still in the project, every `bin/magento` command fails on the
+new, empty database ([mage-os/mageos-magento2#446](https://github.com/mage-os/mageos-magento2/issues/446)). Move the
+file out of the project before you install;
+[Troubleshooting](/docs/{{version}}/troubleshooting-common-installation-issues) shows how.
+
+### Set the store URL and locale
+
+`setup:install --help` marks `--base-url`, `--base-url-secure`, `--use-secure`, `--use-secure-admin`,
+`--use-rewrites`, `--language`, `--currency` and `--timezone` as deprecated. Set these values with
+`bin/magento config:set` after the installation instead. Until the base URL is set, the storefront redirects to
+`http://localhost/`.
+
+```bash
+bin/magento config:set web/unsecure/base_url https://shop.example.com/
+bin/magento config:set web/secure/base_url https://shop.example.com/
+bin/magento config:set web/seo/use_rewrites 1
+bin/magento config:set general/locale/code en_US
+bin/magento config:set general/locale/timezone Europe/Berlin
+bin/magento config:set currency/options/base EUR
+bin/magento config:set currency/options/default EUR
+bin/magento config:set currency/options/allow EUR
+bin/magento cache:flush
+```
+
+Mage-OS uses HTTPS for the storefront and the Admin by default. `web/seo/use_rewrites` removes `index.php` from the
+URLs; the web server must then use the rewrite rules from `nginx.conf.sample` or `.htaccess`. Without the locale
+settings, the store uses `en_US`, `America/Los_Angeles` and US dollars.
+
+### Install with the wizard
+
+```bash
 bin/magento install
 ```
 
-It asks for the environment (development or production), the database, the admin account, the store URL, language,
-timezone and currency, the admin path, the search engine, Redis, RabbitMQ, logging, and sample data. It looks for a
-search engine, Redis and RabbitMQ on common local and Docker host names and suggests what it finds. For the theme, you
-can install Hyvä (recommended: enter your Hyvä project key and API token, and the installer adds
-`hyva-themes/magento2-default-theme` with Composer) or keep Luma, which is already installed. After a summary, it runs
-`setup:install`, then offers to install the cron jobs and configure email, sets the deploy mode, and switches the
-indexers to "Update by Schedule". In development mode, it also extends the admin session lifetime to 7 days and offers
-to disable 2FA. In Mage-OS 4.0 that step fails with "Could not disable 2FA automatically": run
-`bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth` instead. If you cancel or the installation fails,
-your answers (without passwords) are saved in `var/.mageos-install-config.json`, and the next `bin/magento install`
-offers to resume.
+The wizard needs a terminal: it doesn't work in scripts or with `warden env exec -T`. It shows a step counter and asks
+for:
 
-If the Hyvä installation fails at Composer authentication, the Mage-OS 4.0.0 wizard writes the project key as the
-HTTP Basic username. Follow [Hyvä’s manual Composer installation instructions](https://docs.hyva.io/hyva-themes/getting-started/index.html#installing-hyva-theme-with-composer)
-to set the username to `token`, use the authentication key as the password and put the project name in the repository URL.
+1. **Environment**: development or production. Development sets developer mode and offers to turn off 2FA at the end.
+2. **Database**: host, name, user, password and table prefix. If the database doesn't exist, the wizard tries to create
+   it.
+3. **Admin account**: name, email, user name and password.
+4. **Store**: store URL, language, time zone, currency and URL rewrites.
+5. **Admin path**: the Admin URL path. It warns if you keep `admin`.
+6. **Search engine**: it looks for OpenSearch or Elasticsearch on `localhost`, `127.0.0.1`, `opensearch` and
+   `elasticsearch` (port 9200) and offers what it finds, then asks for an index prefix and HTTP authentication.
+7. **Redis**: if it finds Redis on `localhost`, `127.0.0.1` or `redis` (port 6379), it offers Redis for the sessions,
+   the cache and the page cache (databases 0, 1 and 2). There is no Valkey option; use `setup:install` for Valkey.
+8. **RabbitMQ**: it looks on `localhost`, `127.0.0.1` and `rabbitmq` (port 5672) and offers the default `guest`
+   account, or asks for the connection.
+9. **Logging**, **sample data** and **theme**: Hyvä or Luma.
+
+After a summary, it checks the file permissions, installs the theme, runs `setup:install`, and connects Redis and
+RabbitMQ. Then it offers to install the cron jobs and to configure SMTP, sets the deploy mode, applies the theme,
+switches the indexers to "Update by Schedule" and, in development, extends the Admin session to 7 days.
 
 > **Warning**
-> The installer runs `setup:install` with `--cleanup-database`, which drops and recreates the database you enter.
+> The wizard runs `setup:install` with `--cleanup-database`: it drops all tables in the database you enter.
 
-For scripted or repeatable installations, use `bin/magento setup:install` as described below.
+If you cancel or the installation fails, the wizard saves your answers without the passwords in
+`var/.mageos-install-config.json`. The next `bin/magento install` offers to resume. Add `-vvv` to see the
+`setup:install` command it runs.
 
-### Install with `setup:install`
+Known issues of the wizard in Mage-OS 4.0.0 and 4.1.0:
 
-You can now install Magento's Database and set up the connected services, like Elasticsearch/OpenSearch or Redis.
-Although Magento doesn't require Redis, it is highly recommended to use it up front for your Session and Config Cache
-Storage. To install Magento, we can use Magento's built-in Command-Line-Tool `bin/magento`.
+- **Hyvä** ([mage-os/mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)): the wizard writes
+  the Hyvä project key as the Composer user name, so `composer require hyva-themes/magento2-default-theme` fails with an
+  authentication error. The installation continues with Luma. Install Hyvä afterwards with the
+  [Composer instructions from Hyvä](https://docs.hyva.io/hyva-themes/getting-started/index.html#installing-hyva-theme-with-composer).
+- **Search engine and 2FA** ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)):
+  the wizard offers Elasticsearch 7, which `setup:install` rejects; choose OpenSearch. Its "Disable Two-Factor
+  Authentication" step fails with "Could not disable 2FA automatically". Turn 2FA off as shown in "Turn off 2FA on a
+  development machine" below.
 
-The following command installs the Magento Database and connects OpenSearch as the search engine, which Mage-OS
-requires. The parameters below add RabbitMQ for async processes, and Redis to store sessions, config cache, and the full
-page cache in separate internal databases.
-All configuration can be adjusted later. Run `bin/magento setup:install --help` to see the full list of available
-parameters.
+## Set file ownership and permissions
 
-Please create a database in MySQL or MariaDB to contain your new Mage-OS or Magento installation.
+Composer and `setup:install` create the files as the user who ran them. Mage-OS creates new directories with mode 775
+and files with mode 664. Keep this user as the owner, and remove the access of other users to `app/etc/env.php`, which
+holds the database password and the encryption key:
 
-```shell
-bin/magento setup:install \
-    --db-host=DATABASE_HOST \
-    --db-name=DATABASE_NAME \
-    --db-user=DATABASE_USER \
-    --db-password=DATABASE_PASSWORD \
-    --base-url=https://www.example.com/ \
-    --base-url-secure=https://www.example.com/ \
-    --backend-frontname=BACKEND_FRONTNAME \
-    --use-secure=1 \
-    --use-secure-admin=1 \
-    --use-rewrites=1 \
-    --search-engine=opensearch \
-    --opensearch-host=OPENSEARCH_HOST \
-    --opensearch-port=OPENSEARCH_PORT
+```bash
+chmod o-rwx app/etc/env.php
 ```
 
-`setup:install --help` marks `--base-url`, `--base-url-secure`, `--use-secure`, `--use-secure-admin`, `--use-rewrites`,
-and the store options `--language`, `--currency` and `--timezone` below as deprecated in favor of
-`bin/magento config:set`. They still work.
+Point the web server's document root to `pub/`. [Server setup](/docs/{{version}}/server-setup-and-configuration)
+shows the nginx and Apache configuration and the permissions for a web server that runs as a different user. Fix
+"Permission denied" errors with [Troubleshooting](/docs/{{version}}/troubleshooting-common-installation-issues), not
+with `chmod 777`.
 
-### Some additional parameters
+## Set up cron
 
-#### Redis
+Mage-OS needs cron for indexing, emails, cache cleaning and message queues. As the file owner, run:
 
-If you have installed Redis, you can add the following parameters to the above `bin/magento setup:install` command
-
-```shell
-    --session-save=redis \
-    --session-save-redis-host=REDIS_HOST \
-    --session-save-redis-port=REDIS_PORT \
-    --session-save-redis-db=0 \
-    --session-save-redis-max-concurrency=20 \
-    --cache-backend=redis \
-    --cache-backend-redis-server=REDIS_HOST \
-    --cache-backend-redis-port=REDIS_PORT \
-    --cache-backend-redis-db=1 \
-    --page-cache=redis \
-    --page-cache-redis-server=REDIS_HOST \
-    --page-cache-redis-port=REDIS_PORT \
-    --page-cache-redis-db=2
-```
-
-#### RabbitMQ
-
-If you have installed RabbitMQ, you can add the following parameters to the above `bin/magento setup:install` command
-
-```shell
-    --amqp-host=RABBIT_MQ_HOST \
-    --amqp-port=RABBIT_MQ_PORT \
-    --amqp-user=RABBIT_MQ_USER \
-    --amqp-password=RABBIT_MQ_PASSWORD
-```
-
-#### Opensearch
-
-The search engine is not optional: `setup:install` stops with an error if it can't connect to it. To set an index
-prefix, a timeout, or HTTP authentication, you can add the following parameters to the above `bin/magento setup:install`
-command
-
-```shell
-    --opensearch-index-prefix=OPENSEARCH_INDEX_PREFIX \
-    --opensearch-timeout=15 \
-    --opensearch-enable-auth=1 \
-    --opensearch-username=OPENSEARCH_USER \
-    --opensearch-password=OPENSEARCH_PASSWORD
-```
-
-Elasticsearch 8 still works but is deprecated: use `--search-engine=elasticsearch8` with the matching
-`--elasticsearch-*` parameters. `elasticsearch7` is rejected.
-
-#### Admin User
-
-If you want to create an Admin User during the installation, you can add the following parameters to the above `bin/magento setup:install` command
-
-```shell
-    --admin-firstname=ADMIN_FIRSTNAME \
-    --admin-lastname=ADMIN_LASTNAME \
-    --admin-email=ADMIN_EMAIL \
-    --admin-user=ADMIN_USER \
-    --admin-password=ADMIN_PASSWORD
-```
-
-#### Store Configuration
-
-If you want to configure some base store settings, you can add the following parameters to the above `bin/magento setup:install` command
-
-```shell
-    --language=languageCode_countryCode \
-    --currency=CURRENCY \
-    --timezone=TIMEZONE
-```
-
-Example:
-
-```shell
-    --language=en_US \
-    --currency=USD \
-    --timezone=America/New_York
-```
-
-### Some additional steps
-
-After the installation completes:
-
-set _developer mode_ (only if you are in local environment)
-
-```shell
-bin/magento deploy:mode:set developer
-```
-
-reindex all indexes and flush the cache
-
-```shell
-bin/magento indexer:reindex
-bin/magento cache:flush
-```
-
-## Step 3: Enable the Magento 2 Cron Job
-
-Mage-OS relies on a cron job to perform scheduled tasks, such as indexing, cache flushing, and sending email
-notifications. To enable the Mage-OS cron job, you need to add a cron job entry to your server.
-
-Open your command line interface and run the following command:
-
-```shell
+```bash
 bin/magento cron:install
-```
-
-Verify the command's success with:
-
-```shell
 crontab -l
 ```
 
-You should see output like:
+`crontab -l` shows the entry `cron:install` added:
 
-```shell
-#~ MAGENTO START 69dd2b02e1f3a65918182048ea4e29979a849d8942e8f53ed20a4bf10e529b36
-* * * * * /usr/bin/php /var/www/html/bin/magento cron:run >> /var/www/html/var/log/magento.cron.log 2>&1
-#~ MAGENTO END 69dd2b02e1f3a65918182048ea4e29979a849d8942e8f53ed20a4bf10e529b36
+```text
+#~ MAGENTO START 1512c70a3359c2b49c9c362581c8aa331316a139d601e99a9a18c78d62867d0d
+* * * * * /usr/bin/php /var/www/shop/bin/magento cron:run >> /var/www/shop/var/log/magento.cron.log 2>&1
+#~ MAGENTO END 1512c70a3359c2b49c9c362581c8aa331316a139d601e99a9a18c78d62867d0d
 ```
 
-## Conclusion
+The hash is the SHA-256 of the installation path. [Cron jobs](/docs/{{version}}/cron-jobs) explains how to check
+the jobs and how to run cron by hand.
 
-Congratulations! You have successfully installed Mage-OS on your server. You can now start building your online store
-and customizing it to fit your needs. The `setup:install` command from Step 2 should have given you an admin URL.
-Open that and enter the admin username and password you set to log in and start using your new site.
+## Check the installation
 
-If you have any trouble installing Mage-OS, please reach out in the #help channel on
-[http://chat.mage-os.org](http://chat.mage-os.org).
-
-## Option: Local Development with Warden
-
-If you're working on MacOS or Linux and want to install Magento locally, we highly recommend the docker-based dev
-environment [warden](https://warden.dev/). Follow the steps below after
-you [installed warden](https://docs.warden.dev/installing.html).
-
-After you run through the steps below, you will have fully configured Magento 2 running locally with Redis, OpenSearch,
-RabbitMQ, MariaDB, SSL, PHP, Xdebug, and Varnish.
-
-> **Note**
-> The steps below are provided by the official warden documentation.
-
-**Create a new environment**
-
-```shell
-warden env-init YOUR_PROJECTNAME magento2
+```bash
+bin/magento --version
+bin/magento setup:db:status
+bin/magento info:adminuri
 ```
 
-**Sign an SSL certificate for use with the project**
+The output shows the Mage-OS release and the Magento release it's based on, that the database is up to date, and the
+Admin path:
 
-```shell
-warden sign-certificate YOUR_PROJECTNAME.test
+```text
+Mage-OS CLI 4.1.0 (based on Magento 2.4.9)
+...
+All modules are up to date.
+
+Admin URI: /shopadmin
 ```
 
-**Spin up the environment**
+Open the storefront, `https://shop.example.com/`, and the Admin, `https://shop.example.com/shopadmin`. A new store
+runs in default mode; `bin/magento deploy:mode:show` prints the mode.
 
-```shell
+## Sign in to the Admin
+
+Two-factor authentication (2FA) is on. At the first sign-in, the Admin shows "You need to configure Two-Factor
+Authorization in order to proceed to your store's admin area" and emails the Admin user a link with the subject
+"2FA configuration required for Main Website Store". The link opens a page where you choose the providers: Google
+Authenticator, U2F (YubiKey and others) or Passkey. From then on, every sign-in asks for the second factor.
+
+Without working email, set the authenticator secret on the command line. Use a random Base32 secret and add it to
+your authenticator app as a time-based key:
+
+```bash
+SECRET=$(python3 -c 'import base64, os; print(base64.b32encode(os.urandom(20)).decode())')
+bin/magento config:set twofactorauth/general/force_providers google
+bin/magento security:tfa:google:set-secret owner "$SECRET"
+echo "$SECRET"
+```
+
+Don't add `--lock-env` to the first `config:set`: it writes an array to `app/etc/env.php` and breaks `bin/magento`
+and the Admin ([mage-os/mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)). The next
+sign-in asks for the code from the app.
+
+### Turn off 2FA on a development machine
+
+On a local installation, you can turn 2FA off. `MageOS_PasskeyAuth` depends on `Magento_TwoFactorAuth`, so disable
+both in one command:
+
+```bash
+bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth
+```
+
+On its own, `module:disable Magento_TwoFactorAuth` fails with "Cannot disable Magento_TwoFactorAuth because modules
+depend on it". For development, also switch to developer mode with `bin/magento deploy:mode:set developer`.
+
+> **Warning**
+> Never turn off 2FA on a store that can be reached from the internet.
+
+## Install sample data
+
+The Luma sample data (products, categories, CMS pages and customers) comes from `repo.mage-os.org` as well. Install it
+on a development store:
+
+```bash
+bin/magento sampledata:deploy
+bin/magento setup:upgrade
+```
+
+`sampledata:deploy` adds the `mage-os/module-*-sample-data` packages and `mage-os/sample-data-media` to
+`composer.json` and installs them; `setup:upgrade` imports the data. The sample data is made for Luma.
+
+## Set up a local store with Warden
+
+[Warden](https://docs.warden.dev/) runs Mage-OS in Docker containers on Linux and macOS, with MariaDB, OpenSearch,
+Valkey or Redis, RabbitMQ, Varnish and a trusted HTTPS certificate.
+[Install Warden](https://docs.warden.dev/installing.html) and start its global services with `warden svc up`. The commands below use `warden env exec -T php-fpm`, so they also
+work in scripts and for AI agents; `warden shell` opens an interactive shell in the same container.
+
+Create the environment in an empty project directory:
+
+```bash
+mkdir -p ~/Projects/shop && cd ~/Projects/shop
+warden env-init shop magento2
+```
+
+`warden env-init` writes a `.env` file. Its defaults match the requirements of Mage-OS 4.0.0: `PHP_VERSION=8.4`,
+`MYSQL_DISTRIBUTION=mariadb` with `MYSQL_DISTRIBUTION_VERSION=11.4`, `OPENSEARCH_VERSION=3.3`,
+`RABBITMQ_VERSION=4.1` and `VARNISH_VERSION=7.7`. To use Valkey instead of Redis, change these lines in `.env`:
+
+```text
+WARDEN_REDIS=0
+WARDEN_VALKEY=1
+VALKEY_VERSION=8.1
+```
+
+Create the certificate and start the environment:
+
+```bash
+warden sign-certificate shop.test
 warden env up
 ```
 
-**Access your shell**
+Composer only creates a project in an empty directory, and the project directory already contains `.env`. Create the
+project in a temporary directory inside the container and copy it into place:
 
-```shell
-warden shell
+```bash
+warden env exec -T php-fpm composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition /tmp/mageos
+warden env exec -T php-fpm rsync -a /tmp/mageos/ /var/www/html/
+warden env exec -T php-fpm rm -rf /tmp/mageos
 ```
 
-**Download Mage-OS**
+Install Mage-OS with the Warden service names as hosts. The database `magento` and the user `magento` with the
+password `magento` already exist:
 
-Composer only creates a project in an empty directory, and `warden env-init` has already written a `.env` file to it.
-Download Mage-OS to a temporary directory and move the files into place:
-
-```shell
-composer create-project --repository-url=https://repo.mage-os.org/ \
-    mage-os/project-community-edition /tmp/YOUR_PROJECTNAME
-rsync -a /tmp/YOUR_PROJECTNAME/ /var/www/html/
-rm -rf /tmp/YOUR_PROJECTNAME/
+```bash
+warden env exec -T php-fpm bin/magento setup:install \
+    --db-host=db \
+    --db-name=magento \
+    --db-user=magento \
+    --db-password=magento \
+    --search-engine=opensearch \
+    --opensearch-host=opensearch \
+    --opensearch-port=9200 \
+    --opensearch-index-prefix=magento2 \
+    --cache-backend=valkey \
+    --cache-backend-valkey-server=valkey \
+    --cache-backend-valkey-port=6379 \
+    --cache-backend-valkey-db=0 \
+    --page-cache=valkey \
+    --page-cache-valkey-server=valkey \
+    --page-cache-valkey-port=6379 \
+    --page-cache-valkey-db=1 \
+    --session-save=redis \
+    --session-save-redis-host=valkey \
+    --session-save-redis-port=6379 \
+    --session-save-redis-db=2 \
+    --amqp-host=rabbitmq \
+    --amqp-port=5672 \
+    --amqp-user=guest \
+    --amqp-password=guest \
+    --http-cache-hosts=varnish:80 \
+    --backend-frontname=shopadmin \
+    --admin-firstname=Local \
+    --admin-lastname=Admin \
+    --admin-email=admin@example.com \
+    --admin-user=localadmin \
+    --admin-password='CHANGE_ME_TOO'
 ```
 
-**Ensure `pub/static` is available**
+With Redis instead of Valkey, use `redis` as the host and the `--cache-backend=redis` options described in "Install
+with setup:install" above.
 
-```shell
-mkdir -p pub/static
-```
+Set the store URL, use Varnish as the full page cache, and prepare the store for development. Several commands run
+in one container call with `bash -c`:
 
-**Install the Application**
-
-```shell
-bin/magento setup:install \
-     --backend-frontname=backend \
-     --amqp-host=rabbitmq \
-     --amqp-port=5672 \
-     --amqp-user=guest \
-     --amqp-password=guest \
-     --db-host=db \
-     --db-name=magento \
-     --db-user=magento \
-     --db-password=magento \
-     --search-engine=opensearch \
-     --opensearch-host=opensearch \
-     --opensearch-port=9200 \
-     --opensearch-index-prefix=magento2 \
-     --opensearch-enable-auth=0 \
-     --opensearch-timeout=15 \
-     --http-cache-hosts=varnish:80 \
-     --session-save=redis \
-     --session-save-redis-host=redis \
-     --session-save-redis-port=6379 \
-     --session-save-redis-db=2 \
-     --session-save-redis-max-concurrency=20 \
-     --cache-backend=redis \
-     --cache-backend-redis-server=redis \
-     --cache-backend-redis-db=0 \
-     --cache-backend-redis-port=6379 \
-     --page-cache=redis \
-     --page-cache-redis-server=redis \
-     --page-cache-redis-db=1 \
-     --page-cache-redis-port=6379
-```
-
-**Configure the Application**
-
-```shell
-bin/magento config:set --lock-env web/unsecure/base_url "https://${TRAEFIK_SUBDOMAIN}.${TRAEFIK_DOMAIN}/"
-bin/magento config:set --lock-env web/secure/base_url "https://${TRAEFIK_SUBDOMAIN}.${TRAEFIK_DOMAIN}/"
-bin/magento config:set --lock-env web/secure/offloader_header X-Forwarded-Proto
-bin/magento config:set --lock-env web/secure/use_in_frontend 1
-bin/magento config:set --lock-env web/secure/use_in_adminhtml 1
-bin/magento config:set --lock-env web/seo/use_rewrites 1
-bin/magento config:set --lock-env system/full_page_cache/caching_application 2
-bin/magento config:set --lock-env system/full_page_cache/ttl 604800
-bin/magento config:set --lock-env catalog/search/enable_eav_indexer 1
-bin/magento config:set --lock-env dev/static/sign 0
-bin/magento deploy:mode:set -s developer
-bin/magento cache:disable block_html full_page
-bin/magento indexer:reindex
+```bash
+warden env exec -T php-fpm bash -c '
+bin/magento config:set web/unsecure/base_url https://app.shop.test/
+bin/magento config:set web/secure/base_url https://app.shop.test/
+bin/magento config:set web/seo/use_rewrites 1
+bin/magento config:set system/full_page_cache/caching_application 2
+bin/magento deploy:mode:set developer
+bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth
 bin/magento cache:flush
+'
 ```
 
-**Set up an admin user incl. 2FA**
+The store is at `https://app.shop.test/`, the Admin at `https://app.shop.test/shopadmin`. Warden runs cron in the
+`php-fpm` container, so `warden env exec -T php-fpm bin/magento cron:install` sets up cron as described above. For the
+database, use `warden db connect -e "SELECT ..."`; for Xdebug, Warden starts a separate `php-debug` container.
 
-Magento requires admin users to use 2FA. Although the use of 2FA is highly recommended on production sites, developers
-often find it tedious to set it up locally. Mark Shust created a widely
-used [Magento Extension](https://github.com/markshust/magento2-module-disabletwofactorauth) to disable 2FA **locally**.
-In Mage-OS 4, you can also disable 2FA and passkeys with
-`bin/magento module:disable MageOS_PasskeyAuth Magento_TwoFactorAuth`. `Magento_TwoFactorAuth` can't be disabled alone,
-because `MageOS_PasskeyAuth` depends on it.
+## Known issues
 
-> **Warning**
-> Don't disable 2FA in internet-facing installations. Your system's protection will suffer otherwise.
+These bugs affect the installation in Mage-OS 4.0.0 and 4.1.0. The list of all known issues is on
+[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).
 
-```shell
-ADMIN_PASS="$(pwgen -n1 16)"
-ADMIN_USER=localadmin
+| Issue | What happens | Workaround |
+|-------|--------------|------------|
+| [#435](https://github.com/mage-os/mageos-magento2/issues/435) | `--session-save=valkey` stores sessions in files | Use `--session-save=redis` with the Valkey host. |
+| [#436](https://github.com/mage-os/mageos-magento2/issues/436) | The wizard's Hyvä step writes the project key as the Composer user name | Choose Luma and install Hyvä afterwards. |
+| [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The wizard offers Elasticsearch 7, and its step that turns off 2FA fails | Choose OpenSearch. Disable both 2FA modules yourself. |
+| [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` breaks `bin/magento` | Run `config:set` without `--lock-env`. |
+| [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. |
 
-bin/magento admin:user:create \
-    --admin-password="${ADMIN_PASS}" \
-    --admin-user="${ADMIN_USER}" \
-    --admin-firstname="Local" \
-    --admin-lastname="Admin" \
-    --admin-email="${ADMIN_USER}@example.com"
-printf "u: %s\np: %s\n" "${ADMIN_USER}" "${ADMIN_PASS}"
+## Next steps
 
-## Configure 2FA provider
-OTPAUTH_QRI=
-# Python 2: TFA_SECRET=$(python -c "import base64; print base64.b32encode('$(pwgen -A1 128)')" | sed 's/=*$//')
-# Python 3:
-TFA_SECRET=$(python3 -c "import base64; print(base64.b32encode(bytearray('$(pwgen -A1 128)', 'ascii')).decode('utf-8'))" | sed 's/=*$//')
-OTPAUTH_URL=$(printf "otpauth://totp/%s%%3Alocaladmin%%40example.com?issuer=%s&secret=%s" \
-    "${TRAEFIK_SUBDOMAIN}.${TRAEFIK_DOMAIN}" "${TRAEFIK_SUBDOMAIN}.${TRAEFIK_DOMAIN}" "${TFA_SECRET}"
-)
+- [Basic configuration](/docs/{{version}}/basic-configuration): the settings in `app/etc/env.php` and how to set them
+  with environment variables.
+- [Deploying to production](/docs/{{version}}/production-deployment): Varnish, RabbitMQ, production mode and the
+  deploy sequence.
+- [Troubleshooting common installation issues](/docs/{{version}}/troubleshooting-common-installation-issues):
+  OpenSearch, permissions, memory and missing PHP extensions.
+- [Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development): your first
+  module.
 
-# No --lock-env here: it saves this value as an array, and bin/magento then fails
-bin/magento config:set twofactorauth/general/force_providers google
-bin/magento security:tfa:google:set-secret "${ADMIN_USER}" "${TFA_SECRET}"
+## Frequently asked questions
 
-printf "%s\n\n" "${OTPAUTH_URL}"
-printf "2FA Authenticator Codes:\n%s\n" "$(oathtool -s 30 -w 10 --totp --base32 "${TFA_SECRET}")"
+### Which Mage-OS release does composer create-project install?
 
-segno "${OTPAUTH_URL}" -s 4 -o "pub/media/${ADMIN_USER}-totp-qr.png"
-printf "%s\n\n" "https://${TRAEFIK_SUBDOMAIN}.${TRAEFIK_DOMAIN}/media/${ADMIN_USER}-totp-qr.png?t=$(date +%s)"
-```
+The latest release in `https://repo.mage-os.org/`. Composer prints it, and `bin/magento --version` shows it together
+with the Magento release it's based on. To install an older release, add the version to the package name, for example
+`mage-os/project-community-edition=4.0.0`.
 
-**Set up an admin user without 2FA**
+### Do I need Adobe or Magento Marketplace access keys to install Mage-OS?
 
-```shell
-ADMIN_PASS="$(pwgen -n1 16)"
-ADMIN_USER=localadmin
+No. `repo.mage-os.org` serves all Mage-OS packages without keys. You need Marketplace keys only to install extensions
+you bought on the Magento Marketplace, from `repo.magento.com`.
 
-bin/magento admin:user:create \
-    --admin-password="${ADMIN_PASS}" \
-    --admin-user="${ADMIN_USER}" \
-    --admin-firstname="Local" \
-    --admin-lastname="Admin" \
-    --admin-email="${ADMIN_USER}@example.com"
-printf "u: %s\np: %s\n" "${ADMIN_USER}" "${ADMIN_PASS}"
-```
+### Why does the storefront redirect to http://localhost/ after setup:install?
 
-You should now be able to access your site under `https://app.YOUR_PROJECTNAME.test/`.
+The base URL isn't set. The `--base-url` options of `setup:install` are deprecated, so set
+`web/unsecure/base_url` and `web/secure/base_url` with `bin/magento config:set` and flush the cache.
+
+### Can I store sessions in Valkey with --session-save=valkey?
+
+Not in Mage-OS 4.0.0 and 4.1.0. The option is accepted, but sessions end up in PHP's file storage
+([mage-os/mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis`
+with the Valkey host and port: Valkey speaks the Redis protocol.
+
+### Does the sample data work with Mage-OS?
+
+Yes. `bin/magento sampledata:deploy` installs the `mage-os/*-sample-data` packages from `repo.mage-os.org`, and
+`bin/magento setup:upgrade` imports the products, categories and CMS pages. The sample data is made for the Luma theme.
