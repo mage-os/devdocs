@@ -126,7 +126,9 @@ Use the token for the customer's own data, for example `GET /V1/customers/me` or
 with `POST /V1/integration/customer/revoke-customer-token`. Mage-OS also supports passwordless sign-in once passkeys
 are enabled for customers (they're off by default): the `MageOS_PasskeyAuth` routes
 `POST /V1/passkey/authentication/options` and `POST /V1/passkey/authentication/verify` sign the customer in, and the
-second one returns a regular customer token in `token`.
+second one returns a regular customer token in `token`. Passkeys for Admin users are a 2FA provider only: there is no
+`/V1/tfa/provider/...` route for them, so an Admin user whose only provider is the passkey can't get an admin token
+over REST. Use an integration token for scripts.
 
 If reCAPTCHA is enabled for customer login or account creation, those requests must also send an `X-ReCaptcha` header.
 
@@ -171,11 +173,15 @@ searchCriteria[currentPage]=<page, starting at 1>
 ```
 
 - Filters in the same group are combined with OR; groups are combined with AND.
-- `condition_type` defaults to `eq`. Others include `neq`, `like` (use `%` as the wildcard), `gt`, `gteq`, `lt` and
-  `lteq`.
+- `condition_type` defaults to `eq`. Others include `neq`, `like` (use `%` as the wildcard), `gt`, `gteq`, `lt`,
+  `lteq`, `in` and `nin` (the value is a comma-separated list, such as `TEST-001,TEST-002`), `null` and `notnull`, and
+  `finset` for a value in a comma-separated column.
 - Keys work in snake_case and camelCase (`filter_groups` or `filterGroups`).
 - Always set `pageSize`. Unless **Web Api Input Limits** are enabled under **Stores > Configuration > Services >
-  Magento Web API**, a request without it returns every match.
+  Magento Web API** (`webapi/validation/input_limit_enabled`, with `maximum_page_size`, `default_page_size` and
+  `complex_array_limit`), a request without it returns every match.
+- A `currentPage` after the last page returns an empty `items` array. Older Magento releases returned the last page
+  again, so page until you have `total_count` items.
 
 Products updated since November 1st, 50 per page, newest first:
 
@@ -193,13 +199,24 @@ curl -G "https://example.com/rest/all/V1/products" \
 
 The response contains `items`, `search_criteria` and `total_count`.
 
+The `fields` parameter trims any REST response to the fields you list, with square brackets for nested fields:
+`fields=items[sku,name],total_count` returns only the SKU and name of each product and the total count.
+
+## Errors
+
+REST errors have the same format on every route: a `message` whose placeholders are filled from `parameters`, and an
+HTTP status code. [REST APIs](/docs/{{version}}/rest-apis#content-errors-and-http-status-codes) lists the codes and
+when each occurs.
+
 ## Explore the schema
 
 Every installation documents its own REST API, including the routes of installed extensions:
 
 - **Swagger UI** at `https://example.com/swagger`. It is only served in developer mode and returns 404 in production
-  mode. It loads the schema for the `all` scope; add `?store=<store_code>` for another store view. The schema lists only
-  the operations the caller may use, so click **Authorize** and paste an admin or integration token to see them all.
+  mode, unless the `enabledInProduction` argument of `Magento\Swagger\Model\Config` is set to `true` in a
+  `di.xml`, for example on a staging system. It loads the schema for the `all` scope; add `?store=<store_code>` for
+  another store view. The schema lists only the operations the caller may use, so click **Authorize** and paste an
+  admin or integration token to see them all.
 - **JSON schema** at `/rest/<store_code>/schema?services=all`, also in production mode. Send a token to get more than
   the guest operations:
 
@@ -255,11 +272,14 @@ Mage-OS ships `Magento_WebapiAsync`, which queues write requests instead of runn
   body as the synchronous call.
 - **Bulk:** insert `async/bulk` and send a JSON array of request bodies, for example
   `POST /rest/all/async/bulk/V1/products`. Routes with parameters get bulk URLs too, with `by<Parameter>` in place of
-  the parameter (`PUT /rest/all/async/bulk/V1/products/bySku`), but in Mage-OS 4.0.0 and 4.1.0 they reject every request
-  with HTTP 400 and `Request body must be an array`
-  ([mageos-magento2#443](https://github.com/mage-os/mageos-magento2/issues/443)). Send those changes one by one to the
-  asynchronous endpoint instead, for example `PUT /rest/all/async/V1/products/<sku>`.
+  the parameter, for example `PUT /rest/all/async/bulk/V1/products/bySku`.
 - Only `POST`, `PUT` and `DELETE` routes are available; `GET` is not.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, bulk routes with a parameter, such as `PUT /rest/all/async/bulk/V1/products/bySku`,
+> reject every request with HTTP 400 and `Request body must be an array`
+> ([mageos-magento2#443](https://github.com/mage-os/mageos-magento2/issues/443)). Send those changes one by one to the
+> asynchronous endpoint instead, for example `PUT /rest/all/async/V1/products/<sku>`.
 
 Both return HTTP 202 with a `bulk_uuid`, one `request_items` entry per request (`accepted` or `rejected`) and an
 `errors` flag. The `async.operations.all` message queue consumer processes the operations. Cron starts consumers
@@ -273,3 +293,12 @@ Check the result with `GET /V1/bulk/<bulk_uuid>/status` or `GET /V1/bulk/<bulk_u
 
 [Message queues](/docs/{{version}}/message-queues#content-make-a-web-api-route-asynchronous) shows how your own route
 becomes asynchronous and how to follow a bulk.
+
+## Related pages
+
+- [REST APIs](/docs/{{version}}/rest-apis): curl examples for products and customers, errors and status codes.
+- [GraphQL APIs](/docs/{{version}}/graphql-apis): queries, caching and your own resolvers.
+- [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint): expose a service contract over REST.
+- [webapi.xml](/docs/{{version}}/webapi_xml) and [webapi_async.xml](/docs/{{version}}/webapi_async_xml): the route
+  files.
+- [Service contracts](/docs/{{version}}/service-contracts): the interfaces behind REST and SOAP.
