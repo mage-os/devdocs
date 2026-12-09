@@ -73,7 +73,7 @@ ignores the others.
 | Attribute | Required | Description |
 |-----------|----------|-------------|
 | `name` | yes | Module name `Vendor_Module`. Both parts start with an uppercase letter and are at least two characters long. Allowed characters: `[A-Za-z0-9]` in each part. |
-| `setup_version` | no | Leave it out. See [setup_version](#content-setup_version). Allowed characters: `[0-9.]`. |
+| `setup_version` | no | Leave it out. See [setup_version](#content-setupversion). Allowed characters: `[0-9.]`. |
 
 Contains an optional `sequence` element.
 

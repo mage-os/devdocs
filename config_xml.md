@@ -12,7 +12,7 @@ keywords: Mage-OS, config.xml, default configuration, core_config_data, websites
 of all enabled modules, and `ScopeConfigInterface` returns the result when no other source has a value for a path. The
 defaults are never written to the database. The merged file is cached in the `config` cache, so run
 `bin/magento cache:flush` after a change. `cache:clean config` picks up changed values, but not a changed
-[backend_model](#content-backend_model).
+[backend_model](#content-backendmodel).
 
 ## Location and merging
 
@@ -71,7 +71,7 @@ Defaults for the FAQ module of the [system.xml](/docs/{{version}}/system_xml) re
 - `vendor_faq/general/page_size` is 20, but 50 on the website with the code `base` and its store views.
 - `vendor_faq/general/layout` is `accordion`, but `list` on the store view with the code `default`.
 - `vendor_faq/api/api_key` has no default. A value saved in the Admin is stored encrypted, and `backend_model` makes
-  `ScopeConfigInterface` return it decrypted, see [backend_model](#content-backend_model).
+  `ScopeConfigInterface` return it decrypted, see [backend_model](#content-backendmodel).
 
 Read the values with `Magento\Framework\App\Config\ScopeConfigInterface`, as shown on
 [Module development](/docs/{{version}}/module-development) and
