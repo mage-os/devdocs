@@ -104,7 +104,8 @@ An after method runs once the original method returned. It receives the return v
 return a value of the same type, changed or not. The original arguments follow `$result`, as the before
 methods left them. They are optional: declare them only if you need them.
 
-The storefront loads the mini cart and other private data through customer data sections.
+The storefront loads the mini cart and other private data through customer data sections
+([Private content and customer sections](/docs/{{version}}/private-content-on-luma)).
 `Magento\Checkout\CustomerData\Cart::getSectionData()` builds the `cart` section. This plugin adds a value to it,
 which the storefront can then read from the section:
 

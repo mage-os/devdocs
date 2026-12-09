@@ -181,7 +181,7 @@ Save it as `view/frontend/layout/cms_index_index.xml` in your module and declare
 ## Luma and Hyvä
 
 - **Luma.** Everything above was run on the Luma theme. The bfcache script uses `Magento_Customer/js/customer-data`
-  (RequireJS) to refresh the customer sections.
+  (RequireJS) to refresh the [customer sections](/docs/{{version}}/private-content-on-luma).
 - **Hyvä.** The module ships `view/frontend/layout/default_hyva.xml`, loaded for Hyvä themes, which removes the blocks
   `theme-optimization.bfcache.main` and `theme-optimization.view-transitions`. The CHANGELOG (2.4.0) gives the reason:
   Hyvä Default Theme 1.4 handles bfcache restores and includes view transitions itself. The speculation rules stay on

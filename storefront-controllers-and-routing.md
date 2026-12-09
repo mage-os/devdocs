@@ -799,7 +799,8 @@ location: https://example.com/customer/account/login/referer/aHR0cHM6Ly9leGFtcGx
   and every customer of the same customer group got the stored copy. Mage-OS also clears the customer session before
   it renders the blocks of a cacheable page, so the template showed "Hello, !" to both customers. With
   `cacheable="false"`, the page isn't cached and shows each customer's name. The core layouts of **My Account** do the
-  same. Don't rely on the VCL to skip such pages: Varnish caches what Mage-OS marks as public.
+  same. Don't rely on the VCL to skip such pages: Varnish caches what Mage-OS marks as public. For data on pages that
+  every visitor sees, use a [customer section](/docs/{{version}}/private-content-on-luma) instead.
 - **Don't name the action like a public customer action.** The plugin lets guests through to every `AccountInterface`
   action named `create`, `login`, `logoutsuccess`, `forgotpassword`, `forgotpasswordpost`, `resetpassword`,
   `resetpasswordpost`, `confirm`, `confirmation`, `createpassword`, `createpost` or `loginpost`, in every module.
@@ -1101,7 +1102,8 @@ Yes. On the storefront, the core doesn't check the form key of a POST request wi
 
 The page is cacheable. Mage-OS clears the customer session before it renders the blocks of a cacheable page, and
 Varnish serves the stored copy to every customer of the same customer group. Add `cacheable="false"` to the blocks
-that show customer data.
+that show customer data on a private page. For data on pages that every visitor sees, use a
+[customer section](/docs/{{version}}/private-content-on-luma) instead.
 
 ### Why does my custom router end in "Front controller reached 100 router match iterations"?
 

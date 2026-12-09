@@ -217,7 +217,8 @@ The full-page cache stores a page under tags, and removes it when an entity with
    (`Magento\CacheInvalidate\Observer\InvalidateVarnishObserver`).
 
 A page is cached only if no block in its layout has `cacheable="false"`. One such block makes the whole page
-uncacheable.
+uncacheable. To show customer data on cached pages, load it as a customer section; see
+[Private content and customer sections](/docs/{{version}}/private-content-on-luma).
 
 To check, request a page twice: the `X-Magento-Cache-Debug` response header changes from `MISS` to `HIT`, and
 after you save an entity whose tag the page carries, it's `MISS` again. When Mage-OS sends the header is described in

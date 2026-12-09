@@ -8,10 +8,11 @@ keywords: Mage-OS, sections.xml, customer data, customer-data.js, section-config
 [TOC]
 
 `etc/frontend/sections.xml` maps storefront actions to customer data sections. Customer data, also called private
-content, holds what differs per visitor, such as the mini cart, the customer name and messages. Pages from the full
-page cache don't contain it; the browser loads it from `/customer/section/load/` and keeps it in local storage. After a
-POST, PUT or DELETE request to an action listed in `sections.xml`, Luma marks the listed sections as outdated and loads
-them again.
+content, holds what differs per visitor, such as the mini cart, the customer name and messages. Pages from the full page
+cache don't contain it; the browser loads it from `/customer/section/load/` and keeps it in local storage. After a POST,
+PUT or DELETE request to an action listed in `sections.xml`, Luma marks the listed sections as outdated and loads them
+again. [Private content and customer sections](/docs/{{version}}/private-content-on-luma) builds a section and shows how
+Luma loads it.
 
 `Magento\Customer\CustomerData\SectionConfigConverter` reads the files. `Magento\Customer\Block\SectionConfig` writes
 the merged list into every storefront page for `Magento_Customer/js/section-config`, which

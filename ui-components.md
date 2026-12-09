@@ -39,7 +39,8 @@ as shown below.
 ## A storefront component step by step
 
 This component greets logged-in customers by first name. It works on pages from the full page cache because the
-name comes from customer data, which Mage-OS loads per visitor with JavaScript.
+name comes from customer data, which Mage-OS loads per visitor with JavaScript (see
+[Private content and customer sections](/docs/{{version}}/private-content-on-luma)).
 
 ### 1. Declare the component in layout XML
 

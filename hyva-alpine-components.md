@@ -163,8 +163,9 @@ of one).
 
 ## Read customer section data
 
-Customer-specific data such as the cart or the customer's name must not end up in the HTML of cached pages. Hyvä
-loads it as customer section data, like Luma, but handles it differently:
+Customer-specific data such as the cart or the customer's name must not end up in the HTML of cached pages.
+[Private content and customer sections](/docs/{{version}}/private-content-on-luma) explains the Luma side and how to
+declare a section. Hyvä loads it as customer section data, like Luma, but handles it differently:
 
 - All sections are loaded together. When the data is available, Hyvä dispatches the `private-content-loaded` event on
   `window`; `event.detail.data` holds one property per section, such as `cart` and `customer`. You can't subscribe

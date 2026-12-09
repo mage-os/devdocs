@@ -82,7 +82,7 @@ You add new elements with `<block>` and `<container>`, and change existing ones 
 
 > **Warning**
 > `cacheable="false"` on a single block makes the whole page uncacheable for the full page cache. Load
-> customer-specific data with JavaScript instead.
+> customer-specific data with JavaScript instead, as a [customer section](/docs/{{version}}/private-content-on-luma).
 
 ## Templates
 
