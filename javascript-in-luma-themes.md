@@ -29,7 +29,7 @@ location:
 | `app/design/frontend/Vendor/theme/Vendor_Module/web/js/notice.js` | `Vendor_Module/js/notice` (replaces the module's file in this theme) |
 
 A module that should run on an element returns a function. Mage-OS calls it with the configuration from the
-template and the element:
+template and the element. `view/frontend/web/js/notice.js` of `Vendor_Module`:
 
 ```javascript
 define([
@@ -62,7 +62,7 @@ trigger `contentUpdated` on it: `$(element).trigger('contentUpdated')`.
 
 ### data-mage-init
 
-The attribute holds a JSON object: module ID (or alias) as key, configuration as value:
+The attribute holds a JSON object: module ID (or alias) as key, configuration as value. In a template of the module:
 
 ```html
 <div class="vendor-notice" data-mage-init='{"Vendor_Module/js/notice": {"message": "Welcome!"}}'>
@@ -70,6 +70,9 @@ The attribute holds a JSON object: module ID (or alias) as key, configuration as
     <button type="button" data-role="close">Close</button>
 </div>
 ```
+
+The block shows "Welcome!", and **Close** hides it. If the module ID is wrong, nothing happens on the page, and the
+browser console shows `Script error for "<module id>"`.
 
 When the configuration comes from PHP, encode it with `json_encode()` and escape it as an attribute:
 
@@ -113,7 +116,9 @@ Inside Knockout templates (`.html` files of UI components), neither of the two r
 there, or a UI component (see [UI components in Luma](/docs/{{version}}/ui-components)).
 
 To read customer data in a module, use `Magento_Customer/js/customer-data`; see
-[Private content and customer sections](/docs/{{version}}/private-content-on-luma).
+[Private content and customer sections](/docs/{{version}}/private-content-on-luma). To send data to a controller,
+with the form key, see
+[Call the endpoint from JavaScript](/docs/{{version}}/storefront-controllers-and-routing#content-call-the-endpoint-from-javascript).
 
 ### Inline scripts and CSP
 
@@ -196,10 +201,21 @@ var config = {
 | `deps` | Modules loaded on every page. Each one costs every page load; prefer initializing modules from templates. |
 | `config.mixins` | Mixins for other modules (see below). |
 
+`map` can also replace a module. With this entry under `'*'`, every module that requires the original gets yours:
+`'Magento_Catalog/js/catalog-add-to-cart': 'Vendor_Module/js/catalog-add-to-cart'`. With the ID of one module as the
+key instead of `'*'`, only that module gets the replacement. A replaced file no longer receives fixes from Mage-OS
+updates, so prefer a mixin when you only change part of a module.
+
 In developer mode, Mage-OS writes the merged file
 (`pub/static/frontend/<Vendor>/<theme>/<locale>/requirejs-config.js`) again on every page request that the full
 page cache doesn't answer. Browsers cache it like every static file, so reload with the browser cache disabled. In
-production mode, run `bin/magento setup:static-content:deploy` after changes.
+production mode, run `bin/magento setup:static-content:deploy` after changes. In the browser console,
+`require.s.contexts._.config` shows the merged configuration that the page uses, including `map` and
+`config.mixins`.
+
+The same goes for your `.js` files. In developer mode, the files in `pub/static` are links to your source files, so a
+change shows after a reload with the browser cache disabled, and a new file is published on its first request. In
+production mode, run `bin/magento setup:static-content:deploy`.
 
 ## Mixins
 
@@ -269,12 +285,14 @@ define([
 });
 ```
 
-Its target is `Magento_Catalog/js/catalog-add-to-cart`; register it under that key in `config.mixins`.
+Save it as `view/frontend/web/js/catalog-add-to-cart-mixin.js`. Its target is
+`Magento_Catalog/js/catalog-add-to-cart`; register it under that key in `config.mixins`.
 
 ## jQuery UI widgets
 
 Many Luma components are jQuery UI widgets, and you can write your own. Define it with `$.widget()` and return the
-constructor; `data-mage-init` then creates the widget on the element with the configuration as options:
+constructor; `data-mage-init` then creates the widget on the element with the configuration as options.
+`view/frontend/web/js/notice-widget.js`:
 
 ```javascript
 define([
@@ -302,7 +320,7 @@ define([
 ```
 
 ```html
-<div class="vendor-notice" data-mage-init='{"Vendor_Module/js/notice": {"closeSelector": ".close"}}'>
+<div class="vendor-notice" data-mage-init='{"Vendor_Module/js/notice-widget": {"closeSelector": ".close"}}'>
     <button type="button" class="close">Close</button>
 </div>
 ```
