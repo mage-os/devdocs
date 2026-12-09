@@ -85,7 +85,8 @@ from `env.php`. Keep the mode in `env.php` only.
 
 ## Settings in env.php
 
-`bin/magento setup:install` writes `app/etc/env.php`. Change it afterwards with `bin/magento setup:config:set` and the
+The installation writes `app/etc/env.php`: `bin/magento install` or `bin/magento setup:install`, which the wizard
+runs. Change it afterwards with `bin/magento setup:config:set` and the
 other commands in the table instead of editing it, because the commands check what you enter. Before
 `setup:config:set` changes an existing value, it asks, for example,
 "Overwrite the existing configuration for backend-frontname?[Y/n]"; `-n` answers yes. It tests the database, cache and

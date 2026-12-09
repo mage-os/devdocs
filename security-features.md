@@ -397,8 +397,8 @@ of `X-Frame-Options` is `x-frame-options` in `app/etc/env.php`; the Admin always
 
 ## Admin URL path
 
-Don't use `admin` as the Admin path. `setup:install` generates a random path when you leave out
-`--backend-frontname`. Change it later with:
+Don't use `admin` as the Admin path. The `bin/magento install` wizard asks for the path and warns if you keep `admin`;
+`setup:install` generates a random path when you leave out `--backend-frontname`. Change it later with:
 
 ```bash
 bin/magento setup:config:set --backend-frontname=shopadmin

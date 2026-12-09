@@ -83,8 +83,9 @@ as your memory allows, ideally larger than the database.
 
 Install OpenSearch 3 from the [OpenSearch downloads](https://opensearch.org/downloads.html) and enable the service.
 Mage-OS 4.1 uses OpenSearch by default. Elasticsearch 8 still works but is deprecated, and Elasticsearch 7 is no longer
-supported. If OpenSearch requires a login, pass `--opensearch-enable-auth=1`, `--opensearch-username` and
-`--opensearch-password` to `bin/magento setup:install`. Don't expose port 9200 to the internet.
+supported. If OpenSearch requires a login, enter the credentials when the `bin/magento install` wizard asks for HTTP
+authentication, or pass `--opensearch-enable-auth=1`, `--opensearch-username` and `--opensearch-password` to
+`bin/magento setup:install`. Don't expose port 9200 to the internet.
 
 ## Web server
 

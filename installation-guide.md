@@ -1,5 +1,5 @@
 ---
-description: Install Mage-OS 4 with Composer and setup:install or the bin/magento install wizard, then set up cron, 2FA and a local Warden environment.
+description: Install Mage-OS 4 with Composer and the bin/magento install wizard, or setup:install in scripts, then set up cron, 2FA and a local Warden store.
 keywords: Mage-OS installation, install Mage-OS, composer create-project, repo.mage-os.org, setup:install, bin/magento install, OpenSearch, Valkey, Redis, cron, two-factor authentication, Warden, sample data
 ---
 
@@ -71,16 +71,76 @@ there. Keep `auth.json` out of version control.
 
 ## Install Mage-OS
 
-There are two ways to install:
+Install Mage-OS with `bin/magento install`, the interactive installer of Mage-OS. It asks the questions one by one,
+detects local services, runs `setup:install` for you, and then sets up cron, the deploy mode, the theme and the
+indexers.
 
-- `bin/magento setup:install` takes every setting as an option. Use it for scripts, servers and repeatable
-  installations.
-- `bin/magento install` is an interactive wizard. It asks the questions one by one, detects local services, and runs
-  `setup:install` for you.
+The wizard has no command-line options and needs a terminal. For scripts, CI pipelines, container builds and AI agents,
+call `bin/magento setup:install` directly: it takes every setting as an option and asks nothing. See
+[Install with setup:install](#content-install-with-setupinstall).
+
+### Install with the wizard
+
+```bash
+bin/magento install
+```
+
+Run it in a terminal, for example in `warden shell`. Without a terminal, as in a script or with `warden env exec -T`, it
+takes the default answers, fails to connect to a database on `localhost`, and keeps asking again
+([#493](https://github.com/mage-os/mageos-magento2/issues/493)). The wizard shows its progress as "[Step 3/21] Database
+Configuration" and asks for:
+
+1. **Environment**: development or production. Development sets developer mode and offers to turn off 2FA at the end.
+2. **Database**: host, name, user, password and table prefix. If it can't connect, it tries to create the database.
+3. **Admin account**: name, email, user name and password.
+4. **Store**: store URL, language, time zone, currency and URL rewrites.
+5. **Admin path**: the Admin URL path. It warns if you keep `admin`.
+6. **Search engine**: it looks for OpenSearch or Elasticsearch on port 9200 of `localhost`, `127.0.0.1`,
+   `opensearch` and `elasticsearch` and offers what it finds, then asks for an index prefix and HTTP authentication.
+7. **Redis**: if it finds Redis on port 6379 of `localhost`, `127.0.0.1` or `redis`, it offers Redis for the sessions,
+   the cache and the page cache (databases 0, 1 and 2). There is no Valkey option; use `setup:install` for Valkey.
+8. **RabbitMQ**: it looks on port 5672 of `localhost`, `127.0.0.1` and `rabbitmq` and offers the `guest` account, or
+   asks for host, port, user, password and virtual host.
+9. **Logging**, **sample data** and **theme**: Hyvä, which asks for your Hyvä credentials, or Luma.
+
+After a summary, it checks that it can write to the project, installs the theme with Composer, asks once more, and
+runs `setup:install`. Then it connects Redis and RabbitMQ, offers to install the cron jobs and to configure SMTP, sets
+the deploy mode, applies the theme, switches the indexers to "Update by Schedule" and, in development, extends the
+Admin session to 7 days. At the end, it prints the storefront and Admin URLs.
+
+> **Warning**
+> The wizard runs `setup:install` with `--cleanup-database`: it drops all tables in the database you enter.
+
+If you cancel or the installation fails, the wizard saves your answers without the passwords in
+`var/.mageos-install-config.json`. The next `bin/magento install` offers to resume. Add `-vvv` to see the
+`setup:install` command it runs.
+
+Known issues of the wizard in Mage-OS 4.0.0 and 4.1.0:
+
+- **Hyvä** ([mage-os/mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)): the wizard writes the
+  Hyvä project key as the Composer user name in `auth.json`, so `composer require hyva-themes/magento2-default-theme`
+  fails with "Authentication Error". The wizard then asks "Hyva installation failed. Continue without Hyva theme?" and
+  installs with Luma. Install Hyvä afterwards with the
+  [Composer instructions from Hyvä](https://docs.hyva.io/hyva-themes/getting-started/index.html#installing-hyva-theme-with-composer):
+  their `composer config` commands replace the entries the wizard wrote.
+- **Search engine and 2FA** ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)):
+  if it finds no search engine, the wizard offers Elasticsearch 7, which `setup:install` rejects; choose OpenSearch.
+  Its step that turns off 2FA prints "Could not disable 2FA automatically" and suggests a command that fails as well.
+  2FA stays on; turn it off as shown in "Turn off 2FA on a development machine" below.
+- **Theme message** ([mage-os/mageos-magento2#494](https://github.com/mage-os/mageos-magento2/issues/494)): when the
+  theme installation fails, the last screen still says "Hyva theme has been installed". Check the theme under **Content
+  > Design > Configuration**.
+- **Document root** ([mage-os/mageos-magento2#495](https://github.com/mage-os/mageos-magento2/issues/495)): the wizard
+  always reports the project root as the document root, also when the web server serves `pub/`.
+- **`env.php` backup** ([mage-os/mageos-magento2#496](https://github.com/mage-os/mageos-magento2/issues/496)): the
+  backup of an existing `env.php` holds the same credentials and isn't in `.gitignore.sample`. Delete it or move it out
+  of the project.
 
 ### Install with setup:install
 
-This command connects the database, OpenSearch and Valkey, and creates the first Admin user. It stores the cache in
+`setup:install` installs without questions, so it works in scripts and without a terminal. Use it as well when you need
+Valkey, which the wizard doesn't offer. This command connects the database, OpenSearch and Valkey, and creates the
+first Admin user. It stores the cache in
 Valkey database 0, the page cache in database 1 and the sessions in database 2:
 
 ```bash
@@ -171,63 +231,6 @@ bin/magento cache:flush
 Mage-OS uses HTTPS for the storefront and the Admin by default. `web/seo/use_rewrites` removes `index.php` from the
 URLs; the web server must then use the rewrite rules from `nginx.conf.sample` or `.htaccess`. Without the locale
 settings, the store uses `en_US`, `America/Los_Angeles` and US dollars.
-
-### Install with the wizard
-
-```bash
-bin/magento install
-```
-
-Run it in a terminal, for example in `warden shell`. Without a terminal, as in a script or with `warden env exec -T`, it
-takes the default answers, fails to connect to a database on `localhost`, and keeps asking again
-([#493](https://github.com/mage-os/mageos-magento2/issues/493)). The wizard shows its progress as "[Step 3/21] Database
-Configuration" and asks for:
-
-1. **Environment**: development or production. Development sets developer mode and offers to turn off 2FA at the end.
-2. **Database**: host, name, user, password and table prefix. If it can't connect, it tries to create the database.
-3. **Admin account**: name, email, user name and password.
-4. **Store**: store URL, language, time zone, currency and URL rewrites.
-5. **Admin path**: the Admin URL path. It warns if you keep `admin`.
-6. **Search engine**: it looks for OpenSearch or Elasticsearch on port 9200 of `localhost`, `127.0.0.1`,
-   `opensearch` and `elasticsearch` and offers what it finds, then asks for an index prefix and HTTP authentication.
-7. **Redis**: if it finds Redis on port 6379 of `localhost`, `127.0.0.1` or `redis`, it offers Redis for the sessions,
-   the cache and the page cache (databases 0, 1 and 2). There is no Valkey option; use `setup:install` for Valkey.
-8. **RabbitMQ**: it looks on port 5672 of `localhost`, `127.0.0.1` and `rabbitmq` and offers the `guest` account, or
-   asks for host, port, user, password and virtual host.
-9. **Logging**, **sample data** and **theme**: Hyvä, which asks for your Hyvä credentials, or Luma.
-
-After a summary, it checks that it can write to the project, installs the theme with Composer, asks once more, and
-runs `setup:install`. Then it connects Redis and RabbitMQ, offers to install the cron jobs and to configure SMTP, sets
-the deploy mode, applies the theme, switches the indexers to "Update by Schedule" and, in development, extends the
-Admin session to 7 days. At the end, it prints the storefront and Admin URLs.
-
-> **Warning**
-> The wizard runs `setup:install` with `--cleanup-database`: it drops all tables in the database you enter.
-
-If you cancel or the installation fails, the wizard saves your answers without the passwords in
-`var/.mageos-install-config.json`. The next `bin/magento install` offers to resume. Add `-vvv` to see the
-`setup:install` command it runs.
-
-Known issues of the wizard in Mage-OS 4.0.0 and 4.1.0:
-
-- **Hyvä** ([mage-os/mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)): the wizard writes
-  the Hyvä project key as the Composer user name in `auth.json`, so
-  `composer require hyva-themes/magento2-default-theme` fails with "Authentication Error". The wizard then asks
-  "Hyva installation failed. Continue without Hyva theme?" and installs with Luma. Install Hyvä afterwards with the
-  [Composer instructions from Hyvä](https://docs.hyva.io/hyva-themes/getting-started/index.html#installing-hyva-theme-with-composer):
-  their `composer config` commands replace the entries the wizard wrote.
-- **Search engine and 2FA** ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)):
-  if it finds no search engine, the wizard offers Elasticsearch 7, which `setup:install` rejects; choose OpenSearch.
-  Its step that turns off 2FA prints "Could not disable 2FA automatically" and suggests a command that fails as well.
-  2FA stays on; turn it off as shown in "Turn off 2FA on a development machine" below.
-- **Theme message** ([mage-os/mageos-magento2#494](https://github.com/mage-os/mageos-magento2/issues/494)): when the
-  theme installation fails, the last screen still says "Hyva theme has been installed". Check the theme under **Content
-  > Design > Configuration**.
-- **Document root** ([mage-os/mageos-magento2#495](https://github.com/mage-os/mageos-magento2/issues/495)): the wizard
-  always reports the project root as the document root, also when the web server serves `pub/`.
-- **`env.php` backup** ([mage-os/mageos-magento2#496](https://github.com/mage-os/mageos-magento2/issues/496)): the
-  backup of an existing `env.php` holds the same credentials and isn't in `.gitignore.sample`. Delete it or move it out
-  of the project.
 
 ## Set file ownership and permissions
 
@@ -380,8 +383,12 @@ warden env exec -T php-fpm rsync -a /tmp/mageos/ /var/www/html/
 warden env exec -T php-fpm rm -rf /tmp/mageos
 ```
 
-Install Mage-OS with the Warden service names as hosts. The database `magento` and the user `magento` with the
-password `magento` already exist:
+To install with the wizard, open `warden shell` and run `bin/magento install`. Enter `db` as the database host and
+`magento` as the database name, user and password; the wizard finds OpenSearch, Redis and RabbitMQ under their Warden
+service names. It doesn't find Valkey, which Warden runs as the service `valkey`, and has no Valkey option.
+
+For Valkey, and in scripts or AI agents, install with `setup:install` and the Warden service names as hosts. The
+database `magento` and the user `magento` with the password `magento` already exist:
 
 ```bash
 warden env exec -T php-fpm bin/magento setup:install \
@@ -475,11 +482,11 @@ These bugs affect the installation in Mage-OS 4.0.0 and 4.1.0. The list of all k
 
 ## Frequently asked questions
 
-### Which Mage-OS release does composer create-project install?
+### Should I install with bin/magento install or setup:install?
 
-The latest release in `https://repo.mage-os.org/`. Composer prints it, and `bin/magento --version` shows it together
-with the Magento release it's based on. To install an older release, add the version to the package name, for example
-`mage-os/project-community-edition=4.0.0`.
+Use `bin/magento install` when you install in a terminal: it asks for each setting, finds local services, and also sets
+up cron, the deploy mode, the theme and the indexers. Use `bin/magento setup:install` in scripts, CI pipelines and
+container builds, and for Valkey: the wizard has no options, needs a terminal, and doesn't offer Valkey.
 
 ### Do I need Adobe or Magento Marketplace access keys to install Mage-OS?
 

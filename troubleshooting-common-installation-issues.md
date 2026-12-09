@@ -253,9 +253,9 @@ modules when it starts. Some of them, including commands that ship with Mage-OS 
 configuration while they're created, which fails while the database is empty
 ([mageos-magento2#446](https://github.com/mage-os/mageos-magento2/issues/446)). This happens when you install into a
 new, empty database and the `app/etc/env.php` of an earlier installation is still there: every command fails,
-`setup:install` included. Back up the old configuration outside the checkout before the new installation. Run these
-commands as the file owner, with a home directory outside the project. The backup contains credentials and the
-encryption key.
+`bin/magento install` and `setup:install` included. Back up the old configuration outside the checkout before the new
+installation. Run these commands as the file owner, with a home directory outside the project. The backup contains
+credentials and the encryption key.
 
 ```bash
 backup_dir=$(mktemp -d "$HOME/mage-os-config.XXXXXXXX") &&
@@ -263,9 +263,9 @@ backup_dir=$(mktemp -d "$HOME/mage-os-config.XXXXXXXX") &&
     rm app/etc/env.php
 ```
 
-Keep the backup path for recovery. Run `setup:install` against the new, empty database to create its own
-`app/etc/env.php`. If you return to the previous installation and its database, restore its configuration with
-`install -m 600 "$backup_dir/env.php" app/etc/env.php`.
+Keep the backup path for recovery. Install against the new, empty database with `bin/magento install` or
+`setup:install`; either creates its own `app/etc/env.php`. If you return to the previous installation and its database,
+restore its configuration with `install -m 600 "$backup_dir/env.php" app/etc/env.php`.
 
 In developer mode, the error stops every command. In default and production mode, `bin/magento` logs it to
 `var/log/system.log` and runs without the module commands, so the command you call may be missing.

@@ -47,8 +47,8 @@ composer check-platform-reqs --no-dev
 ```
 
 Every line must say `success`. For `ctype` and `mbstring`, Composer also accepts the Symfony polyfills ("success
-provided by symfony/polyfill-mbstring"), but `bin/magento setup:install` checks the extensions PHP has loaded and stops
-when one of them is missing, so install both as real extensions.
+provided by symfony/polyfill-mbstring"), but the installation (`setup:install`, which the `bin/magento install` wizard
+runs) checks the extensions PHP has loaded and stops when one of them is missing, so install both as real extensions.
 
 Optional extensions: `opcache`, which every production server should run; `imagick`, which `mage-os/framework`
 suggests as an alternative image adapter to `gd`; and `redis` and `igbinary`, described in

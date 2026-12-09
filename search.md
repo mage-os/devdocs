@@ -23,8 +23,9 @@ when you upgrade.
 
 ### During installation
 
-Pass the connection to `bin/magento setup:install`. The interactive `bin/magento install` wizard asks for the
-same settings. Each option is stored in a configuration path in the `catalog/search` group:
+The `bin/magento install` wizard looks for OpenSearch on port 9200 and asks for the host, index prefix and HTTP
+authentication. In scripts, pass the connection to `bin/magento setup:install` instead. Each option is stored in a
+configuration path in the `catalog/search` group:
 
 | Install option | Config path | Admin field |
 |----------------|-------------|-------------|
