@@ -169,9 +169,7 @@ Catch the exceptions you can recover from in the handler, and publish the messag
 
 ## communication.xml
 
-### config
-
-The root element. Contains `topic` elements.
+The root element `config` contains `topic` elements.
 
 ### topic
 
@@ -197,9 +195,7 @@ A consumer without a `handler` attribute in `queue_consumer.xml` uses the handle
 
 ## queue_publisher.xml
 
-### config
-
-The root element. Contains one or more `publisher` elements.
+The root element `config` contains one or more `publisher` elements.
 
 ### publisher
 
@@ -220,9 +216,7 @@ to the exchange `magento` of the default connection.
 
 ## queue_topology.xml
 
-### config
-
-The root element. Contains `exchange` elements.
+The root element `config` contains `exchange` elements.
 
 ### exchange
 
@@ -252,9 +246,7 @@ A `binding` can contain an `arguments` element. `arguments` contains `argument` 
 
 ## queue_consumer.xml
 
-### config
-
-The root element. Contains `consumer` elements.
+The root element `config` contains `consumer` elements.
 
 ### consumer
 
