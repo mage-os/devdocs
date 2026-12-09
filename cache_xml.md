@@ -61,8 +61,9 @@ class Type extends TagScope
 
 `TYPE_IDENTIFIER` must match the `name` in `cache.xml`. `FrontendPool::get()` wraps the cache storage in
 `Magento\Framework\App\Cache\Type\AccessProxy`: while the type is disabled, `load()` returns `false` and
-`save()` stores nothing. `TagScope` adds `CACHE_TAG` to every entry, so cleaning the type removes only its own
-entries.
+`save()` stores nothing. If `TYPE_IDENTIFIER` and `name` differ, the proxy checks the status of a type that doesn't
+exist, so nothing is ever cached, even after `cache:enable vendor_module`. `TagScope` adds `CACHE_TAG` to every
+entry, so cleaning the type removes only its own entries.
 
 ## Reference
 
@@ -95,6 +96,14 @@ bin/magento cache:flush
 bin/magento cache:enable vendor_module
 bin/magento cache:status
 ```
+
+Every environment needs this step. A type that `cache_types` in `app/etc/env.php` doesn't list as enabled counts as
+disabled, so the code runs uncached without an error. Run `cache:enable vendor_module` in the deployment once, or add
+`'vendor_module' => 1` under `cache_types` in `env.php`.
+
+Use a type of your own when merchants or deployments should see, clean or disable your entries separately. For a few
+entries, the shared `Magento\Framework\App\CacheInterface` with a tag of your own is enough, as shown in
+[Performance best practices](/docs/{{version}}/performance-best-practices#content-cache-expensive-results).
 
 Inject the type class wherever you need it. `RateClient` stands for your own API client:
 
@@ -136,7 +145,16 @@ class RateProvider
 ```
 
 To empty only this type, run `bin/magento cache:clean vendor_module`, refresh it in **Cache Management**, or
-call `$this->cache->clean()`.
+call `$this->cache->clean()`. To remove some entries only, pass tags as the third argument of `save()`, for example
+`['VENDOR_MODULE_EUR']`, and clean them with
+`$this->cache->clean(\Magento\Framework\Cache\CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG, ['VENDOR_MODULE_EUR'])`;
+`TagScope` limits the cleaning to entries of this type.
+
+When data changes that cached entries depend on, core code often marks the type as invalidated instead of cleaning it:
+`Magento\Framework\App\Cache\TypeListInterface::invalidate('vendor_module')`. **Cache Management** then shows the
+type as "Invalidated" until an admin refreshes it. **Flush Magento Cache** and **Flush Cache Storage** clean the type as
+well; [Cache management](/docs/{{version}}/cache-management#content-manage-the-cache-on-the-command-line) explains the
+difference.
 
 ## Related pages
 
