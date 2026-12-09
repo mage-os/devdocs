@@ -482,8 +482,9 @@ The rule that follows:
 - **Don't rely on a newer patch version than the one Mage-OS replaces.** The `replace` entry names an exact version,
   not the Mage-OS version: `mage-os/module-catalog` 4.1.0 replaces `magento/module-catalog` 104.0.9, so
   `^104.0.10` can't be satisfied until Mage-OS publishes a release that replaces a newer one.
-- **Avoid `magento/product-community-edition` as a requirement.** It resolves on Mage-OS 4.0.0 and 4.1.0, whose product
-  packages replace 2.4.9, but the package metadata of Mage-OS 3.6.0 and earlier has no such `replace` entry. On a
+- **Avoid `magento/product-community-edition` as a requirement.** It resolves on Mage-OS 4.1.0, whose product package
+  replaces 2.4.9. Earlier releases, 4.0.0 included, have no such `replace` entry. On those, the requirement goes through
+  the alias metapackage `magento/product-community-edition` 2.4.9, which requires the latest Mage-OS release. On a
   project pinned to `mage-os/product-community-edition` `3.6.0`, Composer reported `magento/product-community-edition
   2.4.9 requires mage-os/product-community-edition 4.1.0 -> found mage-os/product-community-edition[4.1.0] but it
   conflicts with your root composer.json require (3.6.0)`. Require the modules you need instead.

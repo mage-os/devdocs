@@ -1,17 +1,16 @@
 ---
-description: Learn how Mage-OS versions are numbered, which releases receive security fixes, when security releases ship, and how to upgrade to the latest release.
-keywords: Mage-OS versions, supported versions, version support policy, release cycle, security releases, end of support, Mage-OS upgrade, system requirements
+description: Every Mage-OS release with its Magento Open Source base and PHP versions, which release gets fixes, and an upgrade procedure tested on a store.
+keywords: Mage-OS versions, Mage-OS releases, Magento Open Source base, supported versions, security releases, Mage-OS upgrade, composer require-commerce, rollback
 ---
 # Versions and updates
 
 [TOC]
 
-## Introduction
+Mage-OS fixes only its latest release, so you upgrade often. This page lists every release with its Magento Open Source
+base and PHP versions, explains the version numbers, and gives an upgrade procedure that was run on a test store,
+with the checks before and after it and the way back.
 
-This page explains how Mage-OS numbers its releases, which releases receive security fixes, and how to keep your
-installation up to date.
-
-## Versioning
+## Version numbers
 
 Mage-OS releases use `MAJOR.MINOR.PATCH` version numbers. The part that changes tells you what to expect from a
 release:
@@ -22,10 +21,55 @@ release:
 | Minor        | `3.6.0` | Security patches and compatibility updates                       | After each upstream security release          |
 | Patch        | `2.2.1` | Critical fixes that can't wait for the next minor release         | As needed                                     |
 
-Every Mage-OS release is built on a Magento Open Source release. For example, Mage-OS 4.1.0 is based on Magento Open
-Source 2.4.9.
+Every `mage-os/*` package carries the release number: `mage-os/framework` 4.1.0 belongs to Mage-OS 4.1.0. Each package
+replaces its `magento/*` counterpart at one fixed version, `magento/framework` 103.0.9 in this case, so an extension
+that requires `magento/*` packages installs on Mage-OS.
+[Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os) explains what an extension
+should require.
 
-## Supported Versions
+## Releases
+
+| Mage-OS | Released | Magento Open Source base | PHP |
+|---------|----------|--------------------------|-----|
+| 4.1.0 | 2026-12-01 | 2.4.9 | 8.3, 8.4, 8.5 |
+| 4.0.0 | 2026-10-30 | 2.4.9 | 8.3, 8.4, 8.5 |
+| 3.6.0 | 2026-10-14 | 2.4.9 | 8.3, 8.4, 8.5 |
+| 3.5.0 | 2026-09-08 | 2.4.9 | 8.3, 8.4, 8.5 |
+| 3.4.0 | 2026-08-11 | 2.4.9 | 8.3, 8.4, 8.5 |
+| 3.3.0 | 2026-08-05 | 2.4.9 | 8.3, 8.4, 8.5 |
+| 3.2.0 | 2026-07-14 | 2.4.9 | 8.3, 8.4, 8.5 |
+| 3.1.0 | 2026-06-18 | 2.4.9 | 8.3, 8.4, 8.5 |
+| 3.0.0 | 2026-05-19 | 2.4.9 | 8.3, 8.4, 8.5 |
+| 2.3.0 | 2026-05-14 | 2.4.8-p5 | 8.2, 8.3, 8.4 |
+| 2.2.2 | 2026-04-16 | 2.4.8-p4 | 8.2, 8.3, 8.4 |
+| 2.2.1 | 2026-03-18 | 2.4.8-p4 | 8.2, 8.3, 8.4 |
+| 2.2.0 | 2026-03-11 | 2.4.8-p4 | 8.2, 8.3, 8.4 |
+| 2.1.0 | 2026-01-20 | 2.4.8-p3 | 8.2, 8.3, 8.4 |
+| 2.0.0 | 2025-10-16 | 2.4.8-p3 | 8.2, 8.3, 8.4 |
+| 1.3.1 | 2025-09-11 | 2.4.8-p2 | 8.2, 8.3, 8.4 |
+| 1.3.0 | 2025-08-15 | 2.4.8-p2 | 8.2, 8.3, 8.4 |
+| 1.2.0 | 2025-06-17 | 2.4.8-p1 | 8.2, 8.3, 8.4 |
+| 1.1.1 | 2025-04-23 | 2.4.8 | 8.2, 8.3, 8.4 |
+| 1.1.0 | 2025-04-15 | 2.4.8 | 8.2, 8.3, 8.4 |
+| 1.0.6 | 2025-02-13 | 2.4.7-p4 | 8.1, 8.2, 8.3 |
+| 1.0.5 | 2024-11-05 | 2.4.7-p3 | 8.1, 8.2, 8.3 |
+| 1.0.4 | 2024-08-20 | 2.4.7-p2 | 8.1, 8.2, 8.3 |
+| 1.0.3 | 2024-07-23 | 2.4.7-p1 | 8.1, 8.2, 8.3 |
+| 1.0.2 | 2024-07-18 | 2.4.6-p3 | 8.1, 8.2, 8.3 |
+| 1.0.1 | 2023-10-10 | 2.4.6-p3 | 8.1, 8.2 |
+| 1.0.0 | 2023-10-09 | 2.4.6-p2 | 8.1, 8.2 |
+
+Where the columns come from:
+
+- **Released** is the date of the release tag in [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2).
+- **Magento Open Source base** comes from the `magento/*` versions that the release's packages replace, as on the
+  migration page. The package metadata of 1.0.2 names 2.4.7-p1, but its packages replace the 2.4.6-p3 versions.
+- **PHP** is the `php` requirement of `mage-os/product-community-edition` on `repo.mage-os.org`.
+
+[System requirements](/docs/{{version}}/system-requirements) lists the database, search, cache and queue versions of
+the current release.
+
+## Supported versions
 
 Mage-OS is maintained by a community-run nonprofit organization. It provides security patches and updates for the
 **latest release only**. Older releases receive no fixes, so upgrade promptly to keep your store secure.
@@ -36,33 +80,37 @@ is out, the previous major version receives no more fixes. Plan for a major upgr
 The [releases page](https://mage-os.org/product/releases) lists the latest release and the release notes of every
 version. The [roadmap](https://mage-os.org/product/roadmap) shows what's planned next.
 
-## Security Releases
+## Security releases
 
 Adobe publishes security patches for Magento Open Source on the second Tuesday of each month. Mage-OS usually publishes
 a matching minor release within days. Critical vulnerabilities are fixed in an emergency patch release when needed.
 
 To report a vulnerability, see [Reporting security issues](/docs/{{version}}/reporting-security-issues).
 
-## System Requirements
-
-Major releases can raise the system requirements, so check them before you upgrade. The
-[system requirements page](https://mage-os.org/get-started/system-requirements) always lists the requirements of the
-latest release.
-
-## Checking Your Version
-
-Run this command in your project root to see which version is installed:
+## Check your version
 
 ```bash
-composer show mage-os/product-community-edition
+bin/magento --version
 ```
 
-The `versions` line shows the installed version.
+```text
+Mage-OS CLI 4.1.0 (based on Magento 2.4.9)
+```
 
-## Upgrading
+The command prints the Mage-OS release and the Magento Open Source release it is based on.
+`composer show mage-os/product-community-edition` prints the same release in its `versions` line.
 
-Back up your database and files before you upgrade, and test the upgrade in a staging environment first. Before a major
-upgrade, also read the release notes for breaking changes and check the system requirements.
+## Before you upgrade
+
+- **Back up** the database and the files, at least `composer.json`, `composer.lock`, `app/etc/config.php` and
+  `app/etc/env.php`, and test the upgrade in a staging environment first.
+- **Check the system requirements** of the target release. A major release can raise them: 3.0.0 dropped PHP 8.2, so a
+  store on PHP 8.2 needs a PHP upgrade before it can move from 2.3.0 to 3.0.0 or later.
+- **Read the release notes** on the [releases page](https://mage-os.org/product/releases) before a major upgrade.
+- **Preview the Composer changes.** After the `require-commerce` step below, `composer update --dry-run` shows what
+  would change and stops with a `Problem` section when an extension doesn't allow the new versions.
+
+## Upgrade
 
 Projects created from the Mage-OS project template pin exact versions in `composer.json`: the product package, the
 plugins `mage-os/composer-root-update-plugin` and `mage-os/composer-dependency-version-audit-plugin`, and under
@@ -81,6 +129,10 @@ bin/magento cache:flush
 bin/magento maintenance:disable
 ```
 
+`setup:di:compile` and `setup:static-content:deploy` are needed in production mode. In developer mode the store builds
+both on demand, so you can leave them out. To upgrade a production store without a long maintenance window, build the
+code before you switch, as described in [Deploying to production](/docs/{{version}}/production-deployment).
+
 This upgrade from 4.0.0 to 4.1.0 ran on a developer-mode test store with 1,200 products. Every command succeeded, and
 afterwards `bin/magento --version` printed `Mage-OS CLI 4.1.0 (based on Magento 2.4.9)`. Before `setup:upgrade` and
 `cache:flush` it still printed 4.0.0. Two shortcuts failed on that store:
@@ -92,5 +144,61 @@ afterwards `bin/magento --version` printed `Mage-OS CLI 4.1.0 (based on Magento 
   because the root update plugin and the two `require-dev` packages are root requirements of their own. Run the full
   `composer update`. It also updates the other packages within their constraints, which is why you test it first.
 
-`require-commerce` rewrites `composer.json` with four-space indentation. The content stays the same apart from the
-versions.
+For a major upgrade, the Composer part was checked on a new 3.6.0 project, up to a dry run. `require-commerce` set the
+five pins to 4.1.0 and also added `inchoo/magento-bricklayer`, which the 4.x project template has in `require-dev`.
+`composer update --dry-run` then resolved with 37 installs, 362 updates and 2 removals. `setup:upgrade` wasn't run on
+that project.
+
+`require-commerce` rewrites `composer.json` with four-space indentation. Apart from that it changes only the versions
+and what the project template of the new release changed.
+
+## After the upgrade
+
+```bash
+bin/magento --version
+bin/magento setup:db:status
+```
+
+The first command prints the new release. The second prints `All modules are up to date.` when `setup:upgrade` has
+applied every schema and data change. Then open the storefront and the Admin, and run your own tests.
+
+## Roll back
+
+To go back to the previous release, restore it in this order:
+
+1. Put back `composer.json`, `composer.lock` and `app/etc/config.php` from the backup.
+2. Run `composer install`, so that `vendor/` matches the restored lock file. Restoring the two Composer files doesn't
+   change `vendor/`.
+3. Import the database backup.
+4. Run `bin/magento setup:upgrade` and `bin/magento cache:flush`.
+
+Keep that order. A `setup:upgrade` that runs after the database import but before `composer install` applies the schema
+and data patches of the newer release to the restored database again.
+
+## Frequently asked questions
+
+### Which Magento Open Source release is my Mage-OS release based on?
+
+`bin/magento --version` prints both, for example `Mage-OS CLI 4.1.0 (based on Magento 2.4.9)`. The release table above
+lists the base of every release.
+
+### Can I skip releases when I upgrade?
+
+Yes. `require-commerce` takes the target release, and Composer moves every package straight to it. In a dry run, a new
+3.6.0 project resolved directly to 4.1.0. Check the system requirements of the target release first.
+
+### Why does composer update fail after composer require mage-os/product-community-edition?
+
+The project template pins the two Composer plugins and two `require-dev` packages to the same release as the product
+package. `composer require` changes only the product line, so the old pins conflict with it. Use
+`composer require-commerce`, which updates all of them.
+
+### Does an older release still get security fixes?
+
+No. Mage-OS fixes only the latest release, including across major versions. Upgrade to the latest release to get a fix.
+
+### What can a minor release change for my extensions?
+
+A minor release brings fixes and keeps the system requirements of its major release. 4.1.0, for example, has the same
+packages, PHP versions and Magento Open Source base as 4.0.0. Bundled modules can still change: in 4.1.0, RMA 2.6 gives
+its email sender a new constructor argument. Run your tests after every upgrade.
