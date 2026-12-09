@@ -47,13 +47,18 @@ Admin URLs have the form `https://example.com/<admin path>/<frontName>/<controll
 `app/etc/env.php`. `bin/magento info:adminuri` prints it, and `bin/magento setup:config:set --backend-frontname=<path>`
 changes it. See [routes.xml](/docs/{{version}}/routes_xml) for the attributes.
 
+`before="Magento_Backend"` follows the core modules. On a route with its own front name it changes nothing, because
+`Magento_Backend` isn't in that route. It matters when a module adds controllers to the `adminhtml` route; see
+[Add controllers to an existing route](/docs/{{version}}/routes_xml#content-add-controllers-to-an-existing-route).
+
 ## Controllers
 
 An Admin controller extends `Magento\Backend\App\Action` and implements one interface per HTTP method it answers,
 for example `Magento\Framework\App\Action\HttpGetActionInterface` and `HttpPostActionInterface`. Requests with any
-other method get a 404 response. Before `execute()` runs, Mage-OS checks that the Admin user is logged in and
-that their role grants the ACL resource in `ADMIN_RESOURCE`. If it doesn't, the user gets the page "Sorry, you need
-permissions to view this content." with HTTP status 403.
+other method get a 404 response, and the reason ("cannot be accessed with POST method") is logged at debug level, so
+it shows up in `var/log/debug.log` only while debug logging is on. Before `execute()` runs, Mage-OS checks that the
+Admin user is logged in and that their role grants the ACL resource in `ADMIN_RESOURCE`. If it doesn't, the user gets
+the page "Sorry, you need permissions to view this content." with HTTP status 403.
 
 > **Warning**
 > Always set `ADMIN_RESOURCE`. The inherited value is `Magento_Backend::admin`, which every Admin user has, so a
@@ -145,7 +150,11 @@ class Save extends Action implements HttpPostActionInterface
 
 `setPath('*/*/')` redirects to the same route and controller with the default action, `index`. The redirect and
 message objects come from the parent class, along with `resultFactory` and `getRequest()`. Other dependencies are
-constructor arguments after `Context`.
+constructor arguments after `Context`. On an error, this short version loses what the user entered;
+[Admin grids and forms](/docs/{{version}}/admin-grids-and-forms#content-save-controller) keeps it with
+`DataPersistorInterface` and returns to the form.
+
+The logged-in Admin user is `Magento\Backend\Model\Auth\Session::getUser()`, a `Magento\User\Model\User` or `null`.
 
 ## ACL resources
 
@@ -295,3 +304,9 @@ After adding or changing Admin XML files, run `bin/magento cache:flush`. New con
 - [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms)
 - [Layout XML](/docs/{{version}}/layout_xml)
 - [Database access and ORM](/docs/{{version}}/database-access-and-orm)
+- [MageOS_AdminActivityLog (audit log)](/docs/{{version}}/mage-os-module-admin-activity-log): records Admin actions;
+  [adminactivity.xml](/docs/{{version}}/adminactivity_xml) adds your own entities
+- [MageOS_PasskeyAuth (passkeys)](/docs/{{version}}/mage-os-module-passkey-auth): a passkey provider for Admin
+  two-factor authentication
+- [Admin theme switcher and the M137 Admin theme](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher): a second
+  Admin theme, and child themes for your own Admin CSS and templates
