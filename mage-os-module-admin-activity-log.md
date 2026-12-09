@@ -133,6 +133,8 @@ web API route and no GraphQL schema.
 
 Three things are needed: an `etc/adminactivity.xml` in your module (merged with the module's own file, validated by
 `etc/adminactivity.xsd`), a model entry in the allowlist of `ModelResolver`, and an existing `configpath` constant.
+Every element, and what a second file can and can't change, is in
+[adminactivity.xml](/docs/{{version}}/adminactivity_xml).
 
 - The `ModelResolver` only creates models that are listed under its `modelFactories` argument. Without the entry,
   `ModelResolver::getModel()` throws `Class "..." is not in the allowed model classes list`.

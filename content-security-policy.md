@@ -179,7 +179,8 @@ stock Luma storefront in restrict mode printed no console error on the product p
 
 ## Allow a host or a hash
 
-Declare the external hosts that your module needs in `etc/csp_whitelist.xml`:
+Declare the external hosts that your module needs in `etc/csp_whitelist.xml`.
+[csp_whitelist.xml](/docs/{{version}}/csp_whitelist_xml) lists its elements and policies:
 
 ```xml
 <?xml version="1.0"?>

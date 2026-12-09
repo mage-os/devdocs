@@ -88,6 +88,7 @@ ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR_
 ```
 
 Leave out the `setup_version` attribute. Modules that use declarative schema and patches don't need it.
+[module.xml](/docs/{{version}}/module_xml) lists every element and how the load order is computed.
 
 ### composer.json
 

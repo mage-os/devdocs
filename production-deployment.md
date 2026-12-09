@@ -113,8 +113,9 @@ bin/magento setup:upgrade --keep-generated -n
 ```
 
 The command checks the connection before it saves anything. Once `queue/amqp` is set in `env.php`, RabbitMQ is the
-default connection for message queues; without it, the queues use the database. `setup:upgrade` creates the
-exchanges and queues in RabbitMQ.
+default connection for message queues; without it, the queues use the database. `setup:upgrade` creates the exchanges
+and queues in RabbitMQ. [Message queue XML](/docs/{{version}}/message_queue_xml) describes how modules declare their
+queues and consumers.
 
 By default, `bin/magento cron:run` starts the queue consumers. To run them under a process manager instead, start each
 one with `bin/magento queue:consumers:start <consumer>` and set `cron_consumers_runner` > `cron_run` to `false` in

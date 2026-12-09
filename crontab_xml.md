@@ -19,7 +19,7 @@ after a change. Only files named `crontab.xml` are read; a file with any other n
 - Path: `<module>/etc/crontab.xml`. There are no area-specific variants.
 - Files are merged by group `id` and, inside a group, by job `name`. To change a job of another module,
   repeat its group and job with all required attributes in a module that loads after it (`<sequence>` in
-  `module.xml`).
+  [module.xml](/docs/{{version}}/module_xml)).
 - Schema: `urn:magento:module:Magento_Cron:etc/crontab.xsd`.
 
 ## Example

@@ -7,7 +7,10 @@ keywords: Mage-OS, system.xml, store configuration, section, group, field, sourc
 
 [TOC]
 
-`system.xml` adds tabs, sections, groups and fields to **Stores > Configuration** in the Admin. `Magento\Config\Model\Config\Structure` reads it. Saved values are stored in the `core_config_data` table, and the default values come from the module's `etc/config.xml`. The structure is cached in the `config` cache, so run `bin/magento cache:clean config` after a change.
+`system.xml` adds tabs, sections, groups and fields to **Stores > Configuration** in the Admin.
+`Magento\Config\Model\Config\Structure` reads it. Saved values are stored in the `core_config_data` table, and the
+default values come from the module's [etc/config.xml](/docs/{{version}}/config_xml). The structure is cached in the
+`config` cache, so run `bin/magento cache:clean config` after a change.
 
 ## Location and merging
 

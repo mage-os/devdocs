@@ -97,8 +97,9 @@ configuration section that `Magento_Shipping` declares:
 ### Defaults in config.xml
 
 Each carrier keeps its settings under `carriers/<carrier code>/`. This configuration is also how Mage-OS finds the
-carrier: for every rate request, it goes through the entries under `carriers`, skips those whose `active` flag isn't
-set for the store, and creates the class named in `model`. `etc/config.xml`:
+carrier: for every rate request, it goes through the entries under `carriers`, skips those whose `active` flag isn't set
+for the store, and creates the class named in `model`. [config.xml](/docs/{{version}}/config_xml) describes the file.
+`etc/config.xml`:
 
 ```xml
 <?xml version="1.0"?>

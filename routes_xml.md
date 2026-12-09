@@ -151,7 +151,9 @@ Child of `route`. Has no content. Mage-OS searches the modules of a route in ord
 | `before` | no | Module name. Search this module before the named one. If the named module isn't in the list, this module goes first. |
 | `after` | no | Module name. Search this module after the named one. If the named module isn't in the list, this module goes last. |
 
-`before` and `after` only see modules whose `routes.xml` was read before yours, so add the named module to the `<sequence>` in your `module.xml`. Without it, `after` can put your module in front of the named one.
+`before` and `after` only see modules whose `routes.xml` was read before yours, so add the named module to the
+`<sequence>` in your [module.xml](/docs/{{version}}/module_xml). Without it, `after` can put your module in front of the
+named one.
 
 ## Add controllers to an existing route
 

@@ -169,7 +169,8 @@ loads it as customer section data, like Luma, but handles it differently:
   `window`; `event.detail.data` holds one property per section, such as `cart` and `customer`. You can't subscribe
   to a single section, and there are no KnockoutJS observables.
 - After your own Ajax POST request, dispatch `reload-customer-section-data` on `window`. Hyvä then loads fresh data
-  if the private content version changed, and dispatches `private-content-loaded` again.
+  if the private content version changed, and dispatches `private-content-loaded` again. Which requests invalidate which
+  sections is declared in [sections.xml](/docs/{{version}}/sections_xml).
 - Since Hyvä 1.5.4, the `$store.privateContent` Alpine store holds the latest section data
   (`this.$store.privateContent.cart`), with `$store.privateContent.loaded` set to `true` once it has arrived. Use it
   for components that are initialized after the event.

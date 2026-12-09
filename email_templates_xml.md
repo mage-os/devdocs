@@ -52,8 +52,9 @@ cache, so run `bin/magento cache:flush` after a change.
 {{template config_path="design/email/footer_template"}}
 ```
 
-The template id is the configuration path that selects the template, `vendor_module/reminder/email_template`,
-with `/` replaced by `_`. `etc/config.xml` sets the defaults of that path and of the sender:
+The template id is the configuration path that selects the template, `vendor_module/reminder/email_template`, with `/`
+replaced by `_`. `etc/config.xml` sets the defaults of that path and of the sender
+([config.xml](/docs/{{version}}/config_xml) describes the file):
 
 ```xml
 <?xml version="1.0"?>

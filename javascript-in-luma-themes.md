@@ -144,7 +144,8 @@ The last argument `false` means the content is not text to escape. Don't write i
 
 ## requirejs-config.js
 
-Each module and theme can add RequireJS configuration in a `requirejs-config.js` file:
+Each module and theme can add RequireJS configuration in a `requirejs-config.js` file. The merge order and which value
+wins are in [requirejs-config.js](/docs/{{version}}/requirejs-config_js). The file goes here:
 
 - In a module: `view/frontend/requirejs-config.js` (or `view/base/` for both areas).
 - In a theme: `requirejs-config.js` in the theme root, or `<Vendor_Module>/requirejs-config.js`.

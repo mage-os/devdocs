@@ -204,8 +204,9 @@ Mage-OS caches GraphQL responses in the full page cache, that is, in Varnish or 
 
 ## Add your own query
 
-A module adds to the schema with an `etc/schema.graphqls` file. Mage-OS merges the files of all enabled modules into one
-schema. This example adds a `vendorProductSummary` query to a module `Vendor_Module`:
+A module adds to the schema with an `etc/schema.graphqls` file, described on
+[schema.graphqls](/docs/{{version}}/schema_graphqls). Mage-OS merges the files of all enabled modules into one schema.
+This example adds a `vendorProductSummary` query to a module `Vendor_Module`:
 
 ```text
 app/code/Vendor/Module/

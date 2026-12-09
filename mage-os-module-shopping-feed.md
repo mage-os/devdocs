@@ -147,7 +147,8 @@ Events (from the code):
 
 The feed types and their directives are declared in `etc/mageos_shopping_feed.xml` and validated against
 `urn:magento:module:MageOS_ShoppingFeed:etc/mageos_shopping_feed.xsd`. The reader extends Magento's filesystem config
-reader, so another module can supply its own `mageos_shopping_feed.xml`. That wasn't tried here.
+reader, so another module can supply its own `mageos_shopping_feed.xml`.
+[mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml) has a tested custom directive.
 
 ### Example: an observer that runs before a Google Shopping feed
 

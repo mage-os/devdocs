@@ -244,7 +244,9 @@ try {
 
 ## Asynchronous and bulk requests
 
-Mage-OS ships `Magento_WebapiAsync`, which queues write requests instead of running them during the HTTP request:
+Mage-OS ships `Magento_WebapiAsync`, which queues write requests instead of running them during the HTTP request.
+[webapi_async.xml](/docs/{{version}}/webapi_async_xml) declares custom async routes, and
+[Message queue XML](/docs/{{version}}/message_queue_xml) the queues behind them:
 
 - **Asynchronous:** insert `async` after the store code, for example `POST /rest/all/async/V1/products`, with the same
   body as the synchronous call.

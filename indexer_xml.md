@@ -1,5 +1,5 @@
 ---
-description: indexer.xml and mview.xml reference for Mage-OS. Declare an indexer, its dependencies and changelog subscriptions, and manage it with bin/magento.
+description: indexer.xml reference for Mage-OS. Declare an indexer, its class, title and dependencies, and manage it with bin/magento.
 keywords: Mage-OS, indexer.xml, mview.xml, indexer, changelog, Update by Schedule, indexer:reindex, indexer:set-mode, subscriptions
 ---
 
@@ -7,14 +7,17 @@ keywords: Mage-OS, indexer.xml, mview.xml, indexer, changelog, Update by Schedul
 
 [TOC]
 
-`indexer.xml` declares an indexer: its code, the class that builds the index, and the title shown in System > Tools > Index Management and in `bin/magento indexer:info`. `Magento\Framework\Indexer\Config\Reader` reads it. A matching `mview.xml` declares which database tables the indexer watches when it runs in "Update by Schedule" mode. After you add or change either file, run `bin/magento setup:upgrade`: it registers new indexers, marks indexers whose declaration changed as invalid and recreates the database triggers of indexers that run on schedule.
+`indexer.xml` declares an indexer: its code, the class that builds the index, and the title shown in System > Tools >
+Index Management and in `bin/magento indexer:info`. `Magento\Framework\Indexer\Config\Reader` reads it. A matching
+[mview.xml](/docs/{{version}}/mview_xml) declares which database tables the indexer watches when it runs in "Update by
+Schedule" mode. After you add or change either file, run `bin/magento setup:upgrade`: it registers new indexers, marks
+indexers whose declaration changed as invalid and recreates the database triggers of indexers that run on schedule.
 
 ## Location and merging
 
-- Paths: `<module>/etc/indexer.xml` and `<module>/etc/mview.xml`. Both are global; themes can't declare indexers.
+- Path: `<module>/etc/indexer.xml`. It's global; themes can't declare indexers.
 - `indexer.xml` files merge by `indexer` `id`, `fieldset` `name`, `field` `name` and `dependencies/indexer` `id`. A module can extend another module's indexer by repeating its `id` without `view_id` and `class`. `Magento_CatalogRule` does this to add a dependency to `catalog_product_price`. After merging, every indexer must have `view_id` and `class`.
-- `mview.xml` files merge by `view` `id` and `table` `name`.
-- Schemas: `urn:magento:framework:Indexer/etc/indexer.xsd` and `urn:magento:framework:Mview/etc/mview.xsd`.
+- Schema: `urn:magento:framework:Indexer/etc/indexer.xsd`.
 
 ## Example
 
@@ -35,20 +38,8 @@ An indexer that builds a product label table. It reads stock data, so it declare
 </config>
 ```
 
-`etc/mview.xml` subscribes the view to the tables whose changes affect the index:
-
-```xml
-<?xml version="1.0"?>
-<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-        xsi:noNamespaceSchemaLocation="urn:magento:framework:Mview/etc/mview.xsd">
-    <view id="vendor_module_product_label" class="Vendor\Module\Model\Indexer\ProductLabel" group="indexer">
-        <subscriptions>
-            <table name="catalog_product_entity" entity_column="entity_id"/>
-            <table name="vendor_module_label_product" entity_column="product_id"/>
-        </subscriptions>
-    </view>
-</config>
-```
+The `view_id` names the view in `etc/mview.xml` that subscribes the indexer to the tables whose changes affect the
+index; [mview.xml](/docs/{{version}}/mview_xml) describes that file.
 
 The class implements `Magento\Framework\Indexer\ActionInterface` for full and partial reindexing and `Magento\Framework\Mview\ActionInterface` for "Update by Schedule". The untyped `$id` and `$ids` parameters follow the interfaces. `ProductLabelIndex` stands for your own resource model that writes the index table.
 
@@ -119,7 +110,7 @@ Child of `config`. Contains `title`, `description`, `fieldset`, `saveHandler` an
 | Attribute | Required | Description |
 |-----------|----------|-------------|
 | `id` | yes | Indexer code, used by `bin/magento indexer:*` commands and stored in the `indexer_state` table. Unique. |
-| `view_id` | yes, after merging | `id` of the `mview.xml` view that tracks changes for "Update by Schedule". Allowed characters: `[a-zA-Z0-9_]`. Unique. |
+| `view_id` | yes, after merging | `id` of the [mview.xml](/docs/{{version}}/mview_xml) view that tracks changes for "Update by Schedule". Allowed characters: `[a-zA-Z0-9_]`. Unique. |
 | `class` | yes, after merging | Class implementing `Magento\Framework\Indexer\ActionInterface`. |
 | `shared_index` | no | Indexers with the same value write the same index; `bin/magento indexer:reindex` rebuilds a shared index only once per run. Core example: `catalog_category_product` and `catalog_product_category` share `category_product`. |
 | `primary` | no | Name of the main `fieldset` of a declarative indexer, for example `customer` in `customer_grid`. |
@@ -172,31 +163,9 @@ A `field` can contain one `filter` element with a required `class` attribute.
 
 `saveHandler` and `structure` each have one required attribute, `class`: the class that writes the index (core: `Magento\Framework\Indexer\SaveHandler\Grid`) and the class that creates the index table (core: `Magento\Framework\Indexer\GridStructure`).
 
-### config (mview.xml)
+### mview.xml
 
-The root element. Contains one or more `view` elements.
-
-### view
-
-| Attribute | Required | Description |
-|-----------|----------|-------------|
-| `id` | yes | Equals the indexer's `view_id`. The changelog table is named `<id>_cl`. |
-| `class` | yes | Class implementing `Magento\Framework\Mview\ActionInterface`; usually the indexer class. |
-| `group` | yes | Group of the view. Core views use `indexer`. |
-| `walker` | no | Class that reads the changelog in batches. Default: `Magento\Framework\Mview\View\ChangelogBatchWalker`. |
-
-### subscriptions and table
-
-`subscriptions` is an optional child of `view` and contains one or more `table` elements.
-
-| Attribute (of `table`) | Required | Description |
-|-----------|----------|-------------|
-| `name` | yes | Table to watch. Allowed characters: `[a-z_]`, so table names with digits can't be subscribed. |
-| `entity_column` | yes | Column whose value is written to the changelog. Allowed characters: `[a-z_]`. All tables of one view must deliver the same kind of ID, because they all feed the same `execute($ids)` call. |
-| `processor` | no | Class that handles `additionalColumns`. Default: `Magento\Framework\Mview\View\AdditionalColumnsProcessor\DefaultProcessor`. |
-| `subscription_model` | no | Deprecated in the schema. |
-
-A `table` can contain `additionalColumns` with `column` elements (`name`, `cl_name`, `constant`) to declare extra changelog columns. No core `mview.xml` uses them.
+The elements of `mview.xml` (`view`, `subscriptions`, `table`) are on [mview.xml](/docs/{{version}}/mview_xml).
 
 ## How Update by Schedule works
 
@@ -229,6 +198,7 @@ All of these commands except `indexer:info` take a space-separated list of index
 ## Related pages
 
 - [Indexers](/docs/{{version}}/indexers)
+- [mview.xml](/docs/{{version}}/mview_xml)
 - [crontab.xml](/docs/{{version}}/crontab_xml) and [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
 - [db_schema.xml](/docs/{{version}}/db_schema_xml): declare the index table.
 - [CLI commands](/docs/{{version}}/cli-commands)

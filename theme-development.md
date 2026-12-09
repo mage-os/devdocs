@@ -64,7 +64,8 @@ Module-specific files go into a directory named after the module (`<Vendor_Modul
 
 `<title>` is required. `<parent>` takes the parent's `<Vendor>/<theme>` code. `<media>` is optional, but if you
 declare a preview image, the file must exist: otherwise `bin/magento setup:upgrade` stops with
-`File ".../media/preview.jpg" does not exist.`
+`File ".../media/preview.jpg" does not exist.` A changed title or parent of a registered theme needs an update of the
+`theme` table; see [theme.xml](/docs/{{version}}/theme_xml).
 
 ### registration.php
 

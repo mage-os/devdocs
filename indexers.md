@@ -112,10 +112,10 @@ Without cron, scheduled indexers never catch up, and indexes marked `invalid` st
 
 ## Create a custom indexer
 
-A custom indexer has three parts: `etc/indexer.xml` declares it, `etc/mview.xml` declares the tables it watches
-in Update by Schedule mode, and one class does the work. The example builds a product label index from the
-table `vendor_module_label_product`. The [indexer.xml and mview.xml reference](/docs/{{version}}/indexer_xml)
-describes every element, including dependencies between indexers.
+A custom indexer has three parts: `etc/indexer.xml` declares it, `etc/mview.xml` declares the tables it watches in
+Update by Schedule mode, and one class does the work. The example builds a product label index from the table
+`vendor_module_label_product`. [indexer.xml](/docs/{{version}}/indexer_xml) and [mview.xml](/docs/{{version}}/mview_xml)
+describe every element, including dependencies between indexers.
 
 `etc/indexer.xml`:
 

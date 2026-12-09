@@ -218,7 +218,8 @@ enforced on the payment pages: the checkout, the multishipping billing step and 
 styles and connections that the policy doesn't allow fail there, and in every shop that switches the policy to
 restrict mode.
 
-- Allow the external hosts your module loads from or connects to in `etc/csp_whitelist.xml`:
+- Allow the external hosts your module loads from or connects to in `etc/csp_whitelist.xml` (see
+  [csp_whitelist.xml](/docs/{{version}}/csp_whitelist_xml)):
 
 ```xml
 <?xml version="1.0"?>
