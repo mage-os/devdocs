@@ -11,10 +11,12 @@ keywords: Mage-OS, extension_attributes.xml, extension attributes, ExtensibleDat
 `Magento\Catalog\Api\Data\ProductInterface`, without changing the interface. For every extended interface
 Mage-OS generates an extension interface and class in `generated/code/` (for `ProductInterface`:
 `ProductExtensionInterface` and `ProductExtension`) with a getter and a setter per attribute. REST and SOAP
-include the values under `extension_attributes`. The files are read by
-`Magento\Framework\Api\ExtensionAttribute\Config\Reader`. After a change, run `bin/magento setup:upgrade`,
-which clears `generated/code/`, or delete the generated `*Extension*` files of the extended interface and run
-`bin/magento cache:flush`. In production mode, run `bin/magento setup:di:compile`.
+include the values under `extension_attributes`. GraphQL doesn't: add a field to the module's `schema.graphqls` and a
+resolver for it. The files are read by `Magento\Framework\Api\ExtensionAttribute\Config\Reader`. After a change, run
+`bin/magento setup:upgrade`, which clears `generated/code/`, or delete the generated `*Extension*` files of the
+extended interface and run `bin/magento cache:flush`. In production mode, run `bin/magento setup:di:compile`. Until
+the classes are generated again, code that uses a new attribute fails with
+`Call to undefined method Magento\Catalog\Api\Data\ProductExtension::setWarrantyMonths()`.
 
 ## Location and merging
 
@@ -105,7 +107,9 @@ attribute names the column in `reference_table` when it differs from the text. T
 
 Extension attributes are not stored automatically. Without a `<join>`, add them with plugins on the
 repository of the extended interface: fill them after `get()`, `getById()` and `getList()`, and store them
-after `save()`. `WarrantyStorage` stands for your own resource model or repository:
+after `save()`. `WarrantyStorage` stands for your own resource model or repository; its
+`getMonthsByProductIds()` reads the values of a whole list with one query and returns them keyed by product ID.
+`Plugin/ProductWarrantyPlugin.php`:
 
 ```php
 <?php
@@ -115,6 +119,7 @@ declare(strict_types=1);
 namespace Vendor\Module\Plugin;
 
 use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Catalog\Api\Data\ProductSearchResultsInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Vendor\Module\Model\WarrantyStorage;
 
@@ -130,6 +135,26 @@ class ProductWarrantyPlugin
         $result->getExtensionAttributes()?->setWarrantyMonths(
             $this->warrantyStorage->getMonths((int) $result->getId())
         );
+
+        return $result;
+    }
+
+    public function afterGetById(ProductRepositoryInterface $subject, ProductInterface $result): ProductInterface
+    {
+        return $this->afterGet($subject, $result);
+    }
+
+    public function afterGetList(
+        ProductRepositoryInterface $subject,
+        ProductSearchResultsInterface $result
+    ): ProductSearchResultsInterface {
+        $products = $result->getItems();
+        $months = $this->warrantyStorage->getMonthsByProductIds(
+            array_map(static fn (ProductInterface $product): int => (int) $product->getId(), $products)
+        );
+        foreach ($products as $product) {
+            $product->getExtensionAttributes()?->setWarrantyMonths($months[(int) $product->getId()] ?? null);
+        }
 
         return $result;
     }
@@ -151,13 +176,23 @@ class ProductWarrantyPlugin
 ```
 
 `save()` returns the product reloaded with `get()`, before `afterSave()` has stored the value, so `afterSave()`
-also sets it on the result. Register the plugin in `etc/di.xml`:
+also sets it on the result. Don't load the value per product in `afterGetList()`: a list of 100 products would run
+100 queries. Register the plugin in `etc/di.xml`:
 
 ```xml
-<type name="Magento\Catalog\Api\ProductRepositoryInterface">
-    <plugin name="vendor_module_product_warranty" type="Vendor\Module\Plugin\ProductWarrantyPlugin"/>
-</type>
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Catalog\Api\ProductRepositoryInterface">
+        <plugin name="vendor_module_product_warranty" type="Vendor\Module\Plugin\ProductWarrantyPlugin"/>
+    </type>
+</config>
 ```
+
+API clients send the value in the `extension_attributes` object of the request body, for example
+`{"product": {"sku": "TEST-001", "extension_attributes": {"warranty_months": 24}}}` for `PUT /V1/products/TEST-001`.
+The web API puts it into the extension object, and `afterSave()` stores it. Validate the value in a `beforeSave()`
+plugin, before the product is saved, and throw a `Magento\Framework\Exception\InputException` to reject it.
 
 Use extension attributes for data that lives outside the entity, such as a value from your own table or an
 external system. Data that belongs to an EAV entity, such as a product attribute that merchants edit, is a
