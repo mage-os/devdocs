@@ -9,8 +9,8 @@ keywords: Mage-OS, static testing, PHP_CodeSniffer, phpcs, phpcbf, Magento2 codi
 
 Static analysis checks code without running it, so it's the cheapest test you can add to a pull request. A Mage-OS 4.1
 project already installs the tools: the project's `require-dev` contains `mage-os/magento-coding-standard` (the Magento2
-standard for PHP_CodeSniffer), `phpstan/phpstan`, `phpmd/phpmd` and `friendsofphp/php-cs-fixer`. The configurations that
-the core uses ship in `dev/tests/static`.
+standard for PHP_CodeSniffer), `phpstan/phpstan`, `phpmd/phpmd` and `friendsofphp/php-cs-fixer`, and the coding standard
+brings `rector/rector`. The configurations that the core uses ship in `dev/tests/static`.
 
 Run all commands from the project root. If you develop with Docker, run them inside the PHP container.
 
@@ -35,6 +35,10 @@ and lists how many problems it fixed and how many are left:
 vendor/bin/phpcbf --standard=Magento2 app/code/Vendor/Module
 ```
 
+To accept a finding on purpose, name its sniff in a `// phpcs:ignore` comment on the line before it or at the end of
+the line, as the core does with `// phpcs:ignore Magento2.Performance.ForeachArrayMerge`. `-s` adds the sniff name to
+every finding of the report. Suppress single findings with a reason, never a whole file or a whole standard.
+
 Composer registers the standards when it installs the packages. `vendor/bin/phpcs -i` lists them: `Magento2`,
 `Magento2Framework` and `PHPCompatibility` must be among them.
 
@@ -50,8 +54,9 @@ then checks the listed directories:
 </ruleset>
 ```
 
-The Magento2 standard includes PHPCompatibility sniffs, but its configuration targets PHP 8.1 and 8.2. To check your
-code against the PHP versions Mage-OS 4.1 supports, run the PHPCompatibility standard on its own:
+The Magento2 standard includes PHPCompatibility sniffs, but its configuration targets PHP 8.1 and 8.2
+(`testVersion` in its `ruleset.xml`). Mage-OS 4.1 supports PHP 8.3, 8.4 and 8.5. To check your code against these
+versions, run the PHPCompatibility standard on its own:
 
 ```bash
 vendor/bin/phpcs --standard=PHPCompatibility --runtime-set testVersion 8.3- app/code/Vendor/Module
@@ -101,6 +106,25 @@ it would change in your module without changing anything:
 vendor/bin/php-cs-fixer fix --dry-run --diff app/code/Vendor/Module
 ```
 
+## Rector
+
+The coding standard ships a Rector configuration, `vendor/mage-os/magento-coding-standard/rector.php`, with rules for
+PHP 8.0 and 8.1, such as `StringableForToStringRector`, and three Magento rules for `null` arguments. To see what it
+would change in your module:
+
+```bash
+vendor/bin/rector process --dry-run --config vendor/mage-os/magento-coding-standard/rector.php app/code/Vendor/Module
+```
+
+## Other checks
+
+- `bin/magento setup:di:compile` generates the code for every class, so it stops on a `di.xml` that names a class that
+  doesn't exist and on constructor errors. Run it in CI, even if you deploy in another way.
+- `bin/magento dev:urn-catalog:generate .idea/misc.xml` writes a catalog of the `urn:magento:...` schema locations for
+  PhpStorm, so the IDE validates XML files against the Mage-OS schemas. `--ide=vscode` writes the format of VS Code.
+- `composer validate` checks `composer.json`, and `composer audit` reports installed packages with known security
+  advisories.
+
 ## The core static test suite
 
 `bin/magento dev:tests:run static` runs the PHPUnit suite in `dev/tests/static`: Less, HTML, GraphQL, XML and PHP code
@@ -122,3 +146,9 @@ of yours: on an unchanged Mage-OS 4.0.0 project, it reports about 50 failures an
 
 In a project's CI pipeline, run the tools directly on your own modules, as shown above. It's faster, and the results
 only contain your code.
+
+## Related pages
+
+- [Coding standards](/docs/{{version}}/coding-standards)
+- [Unit testing](/docs/{{version}}/unit-testing)
+- [Integration testing](/docs/{{version}}/integration-testing)
