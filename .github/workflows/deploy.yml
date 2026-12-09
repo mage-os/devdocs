@@ -40,11 +40,12 @@ jobs:
 
       - name: "🛸 - Pull latest content"
         run: |
+          # The website's live release is `current`; its resources/docs/main links to the
+          # shared docs checkout that this pulls. PHP-FPM runs the site on PHP 8.1.
+          # cache:clear drops the cached pages and llms.txt; the route and config caches stay.
           ssh deploy 'bash -se' <<'EOF'
-          cd /var/www/share/devdocs.mage-os.org/devdocs
+          cd /var/www/share/devdocs.mage-os.org/current
           ./bin/checkout_latest_docs.sh
-          php artisan optimize
-          php artisan optimize:clear
-          php artisan sitemap:generate
-          php artisan optimize:clear
+          php8.1 artisan cache:clear
+          php8.1 artisan sitemap:generate
           EOF
