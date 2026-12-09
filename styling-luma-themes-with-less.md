@@ -47,6 +47,7 @@ parent's file. That decides which file you use for what.
 | `web/css/source/_theme.less` | Override existing variables of the UI library and the parent theme | Replaces the parent's `_theme.less`. In a Luma child, start from a copy of Luma's file. |
 | `web/css/source/_extend.less` | Add your own rules | Blank and Luma don't ship one, so nothing is replaced. |
 | `web/css/source/_variables.less` | Define theme variables | Replaces the parent's `_variables.less`, which defines variables the parent's styles need. Start from a copy of the parent's file. |
+| `<Vendor_Module>/web/css/source/_extend.less` | Add rules for the elements of one module | Imported by `//@magento_import 'source/_extend.less'` next to the module's own styles, so nothing is replaced. |
 | `<Vendor_Module>/web/css/source/_module.less` | Rewrite all styles of one module | Replaces the parent's or module's file completely; avoid unless you restyle the whole module. |
 
 Luma's `_theme.less` sets values that Luma depends on, such as the path of its icon font. If your theme inherits
@@ -70,6 +71,9 @@ follow the pattern `@<component>__<property>`:
 | `@font-family__base` | `@font-family__sans-serif` | body text (Blank and Luma: Open Sans) |
 | `@button-primary__background` | `@theme__color__primary` | primary buttons |
 | `@screen__m` | `768px` | the mobile/desktop breakpoint |
+
+The other breakpoints are `@screen__xxs` (320px), `@screen__xs` (480px), `@screen__s` (640px), `@screen__l` (1024px)
+and `@screen__xl` (1440px), all in `lib/web/css/source/lib/variables/_responsive.less`.
 
 Override them in `_theme.less`. LESS uses the last definition of a variable everywhere, so a new value in
 `_theme.less` changes every rule that uses the variable:
@@ -110,6 +114,25 @@ to `styles-m.css`, and put desktop-only rules into the `.media-width()` mixin fo
 ```
 
 Without the `@media-common` guard, the rules end up in both `styles-m.css` and `styles-l.css`.
+
+For rules that apply only below a breakpoint, use the `max` form: `.media-width(@extremum, @break) when (@extremum =
+'max') and (@break = @screen__m)` is written to `styles-m.css` inside `@media only screen and (max-width: 767px)`.
+
+A stylesheet that should stay out of the two bundles, for example for one page type, is added in layout XML with
+`<css src="css/custom.css"/>` in `<head>`, usually in `Magento_Theme/layout/default_head_blocks.xml`. See
+[Layout XML](/docs/{{version}}/layout_xml#content-head).
+
+## Styles in a module
+
+A module ships its Luma styles in `view/frontend/web/css/source/_module.less`, and styles for its widgets in
+`_widgets.less` next to it. `//@magento_import` adds them to `styles-m.css` and `styles-l.css` of every Luma theme, so
+the module needs no layout XML for them. Use the UI library variables and the `@media-common` guard as shown above, so
+that themes can restyle the module through their variables. Hyvä doesn't compile these files; a module's styles for
+Hyvä are Tailwind classes in its templates, see
+[Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility).
+
+The Admin has its own theme and isn't styled with these files; see
+[Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher).
 
 ## Compilation
 
@@ -187,4 +210,6 @@ Docker setup that is usually the PHP container. Run `grunt exec:<theme>` again w
 `watch` only sees files that were already published.
 
 Grunt is a development tool. Production builds compile the styles server side with
-`bin/magento setup:static-content:deploy`.
+`bin/magento setup:static-content:deploy`. The same `package.json` also runs the JavaScript tests with
+`grunt spec`; see [JavaScript testing](/docs/{{version}}/javascript-testing) for its known issue in Mage-OS 4.0.0 and
+4.1.0.
