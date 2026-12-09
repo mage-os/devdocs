@@ -1087,10 +1087,11 @@ class DeleteButton implements ButtonProviderInterface
 }
 ```
 
-Don't use the core class `Magento\Backend\Ui\Component\Control\DeleteButton` for this. In Mage-OS 4.0.0 and 4.1.0
-it also renders a **Delete** button on the new form, with the click handler `{data:{notice_id:}}`, which fails with the
-JavaScript error "Unexpected token '}'". The core form **Stores > Inventory > Stocks > Add New Stock** has the same
-button.
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the core class `Magento\Backend\Ui\Component\Control\DeleteButton` also renders a
+> **Delete** button on the new form, with the click handler `{data:{notice_id:}}`, which fails with the JavaScript error
+> "Unexpected token '}'" ([mageos-magento2#501](https://github.com/mage-os/mageos-magento2/issues/501)). Use your own
+> button class, as above. The core form **Stores > Inventory > Stocks > Add New Stock** shows the same button.
 
 ### Form data provider
 
