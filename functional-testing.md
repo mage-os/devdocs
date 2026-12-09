@@ -85,9 +85,10 @@ type:
 | `Test/Mftf/Page` | Page URLs and the sections they contain |
 | `Test/Mftf/Data` | Test data entities, such as products or configuration values |
 
-This test checks that the cart shows the free shipping hint of the example module from
-[Unit testing](/docs/{{version}}/unit-testing). It reuses core data entities and action groups. Save it as
-`app/code/Vendor/Module/Test/Mftf/Test/StorefrontFreeShippingHintTest.xml`:
+This test checks that the cart shows the free shipping hint that the class from
+[Unit testing](/docs/{{version}}/unit-testing) computes. That page builds only the class: the test assumes that your
+module also renders its text in the cart, in an element with the CSS class `free-shipping-hint`. The test reuses core
+data entities and action groups. Save it as `app/code/Vendor/Module/Test/Mftf/Test/StorefrontFreeShippingHintTest.xml`:
 
 ```xml no-validate
 <?xml version="1.0" encoding="UTF-8"?>
@@ -143,7 +144,11 @@ The selector lives in a section file, so a markup change means one edit instead 
 
 > **Note**
 > The core storefront sections and action groups are written for the Luma theme's markup. On a Hyvä storefront, write
-> your own sections and action groups for storefront steps. Admin tests aren't affected.
+> your own sections and action groups for storefront steps. Hyvä doesn't change the Admin.
+
+Admin tests run against the M137 Admin theme, which Mage-OS 4 selects by default. It overrides no Admin templates: it
+replaces the logo of the login page, adds the `<body>` class `m137-admin-theme` and moves the notification area into
+the header.
 
 ### Run MFTF tests
 
@@ -247,3 +252,11 @@ cd dev/tests/api-functional
 
 The REST configuration already includes `app/code/*/*/Test/Api` in its test suite. The GraphQL configuration only
 includes the core tests, so always pass the path. Without a path, PHPUnit runs the whole core API suite.
+
+## Related pages
+
+- [Unit testing](/docs/{{version}}/unit-testing)
+- [Integration testing](/docs/{{version}}/integration-testing)
+- [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)
+- [GraphQL APIs](/docs/{{version}}/graphql-apis)
+- [Admin theme switcher and the M137 Admin theme](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher)
