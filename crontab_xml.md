@@ -48,7 +48,8 @@ group, which is declared in [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
 The cleanup job runs daily at 03:15. The export job takes its expression from the configuration value
 `vendor_module/feed/cron_expression` and falls back to `<schedule>` (hourly) while that value is empty.
 Expressions are evaluated in the timezone of the default scope (**Stores > Configuration > General > General >
-Locale Options > Timezone**); `cron_schedule` stores the times in UTC.
+Locale Options > Timezone**); `cron_schedule` stores the times in UTC. With the timezone `Europe/Berlin`,
+`15 3 * * *` runs at 03:15 Berlin time, and `cron_schedule` shows 02:15 in winter and 01:15 in summer.
 
 The job class of the cleanup job. `ItemCleaner` stands for your own class:
 
@@ -82,6 +83,10 @@ The class is created with the object manager, so constructor injection works. Th
 `Magento\Cron\Model\Schedule` of the run as its only argument; declare the parameter only if you need it.
 If the method throws, the run is marked `error` and the exception is logged; otherwise it's marked
 `success`.
+
+Jobs run in the `crontab` area, so configuration in `etc/crontab/di.xml` and `etc/crontab/events.xml` applies, on top
+of the global files. There is no HTTP request, no session and no logged-in customer; read store-specific configuration
+with an explicit store ID.
 
 ## Reference
 
@@ -135,6 +140,12 @@ and `cron:remove` removes it. `cron:run` processes all groups once; `--group` li
 
 Every run is a row in `cron_schedule` with the status `pending`, `running`, `success`, `missed` or `error`,
 plus the error message in `messages`. Cron also logs to `var/log/cron.log`.
+
+To run one job right away, use the n98-magerun2 that Mage-OS installs:
+`vendor/bin/n98-magerun2 sys:cron:run vendor_module_cleanup_items`.
+[Cron jobs](/docs/{{version}}/cron-jobs#content-check-what-ran) has a query for the history of a job and explains the
+statuses, including what happens when the previous run of a job still holds its lock and when runs are missed after
+downtime.
 
 ## Related pages
 
