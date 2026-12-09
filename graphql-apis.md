@@ -23,6 +23,8 @@ curl -s -X POST "https://example.com/graphql" \
   -d '{"query": "query ($sku: String) { products(filter: {sku: {eq: $sku}}) { items { uid sku name } } }", "variables": {"sku": "TEST-001"}}'
 ```
 
+The response lists the matching products under `data.products.items`, each with its `uid`, `sku` and `name`.
+
 Queries can also be sent with GET, which is the only way to get cached responses. Mutations must use POST; a mutation
 sent with GET fails with HTTP 405 and `Mutation requests allowed only for POST requests`.
 
@@ -105,6 +107,18 @@ query ProductsBySku($skus: [String]) {
 - `pageSize` defaults to 20. There is no upper limit unless you enable **GraphQl Input Limits** under
   **Stores > Configuration > Services > Magento Web API** (`graphql/validation/input_limit_enabled` and
   `graphql/validation/maximum_page_size`).
+
+## Query limits
+
+Every query is checked against a maximum depth of 20 and a maximum complexity of 1000. A query above a limit fails
+with `Max query depth should be 20 but got 21.` or `Max query complexity should be 1000 but got <n>.` The limits are
+the `queryDepth` and `queryComplexity` arguments of `Magento\Framework\GraphQl\Query\QueryComplexityLimiter` in the
+`etc/di.xml` of `Magento_GraphQl`; a `<type>` with other values in your module's `etc/di.xml` changes them. The
+**GraphQl Input Limits** group also limits the number of aliases (`graphql/validation/alias_limit_enabled`) and the
+query length (`graphql/validation/query_length_limit_enabled`).
+
+Introspection queries, which return the whole schema, are allowed. To turn them off in production, set
+`'graphql' => ['disable_introspection' => true]` in `app/etc/env.php`.
 
 ## Customer accounts
 
@@ -222,7 +236,7 @@ app/code/Vendor/Module/
 ```
 
 `registration.php` registers the module as usual; see
-[Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint#register-the-module). `etc/module.xml`:
+[Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint#content-register-the-module). `etc/module.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -281,6 +295,12 @@ public function resolve(
 `$args` holds the query arguments, `$value` the result of the parent field, and `$context` the request context. Keep
 `$context` untyped in your class, as in the interface. Return an array whose keys match the field names of the type;
 extra keys, such as `entity_id` below, aren't sent to the client but are passed to the identity class.
+
+`$context` implements `Magento\GraphQl\Model\Query\ContextInterface`. `$context->getUserId()` returns the customer ID
+of the token, `$context->getExtensionAttributes()->getIsCustomer()` whether the request carries a customer token, and
+`$context->getExtensionAttributes()->getStore()` the store view of the request. A resolver for customer-only data
+throws `Magento\Framework\GraphQl\Exception\GraphQlAuthorizationException` when `getIsCustomer()` is false; the
+client then gets an error with the category `graphql-authorization`.
 
 `Model/Resolver/ProductSummary.php`:
 
@@ -392,15 +412,15 @@ bin/magento cache:flush
 
 Run `bin/magento cache:flush` again after every change to `schema.graphqls`. Then send the query:
 
-```graphql
-{
-  vendorProductSummary(sku: "TEST-001") {
-    sku
-    name
-    type_id
-  }
-}
+```bash
+curl -s -X POST "https://example.com/graphql" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ vendorProductSummary(sku: \"TEST-001\") { sku name type_id } }"}'
 ```
+
+The response holds the product's SKU, its name in the store view and its type under `data.vendorProductSummary`. For
+a SKU that doesn't exist, `data.vendorProductSummary` is `null` and `errors` holds the message shown under
+[Errors](#content-errors).
 
 ### Add a field to an existing type
 
@@ -453,3 +473,12 @@ class ProductBadge implements ResolverInterface
 
 Fields added this way are cached together with the `products` query, which already tags the response with its
 products.
+
+## Related pages
+
+- [schema.graphqls](/docs/{{version}}/schema_graphqls): the schema file and its directives.
+- [Cache management](/docs/{{version}}/cache-management): cache types and the cache tags that purge responses.
+- [Web API overview](/docs/{{version}}/web-api-overview): how GraphQL, REST and SOAP compare.
+- [REST APIs](/docs/{{version}}/rest-apis)
+- [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views): which store
+  view a request runs in.
