@@ -22,7 +22,10 @@ Each indexer runs in one of two modes:
 | Update by Schedule | `schedule` | Database triggers write the IDs of changed rows into a changelog table. A cron job processes the changelog every minute. |
 
 Use Update by Schedule in production. Saves in the Admin stay fast, and imports don't update the index row by
-row. When `bin/magento setup:upgrade` registers a new indexer, it starts in Update by Schedule mode.
+row. When `bin/magento setup:upgrade` registers a new indexer, it starts in Update by Schedule mode. This is new
+since Mage-OS 1.1.0 (Magento Open Source 2.4.8): before, new indexers started in Update on Save. Indexers that already
+exist keep their mode, so a store upgraded from an older release may still have indexers in Update on Save; check with
+`bin/magento indexer:show-mode`.
 
 Update by Schedule only works with a running cron, see [Cron jobs](/docs/{{version}}/cron-jobs). In Update on
 Save mode, changes written with plain SQL or by other code that bypasses the models don't reach the index at
@@ -96,6 +99,10 @@ for website 1.
 | `working` | Processing | A reindex is running. |
 | `suspended` | Suspended | Cron doesn't process the indexer's changelog until you set another status, for example during a large import. |
 
+While an indexer is suspended, its triggers keep writing changes to the changelog, and the cleanup job keeps them.
+After `indexer:set-status valid`, the next `indexer_update_all_views` run processes the whole backlog; no full reindex
+is needed. Indexers that share an index with a suspended one (`shared_index` in `indexer.xml`) are skipped too.
+
 `setup:upgrade` marks an indexer `invalid` when its declaration in `indexer.xml` changed.
 
 ## Cron jobs that keep indexes current
@@ -151,7 +158,7 @@ record inserts, updates and deletes, but not an update that only changes an `upd
 The class implements `Magento\Framework\Indexer\ActionInterface` for full and partial reindexing and
 `Magento\Framework\Mview\ActionInterface` for Update by Schedule. The untyped `$id` and `$ids` parameters follow
 the interfaces. `ProductLabelIndex` stands for your own resource model that writes the index table, which you
-declare in [db_schema.xml](/docs/{{version}}/db_schema_xml).
+declare in [db_schema.xml](/docs/{{version}}/db_schema_xml). `Model/Indexer/ProductLabel.php`:
 
 ```php
 <?php
@@ -212,7 +219,8 @@ class ProductLabel implements IndexerActionInterface, MviewActionInterface
 ```
 
 In Update on Save mode, nothing calls `executeRow()` or `executeList()` by itself: the code that saves your data
-has to. A processor class gives that code one call that does the right thing in both modes:
+has to. A processor class gives that code one call that does the right thing in both modes.
+`Model/Indexer/ProductLabelProcessor.php`:
 
 ```php
 <?php
@@ -244,9 +252,16 @@ bin/magento indexer:status vendor_module_product_label
 `setup:upgrade` registers the indexer in Update by Schedule mode, creates the changelog table
 `vendor_module_product_label_cl` with its triggers, and marks the indexer `invalid` until the first full reindex.
 
+An index that changes what the storefront shows must also clean the cached pages of the changed entities, or the full
+page cache keeps the old output. Register the IDs with `Magento\Framework\Indexer\CacheContext` and dispatch
+`clean_cache_by_tags` after the rebuild, as the core catalog indexers do; see
+[Invalidate full-page cache entries](/docs/{{version}}/cache-management#content-invalidate-full-page-cache-entries).
+
 ## Related pages
 
 - [indexer.xml](/docs/{{version}}/indexer_xml)
+- [mview.xml](/docs/{{version}}/mview_xml)
+- [Cache management](/docs/{{version}}/cache-management)
 - [Cron jobs](/docs/{{version}}/cron-jobs)
 - [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
 - [db_schema.xml](/docs/{{version}}/db_schema_xml)
