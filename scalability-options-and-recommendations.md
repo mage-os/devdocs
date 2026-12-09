@@ -26,7 +26,10 @@ run several web nodes behind a load balancer and move everything they share to c
 
 Every web node runs nginx and PHP-FPM with the same code, the same `app/etc/env.php` and `app/etc/config.php`, and the
 same `generated/` and `pub/static/` files. Build once and deploy the result to all nodes, so that the static file
-versions match.
+versions match. [Deploying to production](/docs/{{version}}/production-deployment#content-build-and-deploy) has the
+build and the deploy script. On several nodes, run its database steps (`setup:upgrade` or `app:config:import`) once,
+from one node. `maintenance:enable` writes `var/.maintenance.flag` on the node where it runs, so enable it on every node
+that doesn't share `var/`. Then switch the release and reload PHP-FPM on every node.
 
 The load balancer must pass on the original host name and protocol. With nginx:
 
@@ -56,6 +59,33 @@ plain HTTP. Mage-OS doesn't recognize its base URL in that request and redirects
 (`web/url/redirect_to_base`); the redirected request arrives the same way, and the browser ends up in a redirect loop.
 Mage-OS treats a request as HTTPS when the header named in `web/secure/offloader_header` (default
 `X-Forwarded-Proto`) says `https`.
+
+For health checks, let the load balancer request `/health_check.php` on each node: it answers 200 when the database and
+the cache storage respond, and 500 otherwise, so the load balancer takes the node out of rotation.
+
+Mage-OS reads the client's IP address from `X-Forwarded-For` (`alternativeHeaders` of
+`Magento\Framework\HTTP\PhpEnvironment\RemoteAddress` in the core `app/etc/di.xml`), and falls back to `REMOTE_ADDR`.
+By default it takes the first address in the header, which the client can set itself. List every proxy that adds to the
+header (with the addresses from the table below: the TLS terminator, Varnish and the internal load balancer) as
+`trustedProxies` in a module's `etc/di.xml`; Mage-OS then drops them from the header and takes the last remaining
+address:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Framework\HTTP\PhpEnvironment\RemoteAddress">
+        <arguments>
+            <argument name="trustedProxies" xsi:type="array">
+                <item name="tls_terminator" xsi:type="string">10.0.0.5</item>
+                <item name="varnish_1" xsi:type="string">10.0.0.30</item>
+                <item name="varnish_2" xsi:type="string">10.0.0.31</item>
+                <item name="internal_load_balancer" xsi:type="string">10.0.0.10</item>
+            </argument>
+        </arguments>
+    </type>
+</config>
+```
 
 With Varnish, the load balancer or TLS terminator sends its requests to Varnish, and Varnish sends them to the web nodes
 (see below).
@@ -105,6 +135,18 @@ switch a live store.
 
 ## Use Varnish in front of all nodes
 
+The nginx sample above balances straight to the web nodes: that is the setup without Varnish. With Varnish, a request
+goes from the TLS terminator to Varnish, from Varnish to an internal load balancer and from there to a web node. The
+examples use these addresses:
+
+| Address | Role |
+|---------|------|
+| `10.0.0.5:443` | TLS terminator and public load balancer, the nginx server above |
+| `10.0.0.30:6081`, `10.0.0.31:6081` | Varnish servers |
+| `10.0.0.10:8080` | Internal load balancer for the web nodes |
+| `10.0.0.11:8080`, `10.0.0.12:8080` | Web nodes (nginx and PHP-FPM) |
+| `10.0.0.13` | Cron and worker node |
+
 Varnish caches pages for all nodes, so a page is only rendered once. The VCL that `bin/magento varnish:vcl:generate`
 creates has a single backend: point `--backend-host` and `--backend-port` at an internal load balancer for the web
 nodes, or edit the VCL to balance between them yourself.
@@ -141,8 +183,9 @@ only works on a single server.
 
 ## Run queue consumers on a worker node
 
-On several nodes, use RabbitMQ for the message queues (`--amqp-host`, `--amqp-port`, `--amqp-user`,
-`--amqp-password`) and run the consumers on a worker node under a process manager such as systemd or Supervisor:
+On several nodes, use RabbitMQ for the message queues: run the command in
+[Message queues: RabbitMQ](/docs/{{version}}/production-deployment#content-message-queues-rabbitmq) with the address of
+the RabbitMQ server. Run the consumers on a worker node under a process manager such as systemd or Supervisor:
 
 ```bash
 bin/magento queue:consumers:list
@@ -172,8 +215,9 @@ without `--max-messages` doesn't pick up a deployment by itself; restart it as p
 
 Mage-OS connects to one OpenSearch host and port (`catalog/search/opensearch_server_hostname` and
 `catalog/search/opensearch_server_port`). To use a cluster of several OpenSearch nodes, put a load balancer or a
-coordinating node in front of it and point Mage-OS there. If several environments share a cluster, give each its own
-`catalog/search/opensearch_index_prefix`.
+coordinating node in front of it and point Mage-OS there with the `config:set --lock-env` commands in
+[Search engine: OpenSearch](/docs/{{version}}/production-deployment#content-search-engine-opensearch). If several
+environments share a cluster, give each its own `catalog/search/opensearch_index_prefix`.
 
 ## Scale the database
 
@@ -200,3 +244,10 @@ bin/magento config:set web/unsecure/base_media_url https://cdn.example.com/media
 
 Clean the cache afterwards (`bin/magento cache:clean config full_page`). Static file URLs contain a deployment
 version, so customers get the new files after every deployment.
+
+## Related pages
+
+- [Performance best practices](/docs/{{version}}/performance-best-practices)
+- [Deploying to production](/docs/{{version}}/production-deployment)
+- [Message queues](/docs/{{version}}/message-queues)
+- [Cache management](/docs/{{version}}/cache-management)
