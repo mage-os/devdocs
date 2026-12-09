@@ -1,20 +1,39 @@
+name: Lint changed Markdown
+
 on: [push, pull_request]
+
+permissions:
+  contents: read
 
 jobs:
   lint:
+    if: github.event.deleted != true
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-    - uses: tj-actions/changed-files@v39
-      id: changed-files
-      with:
-        files: '**/*.md'
-        separator: ","
-    - uses: DavidAnson/markdownlint-cli2-action@v13
-      if: steps.changed-files.outputs.any_changed == 'true'
-      continue-on-error: true
-      with:
-        globs: ${{ steps.changed-files.outputs.all_changed_files }}
-        separator: ","
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Find changed Markdown files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ "$BASE" =~ ^0+$ && "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]]; then
+            # A new topic branch has no before SHA.
+            BASE=$(git merge-base HEAD "origin/$DEFAULT_BRANCH") || BASE=""
+          fi
+          if ! git cat-file -e "${BASE:-missing}^{commit}" 2>/dev/null; then
+            BASE=$(git hash-object -w -t tree /dev/null)
+          fi
+          git diff --name-only -z --diff-filter=ACMR "$BASE" HEAD -- '*.md' > "$RUNNER_TEMP/markdown-files"
+
+      - name: Lint changed Markdown
+        continue-on-error: true
+        run: |
+          mapfile -d '' -t files < "$RUNNER_TEMP/markdown-files"
+          if (( ${#files[@]} )); then
+            echo "::add-matcher::$GITHUB_WORKSPACE/.github/markdownlint-matcher.json"
+            npm exec --yes --package=markdownlint-cli2@0.10.0 -- markdownlint-cli2 "${files[@]/#/:}"
+          fi
