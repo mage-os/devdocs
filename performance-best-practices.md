@@ -8,7 +8,8 @@ keywords: Mage-OS, performance, production mode, OPcache, Varnish, full page cac
 [TOC]
 
 Most of a store's speed comes from its configuration. Work through the sections below on every production store, then
-measure before you optimize code. For the cache commands, see [Cache management](/docs/{{version}}/cache-management);
+measure before you optimize code, with the tools in [Performance testing](/docs/{{version}}/performance-testing). For
+the cache commands, see [Cache management](/docs/{{version}}/cache-management);
 for the server itself, see [server setup](/docs/{{version}}/server-setup-and-configuration).
 
 ## Run in production mode
@@ -22,7 +23,8 @@ bin/magento deploy:mode:show
 files (`setup:static-content:deploy`) and disables maintenance mode again. In production mode, Mage-OS uses these files
 instead of creating them on demand, and it logs errors instead of showing them. Missing static files are no longer
 created when the browser requests them, so run `setup:static-content:deploy` after every change to a theme.
-[Deploying to production](/docs/{{version}}/production-deployment) has the complete build and deploy sequence.
+[Deploying to production](/docs/{{version}}/production-deployment) has the complete build and deploy sequence,
+including `composer install --no-dev --optimize-autoloader`.
 `developer` mode is much slower and only meant for development.
 
 ## Use the PHP settings Mage-OS ships
@@ -43,7 +45,8 @@ created when the browser requests them, so run `setup:static-content:deploy` aft
 The file also turns off `display_errors`, sets `max_input_vars = 10000`, `post_max_size = 32M` and
 `upload_max_filesize = 16M`, and disables `passthru`, `shell_exec`, `system`, `popen` and `pcntl_exec`
 (`disable_functions`); check that your extensions don't need them. Copy the file into PHP-FPM's configuration and
-reload PHP-FPM, and do the same with `php-cli.ini.dist` for the command line (it sets `memory_limit = 2G`):
+reload PHP-FPM, and do the same with `php-cli.ini.dist` for the command line (it sets `memory_limit = 2G`). The paths
+below are those of Debian and Ubuntu with PHP 8.4; adjust them for PHP 8.3 or 8.5 and for other distributions:
 
 ```bash
 sudo cp vendor/mage-os/magento2-base/php-fpm.ini.dist /etc/php/8.4/fpm/conf.d/99-mage-os.ini
@@ -84,11 +87,23 @@ bin/magento indexer:set-mode schedule
 bin/magento cron:install
 ```
 
+A fresh Mage-OS 4 installation already registers every indexer in "Update by Schedule" mode. On a store upgraded from
+Mage-OS 1.0 or Magento Open Source 2.4.7 or older, indexers keep the mode they had; `bin/magento indexer:show-mode`
+shows it, and the command above sets all of them. See [Indexers](/docs/{{version}}/indexers).
+
 In "Update on Save" mode, every product save and import reindexes immediately, which makes admin saves and imports
 slow. In "Update by Schedule" mode, database triggers record the changes in changelog tables (`*_cl`), and the
 `indexer_update_all_views` cron job indexes them every minute, so cron must run. Until then,
 `bin/magento indexer:status` shows the changes as backlog, for example `idle (1 in backlog)`. `cron:install` adds
-`bin/magento cron:run` to the current user's crontab, every minute. See [Indexers](/docs/{{version}}/indexers).
+`bin/magento cron:run` to the current user's crontab, every minute.
+
+Two more settings move work from the Admin request to cron:
+
+- **Stores > Configuration > Advanced > Developer > Grid Settings > Asynchronous indexing** (`dev/grid/async_indexing`)
+  updates the order, invoice, shipment and credit memo grids through the `sales_grid_*_async_insert` cron jobs instead
+  of on every save.
+- **Asynchronous sending** of sales emails (`sales_email/general/async_sending`); see
+  [Mail transport](/docs/{{version}}/email-templates#content-mail-transport).
 
 ## Keep message queue consumers running
 
@@ -153,6 +168,9 @@ turn them on.
 Hyvä themes don't use RequireJS, so the merging and bundling settings don't apply. The theme's Tailwind build
 (`npm run build` in the theme's `web/tailwind` folder) creates the minified CSS.
 
+The bundled [Theme Optimization module](/docs/{{version}}/mage-os-module-theme-optimization) adds speculative loading,
+view transitions and the back/forward cache to the storefront.
+
 ## Write fast custom code
 
 ### Cache expensive results
@@ -199,7 +217,8 @@ class TopSellers
 
 `TopSellersQuery` stands for your own expensive lookup. `$this->cache->clean([self::CACHE_TAG])` removes all entries
 with the tag, and `bin/magento cache:flush` removes them too. [Cache management](/docs/{{version}}/cache-management)
-shows how to declare your own cache type.
+shows how to declare your own cache type. Keep customer data out of cached pages and load it as a customer section
+instead; see [Private content and customer sections](/docs/{{version}}/private-content-on-luma).
 
 ### Find slow queries
 
@@ -253,3 +272,10 @@ Then update the whitelist and apply the change:
 bin/magento setup:db-declaration:generate-whitelist --module-name=Vendor_Module
 bin/magento setup:upgrade
 ```
+
+## Related pages
+
+- [Performance testing](/docs/{{version}}/performance-testing)
+- [Cache management](/docs/{{version}}/cache-management)
+- [Deploying to production](/docs/{{version}}/production-deployment)
+- [Scalability options and recommendations](/docs/{{version}}/scalability-options-and-recommendations)
