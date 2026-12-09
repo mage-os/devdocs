@@ -9,8 +9,9 @@ keywords: Mage-OS, cron, cron jobs, crontab.xml, cron_groups.xml, cron:run, cron
 
 Mage-OS runs its scheduled tasks through a single system cron entry. Every minute, `bin/magento cron:run`
 plans the upcoming runs of all jobs in the `cron_schedule` table and executes the runs that are due. Core
-depends on it for indexing, sending emails, cleaning caches and sessions, running message queue consumers and
-more, so every installation needs a working cron.
+depends on it for indexing, sending emails, cleaning caches and sessions, running message queue consumers (see
+[Cron and consumers](/docs/{{version}}/message-queues#content-cron-and-consumers)) and more, so every installation needs
+a working cron.
 
 ## Install the system crontab
 
@@ -55,7 +56,7 @@ including its namespace:
 </config>
 ```
 
-`Vendor/Module/Cron/CleanupItems.php`:
+`Cron/CleanupItems.php`:
 
 ```php
 <?php
@@ -85,12 +86,16 @@ class CleanupItems
 
 `ItemCleaner` stands for your own class that does the work.
 
+Jobs run in the `crontab` area, so `etc/crontab/di.xml` and `etc/crontab/events.xml` apply to them. No store view is
+emulated: a job that renders storefront templates or needs the locale and design of a store view wraps that work in
+`Magento\Store\Model\App\Emulation::startEnvironmentEmulation()` and `stopEnvironmentEmulation()`.
+
 | Part | Description |
 |------|-------------|
 | `group id` | The cron group. Use `default` unless the job needs its own group (see below). |
 | `job name` | Job code, unique across all modules. Start it with your module name. It is stored in `cron_schedule.job_code`. |
 | `instance`, `method` | The class and its public method. The object manager creates the class, so constructor injection works. The method receives the `Magento\Cron\Model\Schedule` of the run as its only argument; declare the parameter only if you need it. Its return value is ignored. |
-| `<schedule>` | A cron expression with five fields: minute, hour, day of month, month, day of week. `15 3 * * *` runs daily at 03:15, in the timezone configured for the store (`general/locale/timezone`). |
+| `<schedule>` | A cron expression with five fields: minute, hour, day of month, month, day of week. `15 3 * * *` runs daily at 03:15 in the timezone of the default store view: **Timezone** (`general/locale/timezone`) of the default website, or of the default scope when the website doesn't set one. |
 | `<config_path>` | Optional. A configuration path whose value is the cron expression, for example a field in your [system.xml](/docs/{{version}}/system_xml). When the value is set, it wins over `<schedule>`; when neither gives an expression, the job doesn't run. |
 
 Run `bin/magento cache:flush` after you add or change a job. `cron:run` only adds new runs to `cron_schedule`
@@ -123,9 +128,14 @@ of their own, so they don't delay the jobs in `default`. A new group must be dec
 ```
 
 Set all seven values: an option you leave out counts as `0`, and with `schedule_ahead_for` at `0` the group
-never gets any runs. With `use_separate_process` at `1`, `cron:run` starts the group in its own background
-process and writes that process's output to `var/log/magento.cron.<group>.log`. The
+never gets any runs. The example copies the values of the core `default` group, except `use_separate_process`.
+With `use_separate_process` at `1`, `cron:run` starts the group in its own background process and writes that
+process's output to `var/log/magento.cron.<group>.log`. The
 [cron_groups.xml reference](/docs/{{version}}/cron_groups_xml) explains every option.
+
+The values in `cron_groups.xml` are only defaults of the configuration paths `system/cron/<group>/<option>`.
+**Stores > Configuration > Advanced > System > Cron (Scheduled Tasks)** shows the options of every group, and a value
+saved there wins.
 
 Then assign jobs to the group in `etc/crontab.xml`. One file can hold several `<group>` elements:
 
@@ -140,6 +150,10 @@ Then assign jobs to the group in `etc/crontab.xml`. One file can hold several `<
     </group>
 </config>
 ```
+
+To change the schedule of a core or third-party job, declare it again in your `etc/crontab.xml`: the same group, the
+same `name`, `instance` and `method`, and your `<schedule>`. The files are merged by job name, so add the original
+module to `<sequence>` in your `etc/module.xml` to be read after it.
 
 ## Run cron manually
 
@@ -156,8 +170,9 @@ bin/magento cron:run --exclude-group=index
 returns right away, also with `--group`, and the jobs run in the background. During development, call
 `cron:run` a few times, a minute apart, or let the system crontab do it.
 
-`bin/magento` has no command that runs a single job right away. n98-magerun2, which Mage-OS installs as a
-dependency, has one. It runs the job at once and records the run in `cron_schedule`:
+`bin/magento` has no command that runs a single job right away. n98-magerun2 has one. Mage-OS installs it as
+`vendor/bin/n98-magerun2` (package `n98/magerun2-dist`, a dependency of `mage-os/product-community-edition`, so it's
+there with `composer install --no-dev` too). It runs the job at once and records the run in `cron_schedule`:
 
 ```bash
 vendor/bin/n98-magerun2 sys:cron:run vendor_module_cleanup_items
@@ -196,8 +211,6 @@ If nothing appears in `cron_schedule` at all, check `crontab -l` as the file own
 - Keep each run short and safe to repeat. Process large amounts of data in batches, or publish messages to a
   queue from the job and do the work in a consumer, see [Message queues](/docs/{{version}}/message-queues).
 - Let exceptions that mean "this run failed" reach cron, so the run is marked `error`.
-- Give long-running jobs their own group with `use_separate_process` set to `1`.
-- Make schedules configurable with `<config_path>` when shop owners need to change them.
 
 ## Related pages
 
