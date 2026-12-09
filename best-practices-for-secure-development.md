@@ -211,7 +211,7 @@ The same applies to collections: `addFieldToFilter()` quotes the value, but neve
 
 ## Work with the Content Security Policy
 
-`Magento_Csp` sends a Content Security Policy header. By default it is report-only in the storefront and the Admin, and
+`Magento_Csp` sends a [Content Security Policy](/docs/{{version}}/content-security-policy) header. By default it is report-only in the storefront and the Admin, and
 enforced on the payment pages: the checkout, the multishipping billing step and the Admin order creation page. Scripts,
 styles and connections that the policy doesn't allow fail there, and in every shop that switches the policy to
 restrict mode.

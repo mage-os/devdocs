@@ -22,6 +22,7 @@ bin/magento deploy:mode:show
 files (`setup:static-content:deploy`) and disables maintenance mode again. In production mode, Mage-OS uses these files
 instead of creating them on demand, and it logs errors instead of showing them. Missing static files are no longer
 created when the browser requests them, so run `setup:static-content:deploy` after every change to a theme.
+[Deploying to production](/docs/{{version}}/production-deployment) has the complete build and deploy sequence.
 `developer` mode is much slower and only meant for development.
 
 ## Use the PHP settings Mage-OS ships

@@ -11,7 +11,8 @@ Mage-OS 4.0.0 is Magento Open Source 2.4.9 plus community fixes, extra modules a
 documentation, tutorials and AI assistants describe stock Magento, and a few of their instructions fail on Mage-OS or
 behave differently. This page lists those differences. Read it before you follow a Magento guide, and give it to your
 AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) explains the project, and
-[Core features](/docs/{{version}}/core-features) lists the modules Mage-OS adds.
+[Core features](/docs/{{version}}/core-features) lists the modules Mage-OS adds, and
+[Mage-OS modules](/docs/{{version}}/mage-os-modules) documents each of them.
 
 ## What stays the same
 
@@ -31,7 +32,8 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
   [installation guide](/docs/{{version}}/installation-guide).
 - **Some upstream modules are missing.** Mage-OS 4.0.0 doesn't install the Adobe IMS and Adobe Stock modules,
   Advanced Reporting (`Magento_Analytics`) or `Magento_Marketplace`. Check `bin/magento module:status` before you rely
-  on a core module you know from Magento.
+  on a core module you know from Magento. [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os)
+  says what to do when an extension requires one of them.
 
 ## Services
 

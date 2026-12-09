@@ -186,3 +186,4 @@ Log files are kept for a long time, copied to other systems and shared with supp
 - [CLI commands](/docs/{{version}}/cli-commands)
 - [Security features](/docs/{{version}}/security-features)
 - [Production deployment](/docs/{{version}}/production-deployment)
+- [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice)

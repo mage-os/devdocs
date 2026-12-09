@@ -224,3 +224,5 @@ come through `pub/index.php`: `bin/magento cron:run` starts the `Magento\Framewo
 - [GraphQL APIs](/docs/{{version}}/graphql-apis)
 - [Cron jobs](/docs/{{version}}/cron-jobs)
 - [Directory structure](/docs/{{version}}/directory-structure)
+- [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice)
+- [Deploying to production](/docs/{{version}}/production-deployment)

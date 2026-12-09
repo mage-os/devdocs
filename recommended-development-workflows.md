@@ -37,7 +37,7 @@ Git is the recommended version control system for Mage-OS projects.
   every checkout enables the same modules, and ignores `app/etc/env.php`, `auth.json`, `vendor/`, `generated/`,
   `pub/static/`, `var/`, the standard folders in `pub/media/`, the whole `dev/` directory, and `package.json` and
   `Gruntfile.js` in the project root. Add rules for what it misses: it ignores `node_modules` only in the project root,
-  not in a Hyvä theme's `web/tailwind` directory, and it doesn't cover folders that extensions create in `pub/media/`.
+  not in a [Hyvä](/docs/{{version}}/hyva-getting-started) theme's `web/tailwind` directory, and it doesn't cover folders that extensions create in `pub/media/`.
 - **Branches**: create a branch for each task and merge it into the main branch once it's reviewed and tested, so the
   main branch always contains stable code.
 - **Commit messages**: describe what each commit changes, in the imperative ("Add feature X", "Fix issue Y").

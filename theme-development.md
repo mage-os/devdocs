@@ -94,7 +94,7 @@ You need `composer.json` only when you distribute the theme as a Composer packag
     "type": "magento2-theme",
     "license": "proprietary",
     "require": {
-        "mage-os/theme-frontend-luma": "^4.0"
+        "magento/theme-frontend-luma": "^100.4"
     },
     "autoload": {
         "files": [
@@ -103,6 +103,11 @@ You need `composer.json` only when you distribute the theme as a Composer packag
     }
 }
 ```
+
+Require `magento/theme-frontend-luma` rather than `mage-os/theme-frontend-luma`. Mage-OS's Luma package replaces
+`magento/theme-frontend-luma` 100.4.9, so the theme installs on Mage-OS and on Magento Open Source. See
+[Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os) for the rule that
+applies to modules too.
 
 ## Choose a parent theme
 

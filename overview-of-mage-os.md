@@ -68,12 +68,18 @@ product name, can have a different value in each store view.
 > Code and database use other names. Websites are stored in `store_website`, stores in `store_group` and store views
 > in `store`. So a "store" in code, such as `store_id` or `StoreManagerInterface::getStore()`, is a store view.
 
+For configuration and code at each level, see
+[Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views).
+
 ## Where to go next
 
 - [Core features](/docs/{{version}}/core-features): what ships with Mage-OS.
 - [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers): what behaves differently from
   Magento Open Source, and the known issues of 4.0.0.
 - [Installation guide](/docs/{{version}}/installation-guide): install Mage-OS with Composer.
+- [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os): move an existing Magento project
+  to Mage-OS.
+- [Mage-OS modules](/docs/{{version}}/mage-os-modules): the modules Mage-OS adds, one page each.
 - [Directory structure](/docs/{{version}}/directory-structure): where the code lives.
 - [Module development](/docs/{{version}}/module-development): build your first module.
 - [Glossary of terms](/docs/{{version}}/glossary-of-terms): short definitions of the terms these docs use.

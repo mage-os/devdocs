@@ -364,3 +364,5 @@ The second command stores the credentials in `auth.json` in the project root. Do
 - [Module development](/docs/{{version}}/module-development)
 - [Plugins](/docs/{{version}}/plugins)
 - [di.xml](/docs/{{version}}/di_xml)
+- [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os)
+- [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)

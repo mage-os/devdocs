@@ -206,5 +206,11 @@ class AddDefaultReasons implements DataPatchInterface
   that developer mode may not show.
 - Wrap texts in `__()` and ship `i18n/en_US.csv`. See [Internationalization](/docs/{{version}}/i18n).
 - If the module has storefront templates or JavaScript, check them in the theme your clients run. Luma uses RequireJS
-  and Knockout, Hyvä uses Alpine.js and Tailwind CSS, so Hyvä shops need a compatibility module for Luma-only
-  storefront code.
+  and Knockout, Hyvä uses Alpine.js and Tailwind CSS, so Hyvä shops need a
+  [compatibility module](/docs/{{version}}/hyva-module-compatibility) for Luma-only storefront code.
+
+## Related pages
+
+- [Create and package an extension](/docs/{{version}}/create-and-package-an-extension)
+- [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice)
+- [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)

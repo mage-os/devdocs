@@ -15,8 +15,10 @@ Mage-OS code reaches the database in three ways. Pick the highest level that doe
 | Models, resource models and collections | The persistence layer of your own module, behind its repository. |
 | `ResourceConnection` and SQL | Reports, bulk updates and lookups that would be slow through the ORM. |
 
-The table structure itself is declared in `etc/db_schema.xml`, and fixed data goes into data patches. Never use
-the ObjectManager directly: inject what you need into the constructor.
+The table structure itself is declared in `etc/db_schema.xml`, and fixed data goes into data patches (for EAV
+attributes, see [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)). Never use the
+ObjectManager directly: inject what you need into the constructor, as
+[Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice) shows.
 
 ## Declare the table
 

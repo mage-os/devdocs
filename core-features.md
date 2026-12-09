@@ -88,6 +88,9 @@ See [REST APIs](/docs/{{version}}/rest-apis), [GraphQL APIs](/docs/{{version}}/g
 
 All of the following ship with Mage-OS 4.0. Features marked "off by default" are installed but stay inactive until
 you enable them in the configuration. The **Added in** column links to the release post that describes the feature.
+Each module has its own page under [Mage-OS modules](/docs/{{version}}/mage-os-modules), the bundled third-party modules are
+on [one page](/docs/{{version}}/mage-os-bundled-third-party-modules), and the AI assistant is described in
+[Mago AI assistant](/docs/{{version}}/mago-ai-assistant).
 
 ### Storefront and catalog
 

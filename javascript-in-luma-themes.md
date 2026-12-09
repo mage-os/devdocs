@@ -113,7 +113,7 @@ there, or a UI component (see [UI components and Knockout](/docs/{{version}}/ui-
 
 ### Inline scripts and CSP
 
-Mage-OS sends a Content Security Policy. On most storefront pages it runs in report-only mode, but on the checkout
+Mage-OS sends a [Content Security Policy](/docs/{{version}}/content-security-policy). On most storefront pages it runs in report-only mode, but on the checkout
 (`checkout_index_index`) and the multishipping billing step it is enforced with inline scripts disabled (see
 `csp` in `Magento_Checkout` and `Magento_Multishipping` `etc/config.xml`). There, a plain
 `<script>require([...])</script>` is blocked, and the console shows "Executing inline script violates the

@@ -42,7 +42,9 @@ bin/magento config:show general/locale/code --scope=stores --scope-code=default
 ```
 
 - `--scope` is `default` (the default), `websites` or `stores`. With `websites` or `stores`, `--scope-code` is
-  required: the website code (`base` on a new installation) or the store view code (`default`).
+  required: the website code (`base` on a new installation) or the store view code (`default`). See
+  [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views) for how the
+  scopes relate.
 - `--lock-env` (`-e`) writes the value to `app/etc/env.php` instead, and `--lock-config` (`-c`) to
   `app/etc/config.php`. Either way the field becomes read-only in the Admin.
 - `config:show` without a path prints all saved values.
@@ -239,3 +241,5 @@ bin/magento vendor:item:disable SHIRT-RED SHIRT-BLUE --dry-run
 - [Cron jobs](/docs/{{version}}/cron-jobs)
 - [Production deployment](/docs/{{version}}/production-deployment)
 - [Logging](/docs/{{version}}/logging)
+- [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice)
+- [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)

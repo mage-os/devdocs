@@ -39,6 +39,10 @@ package, library or setup component.
 **Container**: A layout element that holds blocks and other containers and can wrap them in an HTML tag. It has no class
 and no template. Layout XML changes it with `<referenceContainer>`.
 
+**Content Security Policy (CSP)**: An HTTP header that tells the browser which scripts, styles and hosts a page may
+load. `Magento_Csp` sends it, report-only on most pages and enforced on the checkout. See
+[Content Security Policy](/docs/{{version}}/content-security-policy).
+
 **Controller**: A class that handles one URL of the form `<frontName>/<controller>/<action>` and returns a result, such
 as a page, a redirect or JSON. See [routes.xml](/docs/{{version}}/routes_xml).
 
@@ -51,14 +55,15 @@ whether the group runs in a separate process. Declared in `etc/cron_groups.xml`;
 
 **Data patch**: A class in `Setup/Patch/Data/` that implements `Magento\Framework\Setup\Patch\DataPatchInterface` and
 changes data once, for example to add a product attribute. `bin/magento setup:upgrade` runs new patches and records
-them in the `patch_list` table.
+them in the `patch_list` table. See [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches).
 
 **Declarative schema**: Tables, columns, indexes and foreign keys declared in `etc/db_schema.xml`.
 `bin/magento setup:upgrade` compares the declaration with the database and applies the difference. See
 [db_schema.xml](/docs/{{version}}/db_schema_xml).
 
 **Dependency injection (DI)**: The object manager creates objects and passes their dependencies to the constructor.
-`di.xml` decides which class or argument it uses. See [di.xml](/docs/{{version}}/di_xml).
+`di.xml` decides which class or argument it uses. See
+[Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice) and [di.xml](/docs/{{version}}/di_xml).
 
 **Deploy mode**: `default`, `developer` or `production`, set with `bin/magento deploy:mode:set`. Production mode serves
 compiled code from `generated/` and static files deployed to `pub/static/`.
@@ -135,7 +140,8 @@ packages are named `mage-os/*`, while PHP namespaces (`Magento\...`) and the `bi
 by cron or with `bin/magento queue:consumers:start`. Queues run on MySQL, RabbitMQ (AMQP) or STOMP.
 
 **Module**: The basic unit of functionality, named `Vendor_Module`: a directory with `registration.php`,
-`etc/module.xml` and the module's code and configuration. See [Module development](/docs/{{version}}/module-development).
+`etc/module.xml` and the module's code and configuration. See [Module development](/docs/{{version}}/module-development), and
+[Mage-OS modules](/docs/{{version}}/mage-os-modules) for the modules Mage-OS adds.
 
 **Mview**: The mechanism behind indexers in `schedule` mode. Subscriptions in `etc/mview.xml` add database triggers that
 write the IDs of changed rows to changelog tables named `<view_id>_cl`, and cron reindexes only those IDs.
@@ -209,6 +215,8 @@ for schema changes that `db_schema.xml` can't express.
 - **Store**: groups store views under a website and sets their root category. It is not a configuration scope.
 - **Store view**: usually one language of a store, and the most specific scope. In code and in `core_config_data` it is
   the `stores` scope, identified by the store view code or ID.
+
+See [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views).
 
 **Service contract**: The PHP interfaces in a module's `Api/` directory (services such as repositories) and
 `Api/Data/` directory (data interfaces). Other modules and the web APIs use them, and they are usually marked `@api`. See

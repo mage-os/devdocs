@@ -204,3 +204,4 @@ If nothing appears in `cron_schedule` at all, check `crontab -l` as the file own
 - [system.xml reference](/docs/{{version}}/system_xml)
 - [Indexers](/docs/{{version}}/indexers)
 - [CLI commands](/docs/{{version}}/cli-commands)
+- [crontab.xml](/docs/{{version}}/crontab_xml)
