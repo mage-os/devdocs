@@ -62,7 +62,7 @@ The configuration is cached. Run `bin/magento cache:flush` after you change an `
 ### Write the observer
 
 An observer implements `Magento\Framework\Event\ObserverInterface`. Mage-OS always calls its `execute()`
-method:
+method. `Observer/LogRegistration.php`:
 
 ```php
 <?php
@@ -97,6 +97,9 @@ class LogRegistration implements ObserverInterface
 }
 ```
 
+After a registration on the storefront, `var/log/system.log` has a line such as
+`main.INFO: New storefront customer account 5 in website 1 [] []`.
+
 ### Read event data
 
 The event manager passes each key of the dispatched array to the observer:
@@ -106,7 +109,15 @@ The event manager passes each key of the dispatched array to the observer:
 - `$observer->getEvent()->getName()` returns the event name, for example when one observer handles several
   events.
 
-Objects are passed by reference, so an observer can change them. Scalar values and arrays are copies.
+Objects are passed by reference, so an observer can change them. Scalar values and arrays are copies. To let observers
+change a value, wrap it in a `Magento\Framework\DataObject` and read it back after the dispatch, as the sales emails do
+with their `transportObject`:
+
+```php
+$transport = new \Magento\Framework\DataObject(['label' => $label]);
+$this->eventManager->dispatch('vendor_module_item_label', ['item' => $item, 'transport' => $transport]);
+$label = (string) $transport->getData('label');
+```
 
 ## Dispatch your own event
 
@@ -122,7 +133,7 @@ namespace Vendor\Module\Model;
 use Magento\Framework\Event\ManagerInterface;
 use Vendor\Module\Api\Data\ItemInterface;
 
-class ItemImporter
+class ItemImportService
 {
     public function __construct(
         private readonly ManagerInterface $eventManager
@@ -153,6 +164,13 @@ There is no complete list of events, because many names are built at runtime. Se
 
 ```bash
 grep -rn -- "->dispatch(" vendor/mage-os/module-checkout/ vendor/mage-os/module-quote/
+```
+
+To see which observers an installation has registered for an event, use n98-magerun2, which Mage-OS installs. Name the
+area, or the command asks for it:
+
+```bash
+vendor/bin/n98-magerun2 dev:module:observer:list customer_register_success frontend
 ```
 
 Besides the explicit `dispatch()` calls, three groups of events exist for every request or model.
@@ -188,6 +206,11 @@ is route, controller and action joined by underscores, for example
 | `sales_order_place_after` | `Magento\Sales\Model\Order::place()` | `order` |
 | `checkout_submit_all_after` | `Magento\Quote\Model\QuoteManagement::placeOrder()` | `order`, `quote` |
 | `catalog_controller_product_view` | `Magento\Catalog\Helper\Product\View` (product page) | `product` |
+| `checkout_cart_product_add_after` | `Magento\Checkout\Model\Cart::addProduct()` (storefront add to cart) | `quote_item`, `product` |
+| `sales_order_invoice_pay` | `Magento\Sales\Model\Order\Invoice::pay()` | `invoice` |
+| `sales_order_shipment_save_after` | Model event of `Magento\Sales\Model\Order\Shipment` | `shipment`, `data_object` |
+| `catalog_product_save_after` | Model event of `Magento\Catalog\Model\Product` | `product`, `data_object` |
+| `layout_generate_blocks_after` | `Magento\Framework\View\Layout\Builder` (every page with a layout) | `full_action_name`, `layout` |
 
 ## Disable or replace a core observer
 
@@ -222,6 +245,8 @@ an observer does before you switch it off; this one tracks storefront visitors.
   or `bin/magento queue:consumers:start <consumer>`. If the work needs the saved data, observe
   `<prefix>_save_commit_after`, so the consumer never sees a rolled-back save.
   [Message queues](/docs/{{version}}/message-queues) builds such a publisher and consumer step by step.
+- **Observers are shared instances.** Mage-OS creates one instance of an observer class and reuses it for every
+  dispatch in the process, unless the observer has `shared="false"`. Don't keep state in its properties.
 - **Exceptions reach the caller.** The event manager doesn't catch them. An exception in an observer of
   `sales_order_place_after`, for example from an email template that doesn't exist, aborts the order. Catch and
   log errors that shouldn't stop the process.
