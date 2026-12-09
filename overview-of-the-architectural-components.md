@@ -12,8 +12,7 @@ Mage-OS is a modular PHP application. A small framework (`magento/framework`, in
 access. Every feature on top of it, from the catalog to the checkout, is a module. Your own code is a module or a
 theme too: it changes core behavior through configuration files instead of edits to `vendor/`, so it survives
 updates. This page shows how the parts work together.
-[Brief explanation of each component](/docs/{{version}}/component-types) describes the files of
-each component type.
+[Component types](/docs/{{version}}/component-types) describes the files of each component type.
 
 ## Modules and components
 
@@ -66,14 +65,19 @@ the view files in `view/<area>/` plus `view/base/`.
 | `webapi_soap` | SOAP API | The path starts with `/soap` |
 | `graphql` | GraphQL API | The path starts with `/graphql` |
 | `crontab` | Cron jobs | `bin/magento cron:run` runs the scheduled jobs |
+| `global` | Code that runs without an area, such as `bin/magento` commands. Only the files directly in `etc/` apply. | Nothing sets an area |
 
-The codes are constants of `Magento\Framework\App\Area`. Area-specific files keep code out of requests that don't
-need it: an observer registered in `etc/frontend/events.xml` never runs in the Admin or in the REST API.
+The codes are constants of `Magento\Framework\App\Area`; `global` is `Area::AREA_GLOBAL`. Area-specific files keep
+code out of requests that don't need it: an observer registered in `etc/frontend/events.xml` never runs in the Admin
+or in the REST API. In a `bin/magento` command, code that needs an area, such as rendering a template or sending an
+email, fails with `Area code is not set` until the command sets one with `Magento\Framework\App\State`.
+[Run code for another store view](/docs/{{version}}/scopes-websites-stores-and-store-views#content-run-code-for-another-store-view)
+shows `emulateAreaCode()`.
 
 ## Dependency injection
 
 Classes don't create the objects they depend on. They declare them as constructor parameters, preferably as
-interfaces, and the object manager creates and passes them:
+interfaces, and the object manager creates and passes them. `Model/ItemExport.php` of `Vendor_Module`:
 
 ```php
 <?php
@@ -98,7 +102,7 @@ class ItemExport
 
 The wiring lives in `di.xml` files: `app/etc/di.xml`, the `etc/di.xml` of every module, and the area-specific
 `etc/<area>/di.xml`. There are no annotations or attributes that inject dependencies. A `di.xml` maps interfaces to
-classes (preferences), sets constructor arguments and declares plugins:
+classes (preferences), sets constructor arguments and declares plugins. `etc/di.xml` of `Vendor_Module`:
 
 ```xml
 <?xml version="1.0"?>
@@ -169,9 +173,14 @@ pub/index.php
 
 1. **Entry point.** The web server passes requests for pages and APIs to `pub/index.php`. It loads
    `app/bootstrap.php` (Composer autoloader, environment checks), creates `Magento\Framework\App\Bootstrap` and runs
-   the `Magento\Framework\App\Http` application.
+   the `Magento\Framework\App\Http` application. `pub/` has four more entry points: `static.php` creates a static file
+   that isn't in `pub/static/` yet, `get.php` serves media files that aren't in `pub/media/` yet, such as resized
+   product images, `cron.php` runs cron over HTTP, and `health_check.php` checks the database and cache connections.
 2. **Area.** `Http::launch()` takes the first path segment of the URL, the front name, asks
-   `Magento\Framework\App\AreaList` for the area code, sets it, and loads the area's DI configuration.
+   `Magento\Framework\App\AreaList` for the area code, sets it, and loads the area's DI configuration. The current
+   store view, which decides the theme and the configuration values, comes from `MAGE_RUN_CODE`, the store code in the
+   URL, the `___store` parameter or the store cookie; see
+   [Which scope code runs in](/docs/{{version}}/scopes-websites-stores-and-store-views#content-which-scope-code-runs-in).
 3. **Front controller.** It then gets `Magento\Framework\App\FrontControllerInterface`. That's
    `Magento\Framework\App\FrontController` in `frontend` and `adminhtml`; the API areas use
    `Magento\Webapi\Controller\Rest`, `Magento\Webapi\Controller\Soap` and `Magento\GraphQl\Controller\GraphQl`. With
@@ -216,9 +225,27 @@ The API areas skip routers and layouts. For a REST request, `Magento\Webapi\Cont
 `etc/webapi.xml` files, checks its ACL resource, converts the request into method arguments, calls the service
 contract method and returns the result as JSON, or as XML if the request asks for `application/xml`.
 `Magento\GraphQl\Controller\GraphQl` runs the query against the schema merged from the `etc/schema.graphqls` files
-of all modules and calls their resolvers. Cron requests don't
-come through `pub/index.php`: `bin/magento cron:run` starts the `Magento\Framework\App\Cron` application in the
-`crontab` area, which runs the jobs that modules declare in `etc/crontab.xml`.
+of all modules and calls their resolvers.
+
+Cron and the command line don't come through `pub/index.php`. `bin/magento` starts `Magento\Framework\Console\Cli`,
+which collects the commands that modules register in `di.xml`; see
+[Commands come from modules](/docs/{{version}}/component-types#content-commands-come-from-modules).
+`bin/magento cron:run` starts the `Magento\Framework\App\Cron` application in the `crontab` area, which runs the jobs
+that modules declare in `etc/crontab.xml`.
+
+## Services
+
+A store needs these services besides PHP and the web server:
+
+- **Database:** MySQL or MariaDB. See [System requirements](/docs/{{version}}/system-requirements).
+- **Search engine:** OpenSearch, for catalog search and category pages. See [Search](/docs/{{version}}/search).
+- **Cache and sessions:** files in `var/` by default, Valkey or Redis in production. See
+  [Cache management](/docs/{{version}}/cache-management).
+- **Full page cache:** built in, or Varnish in front of the web server. See
+  [Deploying to production](/docs/{{version}}/production-deployment).
+- **Message queues:** the database or RabbitMQ, with consumers that cron or a supervisor starts. See
+  [Message queues](/docs/{{version}}/message-queues).
+- **Cron:** `bin/magento cron:run` every minute. See [Cron jobs](/docs/{{version}}/cron-jobs).
 
 ## Related pages
 
