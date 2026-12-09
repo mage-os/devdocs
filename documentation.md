@@ -33,6 +33,7 @@
   - [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes)
   - [UI components in Luma](/docs/{{version}}/ui-components)
   - [Private content and customer sections](/docs/{{version}}/private-content-on-luma)
+  - [Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout)
 - ## Backend development
   - [Module development](/docs/{{version}}/module-development)
   - [Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing)

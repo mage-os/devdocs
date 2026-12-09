@@ -110,7 +110,10 @@ it as JSON:
   escapes `/` by default, so a value can't close the `<script>` tag.
 
 Inside Knockout templates (`.html` files of UI components), neither of the two runs. Use the `mageInit` binding
-there, or a UI component (see [UI components and Knockout](/docs/{{version}}/ui-components)).
+there, or a UI component (see [UI components in Luma](/docs/{{version}}/ui-components)).
+
+To read customer data in a module, use `Magento_Customer/js/customer-data`; see
+[Private content and customer sections](/docs/{{version}}/private-content-on-luma).
 
 ### Inline scripts and CSP
 
@@ -143,8 +146,8 @@ JS;
 The last argument `false` means the content is not text to escape. Don't write inline event handlers such as
 `onclick="..."`; bind events in a module, or use `$secureRenderer->renderEventListenerAsTag()`.
 
-To read customer data in a module, use `Magento_Customer/js/customer-data`; see
-[Private content and customer sections](/docs/{{version}}/private-content-on-luma).
+[Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout#content-content-security-policy-on-the-checkout)
+lists what this means for checkout code.
 
 ## requirejs-config.js
 

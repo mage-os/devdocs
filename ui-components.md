@@ -12,9 +12,11 @@ keywords: Mage-OS UI components, Knockout, uiComponent, uiElement, jsLayout, sco
 > [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms). Hyvä themes don't use UI components or Knockout on
 > the storefront; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
 
-UI components are JavaScript objects from the `Magento_Ui` module that render themselves with Knockout templates.
-On the Luma storefront they power the minicart, the checkout and everything that shows customer data on pages from
-the full page cache. In the Admin, grids and forms are UI components declared in XML.
+UI components are JavaScript objects from the `Magento_Ui` module that render themselves with Knockout templates. On the
+Luma storefront they power the minicart, the checkout and everything that shows customer data on pages from the full
+page cache. In the Admin, grids and forms are UI components declared in XML.
+[Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout) applies these building blocks to the
+checkout: its `jsLayout`, layout processors, steps and payment renderers.
 
 ## The building blocks
 

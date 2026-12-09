@@ -19,7 +19,9 @@ The storefront part of a module is Luma-only when it depends on something that H
 - RequireJS: `data-mage-init` attributes, `<script type="text/x-magento-init">` blocks, `require()` calls and
   `requirejs-config.js`.
 - jQuery and jQuery UI widgets, including the `mage/*` libraries.
-- KnockoutJS templates and UI components, such as checkout `jsLayout` components.
+- KnockoutJS templates and UI components, such as checkout `jsLayout` components. They keep working when the store uses
+  the Luma checkout through the theme fallback; see
+  [Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout#content-the-checkout-on-hyvä).
 - LESS files in `view/frontend/web/css/source/`, which are only compiled into Luma's stylesheets.
 
 On a Hyvä page this shows up as JavaScript errors in the browser console, such as `require is not defined`, and as

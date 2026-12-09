@@ -63,7 +63,7 @@ ship `hyva_*` layout files and Hyvä templates next to their Luma files.
 ## Checkout options with Hyvä
 
 On Luma, the storefront uses the standard Mage-OS checkout (`Magento_Checkout`, built with KnockoutJS and UI
-components).
+components). [Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout) shows how to change it.
 
 The Hyvä default theme doesn't provide a checkout of its own; Hyvä calls itself a "bring your own checkout" theme.
 Without a checkout solution, the checkout page only shows the notice "No Checkout module installed". The options

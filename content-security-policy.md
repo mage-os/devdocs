@@ -328,6 +328,9 @@ For you this means:
 - To find out what a module breaks, set the page to report-only first (see above) and read the console.
 - The checkout success page (`checkout_onepage_success`) is not enforced.
 
+[Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout) shows checkout customizations that run
+under this policy.
+
 The Admin order creation page works the same way. It is enforced, while the other Admin pages only report.
 
 ### Add policies from a controller

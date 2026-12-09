@@ -851,11 +851,12 @@ OK (7 tests, 24 assertions)
 
 ## Luma checkout and Hyvä
 
-**Luma.** The shipping step of the checkout lists each method with its price, method name and carrier title, and
-shows an error entry as a message under the carrier title. It gets the rates from the estimate endpoints, so the
-REST check above shows what the checkout shows. A carrier that only returns rates needs no frontend code. A carrier
-that asks the customer for more, such as a pickup point, needs its own KnockoutJS component in the checkout; that is
-out of scope here.
+**Luma.** The shipping step of the checkout lists each method with its price, method name and carrier title, and shows
+an error entry as a message under the carrier title. It gets the rates from the estimate endpoints, so the REST check
+above shows what the checkout shows. A carrier that only returns rates needs no frontend code. A carrier that asks the
+customer for more, such as a pickup point, needs its own KnockoutJS component in the checkout;
+[Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout#content-shipping-methods) shows where it
+goes (`shippingAdditional`).
 
 **Hyvä.** The Hyvä theme has no checkout of its own;
 [Checkout options with Hyvä](/docs/{{version}}/choosing-a-frontend-stack#content-checkout-options-with-hyvä) lists

@@ -106,9 +106,11 @@ subtotal > tax_subtotal > weee > discount > shipping > tax_shipping > shipping_d
 
 The Luma cart showed **Order Total** $14.72 (7.22, 5.00 flat rate shipping and the fee), but no line for the fee. Luma
 renders the cart and checkout totals with JavaScript components that layout XML declares; a new total needs its own
-component in `checkout_cart_index.xml` and `checkout_index_index.xml` to get a line. To store the fee on the order,
-add columns to the quote and order tables and copy the value, for example with
-[fieldset.xml](/docs/{{version}}/fieldset_xml).
+component in `checkout_cart_index.xml` and `checkout_index_index.xml` to get a line;
+[Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout#content-show-a-custom-total-in-the-summary)
+adds it for this fee. To store the fee on the order, add columns to the quote and order tables and copy the value in an
+observer on `sales_model_service_quote_submit_before`: a field added to the `sales_convert_quote_address` fieldset
+doesn't reach the order, see [fieldset.xml](/docs/{{version}}/fieldset_xml#content-fieldsets-that-core-code-copies).
 
 ## Reference
 

@@ -7,10 +7,11 @@ keywords: Mage-OS, payment.xml, payment method, credit card types, payment group
 
 [TOC]
 
-`etc/payment.xml` holds three lists for payment methods: credit card types, groups that methods can be sorted into,
-and the methods that can be used in the multishipping checkout. The payment methods themselves are declared in
+`etc/payment.xml` holds three lists for payment methods: credit card types, groups that methods can be sorted into, and
+the methods that can be used in the multishipping checkout. The payment methods themselves are declared in
 [config.xml](/docs/{{version}}/config_xml) under `payment/<method code>/`. `Magento\Payment\Model\Config` reads the
-files.
+files. [Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout#content-payment-method-renderers)
+shows the checkout renderer for such a method.
 
 ## Location and merging
 
