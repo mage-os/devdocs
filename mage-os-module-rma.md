@@ -207,7 +207,7 @@ Version 2.6.0 adds three events outside `RMARepository`:
 | `rma_item_create_after` | The same method, after the item was saved | `item`, `item_data`, `order` |
 | `rma_email_send_before` | `Service\Email\Sender`, before each RMA email is sent | `rma`, `email_type`, `transport` |
 
-Things to know, all from `RMARepository` and `RmaSubmitService`:
+Things to know, from `RMARepository`, `RmaSubmitService` and `Service\Email\Sender`:
 
 - The generic and the specific status event fire in that order. `need_details` and `new_request` have no specific event.
 - A new RMA fires only `rma_created_after`, even when auto-approve gives it the status `approved`. So
