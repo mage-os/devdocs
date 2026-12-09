@@ -256,8 +256,9 @@ settings without a field in `system.xml`, such as the Content Security Policy on
 
 ## Known problems
 
-- **`aligent:pci4:disable-inactive-accounts` always fails.** Every `writeln()` call in
-  `Console/DisableInactiveAccounts.php` passes a `Phrase`, the one in the `catch` block too, and
+- **`aligent:pci4:disable-inactive-accounts` always fails.**
+  ([magento2-pci-4-compatibility#25](https://github.com/aligent/magento2-pci-4-compatibility/issues/25)) Every
+  `writeln()` call in `Console/DisableInactiveAccounts.php` passes a `Phrase`, the one in the `catch` block too, and
   `OutputInterface::writeln()` rejects it with a `TypeError` under `strict_types`. In version 1.4.2 (Mage-OS 4.0.0) the
   `catch` block also read an undefined `$e` and printed "Undefined variable $e". Version 1.4.3 (Mage-OS 4.1.0) fixes the
   variable, but the command still stops with `Argument #1 ($messages) must be of type Traversable|array|string,
