@@ -14,6 +14,7 @@
   - [Component types](/docs/{{version}}/component-types)
 - ## Development basics
   - [Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development)
+  - [Inspect a project before you change it](/docs/{{version}}/inspect-a-project)
   - [Directory structure](/docs/{{version}}/directory-structure)
   - [Service contracts](/docs/{{version}}/service-contracts)
   - [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models)

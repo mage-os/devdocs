@@ -286,8 +286,10 @@ All modules are up to date.
 Admin URI: /shopadmin
 ```
 
-Open the storefront, `https://shop.example.com/`, and the Admin, `https://shop.example.com/shopadmin`. A new store
-runs in default mode; `bin/magento deploy:mode:show` prints the mode.
+Open the storefront, `https://shop.example.com/`, and the Admin, `https://shop.example.com/shopadmin`. A new store runs
+in default mode; `bin/magento deploy:mode:show` prints the mode.
+[Inspect a project before you change it](/docs/{{version}}/inspect-a-project) lists the commands that show the rest of
+the setup, such as the theme, the services and the indexer modes.
 
 ## Sign in to the Admin
 

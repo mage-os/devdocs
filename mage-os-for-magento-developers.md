@@ -9,10 +9,12 @@ keywords: Mage-OS, Magento Open Source, differences, compiled plugins, intercept
 
 Mage-OS 4.1.0 is Magento Open Source 2.4.9 plus community fixes, extra modules and changed defaults. Most Magento
 documentation, tutorials and AI assistants describe stock Magento, and a few of their instructions fail on Mage-OS or
-behave differently. This page lists those differences. Read it before you follow a Magento guide, and give it to your
-AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) explains the project, and
+behave differently. This page lists those differences. Read it before you follow a Magento guide, and give it to your AI
+assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) explains the project, and
 [Core features](/docs/{{version}}/core-features) lists the modules Mage-OS adds, and
 [Mage-OS modules](/docs/{{version}}/mage-os-modules) documents each of them.
+[Inspect a project before you change it](/docs/{{version}}/inspect-a-project) lists the commands that show what a
+project runs, and rules for AI assistants.
 
 ## What stays the same
 
@@ -113,9 +115,10 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 - **Tests and standards:** PHPUnit 12, `mage-os/magento-coding-standard` for `phpcs --standard=Magento2`, and
   `mage-os/magento2-functional-testing-framework` in the same version as Mage-OS. See
   [Unit testing](/docs/{{version}}/unit-testing) and [Coding standards](/docs/{{version}}/coding-standards).
-- **magerun2** ships with Mage-OS: `vendor/bin/n98-magerun2`. Its `config:env:set` writes a value to
-  `app/etc/env.php`, also for a path without a field in `system.xml`, which `bin/magento config:set` rejects (the
-  Content Security Policy settings, for example).
+- **magerun2** ships with Mage-OS: `vendor/bin/n98-magerun2`. Its `config:env:set` writes a value to `app/etc/env.php`,
+  also for a path without a field in `system.xml`, which `bin/magento config:set` rejects (the Content Security Policy
+  settings, for example). Its commands for inspecting a project, and those that print secrets, are on
+  [Inspect a project before you change it](/docs/{{version}}/inspect-a-project#content-faster-answers-with-n98-magerun2).
 - **Other bundled packages:** `swissup/module-ignition`, `avstudnitz/scopehint2`, `element119/module-custom-admin-logo`
   and `mago-assistant/magento2-mago`, an AI assistant for the Admin.
 

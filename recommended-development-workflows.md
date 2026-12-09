@@ -12,6 +12,8 @@ visible, check the result. It lists that command for each kind of change, then c
 inside a project, patches for code in `vendor/`, production-like data, email, debugging and a review checklist. It
 assumes an installed store in developer mode; see
 [Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development#content-switch-to-developer-mode).
+On a project you don't know yet, start with
+[Inspect a project before you change it](/docs/{{version}}/inspect-a-project).
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, in a Warden environment with Varnish, Valkey, Luma
 and a Hyvä child theme. Mage-OS 4.1.0 doesn't change the code involved. With Warden, run `bin/magento`, `composer` and
@@ -345,6 +347,8 @@ vendor/bin/n98-magerun2 dev:console -n -e 'echo get_class($di->get(\Magento\Cata
 
 `config:store:get` shows the saved value with its scope, `sys:cron:run` runs one cron job right away, and `dev:console`
 runs PHP code in an initialized application (here it printed `Magento\Catalog\Model\ProductRepository\Interceptor`).
+The commands that show what a project runs, and those that print secrets, are on
+[Inspect a project before you change it](/docs/{{version}}/inspect-a-project#content-faster-answers-with-n98-magerun2).
 Logs, `bin/magento dev:di:info` and the other built-in tools are in
 [Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development#content-debug).
 

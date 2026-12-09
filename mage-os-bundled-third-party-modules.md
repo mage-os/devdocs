@@ -231,6 +231,8 @@ expects an upload, so upload the file in the Admin, or write the file name into 
 
 **What it does.** It is the tool n98-magerun2 (version 10.1.0, by valantic CEC) in `vendor/bin/n98-magerun2`. It isn't a
 Magento module, and it adds no setting, table or cron job.
+[Inspect a project before you change it](/docs/{{version}}/inspect-a-project#content-faster-answers-with-n98-magerun2)
+lists the commands that describe a project, which of them need the database and which print secrets.
 
 ```bash
 vendor/bin/n98-magerun2 --version
