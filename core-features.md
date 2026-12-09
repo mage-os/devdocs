@@ -12,6 +12,8 @@ lists both, with the module behind each feature, so you can find its code and co
 upstream modules that depend on Adobe services: Adobe IMS, Adobe Stock, Advanced Reporting (`Magento_Analytics`) and
 `Magento_Marketplace`. Adobe Commerce-only features, such as B2B, content staging, reward points, gift cards and
 customer segments, are not part of Mage-OS either.
+[Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os#content-packages-mage-os-does-not-install)
+lists the packages Mage-OS doesn't install and what happens when an extension requires one.
 
 ## What Magento Open Source provides
 
@@ -40,6 +42,7 @@ customer segments, are not part of Mage-OS either.
 - CMS pages and blocks (`Magento_Cms`) and widgets (`Magento_Widget`).
 - Page Builder, the drag-and-drop editor for CMS pages, blocks, and product and category descriptions
   (`Magento_PageBuilder`). Page Builder is part of Magento Open Source, not an Adobe Commerce-only feature.
+- The media gallery for the images used in CMS content and the catalog (the `Magento_MediaGallery*` modules).
 
 ### Search
 
@@ -67,6 +70,8 @@ customer segments, are not part of Mage-OS either.
 - Two-factor authentication for admin users, on by default (`Magento_TwoFactorAuth`).
 - reCAPTCHA (the `Magento_ReCaptcha*` modules) and CAPTCHA (`Magento_Captcha`) for storefront and admin forms.
 - Admin roles with fine-grained permissions (ACL).
+- A Content Security Policy header on storefront and Admin responses (`Magento_Csp`). See
+  [Content Security Policy](/docs/{{version}}/content-security-policy).
 
 ### APIs
 
@@ -82,54 +87,58 @@ See [REST APIs](/docs/{{version}}/rest-apis), [GraphQL APIs](/docs/{{version}}/g
 - Declarative database schema, the `bin/magento` CLI, cron jobs and indexers.
 - Message queues on MySQL, RabbitMQ (AMQP) or a STOMP broker (`Magento_MysqlMq`, `Magento_Amqp`, `Magento_Stomp`).
 - Full-page cache, built in or with Varnish (`Magento_PageCache`), and Redis or Valkey for cache and sessions.
-- Luma and Blank storefront themes. The `bin/magento install` wizard can install Hyvä instead.
+- Remote storage of media and import/export files in an S3 bucket (`Magento_RemoteStorage`, `Magento_AwsS3`). See
+  [Scalability options and recommendations](/docs/{{version}}/scalability-options-and-recommendations).
+- Luma and Blank storefront themes. The `bin/magento install` wizard can install Hyvä instead. See
+  [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
 
 ## What Mage-OS adds
 
 All of the following ship with Mage-OS 4.0. Features marked "off by default" are installed but stay inactive until you
-enable them in the configuration. The **Added in** column links to the release post that describes the feature. Each
-module has its own page under [Mage-OS modules](/docs/{{version}}/mage-os-modules), the bundled third-party modules are
-on [one page](/docs/{{version}}/mage-os-bundled-third-party-modules), and the AI assistant is described in
+enable them in the configuration. The module links to the page with its settings, and the **Added in** column links to
+the release post that describes the feature. Each Mage-OS module has its own page under
+[Mage-OS modules](/docs/{{version}}/mage-os-modules), the bundled third-party modules are on
+[one page](/docs/{{version}}/mage-os-bundled-third-party-modules), and the AI assistant is described in
 [Mago AI assistant](/docs/{{version}}/mago-ai-assistant).
 
 ### Storefront and catalog
 
 | Feature | Module | Added in |
 | --- | --- | --- |
-| Returns (RMA): customers request a return from their account, admins review and approve it. Off by default. | `MageOS_RMA` | [3.0][r30] |
-| Passkey (WebAuthn) login for customers, off by default and HTTPS only, plus a passkey provider for admin two-factor authentication | `MageOS_PasskeyAuth` | [4.0][r40] |
-| Structured data (JSON-LD), Open Graph and X (Twitter) cards, robots and canonical tags, hreflang | `MageOS_Seo` | [4.0][r40] |
-| `/llms.txt`, `/llms-full.txt` and `/llms.jsonl` for AI assistants, and AI crawler rules in `robots.txt`. Off by default. | `MageOS_Aeo` | [4.0][r40] |
-| FAQ manager with a widget, a Page Builder content type and FAQPage structured data | `MageOS_Faq` | [4.0][r40] |
-| Product feeds for Google Shopping, Meta, Pinterest, TikTok and Microsoft Merchant Center | `MageOS_ShoppingFeed` | [4.0][r40] |
-| AI translation of products, categories, CMS pages and blocks with DeepL, OpenAI or Google Gemini. Off by default. | `MageOS_AutomaticTranslation` | [2.0][r20] |
-| A "CMS Widget" content type for Page Builder | `MageOS_PageBuilderWidget` | [2.0][r20] |
-| Import and export of Page Builder templates between installations | `MageOS_PageBuilderTemplateImportExport` | [2.0][r20] |
-| Back/forward cache support, speculative preloading of links and page transitions | `MageOS_ThemeOptimization` | [2.0][r20] |
-| A storefront stock indicator for Multi-Source Inventory. Off by default. | `Magento_InventoryStockVisualizer` | [4.0][r40] |
-| An admin grid of inventory reservations | `MageOS_InventoryReservationsGrid` | [2.0][r20] |
+| Returns (RMA): customers request a return from their account, admins review and approve it. Off by default. | [`MageOS_RMA`](/docs/{{version}}/mage-os-module-rma) | [3.0][r30] |
+| Passkey (WebAuthn) login for customers, off by default and HTTPS only, plus a passkey provider for admin two-factor authentication | [`MageOS_PasskeyAuth`](/docs/{{version}}/mage-os-module-passkey-auth) | [4.0][r40] |
+| Structured data (JSON-LD), Open Graph and X (Twitter) cards, robots and canonical tags, hreflang | [`MageOS_Seo`](/docs/{{version}}/mage-os-module-seo) | [4.0][r40] |
+| `/llms.txt`, `/llms-full.txt` and `/llms.jsonl` for AI assistants, and AI crawler rules in `robots.txt`. Off by default. | [`MageOS_Aeo`](/docs/{{version}}/mage-os-module-aeo) | [4.0][r40] |
+| FAQ manager with a widget, a Page Builder content type and FAQPage structured data | [`MageOS_Faq`](/docs/{{version}}/mage-os-module-faq) | [4.0][r40] |
+| Product feeds for Google Shopping, Meta, Pinterest, TikTok and Microsoft Merchant Center | [`MageOS_ShoppingFeed`](/docs/{{version}}/mage-os-module-shopping-feed) | [4.0][r40] |
+| AI translation of products, categories, CMS pages and blocks with DeepL, OpenAI or Google Gemini. Off by default. | [`MageOS_AutomaticTranslation`](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) | [2.0][r20] |
+| A "CMS Widget" content type for Page Builder | [`MageOS_PageBuilderWidget`](/docs/{{version}}/mage-os-module-page-builder-widget-and-template-import-export) | [2.0][r20] |
+| Import and export of Page Builder templates between installations | [`MageOS_PageBuilderTemplateImportExport`](/docs/{{version}}/mage-os-module-page-builder-widget-and-template-import-export) | [2.0][r20] |
+| Back/forward cache support, speculative preloading of links and page transitions | [`MageOS_ThemeOptimization`](/docs/{{version}}/mage-os-module-theme-optimization) | [2.0][r20] |
+| A storefront stock indicator for Multi-Source Inventory. Off by default: `cataloginventory/stock_visualizer/enabled`, under **Stores > Configuration > Catalog > Inventory > Storefront Stock Visualizer**. | `Magento_InventoryStockVisualizer` | [4.0][r40] |
+| An admin grid of inventory reservations | [`MageOS_InventoryReservationsGrid`](/docs/{{version}}/mage-os-module-inventory-reservations-grid-and-extension-directory) | [2.0][r20] |
 
 ### Admin
 
 | Feature | Module | Added in |
 | --- | --- | --- |
-| The M137 admin theme, active by default. Switch themes under **Stores > Configuration > Advanced > Admin > Admin Design**. | `mage-os/theme-adminhtml-m137`, `MageOS_ThemeAdminhtmlSwitcher` | [1.1][r11] |
-| Admin activity log: admin actions, logins and, if you enable it, page visits | `MageOS_AdminActivityLog` | [3.0][r30] |
-| Mago, an AI assistant in the Admin, built on a shared AI provider configuration (`MageOS_AiBase`). Off by default. | `MagoAssistant_Mago` | [4.0][r40] |
-| Extension Directory: browse open-source extensions from the Admin. It doesn't install anything. | `MageOS_ExtensionDirectory` | [4.0][r40] |
-| Hints next to configuration fields whose value is overridden at website or store view scope | `AvS_ScopeHint` | [4.0][r40] |
-| Your own logo for the Admin and login screen | `Element119_CustomAdminLogo` | [3.0][r30] |
-| PCI DSS 4.0 defaults for admin passwords, sessions and inactive accounts | `Aligent_Pci4Compatibility` | [2.0][r20] |
+| The M137 admin theme, active by default. Switch themes under **Stores > Configuration > Advanced > Admin > Admin Design**. | `mage-os/theme-adminhtml-m137`, [`MageOS_ThemeAdminhtmlSwitcher`](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher) | [1.1][r11] |
+| Admin activity log: admin actions, logins and, if you enable it, page visits | [`MageOS_AdminActivityLog`](/docs/{{version}}/mage-os-module-admin-activity-log) | [3.0][r30] |
+| Mago, an AI assistant in the Admin, built on the shared AI provider configuration of `MageOS_AiBase`. Off by default. | [`MagoAssistant_Mago`](/docs/{{version}}/mago-configuration-and-permissions), [`MageOS_AiBase`](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) | [4.0][r40] |
+| Extension Directory: browse open-source extensions from the Admin. It doesn't install anything. | [`MageOS_ExtensionDirectory`](/docs/{{version}}/mage-os-module-inventory-reservations-grid-and-extension-directory) | [4.0][r40] |
+| Hints next to configuration fields whose value is overridden at website or store view scope | [`AvS_ScopeHint`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-avsscopehint) | [4.0][r40] |
+| Your own logo for the Admin and login screen | [`Element119_CustomAdminLogo`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-element119customadminlogo) | [3.0][r30] |
+| PCI DSS 4.0 defaults for admin passwords, sessions and inactive accounts | [`Aligent_Pci4Compatibility`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-aligentpci4compatibility) | [2.0][r20] |
 
 ### Developer and operations tools
 
 | Tool | Package or module | Added in |
 | --- | --- | --- |
 | Interactive installer: `bin/magento install` (`setup:install` still works) | `mage-os/magento2-base` | [3.0][r30] |
-| n98-magerun2, run as `vendor/bin/n98-magerun2` | `n98/magerun2-dist` | [3.0][r30] |
-| Ignition error pages in developer mode | `Swissup_Ignition` | [3.0][r30] |
-| Compiled interceptors, which make plugins faster. After you add, change or remove a plugin, `cache:flush` alone isn't enough; see [Plugins](/docs/{{version}}/plugins). | `Creatuity_Interception` | [1.1][r11] |
-| Extended Varnish support and configuration | `Elgentos_VarnishExtended` | [3.0][r30] |
+| n98-magerun2, run as `vendor/bin/n98-magerun2` | [`n98/magerun2-dist`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-n98magerun2-dist) | [3.0][r30] |
+| Ignition error pages in developer mode | [`Swissup_Ignition`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-swissupignition) | [3.0][r30] |
+| Compiled interceptors, which make plugins faster. After you add, change or remove a plugin, `cache:flush` alone isn't enough; see [Plugins](/docs/{{version}}/plugins). | [`Creatuity_Interception`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-creatuityinterception) | [1.1][r11] |
+| Extended Varnish support and configuration | [`Elgentos_VarnishExtended`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-elgentosvarnishextended) | [3.0][r30] |
 
 To see every module installed in your store and whether it's enabled, run `bin/magento module:status`.
 
