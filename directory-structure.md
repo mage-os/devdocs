@@ -211,8 +211,8 @@ See [Create and package an extension](/docs/{{version}}/create-and-package-an-ex
 
 ### Can I edit pub/index.php, .htaccess or nginx.conf.sample?
 
-Not in place. These files come from the `mage-os/magento2-base` package, and Composer overwrites them when it installs or
-updates that package. Copy `nginx.conf.sample` or `.htaccess.sample` to a file of your own and include or change the
+Not in place. These files come from the `mage-os/magento2-base` package, and Composer overwrites them when it installs
+or updates that package. Copy `nginx.conf.sample` or `.htaccess.sample` to a file of your own and include or change the
 copy.
 
 ### Why is there no app/code directory after installation?
@@ -236,4 +236,5 @@ it. Keep `app/etc/env.php` out of Git, because it holds the database password an
 ### Where does a Composer-installed extension end up?
 
 In `vendor/<vendor>/<package>`, for example `vendor/mage-os/module-rma`. Its module name and namespace come from its
-`registration.php`, not from the directory name, and `bin/magento module:status` lists it once Composer has installed it.
+`registration.php`, not from the directory name, and `bin/magento module:status` lists it once Composer has installed
+it.

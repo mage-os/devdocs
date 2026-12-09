@@ -13,8 +13,8 @@ them:
 - **MFTF** (Magento Functional Testing Framework) drives a real browser through Selenium. Tests are XML files in your
   module's `Test/Mftf` directory. The project's `require-dev` installs it as
   `mage-os/magento2-functional-testing-framework`, in the same version as Mage-OS, for example 4.1.0.
-- **API-functional tests** are PHPUnit tests that send REST, SOAP or GraphQL requests to the store. The framework lives in
-  `dev/tests/api-functional`.
+- **API-functional tests** are PHPUnit tests that send REST, SOAP or GraphQL requests to the store. The framework lives
+  in `dev/tests/api-functional`.
 
 Both run against an installed store and change its data. Use a dedicated test instance, never a store whose data you
 need.
@@ -48,7 +48,7 @@ MFTF needs:
 Run this once from the project root:
 
 ```bash
-vendor/bin/mftf build:project --MAGENTO_BASE_URL=https://shop.example.test/ --MAGENTO_BACKEND_NAME=admin
+vendor/bin/mftf build:project --MAGENTO_BASE_URL=https://app.shop.test/ --MAGENTO_BACKEND_NAME=admin
 ```
 
 `build:project` creates `dev/tests/acceptance/.env`, the Codeception configuration (`codeception.yml` and
@@ -64,8 +64,8 @@ magento/tfa/OTP_SHARED_SECRET=<base32-secret>
 magento/MAGENTO_ADMIN_PASSWORD=<admin-password>
 ```
 
-Tests that run `bin/magento` commands (the `magentoCLI` action) call `dev/tests/acceptance/utils/command.php` through the
-web server, at `<MAGENTO_BASE_URL>dev/tests/acceptance/utils/command.php`. With Apache, copy
+Tests that run `bin/magento` commands (the `magentoCLI` action) call `dev/tests/acceptance/utils/command.php` through
+the web server, at `<MAGENTO_BASE_URL>dev/tests/acceptance/utils/command.php`. With Apache, copy
 `dev/tests/acceptance/.htaccess.sample` to `.htaccess` to allow the request. With nginx and the usual web root `pub/`,
 add a `location` that passes this one script to PHP.
 
@@ -181,11 +181,12 @@ endpoints and GraphQL resolvers of your module, for example the endpoint from
 store's URL:
 
 ```xml
-<const name="TESTS_BASE_URL" value="https://shop.example.test"/>
+<const name="TESTS_BASE_URL" value="https://app.shop.test"/>
 ```
 
 The framework doesn't read `TESTS_WEBSERVICE_USER` and `TESTS_WEBSERVICE_APIKEY` from the template, so they can stay as
-they are: REST and SOAP tests create an OAuth integration in the database and sign their requests with its token. Leave `TESTS_MAGENTO_INSTALLATION` at `disabled`: when enabled, the framework installs Mage-OS with
+they are: REST and SOAP tests create an OAuth integration in the database and sign their requests with its token. Leave
+`TESTS_MAGENTO_INSTALLATION` at `disabled`: when enabled, the framework installs Mage-OS with
 `config/install-config-mysql.php` into the configured store.
 
 ### Write an API test
@@ -200,6 +201,7 @@ one for your module's fields:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Test\Api;

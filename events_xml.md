@@ -50,6 +50,7 @@ Schema: `urn:magento:framework:Event/etc/events.xsd`.
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Observer;

@@ -155,6 +155,7 @@ declare in [db_schema.xml](/docs/{{version}}/db_schema_xml).
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model\Indexer;
@@ -215,6 +216,7 @@ has to. A processor class gives that code one call that does the right thing in 
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model\Indexer;
@@ -244,8 +246,8 @@ bin/magento indexer:status vendor_module_product_label
 
 ## Related pages
 
-- [indexer.xml and mview.xml reference](/docs/{{version}}/indexer_xml)
+- [indexer.xml](/docs/{{version}}/indexer_xml)
 - [Cron jobs](/docs/{{version}}/cron-jobs)
-- [cron_groups.xml reference](/docs/{{version}}/cron_groups_xml)
-- [db_schema.xml reference](/docs/{{version}}/db_schema_xml)
+- [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
+- [db_schema.xml](/docs/{{version}}/db_schema_xml)
 - [CLI commands](/docs/{{version}}/cli-commands)

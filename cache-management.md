@@ -15,7 +15,7 @@ types. Each type tags its entries, so you can clean one type without touching th
 
 These are the cache types in Mage-OS 4.1.0. Use the id with the `bin/magento cache:*` commands.
 
-| Id | Label in the admin | Holds |
+| Id | Label in the Admin | Holds |
 |----|--------------------|-------|
 | `config` | Configuration | XML configuration collected from all modules and merged |
 | `layout` | Layouts | Layout building instructions |
@@ -57,15 +57,16 @@ bin/magento cache:flush
   shared `cache:all_ids` index. Give each installation its own logical cache databases.
 
 In development, `cache:flush` is the catch-all that covers every change that only needs a cache cleaned, and the pages
-of these docs use it where the exact types don't matter. The narrower `cache:clean` types for each kind of change are
-in the table on [Development workflows](/docs/{{version}}/recommended-development-workflows#content-what-to-run-after-a-change).
-In production, clean only the types a deployment needs, because `cache:flush` empties the whole storage and every page
-is built again.
+of these docs use it where the exact types don't matter. The narrower `cache:clean` types for each kind of change are in
+the table on
+[Development workflows](/docs/{{version}}/recommended-development-workflows#content-what-to-run-after-a-change). In
+production, clean only the types a deployment needs, because `cache:flush` empties the whole storage and every page is
+built again.
 
 When the list includes `full_page`, or when you give no list, both commands also purge Varnish if it serves the
 full-page cache.
 
-In the admin, **System > Tools > Cache Management** shows the same list. The **Refresh** action cleans the
+In the Admin, **System > Tools > Cache Management** shows the same list. The **Refresh** action cleans the
 selected types like `cache:clean`. **Flush Magento Cache** cleans all entries that Mage-OS wrote, and
 **Flush Cache Storage** empties the storage like `cache:flush`.
 
@@ -93,6 +94,7 @@ as a group. `RateClient` stands for your own API client:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;
@@ -145,7 +147,7 @@ class ShippingRates
   `Magento\Framework\App\Cache\Type\Config::CACHE_TAG` for `config`. **Flush Magento Cache** and `cache:flush`
   remove them.
 - To clean a whole type from code, use `Magento\Framework\App\Cache\TypeListInterface::cleanType('full_page')`.
-  `invalidate('full_page')` only marks the type as invalidated, so the admin is asked to refresh it.
+  `invalidate('full_page')` only marks the type as invalidated, so the Admin shows a message that asks to refresh it.
 
 ## Declare a custom cache type
 
@@ -167,6 +169,7 @@ The `instance` class scopes the cache storage to the type's tag:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model\Cache;
@@ -224,6 +227,7 @@ For your own entity, return a tag per entity and a tag for lists of entities fro
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;
@@ -253,6 +257,7 @@ this needs a block class even when a view model loads the data:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Block;
@@ -275,6 +280,7 @@ yourself with a `Magento\Framework\Indexer\CacheContext`, which turns registered
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;
@@ -308,7 +314,7 @@ class FaqCacheInvalidator
 ## Related pages
 
 - [cache.xml](/docs/{{version}}/cache_xml)
-- [Production deployment](/docs/{{version}}/production-deployment)
+- [Deploying to production](/docs/{{version}}/production-deployment)
 - [Performance best practices](/docs/{{version}}/performance-best-practices)
 - [CLI commands](/docs/{{version}}/cli-commands)
-- [Events](/docs/{{version}}/events)
+- [Events and observers](/docs/{{version}}/events)

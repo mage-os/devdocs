@@ -48,6 +48,7 @@ admin and RabbitMQ settings:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 return [
@@ -90,8 +91,8 @@ Two more templates in `dev/tests/integration/etc` work the same way (copy them w
 
 ### Adjust the PHPUnit configuration
 
-The PHPUnit configuration is `dev/tests/integration/phpunit.xml.dist`. To change it, copy it to `phpunit.xml` in the same
-directory: PHPUnit prefers `phpunit.xml`, and your copy isn't overwritten when you update Mage-OS.
+The PHPUnit configuration is `dev/tests/integration/phpunit.xml.dist`. To change it, copy it to `phpunit.xml` in the
+same directory: PHPUnit prefers `phpunit.xml`, and your copy isn't overwritten when you update Mage-OS.
 
 The most important setting is the `TESTS_CLEANUP` constant:
 
@@ -120,8 +121,8 @@ Put the tests in your module's `Test/Integration` directory, for example
 `Vendor\Module\Test\Integration\Model`.
 
 The default test suite in `phpunit.xml.dist` includes `dev/tests/integration/testsuite` (the core tests) and
-`app/code/*/*/Test/Integration`, so tests in `app/code` need no configuration. Modules installed with Composer aren't part
-of any suite. Pass their path to PHPUnit, or add a suite to your `phpunit.xml`:
+`app/code/*/*/Test/Integration`, so tests in `app/code` need no configuration. Modules installed with Composer aren't
+part of any suite. Pass their path to PHPUnit, or add a suite to your `phpunit.xml`:
 
 ```xml
 <testsuite name="Acme Integration Tests">
@@ -164,6 +165,7 @@ configuration and a real product instead of test doubles:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Test\Integration\Model;
@@ -269,8 +271,8 @@ Core modules ship fixture classes in their `Test/Fixture` directories, for examp
 - `Magento\Cms\Test\Fixture\Block` and `Magento\Cms\Test\Fixture\Page`
 - `Magento\Store\Test\Fixture\Website`, `Magento\Store\Test\Fixture\Group` and `Magento\Store\Test\Fixture\Store`
 
-The docblock and the `DEFAULT_DATA` constant of each class show which `$data` keys it accepts. Later fixtures can use the
-results of earlier ones with `$alias.property$` placeholders. This fragment creates a product and a guest cart that
+The docblock and the `DEFAULT_DATA` constant of each class show which `$data` keys it accepts. Later fixtures can use
+the results of earlier ones with `$alias.property$` placeholders. This fragment creates a product and a guest cart that
 contains it twice:
 
 ```php

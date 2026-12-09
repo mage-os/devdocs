@@ -69,12 +69,12 @@ numbers for the cache, the page cache and the sessions. Use the commands in
 Valkey server instead of `127.0.0.1`, and the `redis` session handler that page describes.
 
 The commands write to `app/etc/env.php`; copy that file to all nodes. The cache command stops with an error if it can't
-reach the server, but the session command saves its settings without checking them. With Varnish, the page cache
-backend (`--page-cache`) isn't used. See [server setup](/docs/{{version}}/server-setup-and-configuration) for installing Valkey.
+reach the server, but the session command saves its settings without checking them. With Varnish, the page cache backend
+(`--page-cache`) isn't used. See [server setup](/docs/{{version}}/server-setup-and-configuration) for installing Valkey.
 
 ## Share media files
 
-Uploads go to `pub/media/` on the node that handles the admin request, so all nodes need the same files. There are two
+Uploads go to `pub/media/` on the node that handles the Admin request, so all nodes need the same files. There are two
 ways:
 
 - **Shared storage:** mount the same network file system (for example NFS) as `pub/media/` on every node.

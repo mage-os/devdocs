@@ -53,7 +53,7 @@ provider buttons.
 
 Both modules are enabled in a fresh 4.1.0 installation:
 
-```shell
+```bash
 bin/magento module:status MageOS_AiBase MageOS_AutomaticTranslation
 ```
 
@@ -481,7 +481,7 @@ class AddEngine
 
 Select it and run the commands (`rm -rf generated/code/Vendor` and `cache:flush` after adding the plugin):
 
-```shell
+```bash
 bin/magento config:set ai_integration/automatic_translation/translations_engine/engine 'Vendor\Module\Model\Translator\Shout'
 bin/magento mage-os:translation:test -t "Hello" -s en_US -l de_DE
 ```
@@ -527,7 +527,7 @@ translated text is saved to the store view's data and shown by the theme as usua
 
 ## Turn it off or remove it
 
-```shell
+```bash
 bin/magento module:disable MageOS_AutomaticTranslation
 bin/magento module:disable MageOS_AiBase
 ```

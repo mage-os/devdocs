@@ -190,8 +190,8 @@ class AddDefaultReasons implements DataPatchInterface
 - Protect every Admin controller with an `ADMIN_RESOURCE` constant that names a resource from your `etc/acl.xml`, and
   every web API route with a `<resource>` in `etc/webapi.xml`. See [acl.xml](/docs/{{version}}/acl_xml).
 - Let controllers that change data accept only POST (`HttpPostActionInterface`), and keep the form key check.
-- Store API keys and passwords from the Admin encrypted, with the `Magento\Config\Model\Config\Backend\Encrypted` backend
-  model.
+- Store API keys and passwords from the Admin encrypted, with the `Magento\Config\Model\Config\Backend\Encrypted`
+  backend model.
 
 [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development) explains each point.
 

@@ -86,7 +86,8 @@ link (`.../tfa/tfa/index/tfat/<tfaToken>/`): `POST /V1/tfa/provider/google/confi
 `tfaToken`, `otp`) confirms it.
 
 > **Note**
-> Admin tokens are meant for people and scripts acting as an admin user. For system-to-system integrations, use an integration token: it has its own permissions and needs no one-time password.
+> Admin tokens are meant for people and scripts acting as an admin user. For system-to-system integrations, use an
+> integration token: it has its own permissions and needs no one-time password.
 
 > **Warning**
 > On a local development instance you can turn 2FA off, so that `/V1/integration/admin/token` returns a token again, as
@@ -147,7 +148,9 @@ REST URLs can name a store view: `/rest/<store_code>/V1/...`. The store code dec
 | `/rest/all/V1/...` | The admin scope (store ID `0`), where default values live |
 
 > **Warning**
-> Writes run in the scope of the URL. `PUT /rest/V1/products/<sku>` saves store-view attributes such as `name` as an override for the default store view. Use `/rest/all/V1/...` to change default values; new products created through `all` are also assigned to all websites.
+> Writes run in the scope of the URL. `PUT /rest/V1/products/<sku>` saves store-view attributes such as
+> `name` as an override for the default store view. Use `/rest/all/V1/...` to change default values; new products
+> created through `all` are also assigned to all websites.
 
 SOAP uses the same codes: `/soap/<store_code>`.
 
@@ -250,9 +253,9 @@ Mage-OS ships `Magento_WebapiAsync`, which queues write requests instead of runn
 
 - **Asynchronous:** insert `async` after the store code, for example `POST /rest/all/async/V1/products`, with the same
   body as the synchronous call.
-- **Bulk:** insert `async/bulk` and send a JSON array of request bodies, for example `POST
-  /rest/all/async/bulk/V1/products`. Routes with parameters get bulk URLs too, with `by<Parameter>` in place of the
-  parameter (`PUT /rest/all/async/bulk/V1/products/bySku`), but in Mage-OS 4.0.0 and 4.1.0 they reject every request
+- **Bulk:** insert `async/bulk` and send a JSON array of request bodies, for example
+  `POST /rest/all/async/bulk/V1/products`. Routes with parameters get bulk URLs too, with `by<Parameter>` in place of
+  the parameter (`PUT /rest/all/async/bulk/V1/products/bySku`), but in Mage-OS 4.0.0 and 4.1.0 they reject every request
   with HTTP 400 and `Request body must be an array`
   ([mageos-magento2#443](https://github.com/mage-os/mageos-magento2/issues/443)). Send those changes one by one to the
   asynchronous endpoint instead, for example `PUT /rest/all/async/V1/products/<sku>`.

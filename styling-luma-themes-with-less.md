@@ -8,8 +8,8 @@ keywords: Mage-OS LESS, Luma theme styles, _theme.less, _extend.less, UI library
 [TOC]
 
 > **Note**
-> This page applies to Luma-based themes, that is themes that inherit from `Magento/blank` or `Magento/luma`.
-> Hyvä themes are styled with Tailwind CSS; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
+> This page applies to Luma-based themes, that is themes that inherit from `Magento/blank` or `Magento/luma`. Hyvä
+> themes are styled with Tailwind CSS; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
 
 Blank and Luma are written in LESS. Mage-OS compiles each theme's `web/css/styles-m.less` and
 `web/css/styles-l.less` into two stylesheets, which Blank's `Magento_Theme/layout/default_head_blocks.xml` loads:

@@ -107,8 +107,9 @@ declares:
 ```
 
 Because storefront requests with `X-Requested-With: XMLHttpRequest` skip the check, a storefront AJAX action that
-changes data must check the form key itself: inject `Magento\Framework\Data\Form\FormKey\Validator` and call `validate($request)`. In the
-storefront, JavaScript can read the form key from the `form_key` cookie and send it as the `form_key` parameter.
+changes data must check the form key itself: inject
+`Magento\Framework\Data\Form\FormKey\Validator` and call `validate($request)`. In the storefront, JavaScript can read
+the form key from the `form_key` cookie and send it as the `form_key` parameter.
 
 In the Admin, URLs also carry a secret key while **Stores > Configuration > Advanced > Admin > Security > Add Secret
 Key to URLs** (`admin/security/use_form_key`) is on. Build Admin URLs with `getUrl()` so they include it.
@@ -213,10 +214,10 @@ The same applies to collections: `addFieldToFilter()` quotes the value, but neve
 
 ## Work with the Content Security Policy
 
-`Magento_Csp` sends a [Content Security Policy](/docs/{{version}}/content-security-policy) header. By default it is report-only in the storefront and the Admin, and
-enforced on the payment pages: the checkout, the multishipping billing step and the Admin order creation page. Scripts,
-styles and connections that the policy doesn't allow fail there, and in every shop that switches the policy to
-restrict mode.
+`Magento_Csp` sends a [Content Security Policy](/docs/{{version}}/content-security-policy) header. By default it is
+report-only in the storefront and the Admin, and enforced on the payment pages: the checkout, the multishipping billing
+step and the Admin order creation page. Scripts, styles and connections that the policy doesn't allow fail there, and in
+every shop that switches the policy to restrict mode.
 
 - Allow the external hosts your module loads from or connects to in `etc/csp_whitelist.xml` (see
   [csp_whitelist.xml](/docs/{{version}}/csp_whitelist_xml)):

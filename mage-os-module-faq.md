@@ -18,7 +18,7 @@ holds the FAQ source pool and the menu, and the FAQs reach the `llms` documents 
 
 The module is enabled and has no configuration section:
 
-```shell
+```bash
 bin/magento module:status MageOS_Faq
 ```
 
@@ -109,6 +109,7 @@ model dispatches `mageos_faq_save_after` and `mageos_faq_delete_after`. `FaqInte
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 use Magento\Framework\Api\SearchCriteriaBuilder;
@@ -148,6 +149,7 @@ table source of this module is registered the same way. A throwaway module `Docs
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Docs\FaqExample\Model;
@@ -207,7 +209,7 @@ package, and nothing here was run on a Hyvä theme.
 
 `MageOS_Faq` can be disabled on its own, as no module depends on it:
 
-```shell
+```bash
 bin/magento module:disable MageOS_Faq
 bin/magento setup:upgrade
 bin/magento cache:flush
@@ -216,17 +218,19 @@ bin/magento cache:flush
 **Warning:** on the test store, `setup:upgrade` with the module disabled dropped the table `mageos_faq`, and enabling
 the module again created an empty one. Back up the table before you disable the module:
 
-```shell
+```bash
 warden env exec -T db mysqldump -umagento -pmagento magento mageos_faq > mageos_faq.sql
 ```
 
 With the module disabled, a CMS page that holds the widget directive still returned HTTP 200 and showed no questions and
 no `FAQPage` node. The setting `mageos_aeo/llms_txt/faq_groups` kept its value. After the rows were restored from the
-dump, the page showed the questions again. If retiring the FAQ feature, remove its widgets from your content before disabling the module.
+dump, the page showed the questions again. If retiring the FAQ feature, remove its widgets from your content before
+disabling the module.
 
 ## Known problems
 
-- **No preference for `FaqInterface`.** ([module-faq#9](https://github.com/mage-os/module-faq/issues/9)) `Api\Data\FaqInterfaceFactory::create()` fails with "Cannot instantiate
-  interface MageOS\Faq\Api\Data\FaqInterface". Use `MageOS\Faq\Model\FaqFactory`.
+- **No preference for `FaqInterface`.** ([module-faq#9](https://github.com/mage-os/module-faq/issues/9))
+  `Api\Data\FaqInterfaceFactory::create()` fails with "Cannot instantiate interface MageOS\Faq\Api\Data\FaqInterface".
+  Use `MageOS\Faq\Model\FaqFactory`.
 - **Disabling the module drops the table.** See above.
 - **Not tested:** the Page Builder element, the block cache behaviour, the grid mass actions, several store views.

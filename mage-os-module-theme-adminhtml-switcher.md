@@ -22,7 +22,7 @@ Both only affect the Admin area. The storefront theme is not touched.
 
 Yes, in both senses. The module is enabled, the theme is registered, and the theme is selected by default:
 
-```shell
+```bash
 bin/magento module:status MageOS_ThemeAdminhtmlSwitcher
 ```
 
@@ -44,8 +44,8 @@ Admin path: **Stores > Configuration > Advanced > Admin > Admin Design**.
 |-------|-------------|-------|---------|
 | Active Admin Theme | `admin/system_admin_design/active_theme` | default only | `MageOS/m137-admin-theme` |
 
-The drop-down lists every theme of the `adminhtml` area that is registered in the `theme` table, formatted as `<title>
-(<theme path>)`. On a fresh store it shows two entries:
+The drop-down lists every theme of the `adminhtml` area that is registered in the `theme` table, formatted as
+`<title> (<theme path>)`. On a fresh store it shows two entries:
 
 ```text
 MageOS/m137-admin-theme | M137 Admin Theme (MageOS/m137-admin-theme)
@@ -58,14 +58,14 @@ static content was needed in developer mode.
 
 You can set it from the CLI too. The value is a theme path, not a theme id:
 
-```shell
+```bash
 bin/magento config:set admin/system_admin_design/active_theme Magento/backend
 bin/magento cache:flush
 ```
 
 To pin the theme in code, lock it into `app/etc/config.php`:
 
-```shell
+```bash
 bin/magento config:set --lock-config admin/system_admin_design/active_theme Magento/backend
 ```
 
@@ -143,7 +143,7 @@ ComponentRegistrar::register(ComponentRegistrar::THEME, 'adminhtml/Vendor/my-adm
 
 Register and select it:
 
-```shell
+```bash
 bin/magento setup:upgrade
 bin/magento config:set admin/system_admin_design/active_theme Vendor/my-admin
 bin/magento cache:flush
@@ -181,8 +181,10 @@ installed on the test store.
 
 ## Known problems
 
-- **A theme path that does not exist takes the Admin down.** ([module-theme-adminhtml-switcher#12](https://github.com/mage-os/module-theme-adminhtml-switcher/issues/12)) The plugin passes the configured value to the design object
-  without checking that the theme exists. Steps run on Mage-OS 4.0.0:
+- **A theme path that does not exist takes the Admin down.**
+  ([module-theme-adminhtml-switcher#12](https://github.com/mage-os/module-theme-adminhtml-switcher/issues/12)) The
+  plugin passes the configured value to the design object without checking that the theme exists. Steps run on Mage-OS
+  4.0.0:
 
   1. `bin/magento config:set admin/system_admin_design/active_theme Foo/bar` (the command saves the value and prints
      `Unable to load theme by specified key: 'Foo/bar'`, exit code 1).
@@ -196,5 +198,5 @@ installed on the test store.
   module but not the theme package is expected to fail the same way. That case was not run.
 - **The setting works only at the default scope.** This is by design, but a `config:set --scope=websites` value is
   ignored.
-- **Static files in production mode.** In production mode a newly selected theme may need `bin/magento
-  setup:static-content:deploy`. Only developer mode was tested.
+- **Static files in production mode.** In production mode a newly selected theme may need
+  `bin/magento setup:static-content:deploy`. Only developer mode was tested.

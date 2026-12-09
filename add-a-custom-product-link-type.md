@@ -22,11 +22,11 @@ assign accessories on the product edit page, set them through the REST API and l
 |-------|--------------|
 | `catalog_product_link_type` table | One row per link type: a numeric ID and a code. |
 | `catalog_product_link_attribute` table | The attributes a link type stores, for example `position`. |
-| `Magento\Catalog\Model\Product\LinkTypeProvider` | Maps type names to IDs. The product link repository, the admin save and the REST API only handle types listed here. |
+| `Magento\Catalog\Model\Product\LinkTypeProvider` | Maps type names to IDs. The product link repository, the Admin save and the REST API only handle types listed here. |
 | `Magento\Catalog\Model\ProductLink\CollectionProvider` | Loads the linked products for each type name. |
 | A product form modifier | Adds the grid and the "Add ... Products" button to the product edit page. |
 
-The name you register in the two DI arguments (`accessory`) is the name the admin form, the REST API and the
+The name you register in the two DI arguments (`accessory`) is the name the Admin form, the REST API and the
 link repository use. The `code` in `catalog_product_link_type` is stored in the database; this tutorial uses
 `accessory` for both.
 
@@ -526,7 +526,7 @@ Create the listing, `view/adminhtml/ui_component/accessory_product_listing.xml`.
 </listing>
 ```
 
-Run `bin/magento cache:flush` and open a product in the admin. The section "Related Products, Up-Sells, and
+Run `bin/magento cache:flush` and open a product in the Admin. The section "Related Products, Up-Sells, and
 Cross-Sells" now has an "Accessory Products" fieldset with an "Add Accessory Products" button.
 
 ## Step 5: Show accessories on the product page

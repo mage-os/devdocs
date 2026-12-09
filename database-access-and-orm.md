@@ -16,16 +16,17 @@ Mage-OS code reaches the database in three ways. Pick the highest level that doe
 | `ResourceConnection` and SQL | Reports, bulk updates and lookups that would be slow through the ORM. |
 
 The table structure itself is declared in `etc/db_schema.xml`, and fixed data goes into data patches (for EAV
-attributes, see [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)). Never use the
-ObjectManager directly: inject what you need into the constructor, as
+attributes, see [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)). Never use
+the ObjectManager directly: inject what you need into the constructor, as
 [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice) shows.
 
 ## Declare the table
 
-Copy the [complete `vendor_module_item` schema](https://github.com/mage-os/devdocs/blob/74eb176d9e40985abbce5304ee2b840bb33d9ab6/db_schema_xml.md#example)
-into `etc/db_schema.xml` in your `Vendor_Module` module. Its primary key is `item_id`. The unique key on `sku` and `store_id` lets
-the data patch below update an existing item. Apply the schema to your development database, then generate the
-whitelist there. See the [declarative schema reference](/docs/{{version}}/db_schema_xml).
+Copy the
+[complete `vendor_module_item` schema](https://github.com/mage-os/devdocs/blob/74eb176d9e40985abbce5304ee2b840bb33d9ab6/db_schema_xml.md#example)
+into `etc/db_schema.xml` in your `Vendor_Module` module. Its primary key is `item_id`. The unique key on `sku` and
+`store_id` lets the data patch below update an existing item. Apply the schema to your development database, then
+generate the whitelist there. See [db_schema.xml](/docs/{{version}}/db_schema_xml).
 
 ```bash
 bin/magento setup:upgrade

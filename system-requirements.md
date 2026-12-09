@@ -200,8 +200,9 @@ is Mage-OS 2.3.0, which no longer receives fixes, so upgrade PHP before you upgr
 ### Which MariaDB version should I use with Mage-OS 4, 11.4 or 11.8?
 
 Both pass the version check Mage-OS runs during `setup:install` and `setup:upgrade`. The Mage-OS integration tests run
-on MariaDB 11.8 (`supported-services.json`), and the CI matrix that extension pipelines use has 11.4. Which one the project lists as
-supported is open in [mage-os/mageos-magento2#438](https://github.com/mage-os/mageos-magento2/issues/438).
+on MariaDB 11.8 (`supported-services.json`), and the CI matrix that extension pipelines use has 11.4. Which one the
+project lists as supported is open in
+[mage-os/mageos-magento2#438](https://github.com/mage-os/mageos-magento2/issues/438).
 
 ### Do I need Redis or Valkey?
 

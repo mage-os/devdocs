@@ -54,6 +54,7 @@ The job class of the cleanup job. `ItemCleaner` stands for your own class:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Cron;

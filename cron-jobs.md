@@ -59,6 +59,7 @@ including its namespace:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Cron;
@@ -200,8 +201,8 @@ If nothing appears in `cron_schedule` at all, check `crontab -l` as the file own
 
 ## Related pages
 
-- [cron_groups.xml reference](/docs/{{version}}/cron_groups_xml)
-- [system.xml reference](/docs/{{version}}/system_xml)
+- [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
+- [system.xml](/docs/{{version}}/system_xml)
 - [Indexers](/docs/{{version}}/indexers)
 - [CLI commands](/docs/{{version}}/cli-commands)
 - [crontab.xml](/docs/{{version}}/crontab_xml)

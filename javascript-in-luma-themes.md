@@ -8,9 +8,10 @@ keywords: Mage-OS JavaScript, Luma, RequireJS, requirejs-config.js, data-mage-in
 [TOC]
 
 > **Note**
-> This page applies to Luma-based themes, that is themes that inherit from `Magento/blank` or `Magento/luma`.
-> Hyvä themes use Alpine.js instead of RequireJS; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack)
-> and [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components).
+> This page applies to Luma-based themes, that is themes that inherit from `Magento/blank` or `Magento/luma`. Hyvä
+> themes use Alpine.js instead of RequireJS; see
+> [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack) and
+> [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components).
 
 Luma loads JavaScript as AMD modules through RequireJS. Mage-OS ships jQuery, jQuery UI widgets, Knockout and
 Underscore (not Lodash) as modules. You write your code as a module, and the template tells Mage-OS which module
@@ -113,12 +114,12 @@ there, or a UI component (see [UI components and Knockout](/docs/{{version}}/ui-
 
 ### Inline scripts and CSP
 
-Mage-OS sends a [Content Security Policy](/docs/{{version}}/content-security-policy). On most storefront pages it runs in report-only mode, but on the checkout
-(`checkout_index_index`) and the multishipping billing step it is enforced with inline scripts disabled (see
-`csp` in `Magento_Checkout` and `Magento_Multishipping` `etc/config.xml`). There, a plain
-`<script>require([...])</script>` is blocked, and the console shows "Executing inline script violates the
-following Content Security Policy directive". On the other pages the report-only policy allows inline scripts, so
-the same tag runs without a report.
+Mage-OS sends a [Content Security Policy](/docs/{{version}}/content-security-policy). On most storefront pages it runs
+in report-only mode, but on the checkout
+(`checkout_index_index`) and the multishipping billing step it is enforced with inline scripts disabled (see `csp` in
+`Magento_Checkout` and `Magento_Multishipping` `etc/config.xml`). There, a plain `<script>require([...])</script>` is
+blocked, and the console shows "Executing inline script violates the following Content Security Policy directive". On
+the other pages the report-only policy allows inline scripts, so the same tag runs without a report.
 
 Use `data-mage-init` or `text/x-magento-init` instead; both are data, not executable script. If you really need
 inline JavaScript, render the tag with `$secureRenderer`. On pages that block inline scripts, it adds a CSP nonce

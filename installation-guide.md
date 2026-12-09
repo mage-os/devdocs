@@ -469,13 +469,13 @@ These bugs affect the installation in Mage-OS 4.0.0 and 4.1.0. The list of all k
 | [#494](https://github.com/mage-os/mageos-magento2/issues/494) | The wizard says the theme was installed when its installation failed | Check the theme under **Content > Design > Configuration**. |
 | [#496](https://github.com/mage-os/mageos-magento2/issues/496) | The wizard's `env.php` backup isn't in `.gitignore.sample` | Add `/app/etc/env.php.backup.*` to `.gitignore`. |
 
-## Next steps
+## Related pages
 
 - [Basic configuration](/docs/{{version}}/basic-configuration): `env.php`, `config.php`, `config:set` and which value
   wins.
 - [Deploying to production](/docs/{{version}}/production-deployment): Varnish, RabbitMQ, production mode and the
   deploy sequence.
-- [Troubleshooting common installation issues](/docs/{{version}}/troubleshooting-common-installation-issues):
+- [Troubleshooting installation issues](/docs/{{version}}/troubleshooting-common-installation-issues):
   OpenSearch, permissions, memory and missing PHP extensions.
 - [Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development): your first
   module.

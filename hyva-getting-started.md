@@ -39,12 +39,12 @@ the theme at the end. Continue with [After the installation](#after-the-installa
 
 ### With Composer
 
-On an installed Mage-OS project, run these commands from the project root. Replace `<your-key>` with your Hyvä
-Packagist key and `<your-project-name>` with the project name shown in your hyva.io account:
+On an installed Mage-OS project, run these commands from the project root. Replace `<packagist-key>` with your Hyvä
+Packagist key and `<project-name>` with the project name shown in your hyva.io account:
 
 ```bash
-composer config --auth http-basic.hyva-themes.repo.packagist.com token <your-key>
-composer config repositories.private-packagist composer https://hyva-themes.repo.packagist.com/<your-project-name>/
+composer config --auth http-basic.hyva-themes.repo.packagist.com token <packagist-key>
+composer config repositories.private-packagist composer https://hyva-themes.repo.packagist.com/<project-name>/
 composer require hyva-themes/magento2-default-theme
 bin/magento setup:upgrade
 ```
@@ -92,9 +92,9 @@ bin/magento config:set dev/css/minify_files 0
 ## Create a child theme
 
 Don't change files in `vendor/hyva-themes/`. Put your changes in a child theme of `Hyva/default` in
-`app/design/frontend/<Vendor>/<theme>`. The examples use `Vendor/storefront`.
+`app/design/frontend/<Vendor>/<theme>`. The examples use `Vendor/theme`.
 
-`app/design/frontend/Vendor/storefront/registration.php`:
+`app/design/frontend/Vendor/theme/registration.php`:
 
 ```php
 <?php
@@ -103,10 +103,10 @@ declare(strict_types=1);
 
 use Magento\Framework\Component\ComponentRegistrar;
 
-ComponentRegistrar::register(ComponentRegistrar::THEME, 'frontend/Vendor/storefront', __DIR__);
+ComponentRegistrar::register(ComponentRegistrar::THEME, 'frontend/Vendor/theme', __DIR__);
 ```
 
-`app/design/frontend/Vendor/storefront/theme.xml`:
+`app/design/frontend/Vendor/theme/theme.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -122,8 +122,8 @@ Use `Hyva/default-csp` as the parent if you installed the CSP-compatible variant
 Copy the Tailwind build files of the parent theme into the child theme:
 
 ```bash
-mkdir -p app/design/frontend/Vendor/storefront/web
-cp -r vendor/hyva-themes/magento2-default-theme/web/* app/design/frontend/Vendor/storefront/web/
+mkdir -p app/design/frontend/Vendor/theme/web
+cp -r vendor/hyva-themes/magento2-default-theme/web/* app/design/frontend/Vendor/theme/web/
 ```
 
 Tailwind only generates the classes it finds in the files it scans. The child theme's own templates and layout files
@@ -147,7 +147,7 @@ templates are added to the build automatically; see
 [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility#add-your-templates-to-the-tailwind-build).
 
 Override templates and extend layouts the same way as in any Mage-OS theme, for example
-`app/design/frontend/Vendor/storefront/Magento_Catalog/templates/product/view/product-info.phtml`. See
+`app/design/frontend/Vendor/theme/Magento_Catalog/templates/product/view/product-info.phtml`. See
 [Theme development](/docs/{{version}}/theme-development) for the fallback rules. Templates you copy from
 `Hyva/default` start from Hyvä's version of the file, not Luma's.
 
@@ -156,7 +156,7 @@ Override templates and extend layouts the same way as in any Mage-OS theme, for 
 Install the npm packages once, then build:
 
 ```bash
-cd app/design/frontend/Vendor/storefront/web/tailwind
+cd app/design/frontend/Vendor/theme/web/tailwind
 npm ci --ignore-scripts
 npm run build
 ```
@@ -168,7 +168,7 @@ Tailwind classes, and before every deployment.
 To run npm without changing directories, pass the path with `--prefix`:
 
 ```bash
-npm --prefix app/design/frontend/Vendor/storefront/web/tailwind run build
+npm --prefix app/design/frontend/Vendor/theme/web/tailwind run build
 ```
 
 ## Apply the theme
@@ -183,7 +183,7 @@ bin/magento theme:registration:status
 `theme:registration:status` lists themes that exist on disk but are not registered yet. In developer mode, opening
 any admin page also registers new themes.
 
-Then assign the theme in the admin under **Content > Design > Configuration**: edit the scope (global, website or
+Then assign the theme in the Admin under **Content > Design > Configuration**: edit the scope (global, website or
 store view) and select **Vendor Storefront**. If you set it on a store view only, also set a theme on the website
 level; Hyvä reports storefront issues when the website is left at "No Theme".
 
@@ -237,7 +237,7 @@ policy, remove the three settings with `vendor/bin/n98-magerun2 config:env:delet
 `bin/magento app:config:import` again. See
 [Configuring CSP in Magento](https://docs.hyva.io/hyva-themes/writing-code/csp/csp-magento-configuration.html).
 
-## Next steps
+## Related pages
 
 - [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components): write interactive templates.
 - [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility): make modules render on Hyvä.

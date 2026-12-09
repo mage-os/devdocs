@@ -75,6 +75,7 @@ email address. This plugin trims and lowercases the address first:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Plugin;
@@ -109,6 +110,7 @@ which the storefront can then read from the section:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Plugin;
@@ -155,6 +157,7 @@ time, and releases it even if the save throws an exception:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Plugin;
@@ -324,6 +327,6 @@ therefore don't work for:
 
 ## Related pages
 
-- [di.xml reference](/docs/{{version}}/di_xml)
+- [di.xml](/docs/{{version}}/di_xml)
 - [Events and observers](/docs/{{version}}/events)
 - [Module development](/docs/{{version}}/module-development)

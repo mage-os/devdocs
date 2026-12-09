@@ -161,7 +161,7 @@ Layout XML can use a widget block directly. This adds a product grid of eight pr
 ```
 
 - `products_count` limits the number of products (default 10).
-- `conditions_encoded` holds the product conditions in the encoded format the admin writes (`^[` and `^]` stand
+- `conditions_encoded` holds the product conditions in the encoded format the Admin writes (`^[` and `^]` stand
   for braces, backticks for quotes, `||` for a backslash). The value above is the empty rule, so it matches all
   visible products. Always pass conditions: without them, the page fails with
   `foreach() argument must be of type array|object, null given`. To get the value for specific categories or

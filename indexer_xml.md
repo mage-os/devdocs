@@ -16,12 +16,16 @@ indexers whose declaration changed as invalid and recreates the database trigger
 ## Location and merging
 
 - Path: `<module>/etc/indexer.xml`. It's global; themes can't declare indexers.
-- `indexer.xml` files merge by `indexer` `id`, `fieldset` `name`, `field` `name` and `dependencies/indexer` `id`. A module can extend another module's indexer by repeating its `id` without `view_id` and `class`. `Magento_CatalogRule` does this to add a dependency to `catalog_product_price`. After merging, every indexer must have `view_id` and `class`.
+- `indexer.xml` files merge by `indexer` `id`, `fieldset` `name`, `field` `name` and `dependencies/indexer`
+  `id`. A module can extend another module's indexer by repeating its `id` without `view_id` and `class`.
+  `Magento_CatalogRule` does this to add a dependency to `catalog_product_price`. After merging, every indexer must have
+  `view_id` and `class`.
 - Schema: `urn:magento:framework:Indexer/etc/indexer.xsd`.
 
 ## Example
 
-An indexer that builds a product label table. It reads stock data, so it declares a dependency on the `cataloginventory_stock` indexer. `etc/indexer.xml`:
+An indexer that builds a product label table. It reads stock data, so it declares a dependency on the
+`cataloginventory_stock` indexer. `etc/indexer.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -41,7 +45,9 @@ An indexer that builds a product label table. It reads stock data, so it declare
 The `view_id` names the view in `etc/mview.xml` that subscribes the indexer to the tables whose changes affect the
 index; [mview.xml](/docs/{{version}}/mview_xml) describes that file.
 
-The class implements `Magento\Framework\Indexer\ActionInterface` for full and partial reindexing and `Magento\Framework\Mview\ActionInterface` for "Update by Schedule". The untyped `$id` and `$ids` parameters follow the interfaces. `ProductLabelIndex` stands for your own resource model that writes the index table.
+The class implements `Magento\Framework\Indexer\ActionInterface` for full and partial reindexing and
+`Magento\Framework\Mview\ActionInterface` for "Update by Schedule". The untyped `$id` and `$ids` parameters follow the
+interfaces. `ProductLabelIndex` stands for your own resource model that writes the index table.
 
 ```php
 <?php
@@ -105,7 +111,8 @@ The root element. Contains one or more `indexer` elements.
 
 ### indexer
 
-Child of `config`. Contains `title`, `description`, `fieldset`, `saveHandler` and `structure` in any order, then an optional `dependencies` element.
+Child of `config`. Contains `title`, `description`, `fieldset`, `saveHandler` and `structure` in any order, then an
+optional `dependencies` element.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -131,11 +138,15 @@ Last child of `indexer`. Contains `indexer` elements.
 |-----------|----------|-------------|
 | `id` | yes | Indexer this one depends on. |
 
-Mage-OS sorts indexers so that the listed ones run first, invalidates this indexer whenever one of them is invalidated, and, when a listed indexer updates rows on save, updates the same rows in this indexer, unless this indexer runs on schedule.
+Mage-OS sorts indexers so that the listed ones run first, invalidates this indexer whenever one of them is invalidated,
+and, when a listed indexer updates rows on save, updates the same rows in this indexer, unless this indexer runs on
+schedule.
 
 ### fieldset, field, reference, saveHandler, structure
 
-These elements describe declarative indexers built on `Magento\Framework\Indexer\Action\Entity`, such as the Admin customer grid (`customer_grid` in `Magento_Customer`). An indexer with its own `class`, like the example, doesn't need them.
+These elements describe declarative indexers built on
+`Magento\Framework\Indexer\Action\Entity`, such as the Admin customer grid (`customer_grid` in
+`Magento_Customer`). An indexer with its own `class`, like the example, doesn't need them.
 
 `fieldset` contains `reference` elements, then `field` elements.
 
@@ -161,7 +172,9 @@ These elements describe declarative indexers built on `Magento\Framework\Indexer
 
 A `field` can contain one `filter` element with a required `class` attribute.
 
-`saveHandler` and `structure` each have one required attribute, `class`: the class that writes the index (core: `Magento\Framework\Indexer\SaveHandler\Grid`) and the class that creates the index table (core: `Magento\Framework\Indexer\GridStructure`).
+`saveHandler` and `structure` each have one required attribute,
+`class`: the class that writes the index (core: `Magento\Framework\Indexer\SaveHandler\Grid`) and the class that creates
+the index table (core: `Magento\Framework\Indexer\GridStructure`).
 
 ### mview.xml
 
@@ -169,11 +182,20 @@ The elements of `mview.xml` (`view`, `subscriptions`, `table`) are on [mview.xml
 
 ## How Update by Schedule works
 
-1. `bin/magento indexer:set-mode schedule <indexer>` creates the changelog table `<view_id>_cl` (columns `version_id` and `entity_id`) and MySQL triggers on every subscribed table. The triggers write the `entity_column` value of each inserted, updated or deleted row to the changelog. An update is recorded only if a column other than `updated_at` changes.
-2. The cron job `indexer_update_all_views` (group `index`, every minute) passes the new IDs to `execute()` of the view class.
-3. `indexer_clean_all_changelogs` (every 5 minutes) removes processed changelog rows except the newest one, and `indexer_reindex_all_invalid` (every minute) fully rebuilds invalid indexers.
+1. `bin/magento indexer:set-mode schedule <indexer>` creates the changelog table `<view_id>_cl` (columns `version_id`
+   and `entity_id`) and MySQL triggers on every subscribed table. The triggers write the `entity_column` value of each
+   inserted, updated or deleted row to the changelog. An update is recorded only if a column other than `updated_at`
+   changes.
+2. The cron job `indexer_update_all_views` (group `index`, every minute) passes the new IDs to `execute()` of the view
+   class.
+3. `indexer_clean_all_changelogs` (every 5 minutes) removes processed changelog rows except the newest one, and
+   `indexer_reindex_all_invalid` (every minute) fully rebuilds invalid indexers.
 
-`bin/magento indexer:set-mode realtime <indexer>` removes the triggers, drops the changelog table and marks the indexer invalid ("Reindex required"); the indexer then updates on save through `executeRow()` and `executeList()`, if the code that saves your data calls them (for example through a processor based on `Magento\Framework\Indexer\AbstractProcessor`). Cron must run for scheduled indexers; see [crontab.xml](/docs/{{version}}/crontab_xml).
+`bin/magento indexer:set-mode realtime <indexer>` removes the triggers, drops the changelog table and marks the indexer
+invalid ("Reindex required"); the indexer then updates on save through `executeRow()` and `executeList()`, if the code
+that saves your data calls them (for example through a processor based on
+`Magento\Framework\Indexer\AbstractProcessor`). Cron must run for scheduled indexers; see
+[crontab.xml](/docs/{{version}}/crontab_xml).
 
 ## Manage indexers with bin/magento
 
@@ -193,7 +215,9 @@ bin/magento indexer:set-mode realtime vendor_module_product_label
 bin/magento indexer:reindex vendor_module_product_label
 ```
 
-All of these commands except `indexer:info` take a space-separated list of indexer codes; without a list they apply to every indexer. `setup:upgrade` creates new indexers in "Update by Schedule" mode and marks them invalid until the first full reindex.
+All of these commands except
+`indexer:info` take a space-separated list of indexer codes; without a list they apply to every indexer. `setup:upgrade`
+creates new indexers in "Update by Schedule" mode and marks them invalid until the first full reindex.
 
 ## Related pages
 

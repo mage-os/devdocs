@@ -7,13 +7,19 @@ keywords: Mage-OS, widget.xml, widget, parameters, parameter types, containers, 
 
 [TOC]
 
-`widget.xml` declares widgets: blocks that merchants add to CMS pages and blocks with the editor's Insert Widget button, or place on storefront pages under Content > Widgets. The file names the block class, the parameters of the Admin form, and the layout containers and templates the widget supports. `Magento\Widget\Model\Config\Reader` reads it; run `bin/magento cache:clean config` after a change. For a step-by-step introduction, see [Widgets](/docs/{{version}}/widgets).
+`widget.xml` declares widgets: blocks that merchants add to CMS pages and blocks with the editor's Insert Widget button,
+or place on storefront pages under Content > Widgets. The file names the block class, the parameters of the Admin form,
+and the layout containers and templates the widget supports. `Magento\Widget\Model\Config\Reader` reads it; run
+`bin/magento cache:clean config` after a change. For a step-by-step introduction, see
+[Widgets](/docs/{{version}}/widgets).
 
 ## Location and merging
 
 - Path: `<module>/etc/widget.xml`. The file is global.
-- Files merge by `widget` `id`, `parameter` `name`, `option` `name`, `container` `name` and `template` `name`, so a module can add parameters, template options or containers to another module's widget.
-- Schema: `urn:magento:module:Magento_Widget:etc/widget.xsd`. After merging, every widget needs `class`, `label` and `description`, and every `container` at least one `template`.
+- Files merge by `widget` `id`, `parameter` `name`, `option` `name`, `container` `name` and `template` `name`, so a
+  module can add parameters, template options or containers to another module's widget.
+- Schema: `urn:magento:module:Magento_Widget:etc/widget.xsd`. After merging, every widget needs `class`,
+  `label` and `description`, and every `container` at least one `template`.
 
 ## Example
 
@@ -70,7 +76,10 @@ A widget that lists FAQ questions. `etc/widget.xml`:
 </widgets>
 ```
 
-The block class must implement `Magento\Widget\Block\BlockInterface` and be declared in a `widget.xml`; for any other class, the `{{widget}}` directive renders nothing. The parameter values arrive as block data, so `$block->getData('limit')` returns the "Number of Questions" value:
+The block class must implement `Magento\Widget\Block\BlockInterface` and be declared in a `widget.xml`; for any other
+class, the
+`{{widget}}` directive renders nothing. The parameter values arrive as block data, so `$block->getData('limit')` returns
+the "Number of Questions" value:
 
 ```php
 <?php
@@ -117,11 +126,14 @@ Contains `label`, `description`, `parameters` and `containers`, each at most onc
 | `placeholder_image` | no | Image the editor shows in place of the widget, as `Vendor_Module::images/file.png`. |
 | `ttl` | no | Integer. Core sets it on some widgets, but the widget configuration reader of Mage-OS 4.1 doesn't use it. |
 
-`label` (name in the widget type list) and `description` (text below it) are required after merging. Both take `translate="true"`.
+`label` (name in the widget type list) and `description` (text below it) are required after merging. Both take
+`translate="true"`.
 
 ### parameters and parameter
 
-`parameters` contains one or more `parameter` elements: the fields of the widget form. Each `parameter` contains an optional `label`, `description` and `depends`, in this order, followed by elements that depend on its type.
+`parameters` contains one or more `parameter` elements: the fields of the widget form. Each
+`parameter` contains an optional `label`, `description` and `depends`, in this order, followed by elements that depend
+on its type.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -141,7 +153,8 @@ Contains `label`, `description`, `parameters` and `containers`, each at most onc
 
 ### depends
 
-Child of `parameter`. Contains `parameter` elements; the field is shown only when the other parameters have the given values.
+Child of `parameter`. Contains `parameter` elements; the field is shown only when the other parameters have the given
+values.
 
 | Attribute (of `depends/parameter`) | Required | Description |
 |-----------|----------|-------------|
@@ -150,7 +163,8 @@ Child of `parameter`. Contains `parameter` elements; the field is shown only whe
 
 ### options and option
 
-`options` is a child of a `select` or `multiselect` parameter and contains one or more `option` elements. Each `option` contains a required `label`.
+`options` is a child of a `select` or `multiselect` parameter and contains one or more `option` elements. Each
+`option` contains a required `label`.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -160,7 +174,8 @@ Child of `parameter`. Contains `parameter` elements; the field is shown only whe
 
 ### containers, container and template
 
-`containers` contains one or more `container` elements: the layout containers that a widget instance (Content > Widgets) can be placed in. Each `container` contains one or more `template` elements.
+`containers` contains one or more `container` elements: the layout containers that a widget instance (Content > Widgets)
+can be placed in. Each `container` contains one or more `template` elements.
 
 | Attribute (of `container`) | Required | Description |
 |-----------|----------|-------------|
@@ -173,13 +188,18 @@ Child of `parameter`. Contains `parameter` elements; the field is shown only whe
 
 ## Templates
 
-The `template` parameter is a normal `select` parameter whose option values are template paths. Its selected value is passed to the block as `template`, which replaces the block's default `$_template`.
+The `template` parameter is a normal `select` parameter whose option values are template paths. Its selected value is
+passed to the block as `template`, which replaces the block's default `$_template`.
 
 - In the editor, the merchant picks any option of the `template` parameter.
-- For a widget instance, the Template field lists only the options that the chosen container allows: Mage-OS looks up the `template` entries of that `container` and resolves each `value` to the option with that `name`. In the example, the `content` container offers both templates, `sidebar.additional` only the list.
-- Without `<containers>`, a widget instance can be placed in every container that has a `label` in the layout, and all template options are offered.
+- For a widget instance, the Template field lists only the options that the chosen container allows: Mage-OS looks up
+  the `template` entries of that `container` and resolves each `value` to the option with that `name`. In the example,
+  the `content` container offers both templates, `sidebar.additional` only the list.
+- Without `<containers>`, a widget instance can be placed in every container that has a `label` in the layout, and all
+  template options are offered.
 
-Use `Vendor_Module::` paths in option values. A path without a module prefix, like `widget/static_block/default.phtml` in `Magento_Cms`, is resolved relative to the module of the block class.
+Use `Vendor_Module::` paths in option values. A path without a module prefix, like `widget/static_block/default.phtml`
+in `Magento_Cms`, is resolved relative to the module of the block class.
 
 ## Related pages
 

@@ -46,7 +46,7 @@ It is under **Stores > Configuration > Catalog > Inventory > Reservation**. With
 action does not appear: with a row selected, the grid showed no "Actions" menu. The setting only says "allowed". A user
 also needs the ACL resource `MageOS_InventoryReservationsGrid::delete`.
 
-```shell
+```bash
 bin/magento config:set cataloginventory/reservation/allow_delete 1
 bin/magento cache:flush
 ```
@@ -54,7 +54,7 @@ bin/magento cache:flush
 To keep the mass action off for everyone, lock the value in `app/etc/env.php`. This ran on the test store and wrote the
 value as a plain string, which also overrides a value saved in the Admin:
 
-```shell
+```bash
 bin/magento config:set --lock-env cataloginventory/reservation/allow_delete 0
 ```
 
@@ -212,7 +212,7 @@ only), with the permission of that section.
 | Extension Directory > Mode | `admin/mageos_extension_directory/mode` | `direct` | `direct`, `proxy` |
 | Extension Directory > Show Install Commands | `admin/mageos_extension_directory/install_commands` | `developer` | `developer`, `always`, `never` |
 
-```shell
+```bash
 bin/magento config:set admin/mageos_extension_directory/mode proxy
 bin/magento config:set admin/mageos_extension_directory/install_commands never
 bin/magento cache:flush

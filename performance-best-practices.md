@@ -7,8 +7,8 @@ keywords: Mage-OS, performance, production mode, OPcache, Varnish, full page cac
 
 [TOC]
 
-Most of a store's speed comes from its configuration. Work through the sections below on every production store,
-then measure before you optimize code. For the cache commands, see [Cache management](/docs/{{version}}/cache-management);
+Most of a store's speed comes from its configuration. Work through the sections below on every production store, then
+measure before you optimize code. For the cache commands, see [Cache management](/docs/{{version}}/cache-management);
 for the server itself, see [server setup](/docs/{{version}}/server-setup-and-configuration).
 
 ## Run in production mode

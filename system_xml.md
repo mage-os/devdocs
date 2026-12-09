@@ -14,10 +14,15 @@ default values come from the module's [etc/config.xml](/docs/{{version}}/config_
 
 ## Location and merging
 
-- Path: `<module>/etc/adminhtml/system.xml`. A large file can be split: `<include path="Vendor_Module::system/payment.xml"/>` loads `etc/adminhtml/system/payment.xml`, whose root element is `<include>` (schema `urn:magento:module:Magento_Config:etc/system_include.xsd`). `Magento_Paypal` uses this.
-- Files merge by `tab` `id`, `section` `id`, `group` `id`, `field` `id` and `depends/field` `id`. If you reuse a core `id`, your element merges into the core one; a `section id="general"` with your own `<tab>` moves the core General section to your tab. Use your own ids.
+- Path: `<module>/etc/adminhtml/system.xml`. A large file can be split:
+  `<include path="Vendor_Module::system/payment.xml"/>` loads `etc/adminhtml/system/payment.xml`, whose root element is
+  `<include>` (schema `urn:magento:module:Magento_Config:etc/system_include.xsd`). `Magento_Paypal` uses this.
+- Files merge by `tab` `id`, `section` `id`, `group` `id`, `field` `id` and `depends/field` `id`. If you reuse a core
+  `id`, your element merges into the core one; a `section id="general"` with your own `<tab>` moves the core General
+  section to your tab. Use your own ids.
 - Schema: `urn:magento:module:Magento_Config:etc/system_file.xsd`.
-- A field's value is stored under the path `<section id>/<group id>/<field id>`, for example `vendor_faq/general/enabled`. In nested groups, every group `id` is part of the path.
+- A field's value is stored under the path `<section id>/<group id>/<field id>`, for example
+  `vendor_faq/general/enabled`. In nested groups, every group `id` is part of the path.
 
 ## Example
 
@@ -82,7 +87,8 @@ A module with its own tab and section. `etc/adminhtml/system.xml`:
 - The section has its own tab and `id`, so nothing merges into core sections.
 - `layout` and `page_size` are only shown when `enabled` is Yes.
 - `api_key` is shown as a password field and stored encrypted.
-- `endpoint` was renamed from an older field `url`; `config_path` keeps reading and writing the old path `vendor_faq/api/url`.
+- `endpoint` was renamed from an older field `url`;
+  `config_path` keeps reading and writing the old path `vendor_faq/api/url`.
 
 The section is visible only to Admin users whose role allows `Vendor_Module::faq_config`. Declare that resource in
 `etc/acl.xml` below `Magento_Config::config`, as the [acl.xml example](/docs/{{version}}/acl_xml#content-example) does
@@ -109,7 +115,8 @@ Default values go into `etc/config.xml`. The "Use system value" checkbox (`canRe
 </config>
 ```
 
-The source model of the `layout` field implements `Magento\Framework\Data\OptionSourceInterface`. The older `Magento\Framework\Option\ArrayInterface` is deprecated.
+The source model of the `layout` field implements `Magento\Framework\Data\OptionSourceInterface`. The older
+`Magento\Framework\Option\ArrayInterface` is deprecated.
 
 ```php
 <?php
@@ -139,7 +146,8 @@ class ListLayout implements OptionSourceInterface
 
 ### config and system
 
-`config` is the root element and contains exactly one `system` element. `system` contains `tab`, `section` and `include` elements in any order.
+`config` is the root element and contains exactly one `system` element. `system` contains `tab`, `section` and `include`
+elements in any order.
 
 ### tab
 
@@ -224,7 +232,8 @@ Child of `group`. Child elements:
 
 ### depends
 
-Child of `group` or `field`. Contains `field` elements; the element is shown only if all of them match. The text of each `field` is the value it must have.
+Child of `group` or `field`. Contains
+`field` elements; the element is shown only if all of them match. The text of each `field` is the value it must have.
 
 | Attribute (of `depends/field`) | Required | Description |
 |-----------|----------|-------------|
@@ -234,11 +243,16 @@ Child of `group` or `field`. Contains `field` elements; the element is shown onl
 
 ### Field types
 
-`type` takes the element types of `Magento\Framework\Data\Form\Element\Factory`. The usual ones in configuration are `text`, `textarea`, `select`, `multiselect`, `obscure` (masked, combine it with the `Encrypted` backend model), `password`, `image`, `file`, `time`, `label` and `editor`.
+`type` takes the element types of `Magento\Framework\Data\Form\Element\Factory`. The usual ones in configuration are
+`text`, `textarea`, `select`, `multiselect`, `obscure` (masked, combine it with the `Encrypted` backend model),
+`password`, `image`, `file`, `time`, `label` and `editor`.
 
 ## Read the values
 
-Read values with `Magento\Framework\App\Config\ScopeConfigInterface`. The value of a field with the `Encrypted` backend model comes back decrypted if you declare the same backend model for its path in `etc/config.xml`, as [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development) shows. Without that declaration you get the encrypted string.
+Read values with `Magento\Framework\App\Config\ScopeConfigInterface`. The value of a field with the `Encrypted` backend
+model comes back decrypted if you declare the same backend model for its path in `etc/config.xml`, as
+[Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development) shows. Without that
+declaration you get the encrypted string.
 
 ```php
 <?php
@@ -280,9 +294,11 @@ bin/magento config:set --scope=websites --scope-code=base vendor_faq/general/pag
 bin/magento config:show vendor_faq/general/enabled
 ```
 
-`config:set` only accepts paths that a `system.xml` declares; for a field with `config_path`, the value is stored under that path. `config:set --lock-env` writes the value to `app/etc/env.php` and `--lock-config` to `app/etc/config.php`; locked fields
-can't be changed in the Admin. [Lock a setting in a file](/docs/{{version}}/basic-configuration#content-lock-a-setting-in-a-file)
-explains the options and their known bugs.
+`config:set` only accepts paths that a `system.xml` declares; for a field with
+`config_path`, the value is stored under that path. `config:set --lock-env` writes the value to `app/etc/env.php` and
+`--lock-config` to `app/etc/config.php`; locked fields can't be changed in the Admin.
+[Lock a setting in a file](/docs/{{version}}/basic-configuration#content-lock-a-setting-in-a-file) explains the options
+and their known bugs.
 
 ## Related pages
 

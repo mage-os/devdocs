@@ -109,6 +109,7 @@ after `save()`. `WarrantyStorage` stands for your own resource model or reposito
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Plugin;
@@ -172,6 +173,7 @@ object. The generated names are the interface name with `Interface` replaced by 
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Api\Data;

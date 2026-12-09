@@ -53,16 +53,17 @@ Other problems go elsewhere:
 
 - To propose a new feature, start a discussion in the
   [Mage-OS Lab discussions](https://github.com/orgs/mage-os-lab/discussions).
-- For a mistake in this documentation, open an issue in the [devdocs repository](https://github.com/mage-os/devdocs/issues),
-  or fix the page yourself as described in
+- For a mistake in this documentation, open an issue in the
+  [devdocs repository](https://github.com/mage-os/devdocs/issues), or fix the page yourself as described in
   [Contributing to Mage-OS](/docs/{{version}}/contributing-to-mage-os).
 - Report bugs in PHP itself in the [PHP issue tracker](https://github.com/php/php-src/issues).
 
 ## Report a security issue
 
 Never report a vulnerability in a public issue, on Discord or on Stack Exchange. Email `security@mage-os.org` instead.
-Issues that also affect Magento Open Source go to Adobe. [Reporting security issues](/docs/{{version}}/reporting-security-issues)
-explains which channel to use and what to include.
+Issues that also affect Magento Open Source go to Adobe.
+[Reporting security issues](/docs/{{version}}/reporting-security-issues) explains which channel to use and what to
+include.
 
 ## Paid support
 

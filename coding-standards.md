@@ -14,9 +14,9 @@ static test suite.
 
 ## Run the Magento2 standard
 
-The standard comes from the `mage-os/magento-coding-standard` package, which is in the `require-dev` section of a Mage-OS
-project, together with `dealerdirect/phpcodesniffer-composer-installer`. That Composer plugin registers the standards
-with PHP_CodeSniffer when the packages are installed, so you only pass the standard's name:
+The standard comes from the `mage-os/magento-coding-standard` package, which is in the `require-dev` section of a
+Mage-OS project, together with `dealerdirect/phpcodesniffer-composer-installer`. That Composer plugin registers the
+standards with PHP_CodeSniffer when the packages are installed, so you only pass the standard's name:
 
 ```bash
 vendor/bin/phpcs --standard=Magento2 app/code/Vendor/Module

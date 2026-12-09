@@ -47,10 +47,10 @@ What each row is based on, as tested on the store:
   still showed the old HTML of such a block.
 - **Constructors.** Mage-OS generates interceptors, factories and proxies into `generated/code/`, and they copy the
   constructor of their class. Every controller has an interceptor. After a new parameter was added to a controller's
-  constructor, the page failed with
-  `Too few arguments to function Vendor\Workflow\Controller\Index\Index::__construct(),
-  1 passed in /var/www/html/generated/code/Vendor/Workflow/Controller/Index/Index/Interceptor.php` until the module's
-  directory in `generated/code/` was deleted. `cache:flush` doesn't help.
+  constructor, the page failed with `Too few arguments to function
+  Vendor\Workflow\Controller\Index\Index::__construct(), 1 passed in
+  /var/www/html/generated/code/Vendor/Workflow/Controller/Index/Index/Interceptor.php` until the module's directory in
+  `generated/code/` was deleted. `cache:flush` doesn't help.
 - **Plugins.** `creatuity/magento2-interceptors` writes the plugin calls into the interceptor classes and keeps the
   plugin lists in `generated/metadata/`. Adding, removing or disabling a plugin showed no effect after `cache:flush`,
   even for the first plugin of a class; only deleting both directories did. A change inside an existing plugin method is
@@ -271,8 +271,8 @@ On your machine, import it, create an admin user, set the base URLs and rebuild 
 ```bash
 vendor/bin/n98-magerun2 db:import --compression=gzip --drop-tables var/dev.sql.gz
 bin/magento admin:user:create --admin-user=admin --admin-password='Admin123!' --admin-email=admin@example.com --admin-firstname=Local --admin-lastname=Admin
-bin/magento config:set web/unsecure/base_url https://app.example.test/
-bin/magento config:set web/secure/base_url https://app.example.test/
+bin/magento config:set web/unsecure/base_url https://app.shop.test/
+bin/magento config:set web/secure/base_url https://app.shop.test/
 bin/magento indexer:reindex
 bin/magento cache:flush
 ```

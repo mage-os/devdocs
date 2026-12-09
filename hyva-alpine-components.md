@@ -156,9 +156,10 @@ class CartSummary implements ArgumentInterface
 }
 ```
 
-The next template loads this view model to respect the store’s **Display Mini Cart** setting. `$viewModels->require()` has an
-optional second parameter, `$block`. Pass it only for a view model that adds cache tags and is used in a block that
-Varnish caches as an ESI section (a block with a `ttl` attribute in layout XML, or a child of one).
+The next template loads this view model to respect the store’s **Display Mini Cart** setting.
+`$viewModels->require()` has an optional second parameter, `$block`. Pass it only for a view model that adds cache tags
+and is used in a block that Varnish caches as an ESI section (a block with a `ttl` attribute in layout XML, or a child
+of one).
 
 ## Read customer section data
 
@@ -175,9 +176,9 @@ loads it as customer section data, like Luma, but handles it differently:
   (`this.$store.privateContent.cart`), with `$store.privateContent.loaded` set to `true` once it has arrived. Use it
   for components that are initialized after the event.
 
-`view/frontend/templates/cart-summary.phtml` shows the current cart subtotal when the cart contains items. Add it with a `<block>`
-in a `hyva_*` layout file as in the first example, for example to the `page.top` container in `hyva_default.xml` to
-show it on every page:
+`view/frontend/templates/cart-summary.phtml` shows the current cart subtotal when the cart contains items. Add it with a
+`<block>` in a `hyva_*` layout file as in the first example, for example to the `page.top` container in
+`hyva_default.xml` to show it on every page:
 
 ```php
 <?php
@@ -315,8 +316,9 @@ use Magento\Framework\View\Element\Template;
 
 - [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started)
 - [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility)
-- [Layouts, blocks, and templates](/docs/{{version}}/layouts-blocks-and-templates) for blocks, view models and
+- [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates) for blocks, view models and
   escaping in general
-- Hyvä docs: [Alpine CSP example component](https://docs.hyva.io/hyva-themes/writing-code/csp/alpine-csp-example-component.html),
+- Hyvä docs:
+  [Alpine CSP example component](https://docs.hyva.io/hyva-themes/writing-code/csp/alpine-csp-example-component.html),
   [Working with view models](https://docs.hyva.io/hyva-themes/writing-code/working-with-view-models/index.html) and
   [The window.hyva object](https://docs.hyva.io/hyva-themes/writing-code/the-window-hyva-object.html)

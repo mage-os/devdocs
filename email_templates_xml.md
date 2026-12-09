@@ -7,9 +7,9 @@ keywords: Mage-OS, email_templates.xml, email template, TransportBuilder, sender
 
 [TOC]
 
-`etc/email_templates.xml` registers file-based email templates: an id, a label for the admin and the HTML or
+`etc/email_templates.xml` registers file-based email templates: an id, a label for the Admin and the HTML or
 text file that holds the subject and the body. Registered templates can be loaded as a starting point for a
-custom template in the admin, and appear as the "(Default)" option of configuration fields that select an
+custom template in the Admin, and appear as the "(Default)" option of configuration fields that select an
 email template. The files are read by `Magento\Email\Model\Template\Config\Reader` and cached in the `config`
 cache, so run `bin/magento cache:flush` after a change.
 
@@ -103,7 +103,7 @@ An empty element; everything is in the attributes, and all of them are required.
 | Attribute | Required | Description |
 |-----------|----------|-------------|
 | `id` | yes | Template id, used in code and stored in configuration. Use the configuration path that selects the template with `/` replaced by `_`. |
-| `label` | yes | Name of the template in the admin. It's translated. |
+| `label` | yes | Name of the template in the Admin. It's translated. |
 | `file` | yes | File name inside `view/<area>/email/`. |
 | `type` | yes | `html` or `text`. |
 | `module` | yes | Module that holds the file, for example `Vendor_Module`. |
@@ -139,6 +139,7 @@ The sender isn't part of the template. A configuration field with the source mod
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;
@@ -185,7 +186,7 @@ class ReminderSender
 }
 ```
 
-Reading the template id from configuration means a custom template chosen in the admin is used
+Reading the template id from configuration means a custom template chosen in the Admin is used
 automatically. Inline translation is suspended so that no translation markup ends up in the email.
 
 ## Related pages
@@ -193,4 +194,4 @@ automatically. Inline translation is suspended so that no translation markup end
 - [Email templates](/docs/{{version}}/email-templates)
 - [system.xml](/docs/{{version}}/system_xml)
 - [Theme development](/docs/{{version}}/theme-development)
-- [i18n](/docs/{{version}}/i18n)
+- [Internationalization (i18n)](/docs/{{version}}/i18n)

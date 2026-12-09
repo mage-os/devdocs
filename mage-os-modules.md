@@ -12,14 +12,14 @@ modules. Each `MageOS_` module lives in its own repository under [github.com/mag
 installed to `vendor/mage-os/module-<name>/`. The pages in this section describe what each module does, where its
 settings are, which commands, cron jobs and tables it has, how to extend it and how to turn it off. Every page was
 written from the module source and tested on a Mage-OS 4.0.0 store. Mage-OS 4.1.0 ships the same module versions, except
-that [RMA](/docs/{{version}}/mage-os-module-rma) and [Automatic
-Translation](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) are newer; their pages cover the
-changes. The M137 Admin theme has a small CSS fix in 4.1.0 (version 1.3.6). Hyvä was not part of that testing, so each
-page says what to check before you rely on a module with a Hyvä theme.
+that [RMA](/docs/{{version}}/mage-os-module-rma) and
+[Automatic Translation](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) are newer; their pages cover
+the changes. The M137 Admin theme has a small CSS fix in 4.1.0 (version 1.3.6). Hyvä was not part of that testing, so
+each page says what to check before you rely on a module with a Hyvä theme.
 
 To list the modules of an installation, run:
 
-```shell
+```bash
 bin/magento module:status | grep -E 'MageOS_|Creatuity_|Elgentos_|Aligent_|Swissup_|MagoAssistant_|Element119_'
 ```
 
@@ -62,8 +62,8 @@ bin/magento module:status | grep -E 'MageOS_|Creatuity_|Elgentos_|Aligent_|Swiss
 Mage-OS 4.1.0 also installs `Creatuity_Interception`, `Elgentos_VarnishExtended`, `Aligent_Pci4Compatibility`,
 `Swissup_Ignition`, `MagoAssistant_Mago`, `avstudnitz/scopehint2`, `element119/module-custom-admin-logo` and
 `n98/magerun2-dist`. [Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules) covers each
-one, and the AI assistant has a section of its own, starting with [Mago AI
-assistant](/docs/{{version}}/mago-ai-assistant).
+one, and the AI assistant has a section of its own, starting with
+[Mago AI assistant](/docs/{{version}}/mago-ai-assistant).
 
 ## Things that apply to every module
 

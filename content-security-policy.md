@@ -26,8 +26,8 @@ directive, into one header:
 The mode decides the header name: `Content-Security-Policy-Report-Only` or `Content-Security-Policy`. Look at what
 a page sends:
 
-```shell
-curl -sk -D - -o /dev/null https://app.example.test/ | grep -i '^content-security-policy'
+```bash
+curl -sk -D - -o /dev/null https://app.shop.test/ | grep -i '^content-security-policy'
 ```
 
 On a fresh Mage-OS 4.0.0 store the storefront sends this (hosts shortened). 4.1.0 doesn't change the policy:
@@ -49,9 +49,9 @@ These are the defaults from `Magento_Csp` `etc/config.xml`:
 - The mode is report-only on all storefront and Admin pages, except for the three pages in
   [The stricter policy of the payment pages](#content-the-stricter-policy-of-the-payment-pages).
 
-Report-only mode with these defaults rarely reports anything. A policy that allows `'unsafe-inline'` and
-`'unsafe-eval'` also stops little. If you want protection against injected scripts, you have to make the policy
-stricter, and that is mostly work on your templates (see [Inline scripts and styles](#content-inline-scripts-and-styles)).
+Report-only mode with these defaults rarely reports anything. A policy that allows `'unsafe-inline'` and `'unsafe-eval'`
+also stops little. If you want protection against injected scripts, you have to make the policy stricter, and that is
+mostly work on your templates (see [Inline scripts and styles](#content-inline-scripts-and-styles)).
 
 ## Configure the policy
 
@@ -87,7 +87,7 @@ Only the two `report_uri` fields have a place in an Admin form (**Stores > Confi
 Policy (CSP)**, with extra fields for the Admin order creation page and the checkout). `bin/magento config:set`
 accepts a path only if a `system.xml` field declares it, so it rejects the others, also with `--lock-env`:
 
-```shell
+```bash
 bin/magento config:set csp/mode/storefront/report_only 0
 ```
 
@@ -126,7 +126,7 @@ return [
 magerun2, which ships with Mage-OS 4, sets the same values from the command line. The path is `system/<scope>/` plus the
 configuration path:
 
-```shell
+```bash
 vendor/bin/n98-magerun2 config:env:set system/default/csp/mode/storefront/report_only 0
 vendor/bin/n98-magerun2 config:env:set \
     system/default/csp/policies/storefront/scripts/hosts/my-cdn https://cdn.example.com
@@ -138,7 +138,7 @@ large diff. The values are saved as strings, which is fine for `0` and `1`.
 
 After a change in `env.php`, run both commands:
 
-```shell
+```bash
 bin/magento app:config:import
 bin/magento cache:flush
 ```
@@ -170,7 +170,7 @@ With `report_only` set to `0`, the same page prints the message as an error and 
 console stays quiet on all pages that you use, switch the mode. To go back for a single page, set `report_only` to `1`
 for that page only. This overrides the area setting:
 
-```shell
+```bash
 vendor/bin/n98-magerun2 config:env:set system/default/csp/mode/storefront_checkout_index_index/report_only 1
 ```
 
@@ -222,7 +222,7 @@ script-src ... https://cdn.example.com 'self' 'unsafe-inline' 'unsafe-eval'
 
 Create a hash for a static inline script from its exact content, whitespace included:
 
-```shell
+```bash
 printf '%s' 'window.vendorInit = true;' | openssl dgst -sha256 -binary | base64
 ```
 
@@ -239,6 +239,7 @@ hash. Don't write the tags by hand. Every `.phtml` template gets `$secureRendere
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 /** @var \Magento\Framework\View\Element\Template $block */
@@ -336,6 +337,7 @@ collected so far and returns the list to use:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Controller\Widget;
@@ -381,7 +383,7 @@ appears when a script runs later, such as a payment form that opens after a clic
 **The report URI.** Set an address for the reports and the browser posts every violation to it, also from your
 customers' browsers. Set it for all pages of an area:
 
-```shell
+```bash
 bin/magento config:set csp/mode/storefront/report_uri https://reports.example.com/csp
 bin/magento config:set csp/mode/admin/report_uri https://reports.example.com/csp
 bin/magento cache:flush
@@ -417,7 +419,7 @@ it for the pages that handle payment data: `checkout_index_index`, `checkout_one
 The hashes are written when the static files are deployed. They are stored per theme and locale in
 `pub/static/<area>/<Vendor>/<theme>/<locale>/sri-hashes.json`, one SHA-256 entry for each JavaScript file:
 
-```shell
+```bash
 bin/magento setup:static-content:deploy -f en_US --area frontend --theme Magento/luma
 ```
 
@@ -433,9 +435,10 @@ the static files for every theme and locale that customers use on the payment pa
 
 The standard Alpine.js build needs `'unsafe-eval'` in `script-src`. Hyvä loads a CSP build of Alpine.js when the policy
 doesn't allow it, and then needs templates written for that build. This page doesn't cover that part, and it was not
-verified here. See [Hyvä’s CSP guide](https://docs.hyva.io/hyva-themes/writing-code/csp/index.html) for the compatible theme and component syntax.
+verified here. See [Hyvä’s CSP guide](https://docs.hyva.io/hyva-themes/writing-code/csp/index.html) for the compatible
+theme and component syntax.
 
-## Next steps
+## Related pages
 
 - [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development): the checklist that
   includes the CSP rules for your module.

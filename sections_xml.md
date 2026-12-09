@@ -210,5 +210,5 @@ doesn't change `Magento_Customer` section data.
 
 - [routes.xml](/docs/{{version}}/routes_xml)
 - [di.xml](/docs/{{version}}/di_xml)
-- [Hyvä Alpine components](/docs/{{version}}/hyva-alpine-components)
+- [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components)
 - [Layout XML](/docs/{{version}}/layout_xml)

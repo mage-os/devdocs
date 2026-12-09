@@ -21,9 +21,9 @@ vendor/bin/phpcs --standard=Magento2 app/code/Vendor/Module
 ```
 
 The Magento2 standard checks PHP, PHTML, XML, GraphQL schema, Less, HTML and JavaScript files. It reports errors and
-warnings; add `-n` to show errors only. For a module that you develop outside `app/code`, pass the directory that contains
-its source. PHP_CodeSniffer 3.13 prints a list of `DEPRECATED` notices about the standard's GraphQL and Less sniffs
-before the report. They don't affect the result.
+warnings; add `-n` to show errors only. For a module that you develop outside `app/code`, pass the directory that
+contains its source. PHP_CodeSniffer 3.13 prints a list of `DEPRECATED` notices about the standard's GraphQL and Less
+sniffs before the report. They don't affect the result.
 
 Many findings, such as whitespace and brace placement, can be fixed automatically. `phpcbf` changes the files in place
 and lists how many problems it fixed and how many are left:
@@ -74,9 +74,9 @@ Level 1 is a low bar. Raise `--level` for your own modules as they get cleaner.
 ## PHPMD
 
 PHPMD finds overly complex, unused and badly named code. The core static test suite uses the ruleset in
-`dev/tests/static/testsuite/Magento/Test/Php/_files/phpmd/ruleset.xml`. It combines PHPMD's code size, unused code, design
-and naming rules with Magento rules such as `AllPurposeAction` and `CookieAndSessionMisuse`. The Magento rules live in
-`dev/tests/static/framework`, which the ruleset adds to PHP's include path.
+`dev/tests/static/testsuite/Magento/Test/Php/_files/phpmd/ruleset.xml`. It combines PHPMD's code size, unused code,
+design and naming rules with Magento rules such as `AllPurposeAction` and `CookieAndSessionMisuse`. The Magento rules
+live in `dev/tests/static/framework`, which the ruleset adds to PHP's include path.
 
 ```bash
 vendor/bin/phpmd analyze app/code/Vendor/Module --format text \
@@ -105,17 +105,17 @@ style checks, plus code integrity tests. `dev:tests:run static-all` adds the leg
 tests, and `dev:tests:run legacy` runs only the legacy tests.
 
 The suite is built for the Mage-OS source repository. In a project installed with Composer, it fails without any code
-of yours: on an unchanged Mage-OS 4.0 project, it reports about 50 failures and 10 errors.
+of yours: on an unchanged Mage-OS 4.0.0 project, it reports about 50 failures and 10 errors.
 
 - The PHPStan and Less checks stop with `The following patterns didn't return any result`, because their exclude lists
   name files of the source repository.
 - The integrity tests check the whole code base, including core and third-party modules, so they fail on code you don't
   own.
 - The PHP checks (PHP_CodeSniffer, PHPMD and PHPStan) only analyze changed files. They read the list from files named
-  `changed_files*` in `dev/tests/static/testsuite/Magento/Test/_files`. Without such a file, they analyze the uncommitted
-  changes that `git diff --name-only` and `git diff --cached --name-only` report, so new files that Git doesn't track yet
-  are skipped. Files outside registered modules and themes are skipped too. The reports go to
+  `changed_files*` in `dev/tests/static/testsuite/Magento/Test/_files`. Without such a file, they analyze the
+  uncommitted changes that `git diff --name-only` and `git diff --cached --name-only` report, so new files that Git
+  doesn't track yet are skipped. Files outside registered modules and themes are skipped too. The reports go to
   `dev/tests/static/report`.
 
-In a project's CI pipeline, run the tools directly on your own modules, as shown above. It's faster, and the results only
-contain your code.
+In a project's CI pipeline, run the tools directly on your own modules, as shown above. It's faster, and the results
+only contain your code.

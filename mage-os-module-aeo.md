@@ -18,7 +18,7 @@ Organization record and the FAQ sources. Its own repository is
 
 The module is enabled, and everything it does is off until you switch it on:
 
-```shell
+```bash
 bin/magento module:status MageOS_Aeo
 ```
 
@@ -34,9 +34,9 @@ MageOS_Aeo : Module is enabled
 | AI crawler rules in `robots.txt` | `mageos_aeo/ai_robots/enabled` | `0` |
 
 On the fresh store, all three documents returned 404. After switching them on with `bin/magento config:set` and flushing
-the cache, `/llms.txt` returned 200, while `/llms-full.txt` and `/llms.jsonl` returned 503 until `bin/magento
-seo:rebuild -g llms -g jsonl` had written them. A document that is switched on but not yet built answers 503, so build
-once after you enable them.
+the cache, `/llms.txt` returned 200, while `/llms-full.txt` and `/llms.jsonl` returned 503 until
+`bin/magento seo:rebuild -g llms -g jsonl` had written them. A document that is switched on but not yet built answers
+503, so build once after you enable them.
 
 What the documents contain, from the test store:
 
@@ -95,7 +95,7 @@ Magento's remote storage (S3), which wasn't tested here.
 The module has no command of its own. It registers the feed groups `llms` (`/llms.txt` and `/llms-full.txt`) and `jsonl`
 with the `seo:rebuild` command of MageOS_Seo:
 
-```shell
+```bash
 bin/magento seo:rebuild -g llms -g jsonl
 ```
 
@@ -134,6 +134,7 @@ the first section. Return an empty string to add nothing.
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Docs\AeoExample\Model;
@@ -161,6 +162,7 @@ product lines.
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Docs\AeoExample\Model;
@@ -232,7 +234,7 @@ router returns, and `robots.txt` is changed by a plugin. It is independent of th
 No setting needs to change for a switch-off, and no table is involved. Either set the four enable settings to `0`, or
 disable the module:
 
-```shell
+```bash
 bin/magento module:disable MageOS_Aeo
 bin/magento setup:upgrade
 bin/magento cache:flush
@@ -240,8 +242,8 @@ bin/magento cache:flush
 
 On the test store, after that `/llms.txt` and `/llms.jsonl` returned 404, the AI crawler rules were gone from
 `robots.txt`, and `seo:rebuild --help` listed `Feed groups: none`. The files in `var/mageos_aeo/` stayed on disk, and
-the settings stayed in `core_config_data`. Enabling the module again served the old files at once. If retiring this feature, remove the generated files in
-`var/mageos_aeo/` after disabling it.
+the settings stayed in `core_config_data`. Enabling the module again served the old files at once. If retiring this
+feature, remove the generated files in `var/mageos_aeo/` after disabling it.
 
 ## Known problems
 

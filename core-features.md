@@ -33,7 +33,7 @@ customer segments, are not part of Mage-OS either.
 - Flat rate, table rates and free shipping (`Magento_OfflineShipping`), and carrier integrations for UPS, USPS, FedEx
   and DHL.
 - Tax rules (`Magento_Tax`) and cart price rules with coupons (`Magento_SalesRule`).
-- Orders, invoices, shipments and credit memos, managed in the admin (`Magento_Sales`).
+- Orders, invoices, shipments and credit memos, managed in the Admin (`Magento_Sales`).
 
 ### Content
 
@@ -86,9 +86,9 @@ See [REST APIs](/docs/{{version}}/rest-apis), [GraphQL APIs](/docs/{{version}}/g
 
 ## What Mage-OS adds
 
-All of the following ship with Mage-OS 4.0. Features marked "off by default" are installed but stay inactive until
-you enable them in the configuration. The **Added in** column links to the release post that describes the feature.
-Each module has its own page under [Mage-OS modules](/docs/{{version}}/mage-os-modules), the bundled third-party modules are
+All of the following ship with Mage-OS 4.0. Features marked "off by default" are installed but stay inactive until you
+enable them in the configuration. The **Added in** column links to the release post that describes the feature. Each
+module has its own page under [Mage-OS modules](/docs/{{version}}/mage-os-modules), the bundled third-party modules are
 on [one page](/docs/{{version}}/mage-os-bundled-third-party-modules), and the AI assistant is described in
 [Mago AI assistant](/docs/{{version}}/mago-ai-assistant).
 
@@ -115,10 +115,10 @@ on [one page](/docs/{{version}}/mage-os-bundled-third-party-modules), and the AI
 | --- | --- | --- |
 | The M137 admin theme, active by default. Switch themes under **Stores > Configuration > Advanced > Admin > Admin Design**. | `mage-os/theme-adminhtml-m137`, `MageOS_ThemeAdminhtmlSwitcher` | [1.1][r11] |
 | Admin activity log: admin actions, logins and, if you enable it, page visits | `MageOS_AdminActivityLog` | [3.0][r30] |
-| Mago, an AI assistant in the admin, built on a shared AI provider configuration (`MageOS_AiBase`). Off by default. | `MagoAssistant_Mago` | [4.0][r40] |
-| Extension Directory: browse open-source extensions from the admin. It doesn't install anything. | `MageOS_ExtensionDirectory` | [4.0][r40] |
+| Mago, an AI assistant in the Admin, built on a shared AI provider configuration (`MageOS_AiBase`). Off by default. | `MagoAssistant_Mago` | [4.0][r40] |
+| Extension Directory: browse open-source extensions from the Admin. It doesn't install anything. | `MageOS_ExtensionDirectory` | [4.0][r40] |
 | Hints next to configuration fields whose value is overridden at website or store view scope | `AvS_ScopeHint` | [4.0][r40] |
-| Your own logo for the admin panel and login screen | `Element119_CustomAdminLogo` | [3.0][r30] |
+| Your own logo for the Admin and login screen | `Element119_CustomAdminLogo` | [3.0][r30] |
 | PCI DSS 4.0 defaults for admin passwords, sessions and inactive accounts | `Aligent_Pci4Compatibility` | [2.0][r20] |
 
 ### Developer and operations tools

@@ -13,8 +13,9 @@ for which job. It builds a module `Vendor_Module` with a setting under **Stores 
 URL that returns the setting as JSON.
 
 For a first module with a storefront page and a template, see
-[Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development). To ship a
-module as a versioned Composer package, see [Create and package an extension](/docs/{{version}}/create-and-package-an-extension).
+[Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development). To ship a module
+as a versioned Composer package, see
+[Create and package an extension](/docs/{{version}}/create-and-package-an-extension).
 
 ```text
 app/code/Vendor/Module/
@@ -118,7 +119,8 @@ Leave out the `setup_version` attribute. Modules that use declarative schema and
 
 The package name follows the pattern `<vendor>/module-<module-name>`, as `magento/module-catalog` does for
 `Magento_Catalog`. Require the `magento/*` package names: Mage-OS packages replace them, so the module installs on
-Mage-OS and on Magento Open Source. [Create and package an extension](/docs/{{version}}/create-and-package-an-extension#content-require-magento-package-names)
+Mage-OS and on Magento Open Source.
+[Create and package an extension](/docs/{{version}}/create-and-package-an-extension#content-require-magento-package-names)
 explains the version ranges.
 
 ### Sequence versus the Composer require

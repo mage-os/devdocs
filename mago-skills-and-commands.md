@@ -159,13 +159,8 @@ code block with the language `mago` and one JSON object, or an array of them:
 One product has sold so far.
 
 ```mago
-{
-  "type": "rankedBars",
-  "label": "Best sellers, all time",
-  "items": [
-    {"label": "Iris Workout Top", "value": 1, "valueText": "1 sold"}
-  ]
-}
+{ "type": "rankedBars", "label": "Best sellers, all time", "items": [ {"label": "Iris Workout Top", "value": 1,
+"valueText": "1 sold"} ] }
 ```
 ````
 
@@ -182,7 +177,7 @@ register a widget type of its own. The module documents that in `docs/widgets.md
 With documentation grounding on, the tool `docs_search` answers "how do I" questions from an indexed copy of the Admin
 user guide.
 
-```shell
+```bash
 bin/magento config:set mago/docs/enabled 1
 bin/magento cache:flush config
 bin/magento mago:docs:index --force

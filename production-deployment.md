@@ -187,7 +187,8 @@ store with one that follows the `current` symlink. Adjust the PHP CLI path to yo
 ```
 
 `bin/magento cron:install` writes the absolute directory of the release that runs it. Check with `crontab -l` after
-switching releases that the entry still uses `current/bin/magento`. To add jobs, see [Cron jobs](/docs/{{version}}/cron-jobs).
+switching releases that the entry still uses `current/bin/magento`. To add jobs, see
+[Cron jobs](/docs/{{version}}/cron-jobs).
 
 ### Production mode
 

@@ -82,6 +82,7 @@ an `<argument>` are resolved from their type declaration:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model\Export;
@@ -109,6 +110,7 @@ The plugin changes the arguments of `ProductRepositoryInterface::save()` before 
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Plugin;

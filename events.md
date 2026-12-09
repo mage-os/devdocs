@@ -66,6 +66,7 @@ method:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Observer;
@@ -113,6 +114,7 @@ Inject `Magento\Framework\Event\ManagerInterface` and pass the data as an associ
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;
@@ -232,7 +234,7 @@ an observer does before you switch it off; this one tracks storefront visitors.
 
 ## Related pages
 
-- [events.xml reference](/docs/{{version}}/events_xml)
+- [events.xml](/docs/{{version}}/events_xml)
 - [Plugins](/docs/{{version}}/plugins)
 - [Cron jobs](/docs/{{version}}/cron-jobs)
 - [Logging](/docs/{{version}}/logging)

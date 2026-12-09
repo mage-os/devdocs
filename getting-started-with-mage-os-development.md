@@ -41,9 +41,9 @@ In developer mode, Mage-OS:
 - writes debug messages to `var/log/debug.log`.
 
 Switching to developer mode deletes `generated/code/`, `generated/metadata/`, `var/cache/`,
-`var/view_preprocessed/pub/static/` and `pub/static/`. Don't run `bin/magento setup:di:compile` while you develop: as long as
-the compiled configuration is in `generated/metadata/`, Mage-OS uses it and ignores your changes to `di.xml`, even after
-`cache:flush`. To undo a compilation, run `rm -rf generated/metadata/*` and `bin/magento cache:flush`.
+`var/view_preprocessed/pub/static/` and `pub/static/`. Don't run `bin/magento setup:di:compile` while you develop: as
+long as the compiled configuration is in `generated/metadata/`, Mage-OS uses it and ignores your changes to `di.xml`,
+even after `cache:flush`. To undo a compilation, run `rm -rf generated/metadata/*` and `bin/magento cache:flush`.
 
 The caches stay on in developer mode. While you work on layouts and templates, you can turn off the three caches
 that hide such changes. Clean the page cache first: while `full_page` is off, `cache:flush` no longer purges Varnish,
@@ -356,7 +356,7 @@ use Magento\Framework\Component\ComponentRegistrar;
 ComponentRegistrar::register(ComponentRegistrar::THEME, 'frontend/Vendor/theme', __DIR__);
 ```
 
-Run `bin/magento setup:upgrade` to register the theme, then select it in the admin under **Content > Design >
+Run `bin/magento setup:upgrade` to register the theme, then select it in the Admin under **Content > Design >
 Configuration**. To build a theme on Hyvä instead of Luma, and to override templates and styles, see
 [Theme development](/docs/{{version}}/theme-development).
 

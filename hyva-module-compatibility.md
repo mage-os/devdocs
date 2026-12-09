@@ -92,8 +92,9 @@ A module gets into the list by observing the `hyva_config_generate_before` event
 </config>
 ```
 
-The observer adds the module directory, relative to the Mage-OS root, to the `extensions` list. Hyvä dispatches the
-event in the `frontend` area, which is why the file lives in `etc/frontend/`. `Observer/RegisterModuleForHyvaConfig.php`:
+The observer adds the module directory, relative to the Mage-OS root, to the
+`extensions` list. Hyvä dispatches the event in the `frontend` area, which is why the file lives in
+`etc/frontend/`. `Observer/RegisterModuleForHyvaConfig.php`:
 
 ```php
 <?php
@@ -231,7 +232,8 @@ Notes:
 Hyvä's guides walk through the conversion itself:
 [development guidelines](https://docs.hyva.io/hyva-themes/compatibility-modules/development-guidelines.html),
 [migrating Luma JavaScript and templates](https://docs.hyva.io/hyva-themes/compatibility-modules/from-luma-to-hyva/migrating-js-and-templates.html)
-and [converting Luma CSS to Tailwind](https://docs.hyva.io/hyva-themes/compatibility-modules/from-luma-to-hyva/converting-luma-css-to-tailwind.html).
+and
+[converting Luma CSS to Tailwind](https://docs.hyva.io/hyva-themes/compatibility-modules/from-luma-to-hyva/converting-luma-css-to-tailwind.html).
 
 ## Find existing compatibility modules
 

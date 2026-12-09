@@ -115,8 +115,8 @@ patterns in `app/etc/registration_globlist.php`.
 </config>
 ```
 
-`<sequence>` loads your module after `Magento_Catalog`, so your configuration, `di.xml` and layout files are merged after
-the catalog's and can change them. Add every module whose files you extend, and require its package in
+`<sequence>` loads your module after `Magento_Catalog`, so your configuration, `di.xml` and layout files are merged
+after the catalog's and can change them. Add every module whose files you extend, and require its package in
 `composer.json` as well. The `setup_version` attribute is optional; leave it out when you use declarative schema and
 patches.
 
@@ -364,5 +364,5 @@ The second command stores the credentials in `auth.json` in the project root. Do
 - [Module development](/docs/{{version}}/module-development)
 - [Plugins](/docs/{{version}}/plugins)
 - [di.xml](/docs/{{version}}/di_xml)
-- [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os)
+- [Migrate a Magento Open Source project to Mage-OS](/docs/{{version}}/migrate-magento-open-source-to-mage-os)
 - [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)

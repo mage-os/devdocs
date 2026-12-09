@@ -7,10 +7,10 @@ keywords: Mage-OS theme, theme.xml, registration.php, theme inheritance, templat
 
 [TOC]
 
-A theme is a directory of layout files, templates, styles, scripts and images that changes how the storefront
-looks. You almost never build one from scratch: you create a child theme of an existing one and override only
-what you need. This page covers what is the same for every Mage-OS storefront. Styling and JavaScript depend on
-the frontend stack you choose, Luma or Hyvä; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
+A theme is a directory of layout files, templates, styles, scripts and images that changes how the storefront looks. You
+almost never build one from scratch: you create a child theme of an existing one and override only what you need. This
+page covers what is the same for every Mage-OS storefront. Styling and JavaScript depend on the frontend stack you
+choose, Luma or Hyvä; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack).
 
 ## Theme directory structure
 
@@ -25,7 +25,7 @@ app/design/frontend/Vendor/theme/
 ├── i18n/
 │   └── en_US.csv                  # theme translations
 ├── media/
-│   └── preview.jpg                # preview shown in the admin
+│   └── preview.jpg                # preview shown in the Admin
 ├── Magento_Theme/                 # overrides for the Magento_Theme module
 │   ├── layout/
 │   │   └── default.xml
@@ -117,7 +117,8 @@ Mage-OS ships two storefront themes:
 - `Magento/blank`: a minimal, neutral design meant as a starting point.
 - `Magento/luma`: the demo design, itself a child of `Magento/blank`.
 
-Hyvä themes inherit from Hyvä's own base theme instead; see [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started).
+Hyvä themes inherit from Hyvä's own base theme instead; see
+[Getting started with Hyvä](/docs/{{version}}/hyva-getting-started).
 
 A child theme inherits everything from its parent chain. When Mage-OS looks for a file, it checks your theme
 first, then each parent, then the module:
@@ -176,12 +177,12 @@ In the rare case that you must replace a layout file completely, put it in
 `<Vendor_Module>/layout/override/base/<handle>.xml` (replaces the module's file) or
 `<Vendor_Module>/layout/override/theme/<ParentVendor>/<parent>/<handle>.xml` (replaces a parent theme's file).
 Replaced files miss every later change to the original, so use `referenceBlock`, `referenceContainer`, `move`
-and `remove="true"` wherever you can. The [layout.xml reference](/docs/{{version}}/layout_xml) lists all
+and `remove="true"` wherever you can. The [Layout XML](/docs/{{version}}/layout_xml) page lists all
 instructions.
 
 ## Set the logo
 
-There are two ways to set the logo, and the admin settings win:
+There are two ways to set the logo, and the Admin settings win:
 
 - **Admin:** **Content > Design > Configuration**, edit the scope, then **Other Settings > Header**. Upload
   **Logo Image** and set **Logo Attribute Width**, **Logo Attribute Height** and **Logo Image Alt**. Use this for
@@ -242,8 +243,9 @@ Styling and JavaScript depend on the stack:
   [Styling Luma themes with LESS](/docs/{{version}}/styling-luma-themes-with-less),
   [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes) and
   [UI components and Knockout](/docs/{{version}}/ui-components).
-- **Hyvä themes** use Tailwind CSS and Alpine.js. See [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started)
-  and [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components).
+- **Hyvä themes** use Tailwind CSS and Alpine.js. See
+  [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started) and
+  [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components).
 
 ## Register, apply and deploy the theme
 
@@ -255,7 +257,7 @@ Styling and JavaScript depend on the stack:
 
    In developer and default mode, opening any admin page registers new themes as well.
 
-2. Apply it in the admin: **Content > Design > Configuration**, edit the global, website or store view row,
+2. Apply it in the Admin: **Content > Design > Configuration**, edit the global, website or store view row,
    select your theme in **Applied Theme** and save.
 
 3. Clear the caches. Until you do, the full page cache keeps serving pages with the old theme:

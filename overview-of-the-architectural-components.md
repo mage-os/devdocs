@@ -68,7 +68,7 @@ the view files in `view/<area>/` plus `view/base/`.
 | `crontab` | Cron jobs | `bin/magento cron:run` runs the scheduled jobs |
 
 The codes are constants of `Magento\Framework\App\Area`. Area-specific files keep code out of requests that don't
-need it: an observer registered in `etc/frontend/events.xml` never runs in the admin or in the REST API.
+need it: an observer registered in `etc/frontend/events.xml` never runs in the Admin or in the REST API.
 
 ## Dependency injection
 
@@ -222,8 +222,8 @@ come through `pub/index.php`: `bin/magento cron:run` starts the `Magento\Framewo
 
 ## Related pages
 
-- [Brief explanation of each component](/docs/{{version}}/component-types)
-- [Getting started](/docs/{{version}}/getting-started-with-mage-os-development)
+- [Component types](/docs/{{version}}/component-types)
+- [Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development)
 - [Service contracts](/docs/{{version}}/service-contracts)
 - [di.xml](/docs/{{version}}/di_xml)
 - [webapi.xml](/docs/{{version}}/webapi_xml)

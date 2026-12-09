@@ -23,7 +23,7 @@ The browser decides what to do with these hints. Browsers without support ignore
 
 Yes. The module is enabled in a fresh Mage-OS 4.1.0 installation:
 
-```shell
+```bash
 bin/magento module:status MageOS_ThemeOptimization
 ```
 
@@ -72,8 +72,8 @@ What each setting changes in the HTML (checked on a Luma storefront by changing 
   blocks from the page (the layout uses `ifconfig` on these paths).
 - **Apply on Back/Forward** set to `No` adds a `pagereveal` listener that skips the transition when the user navigates
   with the browser's back or forward button.
-- **Update Mini Cart on User Interaction** is passed to the bfcache script as `enableUserInteractionRefreshMiniCart:
-  false` when set to `No`, so the mini cart refreshes at once on restore.
+- **Update Mini Cart on User Interaction** is passed to the bfcache script as
+  `enableUserInteractionRefreshMiniCart: false` when set to `No`, so the mini cart refreshes at once on restore.
 - **Exclude URLs** keeps a URL out of bfcache. With the built-in full page cache, `category-1.html` lost `no-store`
   until the pattern `category-1` was added, after which the header had `no-store` again. The match is a case-insensitive
   substring of the request path.
@@ -193,7 +193,7 @@ Save it as `view/frontend/layout/cms_index_index.xml` in your module and declare
 
 Use the settings to turn off one feature per scope, or disable the module:
 
-```shell
+```bash
 bin/magento module:disable MageOS_ThemeOptimization
 bin/magento setup:upgrade
 bin/magento cache:flush

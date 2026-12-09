@@ -557,11 +557,13 @@ class AddTrackingNumbersToOrders
 ```
 
 Declare the plugin in `etc/webapi_rest/di.xml`, not in `etc/di.xml`. That way the extra query runs only for REST
-requests, not every time the admin or the storefront loads an order. Add the same file as `etc/webapi_soap/di.xml` if
+requests, not every time the Admin or the storefront loads an order. Add the same file as `etc/webapi_soap/di.xml` if
 SOAP clients need the field too.
 
 > **Note**
-> Mage-OS compiles plugins into the generated interceptor classes, so `bin/magento cache:flush` alone doesn't pick up a plugin you add, change or remove. Run `bin/magento setup:upgrade`, which deletes the generated code, or delete `generated/code` and `generated/metadata` and then flush the cache.
+> Mage-OS compiles plugins into the generated interceptor classes, so `bin/magento cache:flush` alone doesn't pick up a
+> plugin you add, change or remove. Run `bin/magento setup:upgrade`, which deletes the generated code, or delete
+> `generated/code` and `generated/metadata` and then flush the cache.
 
 ```xml
 <?xml version="1.0"?>

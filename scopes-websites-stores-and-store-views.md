@@ -22,7 +22,7 @@ Everything on this page was run on Mage-OS 4.0.0 in developer mode with this set
 | Store | `main_website_store` (ID 1) | `docs_b2b_store` (ID 2) |
 | Store views | `default` (ID 1), `docs_fr` (ID 3) | `docs_b2b_en` (ID 2) |
 
-```shell
+```bash
 bin/magento store:list
 ```
 
@@ -85,7 +85,7 @@ the default in the module's `etc/config.xml`. The first one that exists wins. Va
 
 `bin/magento config:set` takes `--scope` (`default`, `websites` or `stores`) and `--scope-code` (the code, not the ID):
 
-```shell
+```bash
 bin/magento config:set general/store_information/name "Default shop"
 bin/magento config:set general/store_information/name "Base website shop" --scope=websites --scope-code=base
 bin/magento config:set general/store_information/name "Boutique" --scope=stores --scope-code=docs_fr
@@ -110,9 +110,9 @@ The value that applies to each store view:
 | `default` | Base website shop | Not saved for the store view, so the website value applies |
 | `docs_b2b_en` | Default shop | Neither the store view nor the website `docs_b2b` has a value |
 
-`config:set` fails with `A scope code is missing. Enter a code and try again.` when `--scope` is `websites` or
-`stores` and `--scope-code` is missing, and with `The "nope" value doesn't exist. Enter another value and try again.`
-for an unknown code. It doesn't check the `showInDefault`, `showInWebsite` and `showInStore` flags of the field in
+`config:set` fails with `A scope code is missing. Enter a code and try again.` when `--scope` is `websites` or `stores`
+and `--scope-code` is missing, and with `The "nope" value doesn't exist. Enter another value and try again.` for an
+unknown code. It doesn't check the `showInDefault`, `showInWebsite` and `showInStore` flags of the field in
 `system.xml`: `catalog/price/scope` is only shown in the default scope, and `config:set catalog/price/scope 1
 --scope=websites --scope-code=base` still saved a `websites` row, which nothing reads. See
 [system.xml](/docs/{{version}}/system_xml).
@@ -409,7 +409,7 @@ class Probe
 </config>
 ```
 
-```shell
+```bash
 bin/magento vendor:scope:probe
 MAGE_RUN_CODE=docs_fr MAGE_RUN_TYPE=store bin/magento vendor:scope:probe
 MAGE_RUN_CODE=docs_b2b MAGE_RUN_TYPE=website bin/magento vendor:scope:probe
@@ -592,7 +592,7 @@ scope, and the path with every `/` replaced by `__`:
 The scope code is the code of the website or store view, not the ID. Upper and lower case both worked (`DOCS_FR` and
 `docs_fr`), and `CONFIG__STORES__3__...` was ignored. Single underscores of the path stay (`STORE_INFORMATION`).
 
-```shell
+```bash
 export CONFIG__DEFAULT__GENERAL__STORE_INFORMATION__NAME="Name from env"
 export CONFIG__WEBSITES__BASE__GENERAL__STORE_INFORMATION__NAME="Website env"
 export CONFIG__STORES__DOCS_FR__GENERAL__STORE_INFORMATION__NAME="Store view env"
@@ -626,9 +626,9 @@ Both use the `system` array, keyed by scope and code:
 ```
 
 These values beat the database as well: with a saved "Boutique" for `docs_fr`, the command printed "Locked in env.php".
-`config:set` without a lock option then refuses to change the value with `The value you set has already been locked.
-To change the value, use the --lock-env option.` Lock options are the way to keep environment-specific values, such as
-the OpenSearch host, out of the database. See [CLI commands](/docs/{{version}}/cli-commands).
+`config:set` without a lock option then refuses to change the value with `The value you set has already been locked. To
+change the value, use the --lock-env option.` Lock options are the way to keep environment-specific values, such as the
+OpenSearch host, out of the database. See [CLI commands](/docs/{{version}}/cli-commands).
 
 ## Pitfalls
 

@@ -141,7 +141,7 @@ app/design/frontend/Vendor/theme/
 name, including the area, such as `frontend/Vendor/theme`.
 [Create the theme](/docs/{{version}}/theme-development#content-create-the-theme) shows both files.
 
-Mage-OS ships the storefront themes `Magento/blank` and `Magento/luma`, the admin theme `Magento/backend`, and its
+Mage-OS ships the storefront themes `Magento/blank` and `Magento/luma`, the Admin theme `Magento/backend`, and its
 own admin theme `MageOS/m137-admin-theme`. Hyvä themes have the same structure and build their CSS with Tailwind. See
 [Theme development](/docs/{{version}}/theme-development).
 
@@ -197,10 +197,10 @@ register at all; Composer's autoloader is enough.
 
 ## Setup
 
-The setup application in `setup/src/Magento/Setup` registers as `magento/setup` with `ComponentRegistrar::SETUP`.
-It comes with `mage-os/magento2-base` and contains the installer, the `module:*` commands and most `setup:*`
-commands, for example `setup:install`, `setup:upgrade` and `setup:di:compile`. The interactive `bin/magento install` wizard of
-Mage-OS sits next to it in `setup/src/MageOS/Installer`. You don't write setup components.
+The setup application in `setup/src/Magento/Setup` registers as `magento/setup` with `ComponentRegistrar::SETUP`. It
+comes with `mage-os/magento2-base` and contains the installer, the `module:*` commands and most `setup:*` commands, for
+example `setup:install`, `setup:upgrade` and `setup:di:compile`. The interactive `bin/magento install` wizard of Mage-OS
+sits next to it in `setup/src/MageOS/Installer`. You don't write setup components.
 
 ## Related pages
 
@@ -208,4 +208,4 @@ Mage-OS sits next to it in `setup/src/MageOS/Installer`. You don't write setup c
 - [Directory structure](/docs/{{version}}/directory-structure)
 - [Module development](/docs/{{version}}/module-development)
 - [Theme development](/docs/{{version}}/theme-development)
-- [Internationalization](/docs/{{version}}/i18n)
+- [Internationalization (i18n)](/docs/{{version}}/i18n)

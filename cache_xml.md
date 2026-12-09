@@ -39,6 +39,7 @@ under `cache_types` in `app/etc/env.php` and changed with `bin/magento cache:ena
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model\Cache;
@@ -99,6 +100,7 @@ Inject the type class wherever you need it. `RateClient` stands for your own API
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;

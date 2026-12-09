@@ -85,9 +85,9 @@ gone and 23 are new. These are the 47 that go away:
 | PayPal Braintree | `PayPal_Braintree` and its six add-on modules (`CustomerBalance`, `GiftCard`, `GiftCardAccount`, `GiftWrapping`, `GraphQl`, `Reward`) |
 
 The last two groups matter most for a live shop. A store that takes payments through Braintree or Payment Services loses
-that payment method. Braintree can be added back, see [Packages Mage-OS does not
-install](#content-packages-mage-os-does-not-install). `Magento_AdminAnalytics`, `Magento_GoogleAnalytics` and
-`Magento_PageBuilderAdminAnalytics` stay.
+that payment method. Braintree can be added back, see
+[Packages Mage-OS does not install](#content-packages-mage-os-does-not-install). `Magento_AdminAnalytics`,
+`Magento_GoogleAnalytics` and `Magento_PageBuilderAdminAnalytics` stay.
 
 The 23 new modules are the 15 `MageOS_` modules and eight
 bundled modules: `Magento_InventoryStockVisualizer`, `Aligent_Pci4Compatibility`, `AvS_ScopeHint`,
@@ -99,7 +99,7 @@ bundled modules: `Magento_InventoryStockVisualizer`, `Aligent_Pci4Compatibility`
 Ask Composer who requires the packages that go away. Anything other than a `magento/*`, `adobe-commerce/*` or
 `paypal/*` package in the output is an extension of yours that needs one of them:
 
-```shell
+```bash
 for p in magento/module-adobe-ims-api magento/module-analytics magento/module-marketplace paypal/module-braintree; do
     composer depends "$p"
 done
@@ -119,7 +119,7 @@ magento/product-community-edition     2.4.9   requires magento/module-analytics 
 
 Write down what you compare against later. On the stock 2.4.9 store:
 
-```shell
+```bash
 bin/magento --version
 php -r '$c = include "app/etc/config.php"; echo count($c["modules"]), " modules in config.php\n";'
 bin/magento cache:status | grep -c ': '
@@ -151,7 +151,7 @@ Rehearse the migration and a full restore on a copy first. For the live cutover,
 web node. Pause cron, queue consumers, imports and any integrations that write to the database. Drain in-flight
 requests and jobs before taking the snapshot. Keep writers paused until you finish validation or roll back.
 
-```shell
+```bash
 bin/magento maintenance:enable
 ```
 
@@ -194,7 +194,7 @@ stores `repositories` as a list, and `composer config --unset` can't remove an e
 Then let Composer change the requirements. Run these in the project root, with `magento/composer` removed only if your
 project requires it (the 2.4.9 project did, the 2.4.8-p5 one did not):
 
-```shell
+```bash
 composer config 'allow-plugins.mage-os/*' true
 composer remove magento/product-community-edition magento/composer-root-update-plugin \
     magento/composer-dependency-version-audit-plugin magento/composer --no-update
@@ -234,7 +234,7 @@ A project from Magento 2.4.8 or older has older `require-dev` pins, such as `php
 `mage-os/magento2-base 4.1.0 requires symfony/finder ^7.4 -> ... conflicts with your root composer.json require (^6.4)`.
 Copy the `require-dev` block from the Mage-OS project template into your `composer.json`:
 
-```shell
+```bash
 composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition:4.1.0 \
     /tmp/mageos-template --no-install
 ```
@@ -247,7 +247,7 @@ A dry run shows what Composer would do and fails early if an extension can't be 
 `composer update mage-os/product-community-edition --with-all-dependencies`: on the 2.4.8-p5 store the narrow command
 failed because the locked `magento/magento-allure-phpunit` required `phpunit/phpunit ^10`.
 
-```shell
+```bash
 composer update --with-all-dependencies --dry-run
 ```
 
@@ -275,7 +275,7 @@ in '.../vendor/magento/framework'.), uninstalling plugin
 `composer install` finished the job on a second run. With `vendor/` deleted first, the update finished in one run, in
 22 seconds on the 2.4.8-p5 store and in 14 seconds on the second run of the 2.4.9 store:
 
-```shell
+```bash
 rm -rf vendor
 composer update --with-all-dependencies
 ```
@@ -307,7 +307,7 @@ Delete the generated code and the file caches, and flush the Redis or Valkey dat
 `app/etc/env.php`. Deleting the files alone didn't help. For the database numbers 10 (cache) and 11 (page cache) of that
 store:
 
-```shell
+```bash
 rm -rf generated/code/* generated/metadata/* var/cache/* var/page_cache/* var/view_preprocessed/*
 redis-cli -h redis -n 10 flushdb
 redis-cli -h redis -n 11 flushdb
@@ -315,7 +315,7 @@ redis-cli -h redis -n 11 flushdb
 
 The 2.4.8-p5 store, which has file caches only, had nothing to flush. Check that the command line works:
 
-```shell
+```bash
 bin/magento --version
 ```
 
@@ -329,7 +329,7 @@ Mage-OS CLI 4.1.0 (based on Magento 2.4.9)
 data patches, and deletes `generated/code` and `generated/metadata` itself. It took between 4.5 and 5.6 seconds on the
 three runs:
 
-```shell
+```bash
 bin/magento setup:upgrade
 bin/magento setup:db:status
 bin/magento cache:enable compiled_plugins
@@ -350,7 +350,8 @@ the pending changes without touching anything.
 `env.php` lists only the 15 cache types of Magento. A new Mage-OS installation enables it.
 
 For a production store, then run `bin/magento setup:di:compile` (9 seconds on the test store) and
-`bin/magento setup:static-content:deploy`. See [Adobe’s single-machine deployment guide](https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/deployment/single-machine).
+`bin/magento setup:static-content:deploy`. See
+[Adobe’s single-machine deployment guide](https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/deployment/single-machine).
 
 ## Check the result
 
@@ -405,7 +406,7 @@ and reconcile subsequent orders, payments, stock changes and other writes before
 
 Restore the project files and clear the caches. The Redis commands below use the test store’s cache databases.
 
-```shell
+```bash
 bin/magento maintenance:enable
 cp ../backup/composer.json ../backup/composer.lock .
 composer config 'allow-plugins.mage-os/*' true
@@ -496,8 +497,8 @@ The rule that follows:
 The product package of Mage-OS 4.1.0 doesn't require `adobe-commerce/adobe-ims-metapackage` or
 `adobe-commerce/os-extensions-metapackage`, and it requires 8 fewer `magento/*` module packages than Magento 2.4.9
 (`module-analytics`, `module-marketplace` and six `*-analytics` modules). What happens when an extension requires one of
-those depends on the package. On a Mage-OS 4.0.0 project, with only `repo.mage-os.org` configured (the `composer
-require` results were checked again on a 4.1.0 project, where they install the 4.1.0 packages):
+those depends on the package. On a Mage-OS 4.0.0 project, with only `repo.mage-os.org` configured (the
+`composer require` results were checked again on a 4.1.0 project, where they install the 4.1.0 packages):
 
 | Package | `composer require` result |
 |---------|---------------------------|
@@ -538,8 +539,9 @@ You have three options:
 These are the places where the procedure didn't go the way the Magento or Mage-OS documentation suggests. The page's
 steps contain the workaround for each:
 
-- `composer update` from a project with Magento packages in `vendor/` stops with `Library 'magento/framework' ... has
-  been already defined`, and the way back does too. Deleting `vendor/` first avoids it.
+- `composer update` from a project with Magento packages in `vendor/` stops with
+  `Library 'magento/framework' ... has been already defined`, and the way back does too. Deleting `vendor/` first avoids
+  it.
 - The root `composer.json` isn't updated for the `MageOS\Installer` autoload lines, and `composer require-commerce` for
   `mage-os/product-community-edition` leaves the file alone.
 - A migrated store with the cache in Redis can't run `bin/magento cache:flush`. Flush Redis directly.

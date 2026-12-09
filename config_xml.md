@@ -169,6 +169,6 @@ values. Mage-OS 4.1.0 doesn't change the code that reads `config.xml`.
 
 - [system.xml](/docs/{{version}}/system_xml)
 - [Basic configuration](/docs/{{version}}/basic-configuration)
-- [Scopes, websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views)
+- [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views)
 - [module.xml](/docs/{{version}}/module_xml)
 - [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development)

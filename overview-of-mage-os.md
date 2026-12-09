@@ -71,14 +71,14 @@ product name, can have a different value in each store view.
 For configuration and code at each level, see
 [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views).
 
-## Where to go next
+## Related pages
 
 - [Core features](/docs/{{version}}/core-features): what ships with Mage-OS.
 - [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers): what behaves differently from
   Magento Open Source, and the known issues of 4.0.0 and 4.1.0.
 - [Installation guide](/docs/{{version}}/installation-guide): install Mage-OS with Composer.
-- [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os): move an existing Magento project
-  to Mage-OS.
+- [Migrate a Magento Open Source project to Mage-OS](/docs/{{version}}/migrate-magento-open-source-to-mage-os): move an
+  existing Magento project to Mage-OS.
 - [Mage-OS modules](/docs/{{version}}/mage-os-modules): the modules Mage-OS adds, one page each.
 - [Directory structure](/docs/{{version}}/directory-structure): where the code lives.
 - [Module development](/docs/{{version}}/module-development): build your first module.

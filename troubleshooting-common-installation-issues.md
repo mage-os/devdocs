@@ -29,7 +29,8 @@ The `bin/magento install` wizard tests the connection before it installs anythin
 
 Check these points:
 
-- **Engine name.** Pass `--search-engine=opensearch`. `elasticsearch8` is still accepted but deprecated, `elasticsearch7` is rejected.
+- **Engine name.** Pass `--search-engine=opensearch`. `elasticsearch8` is still accepted but deprecated,
+  `elasticsearch7` is rejected.
 - **Host and port.** Pass `--opensearch-host` and `--opensearch-port` (defaults: `localhost` and `9200`). In Docker,
   the host is the name of the OpenSearch service, not `localhost`. Test the connection from the machine or container
   that runs PHP, with the host and port you pass to `setup:install`:

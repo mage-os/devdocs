@@ -46,8 +46,8 @@ specs.
 > In Mage-OS 4.0.0 and 4.1.0, `grunt spec` never finishes
 > ([mageos-magento2#444](https://github.com/mage-os/mageos-magento2/issues/444)). The first time it runs,
 > `grunt-contrib-jasmine` downloads the latest Jasmine release. Current releases ship a single `boot.js` instead of the
-> `boot0.js` and `boot1.js` that the Mage-OS spec runner loads, so the run stops after `Testing specs with
-> Jasmine/latest via HeadlessChrome/...` and never finishes.
+> `boot0.js` and `boot1.js` that the Mage-OS spec runner loads, so the run stops after
+> `Testing specs with Jasmine/latest via HeadlessChrome/...` and never finishes.
 
 Until the runner is fixed, put Jasmine 5 into the download cache of `grunt-contrib-jasmine` once after `npm install`:
 
@@ -85,13 +85,13 @@ npx grunt spec:luma --file=dev/tests/js/jasmine/tests/app/code/Vendor/Module/fro
 bin/magento setup:static-content:deploy -f --area adminhtml --theme Magento/backend en_US
 ```
 
-In Mage-OS 4.0 and 4.1, the Admin run reports two failures in the core `validate-admin-password` specs of
+In Mage-OS 4.0.0 and 4.1.0, the Admin run reports two failures in the core `validate-admin-password` specs of
 `tests/lib/mage/validation.test.js`. They aren't caused by your code.
 
 ## Write a spec for your module
 
-This module returns how much is missing for free shipping, based on the cart data that Luma keeps in the browser. Save it
-as `app/code/Vendor/Module/view/frontend/web/js/free-shipping-hint.js`:
+This module returns how much is missing for free shipping, based on the cart data that Luma keeps in the browser. Save
+it as `app/code/Vendor/Module/view/frontend/web/js/free-shipping-hint.js`:
 
 ```javascript
 define(['Magento_Customer/js/customer-data'], function (customerData) {

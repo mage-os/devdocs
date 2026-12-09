@@ -1,5 +1,5 @@
 ---
-description: Give the Mago AI assistant a new ability from your own module in Mage-OS 4.1.0, with the scaffold command, a complete read tool, the privacy classification, the verify command and a test in the chat.
+description: Add a tool to the Mago AI assistant from your own module in Mage-OS 4.1.0, from the scaffold command to a test in the chat.
 keywords: Mage-OS, Mago, ToolInterface, ToolRegistry, mago:tool:create, mago:tool:verify, PiiClass, custom skill, di.xml
 ---
 
@@ -10,8 +10,8 @@ keywords: Mage-OS, Mago, ToolInterface, ToolRegistry, mago:tool:create, mago:too
 A tool is what lets Mago read or change something. Your module adds one with a PHP class and one `di.xml` entry. Nothing
 in `vendor/mago-assistant/magento2-mago` is edited. This page builds a small read tool, `vendor_newsletter_stats`, which
 counts newsletter subscribers by status, and runs it in the chat. The commands and output below come from a Mage-OS
-4.0.0 store with Mago 1.1.0, the version Mage-OS 4.1.0 ships as well. Read [Mago AI
-assistant](/docs/{{version}}/mago-ai-assistant) first if you don't know how a tool call runs.
+4.0.0 store with Mago 1.1.0, the version Mage-OS 4.1.0 ships as well. Read
+[Mago AI assistant](/docs/{{version}}/mago-ai-assistant) first if you don't know how a tool call runs.
 
 ## What a tool has to answer
 
@@ -44,7 +44,7 @@ Permissions**. An empty resource is refused for everyone.
 
 ## 2. Scaffold the module
 
-```shell
+```bash
 bin/magento mago:tool:create vendor_newsletter_stats \
     Vendor_MagoNewsletter \
     --acl=Magento_Newsletter::subscriber --access=read
@@ -215,7 +215,7 @@ What matters in each method:
 
 ## 4. Enable and verify
 
-```shell
+```bash
 bin/magento module:enable Vendor_MagoNewsletter
 bin/magento setup:upgrade
 bin/magento mago:tool:verify vendor_newsletter_stats '{}'

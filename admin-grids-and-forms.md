@@ -1554,7 +1554,7 @@ In production mode, deploy as described in [Deploying to production](/docs/{{ver
 - [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models)
 - [Service contracts](/docs/{{version}}/service-contracts)
 - [UI components in Luma](/docs/{{version}}/ui-components)
-- [Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher)
+- [Admin theme switcher and the M137 Admin theme](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher)
 
 ## Frequently asked questions
 

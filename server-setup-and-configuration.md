@@ -179,7 +179,7 @@ chmod o-rwx app/etc/env.php
 
 Don't run `bin/magento` as root. Files it creates would belong to root, and PHP-FPM couldn't write to them.
 
-## Next steps
+## Related pages
 
 [Deploying to production](/docs/{{version}}/production-deployment) covers the rest of the setup: Valkey for the cache
 and sessions, Varnish, RabbitMQ, cron, production mode, and the build and deploy sequence.

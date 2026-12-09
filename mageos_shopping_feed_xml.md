@@ -121,6 +121,7 @@ This adds a directive "Name with SKU" to the `generic` type, with the separator 
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Alpha\Model\Feed\Mapper;
@@ -150,7 +151,7 @@ After `setup:upgrade` and `cache:flush`, the `generic` type had 25 directives in
 didn't offer the new one. A new generic feed opened in the Admin with the row `25 | name_with_sku | Name with SKU` and a
 **Value** field holding ` / `. The spaces in `<param>` are kept. A test run printed the column:
 
-```shell
+```bash
 bin/magento mage-os:shopping-feed:generate 1 product_dynamic_1
 ```
 

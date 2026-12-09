@@ -1,5 +1,5 @@
 ---
-description: The settings of the Mago AI assistant in Mage-OS 4.1.0, the three access checks behind every tool call, what Mago stores and masks, its REST routes, commands, cron jobs and tables.
+description: The Mago settings in Mage-OS 4.1.0, the access checks behind each tool call, stored and masked data, REST routes, commands, cron jobs and tables.
 keywords: Mage-OS, Mago, MagoAssistant_Mago, configuration, ACL, skill permissions, privacy, PII masking, REST API, cron
 ---
 
@@ -229,8 +229,8 @@ POST   /V1/mago/indexers/reindex-all            Magento_Indexer::invalidate
 
 A question over REST:
 
-```shell
-curl -s -X POST https://example.test/rest/V1/mago/chat \
+```bash
+curl -s -X POST https://app.shop.test/rest/V1/mago/chat \
   -H "Authorization: Bearer <admin token>" \
   -H "Content-Type: application/json" \
   -d '{"message":"How many products do we have?"}'

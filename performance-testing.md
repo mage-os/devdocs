@@ -143,7 +143,7 @@ cached. Request a page twice and look at the `X-Magento-Cache-Debug` header. The
 second a `HIT`:
 
 ```bash
-curl -s -o /dev/null -D - https://shop.example.test/ | grep -i '^x-magento-cache-debug'
+curl -s -o /dev/null -D - https://app.shop.test/ | grep -i '^x-magento-cache-debug'
 ```
 
 - **Built-in cache:** Mage-OS sends the header only in developer mode.

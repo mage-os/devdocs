@@ -99,7 +99,7 @@ app/design/frontend/<Vendor>/<theme>/Magento_Sales/email/order_new.html
 Edit the copy and clean the cache (`bin/magento cache:clean`). Keep the `<!--@subject @-->` and `<!--@vars @-->`
 blocks, and check the core file for changes when you upgrade Mage-OS.
 
-## Edit templates in the admin
+## Edit templates in the Admin
 
 Admins can change an email without a deployment:
 
@@ -117,10 +117,11 @@ a theme override still applies everywhere else.
 ## Send an email from code
 
 Use `Magento\Framework\Mail\Template\TransportBuilder`. Read the template id and the sender identity from
-configuration, so a custom template chosen in the admin is used automatically:
+configuration, so a custom template chosen in the Admin is used automatically:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;
@@ -179,4 +180,4 @@ class ReminderSender
 - [email_templates.xml](/docs/{{version}}/email_templates_xml)
 - [system.xml](/docs/{{version}}/system_xml)
 - [Theme development](/docs/{{version}}/theme-development)
-- [i18n](/docs/{{version}}/i18n)
+- [Internationalization (i18n)](/docs/{{version}}/i18n)

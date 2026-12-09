@@ -7,17 +7,26 @@ keywords: Mage-OS, view.xml, theme, image sizes, catalog:images:resize, vars, ge
 
 [TOC]
 
-A theme's `etc/view.xml` sets the sizes of catalog images, defines variables that templates and JavaScript read, and lists files that JavaScript bundling skips. `Magento\Framework\Config\View` reads it for the active theme. It has exactly three sections: `media`, `vars` and `exclude`. Mage-OS reads the files on every request, so a change shows right away on pages that don't come from the full page cache; run `bin/magento cache:clean full_page` for the cached ones. After changing image sizes, also run `bin/magento catalog:images:resize`.
+A theme's `etc/view.xml` sets the sizes of catalog images, defines variables that templates and JavaScript read, and
+lists files that JavaScript bundling skips. `Magento\Framework\Config\View` reads it for the active theme. It has
+exactly three sections: `media`, `vars` and `exclude`. Mage-OS reads the files on every request, so a change shows right
+away on pages that don't come from the full page cache; run `bin/magento cache:clean full_page` for the cached ones.
+After changing image sizes, also run `bin/magento catalog:images:resize`.
 
 ## Location and merging
 
-- Path: `app/design/<area>/<Vendor>/<theme>/etc/view.xml`, for example `app/design/frontend/Vendor/theme/etc/view.xml`. Modules can ship defaults in `<module>/etc/view.xml`; `Magento_Catalog`, `Magento_PageBuilder`, `Magento_Swatches` and `Magento_Wishlist` do.
-- Mage-OS merges the module defaults, the files of the parent themes and the file of the active theme. Variables merge by `vars` `module` and `var` `name`, images by `images` `module` and by `image` `id` and `type` together, so repeat both to change an image. Your theme's file therefore only needs the entries you change.
+- Path: `app/design/<area>/<Vendor>/<theme>/etc/view.xml`, for example `app/design/frontend/Vendor/theme/etc/view.xml`.
+  Modules can ship defaults in `<module>/etc/view.xml`; `Magento_Catalog`, `Magento_PageBuilder`, `Magento_Swatches` and
+  `Magento_Wishlist` do.
+- Mage-OS merges the module defaults, the files of the parent themes and the file of the active theme. Variables merge
+  by `vars` `module` and `var` `name`, images by `images` `module` and by `image` `id` and `type` together, so repeat
+  both to change an image. Your theme's file therefore only needs the entries you change.
 - Schema: `urn:magento:framework:Config/etc/view.xsd`.
 
 ## Example
 
-A child theme of Luma that enlarges two product images, changes the gallery navigation and adds a variable for its own module. `app/design/frontend/Vendor/theme/etc/view.xml`:
+A child theme of Luma that enlarges two product images, changes the gallery navigation and adds a variable for its own
+module. `app/design/frontend/Vendor/theme/etc/view.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -85,11 +94,21 @@ Contains `images` and `videos` elements.
 | `transparency` | `true`/`false` | Keep a transparent background. |
 | `background` | `[R, G, B]`, for example `[255, 255, 255]` | Color of the padding. |
 
-`Magento_Catalog` reads its image ids in `Magento\Catalog\Block\Product\ImageFactory` (behind `$block->getImage($product, 'category_page_grid')` in product list templates), `Magento\Catalog\Helper\Image::init($product, $imageId)`, `Magento\Catalog\Block\Product\View\Gallery` and `catalog:images:resize`. Luma defines ids such as `category_page_grid`, `category_page_list`, `product_base_image`, `product_page_image_medium`, `product_page_image_large`, `mini_cart_product_thumbnail`, `cart_page_product_thumbnail` and `product_comparison_list`; search the theme's `etc/view.xml` for the full list. An `images` element with another `module` only has an effect if code asks that module for the id; `product_page_main_image` in `module="Magento_Theme"`, for example, does nothing.
+`Magento_Catalog` reads its image ids in `Magento\Catalog\Block\Product\ImageFactory` (behind
+`$block->getImage($product, 'category_page_grid')` in product list templates),
+`Magento\Catalog\Helper\Image::init($product, $imageId)`,
+`Magento\Catalog\Block\Product\View\Gallery` and `catalog:images:resize`. Luma defines ids such as
+`category_page_grid`, `category_page_list`, `product_base_image`, `product_page_image_medium`,
+`product_page_image_large`, `mini_cart_product_thumbnail`, `cart_page_product_thumbnail` and `product_comparison_list`;
+search the theme's `etc/view.xml` for the full list. An `images` element with another
+`module` only has an effect if code asks that module for the id; `product_page_main_image` in `module="Magento_Theme"`,
+for example, does nothing.
 
 ### videos and video
 
-`videos` (`module` required) contains `video` elements with a required `id` and a required `type` (`play_if_base`, `show_related` or `video_auto_restart`), and the optional boolean children `play_if_base`, `show_related` and `video_auto_restart`.
+`videos` (`module` required) contains `video` elements with a required `id` and a required `type` (`play_if_base`,
+`show_related` or `video_auto_restart`), and the optional boolean children `play_if_base`, `show_related` and
+`video_auto_restart`.
 
 ### vars and var
 
@@ -108,7 +127,9 @@ A `var` contains either a text value or nested `var` elements. Nested names form
 
 ### exclude and item
 
-`exclude` contains `item` elements with files and directories that are left out of the JavaScript bundles when bundling is enabled and static content is deployed (Luma themes only). The bundle size itself is the `bundle_size` variable of the `Js_Bundle` module.
+`exclude` contains `item` elements with files and directories that are left out of the JavaScript bundles when bundling
+is enabled and static content is deployed (Luma themes only). The bundle size itself is the
+`bundle_size` variable of the `Js_Bundle` module.
 
 | Attribute (of `item`) | Required | Description |
 |-----------|----------|-------------|
@@ -118,7 +139,9 @@ The text is the asset path, for example `Lib::jquery/jquery.min.js` or `Magento_
 
 ## Read variables
 
-In a template, `$block->getVar($name, $module)` returns the value, an array for nested variables, or `false`. Without `$module`, the block's module is used, which works only for block classes in a `Vendor\Module\Block\...` namespace. For a plain `Magento\Framework\View\Element\Template` block, pass the module:
+In a template, `$block->getVar($name, $module)` returns the value, an array for nested variables, or
+`false`. Without `$module`, the block's module is used, which works only for block classes in a
+`Vendor\Module\Block\...` namespace. For a plain `Magento\Framework\View\Element\Template` block, pass the module:
 
 ```php
 <?php
@@ -129,7 +152,8 @@ $maxDays = (int) $block->getVar('delivery/max_days', 'Vendor_Module');
 <p><?= $escaper->escapeHtml(__('Delivery within %1 days', $maxDays)) ?></p>
 ```
 
-In a view model or any other class, inject `Magento\Framework\View\ConfigInterface`. The view config belongs to the active theme:
+In a view model or any other class, inject `Magento\Framework\View\ConfigInterface`. The view config belongs to the
+active theme:
 
 ```php
 <?php
@@ -155,11 +179,14 @@ class Delivery implements ArgumentInterface
 }
 ```
 
-`Magento\Catalog\Block\Product\View\Gallery` uses the same mechanism to pass the `gallery`, `magnifier` and `breakpoints` variables of `Magento_Catalog` to the Luma product gallery. Variables aren't CSS custom properties; to use a value in CSS, print it from a template.
+`Magento\Catalog\Block\Product\View\Gallery` uses the same mechanism to pass the `gallery`,
+`magnifier` and `breakpoints` variables of `Magento_Catalog` to the Luma product gallery. Variables aren't CSS custom
+properties; to use a value in CSS, print it from a template.
 
 ## Resize catalog images
 
-Resized product images are created on the first request that needs them. Generate them in advance after you change sizes or import products:
+Resized product images are created on the first request that needs them. Generate them in advance after you change sizes
+or import products:
 
 ```bash
 bin/magento catalog:images:resize
@@ -167,7 +194,11 @@ bin/magento catalog:images:resize --skip_hidden_images
 bin/magento catalog:images:resize --async
 ```
 
-The command creates every `Magento_Catalog` image id of the themes that are assigned to a store, for all product images. `--skip_hidden_images` skips images that are hidden on the product page. `--async` only queues the work; the consumer `media.storage.catalog.image.resize` does the resizing (`bin/magento queue:consumers:start media.storage.catalog.image.resize`).
+The command creates every
+`Magento_Catalog` image id of the themes that are assigned to a store, for all product images. `--skip_hidden_images`
+skips images that are hidden on the product page.
+`--async` only queues the work; the consumer `media.storage.catalog.image.resize` does the resizing
+(`bin/magento queue:consumers:start media.storage.catalog.image.resize`).
 
 ## Related pages
 

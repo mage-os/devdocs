@@ -33,13 +33,14 @@ Mage-OS is based on Magento Open Source and adds its own modules, so a fix can g
 - **Mage-OS** ([mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2)): for changes to what Mage-OS adds
   to the core, such as the installer, and for core fixes and improvements you want in the next Mage-OS release.
   Mage-OS also merges changes that Magento Open Source hasn't merged.
-- **A Mage-OS module** (`MageOS_RMA`, `MageOS_PasskeyAuth` and the other `MageOS_` modules): each has its own
-  repository under [github.com/mage-os](https://github.com/mage-os), usually named after its Composer package, for example
+- **A Mage-OS module** (`MageOS_RMA`, `MageOS_PasskeyAuth` and the other `MageOS_` modules): each has its own repository
+  under [github.com/mage-os](https://github.com/mage-os), usually named after its Composer package, for example
   [mage-os/module-rma](https://github.com/mage-os/module-rma).
 - **Magento Open Source** ([magento/magento2](https://github.com/magento/magento2)): for fixes that should reach every
-  Magento installation. Adobe's [contribution guide](https://developer.adobe.com/commerce/contributor/guides/code-contributions/)
-  describes its process. Mage-OS includes an upstream fix once Adobe releases it and Mage-OS ships a release based on
-  that Magento version.
+  Magento installation. Adobe's
+  [contribution guide](https://developer.adobe.com/commerce/contributor/guides/code-contributions/) describes its
+  process. Mage-OS includes an upstream fix once Adobe releases it and Mage-OS ships a release based on that Magento
+  version.
 
 You can do both. To bring an upstream fix to Mage-OS before then, open a Mage-OS pull request that cherry-picks the
 upstream commit, and link the upstream issue or pull request in its description.
@@ -137,7 +138,8 @@ keywords: Mage-OS, comma, separated, keywords
 - Put images in the `media/` directory.
 - Explain each topic on one page and link to it from the others, instead of repeating it.
 - Leave PHPDoc blocks out of PHP samples to keep them short, except for a tag that says more than the declared types,
-  such as `@return ProductInterface[]`. Module code needs them; see [Coding standards](/docs/{{version}}/coding-standards).
+  such as `@return ProductInterface[]`. Module code needs them; see
+  [Coding standards](/docs/{{version}}/coding-standards).
 - Write a workaround for a Mage-OS bug as a `> **Warning**` that names the affected releases and links the issue, as in
   the example below. A search for `mageos-magento2/issues` then finds every workaround. Keep the warning to one
   paragraph, because the site turns only the first paragraph of a blockquote into the callout. Add the issue to the
@@ -152,6 +154,48 @@ keywords: Mage-OS, comma, separated, keywords
 ```
 
 A GitHub Action runs markdownlint on the Markdown files you change. Check its output on your pull request.
+
+### Writing conventions
+
+The pages follow these rules, so that a reader finds the same thing in the same place on every page:
+
+- **Headings** are in sentence case: "Add a custom shipping carrier", not "Add A Custom Shipping Carrier". Names keep
+  their capitals.
+- **Closing section:** links to other pages that a reader may want next go into a final `## Related pages` list, each
+  with an optional short description after a colon. Leave the section out when there's nothing to list.
+- **Sample files:** when a code block is a complete file, name the file in the sentence before the block, ending with a
+  colon, as in "`etc/di.xml`:". Give module files relative to the module root once the page has said where the module
+  lives, and other files relative to the project root, such as `app/etc/env.php`.
+- **Code blocks:** use `bash` for commands and `text` for output, directory trees and other plain text. Show the output
+  in its own block after the command.
+- **PHP samples:** a class file starts with `<?php`, a blank line and `declare(strict_types=1);`. A template starts
+  with `<?php` and its `@var` docblock.
+- **Example names:** the example module is `Vendor_Module` with the namespace `Vendor\Module`, and its tables, routes
+  and IDs start with `vendor_`. A tutorial that builds one feature may name its module after it, such as
+  `Vendor_ShippingCarrier`. The example theme is `Vendor/theme`.
+- **Hosts:** `shop.example.com` for a production store, other subdomains of `example.com` for other servers, and
+  `app.shop.test` for a store on your machine, as Warden names it.
+- **Placeholders:** write a value the reader has to supply as `<name>` in lowercase, such as `<sku>` or
+  `<packagist-key>`. Write a password in sample configuration as `CHANGE_ME`.
+- **Releases:** "Mage-OS 4.1" for the release line these docs describe, as in "Mage-OS 4.1 uses PHPUnit 12". The full
+  version for behavior that was tested on a release and for bugs, as in "In Mage-OS 4.0.0 and 4.1.0". "Mage-OS 4" for
+  what applies to every 4.x release.
+- **Admin** with a capital A is the back office, as in "in the Admin". It stays lowercase in "admin user",
+  "admin token" and in code.
+- **Link text:** in a list and after "see", use the title of the target page, such as
+  [Layout XML](/docs/{{version}}/layout_xml) or [di.xml](/docs/{{version}}/di_xml). In running text, the link can be
+  part of the sentence.
+- **Line length:** wrap prose at 120 characters, and keep a link or a code span on one line where it fits. Tables,
+  headings and code blocks are exempt.
+- **Expected results:** when the output of a command or request proves that a step worked, show it, shortened to the
+  lines that matter, or say in a sentence what you should see.
+
+A GitHub Action checks every page for front matter, a single H1, `[TOC]`, code block languages, the PHP header and the
+line length. To run the check before you push:
+
+```bash
+python3 .github/scripts/check_doc_conventions.py
+```
 
 ### Add the page to the navigation
 

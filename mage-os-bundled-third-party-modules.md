@@ -56,7 +56,7 @@ generator.
 
 **Turn it off.**
 
-```shell
+```bash
 bin/magento module:disable Creatuity_Interception
 bin/magento setup:upgrade
 rm -rf generated/code/* generated/metadata/*
@@ -87,7 +87,7 @@ Cache > Caching Application** is Varnish. They show in the group **Varnish Confi
 
 **Command.** A VCL isn't applied by saving the settings. Generate it, load it and activate it:
 
-```shell
+```bash
 bin/magento varnish:vcl:generate --backend-host=nginx --backend-port=80 --access-list=php-fpm \
   --grace-period=300 --input-file=vendor/elgentos/magento2-varnish-extended/etc/varnish6.vcl \
   --output-file=var/varnish6.vcl
@@ -95,7 +95,7 @@ bin/magento varnish:vcl:generate --backend-host=nginx --backend-port=80 --access
 
 On the test store this wrote 271 lines and exited with 0. Without the options, the command fails:
 
-```shell
+```bash
 bin/magento varnish:vcl:generate
 ```
 
@@ -232,7 +232,7 @@ expects an upload, so upload the file in the Admin, or write the file name into 
 **What it does.** It is the tool n98-magerun2 (version 10.1.0, by valantic CEC) in `vendor/bin/n98-magerun2`. It isn't a
 Magento module, and it adds no setting, table or cron job.
 
-```shell
+```bash
 vendor/bin/n98-magerun2 --version
 ```
 
@@ -245,7 +245,7 @@ On the test store, `list --raw` printed 256 commands. The largest groups are `de
 Magento 2.4.9, Community, distribution Mage-OS, and `sys:cron:list` shows the jobs of the modules on this page and of
 the MageOS modules:
 
-```shell
+```bash
 vendor/bin/n98-magerun2 sys:cron:list
 ```
 

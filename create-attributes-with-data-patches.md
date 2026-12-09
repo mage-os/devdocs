@@ -482,12 +482,12 @@ example `vendor_care_label [store view]`:
 
 For a store view attribute, saving a value through the REST API with a store view code writes the store view row only:
 
-```shell
-curl -X PUT https://app.example.test/rest/all/V1/products/SKU-1 -H "Authorization: Bearer $TOKEN" \
+```bash
+curl -X PUT https://app.shop.test/rest/all/V1/products/SKU-1 -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"product":{"custom_attributes":[{"attribute_code":"vendor_care_label","value":"Wash at 30"}]}}'
 
-curl -X PUT https://app.example.test/rest/default/V1/products/SKU-1 -H "Authorization: Bearer $TOKEN" \
+curl -X PUT https://app.shop.test/rest/default/V1/products/SKU-1 -H "Authorization: Bearer $TOKEN" \
   -H 'Content-Type: application/json' \
   -d '{"product":{"custom_attributes":[{"attribute_code":"vendor_care_label","value":"Wash at 40"}]}}'
 ```
@@ -803,7 +803,7 @@ again reset the label and left the three options and the attribute set rows as t
 `PatchRevertableInterface::revert()` undoes a patch. The framework calls it only when a module is uninstalled, never
 during `setup:upgrade`. For a module in `app/code/`, run:
 
-```shell
+```bash
 bin/magento module:uninstall --non-composer Vendor_Module
 ```
 
@@ -852,9 +852,9 @@ or for entities that aren't EAV, for example an ERP reference on an order. See
   sends a value gets a normal response without the attribute, and nothing is stored.
 - **Attribute codes** accept letters, digits and underscores, start with a letter, and have 1 to 60 characters. Invalid
   codes throw `Attribute code "docs-bad-code" is invalid. Please use only letters (a-z or A-Z), numbers (0-9) or
-  underscore (_) in this field, and the first character should be a letter.` Use a vendor prefix. Codes that
-  match a getter of `Magento\Catalog\Model\Product` are reserved, but only for `user_defined => true`: `price_info`
-  threw `The attribute code 'price_info' is reserved by system.` with the option and was created without it.
+  underscore (_) in this field, and the first character should be a letter.` Use a vendor prefix. Codes that match a
+  getter of `Magento\Catalog\Model\Product` are reserved, but only for `user_defined => true`: `price_info` threw
+  `The attribute code 'price_info' is reserved by system.` with the option and was created without it.
 - **REST doesn't check select values.** A `PUT` with an option ID that doesn't exist was stored and returned.
 - **Category attributes need `category_form.xml`** to show in the Admin form, as above.
 - **Storefront forms** don't render custom customer attributes. The form assignment makes the controller read and save
@@ -870,4 +870,4 @@ or for entities that aren't EAV, for example an ERP reference on an order. See
 - [db_schema.xml](/docs/{{version}}/db_schema_xml)
 - [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views)
 - [CLI commands](/docs/{{version}}/cli-commands)
-- [Overview of Magento APIs](/docs/{{version}}/web-api-overview)
+- [Web API overview](/docs/{{version}}/web-api-overview)

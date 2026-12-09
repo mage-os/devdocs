@@ -21,8 +21,8 @@ Put the tests in your module's `Test/Unit` directory and mirror the path of the 
 | `app/code/Vendor/Module/Model/FreeShippingHint.php` | `app/code/Vendor/Module/Test/Unit/Model/FreeShippingHintTest.php` |
 | `Vendor\Module\Model\FreeShippingHint` | `Vendor\Module\Test\Unit\Model\FreeShippingHintTest` |
 
-The file name matches the class name, and the class name ends with `Test`. A module installed with Composer keeps the same
-layout inside its package, for example `vendor/acme/module-free-shipping-hint/Test/Unit`.
+The file name matches the class name, and the class name ends with `Test`. A module installed with Composer keeps the
+same layout inside its package, for example `vendor/acme/module-free-shipping-hint/Test/Unit`.
 
 ## Run unit tests
 
@@ -77,6 +77,7 @@ settings of the core Free Shipping carrier and formats the amount with the store
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;
@@ -138,6 +139,7 @@ class FreeShippingHint
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Test\Unit\Model;
@@ -224,10 +226,11 @@ What the test does right:
 
 ## PHPUnit 12 changes that break older tests
 
-PHPUnit 12 no longer reads docblock annotations, and it doesn't warn about them either. A method marked `@dataProvider`
-runs without arguments and fails with `ArgumentCountError: Too few arguments`, a method marked `@test` whose name doesn't
-start with `test` doesn't run at all, `@depends` passes no value, and `--group` doesn't find tests marked `@group`.
-Replace the annotations with the attributes from the `PHPUnit\Framework\Attributes` namespace:
+PHPUnit 12 no longer reads docblock annotations, and it doesn't warn about them either. A method marked
+`@dataProvider` runs without arguments and fails with `ArgumentCountError: Too few arguments`, a method marked `@test`
+whose name doesn't start with `test` doesn't run at all, `@depends` passes no value, and
+`--group` doesn't find tests marked `@group`. Replace the annotations with the attributes from the
+`PHPUnit\Framework\Attributes` namespace:
 
 | PHPUnit 9 and older | PHPUnit 12 |
 |---------------------|------------|
@@ -249,8 +252,8 @@ Also check older tests for these patterns:
 ## Factories and other generated classes
 
 Factories such as `Magento\Catalog\Api\Data\ProductInterfaceFactory`, proxies and extension attribute interfaces are
-generated code. The unit test bootstrap generates them on demand into `dev/tests/unit/tmp/generated/code`, so a test can call
-`$this->createStub(ProductInterfaceFactory::class)` without running `bin/magento setup:di:compile` first.
+generated code. The unit test bootstrap generates them on demand into `dev/tests/unit/tmp/generated/code`, so a test can
+call `$this->createStub(ProductInterfaceFactory::class)` without running `bin/magento setup:di:compile` first.
 
 ## Code coverage
 

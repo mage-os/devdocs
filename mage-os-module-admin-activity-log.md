@@ -54,7 +54,7 @@ Notes:
   have no `system.xml` entry, so `bin/magento config:set` refuses them:
   `The "admin/admin_activity/module/product" path doesn't exist.` magerun2 writes them:
 
-  ```shell
+  ```bash
   vendor/bin/n98-magerun2 config:store:set admin/admin_activity/module/product 0
   bin/magento cache:flush
   ```
@@ -263,8 +263,9 @@ M137 Admin theme. They were not checked on the stock Magento Admin theme.
   `description` whose HTML was reported as changed although it wasn't edited. Expect to filter when you read the log.
 - **Direct URL of a detail page is unstyled.** `/adminactivity/activity/log/id/1` is the content of the modal that the
   grid opens. Open it through the grid.
-- **The README differs from the code:** ([module-admin-activity-log#41](https://github.com/mage-os/module-admin-activity-log/issues/41)) the default retention is 30, not 90 days, and protected fields are masked, not
-  left out.
+- **The README differs from the code:**
+  ([module-admin-activity-log#41](https://github.com/mage-os/module-admin-activity-log/issues/41)) the default retention
+  is 30, not 90 days, and protected fields are masked, not left out.
 - **A second adminactivity.xml can only add modules.** Adding an action or a `skip_edit_fields` field breaks every Admin
   page ([module-admin-activity-log#43](https://github.com/mage-os/module-admin-activity-log/issues/43)); see
   [adminactivity.xml](/docs/{{version}}/adminactivity_xml#content-what-a-second-file-can-change).

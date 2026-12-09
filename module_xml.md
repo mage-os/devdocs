@@ -150,8 +150,8 @@ Acme_Beta: Acme_Beta->Vendor_Alpha
 > ([mageos-magento2#492](https://github.com/mage-os/mageos-magento2/issues/492)). Enable the modules that yours
 > requires first.
 
-When a module needs `<sequence>` and when a Composer `require` is explained in [Sequence versus the
-Composer require](/docs/{{version}}/module-development#content-sequence-versus-the-composer-require).
+When a module needs `<sequence>` and when a Composer `require` is explained in
+[Sequence versus the Composer require](/docs/{{version}}/module-development#content-sequence-versus-the-composer-require).
 
 ## setup_version
 

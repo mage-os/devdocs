@@ -7,12 +7,19 @@ keywords: Mage-OS, menu.xml, Admin menu, add, update, remove, ACL resource, pare
 
 [TOC]
 
-`menu.xml` adds items to the Admin menu, changes existing items or removes them. `Magento\Backend\Model\Menu\Config` reads the files of all enabled modules, builds the menu and caches it in the `config` cache. The rendered menu is cached in the `block_html` cache, so run `bin/magento cache:clean config block_html` after a change. Every item needs an ACL resource from [acl.xml](/docs/{{version}}/acl_xml): an admin user only sees the items that their role allows.
+`menu.xml` adds items to the Admin menu, changes existing items or removes them. `Magento\Backend\Model\Menu\Config`
+reads the files of all enabled modules, builds the menu and caches it in the
+`config` cache. The rendered menu is cached in the `block_html` cache, so run
+`bin/magento cache:clean config block_html` after a change. Every item needs an ACL resource from
+[acl.xml](/docs/{{version}}/acl_xml): an admin user only sees the items that their role allows.
 
 ## Location and merging
 
 - Path: `<module>/etc/adminhtml/menu.xml`. Only modules can contain it, not themes.
-- The files are not merged element by element. Mage-OS collects every `add`, `update` and `remove` instruction of all modules and applies them to the item with the same `id`. An `update` overrides the attributes of an `add`, whatever the module order, and `remove` hides the item and its children. Two `add` instructions with the same `id` throw an exception.
+- The files are not merged element by element. Mage-OS collects every `add`, `update` and
+  `remove` instruction of all modules and applies them to the item with the same `id`. An
+  `update` overrides the attributes of an `add`, whatever the module order, and
+  `remove` hides the item and its children. Two `add` instructions with the same `id` throw an exception.
 - The hierarchy comes only from the `parent` attribute. `add` elements can't be nested.
 - Schema: `urn:magento:module:Magento_Backend:etc/menu.xsd`.
 
@@ -34,9 +41,14 @@ A module adds an "FAQ" section with a "Questions" link to the Content menu. `etc
 </config>
 ```
 
-- `Vendor_Module::faq` has no `action`, so it's a heading in the Content flyout; `Vendor_Module::faq_questions` is the link below it.
-- `action="vendor_faq/question/index"` is an Admin route: `vendor_faq` is the route `id` from `etc/adminhtml/routes.xml` (see [routes.xml](/docs/{{version}}/routes_xml)), followed by controller and action. The link uses the route's `frontName`.
-- The controller should declare `public const ADMIN_RESOURCE = 'Vendor_Module::faq_questions';` and call `$resultPage->setActiveMenu('Vendor_Module::faq_questions')`, so that Content is highlighted in the menu bar and the page title shows the menu path ("Questions / FAQ / Content").
+- `Vendor_Module::faq` has no `action`, so it's a heading in the Content flyout; `Vendor_Module::faq_questions` is the
+  link below it.
+- `action="vendor_faq/question/index"` is an Admin route: `vendor_faq` is the route `id` from `etc/adminhtml/routes.xml`
+  (see [routes.xml](/docs/{{version}}/routes_xml)), followed by controller and action. The link uses the route's
+  `frontName`.
+- The controller should declare `public const ADMIN_RESOURCE = 'Vendor_Module::faq_questions';` and call
+  `$resultPage->setActiveMenu('Vendor_Module::faq_questions')`, so that Content is highlighted in the menu bar and the
+  page title shows the menu path ("Questions / FAQ / Content").
 
 The two ACL resources go into `etc/acl.xml`, below the resources of their parent menu items:
 
@@ -62,7 +74,8 @@ The two ACL resources go into `etc/acl.xml`, below the resources of their parent
 
 ### config and menu
 
-`config` is the root element and contains exactly one `menu` element. `menu` contains any number of `add`, `update` and `remove` elements in any order.
+`config` is the root element and contains exactly one `menu` element. `menu` contains any number of `add`,
+`update` and `remove` elements in any order.
 
 ### add
 
@@ -85,7 +98,8 @@ Creates a menu item.
 
 ### update
 
-Changes attributes of an item that another `add` creates. Takes the same attributes as `add`; only `id` is required. Use it to rename an item, change its `sortOrder` or `resource`, or move it under another `parent`.
+Changes attributes of an item that another `add` creates. Takes the same attributes as `add`; only
+`id` is required. Use it to rename an item, change its `sortOrder` or `resource`, or move it under another `parent`.
 
 ### remove
 
@@ -97,7 +111,9 @@ Removes an item and all its children.
 
 ## Change or remove core items
 
-Find the `id` of an item in the `etc/adminhtml/menu.xml` of the module that adds it. The top-level items Dashboard, Marketing, Content, Stores and System come from `Magento_Backend` (`Magento_Backend::dashboard`, `Magento_Backend::marketing`, `Magento_Backend::content`, `Magento_Backend::stores`, `Magento_Backend::system`).
+Find the `id` of an item in the `etc/adminhtml/menu.xml` of the module that adds it. The top-level items Dashboard,
+Marketing, Content, Stores and System come from `Magento_Backend` (`Magento_Backend::dashboard`,
+`Magento_Backend::marketing`, `Magento_Backend::content`, `Magento_Backend::stores`, `Magento_Backend::system`).
 
 ```xml
 <?xml version="1.0"?>
@@ -110,7 +126,8 @@ Find the `id` of an item in the `etc/adminhtml/menu.xml` of the module that adds
 </config>
 ```
 
-Removing a menu item doesn't block its page: the URL still works for users whose role allows the controller's ACL resource. Restrict the role in System > Permissions > User Roles instead.
+Removing a menu item doesn't block its page: the URL still works for users whose role allows the controller's ACL
+resource. Restrict the role in System > Permissions > User Roles instead.
 
 ## Related pages
 

@@ -233,7 +233,7 @@ bin/magento vendor:item:disable SHIRT-RED SHIRT-BLUE --dry-run
 - [di.xml](/docs/{{version}}/di_xml)
 - [Indexers](/docs/{{version}}/indexers)
 - [Cron jobs](/docs/{{version}}/cron-jobs)
-- [Production deployment](/docs/{{version}}/production-deployment)
+- [Deploying to production](/docs/{{version}}/production-deployment)
 - [Logging](/docs/{{version}}/logging)
 - [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice)
 - [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)

@@ -18,7 +18,7 @@ guide for each preset.
 
 The module is enabled, and it does nothing until you create a feed:
 
-```shell
+```bash
 bin/magento module:status MageOS_ShoppingFeed
 ```
 
@@ -77,7 +77,7 @@ ACL resources, under **Catalog > Mage-OS Shopping Feed**: `MageOS_ShoppingFeed::
 
 ### Commands
 
-```shell
+```bash
 bin/magento mage-os:shopping-feed:generate [<feed_id> [<test_sku>]]
 bin/magento mage-os:shopping-feed:schedule
 ```
@@ -89,8 +89,8 @@ bin/magento mage-os:shopping-feed:schedule
 | `generate <feed_id> <sku>` | Prints the row for one SKU, for tests. It writes no file. |
 | `schedule` | Queues the feeds whose schedule is due |
 
-On the test store, `generate 1 product_dynamic_1` printed every column of the row and ended with `Number of products
-listed: 1`. `generate 1` (816 products, 1,184 rows, tab-separated) took 14 seconds and printed:
+On the test store, `generate 1 product_dynamic_1` printed every column of the row and ended with
+`Number of products listed: 1`. `generate 1` (816 products, 1,184 rows, tab-separated) took 14 seconds and printed:
 
 ```text
 [17:11:39]: START GOOGLE_SHOPPING FEED #1
@@ -156,6 +156,7 @@ A throwaway module `Docs_FeedExample` (sequence: `MageOS_ShoppingFeed`) held thi
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Docs\FeedExample\Observer;
@@ -208,9 +209,11 @@ Google Ads event. The module's README states these, and they weren't all run her
 The feed files don't depend on a theme. The test store runs Luma, and only microdata was exercised there:
 
 - With `mageos_shopping_feed/google/microdata_enabled` at `1` and the feed marked **Use for microdata**, the product
-  page had **no** `itemprop` or `itemscope` attribute ([module-seo#65](https://github.com/mage-os/module-seo/issues/65)). `mageos_seo_general/structured_data/remove_theme_microdata`
-  (default `1`) from [MageOS_Seo](/docs/{{version}}/mage-os-module-seo) removes all microdata from the page when the
-  product has JSON-LD, and that included the microdata of this module.
+  page had **no** `itemprop` or `itemscope` attribute
+  ([module-seo#65](https://github.com/mage-os/module-seo/issues/65)).
+  `mageos_seo_general/structured_data/remove_theme_microdata` (default `1`) from
+  [MageOS_Seo](/docs/{{version}}/mage-os-module-seo) removes all microdata from the page when the product has JSON-LD,
+  and that included the microdata of this module.
 - With `remove_theme_microdata` at `0`, the page had 10 microdata attributes, against 8 from the Luma template alone
   with the Shopping Feed setting off.
 
@@ -221,7 +224,7 @@ the page), or leave the Shopping Feed microdata off and rely on the JSON-LD of M
 
 Nothing depends on the module:
 
-```shell
+```bash
 bin/magento module:disable MageOS_ShoppingFeed
 bin/magento setup:upgrade
 bin/magento cache:flush

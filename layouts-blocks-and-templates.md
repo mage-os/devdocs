@@ -42,7 +42,7 @@ Each file is a `<page>` element validated by `page_configuration.xsd`:
 ```
 
 The optional `layout` attribute sets the page layout (columns). `<head>` adds assets and meta data, `<body>`
-changes the page structure. The [layout.xml reference](/docs/{{version}}/layout_xml) lists every instruction.
+changes the page structure. The [Layout XML](/docs/{{version}}/layout_xml) page lists every instruction.
 
 ## Containers and blocks
 
@@ -234,8 +234,9 @@ block behavior, such as a custom cache key (`getCacheKeyInfo()`) or a block that
 
 ## Luma and Hyvä
 
-Layout XML, blocks and view models are identical in both stacks, and a Hyvä theme reads the same layout handles.
-The templates differ: Luma templates initialize JavaScript with `data-mage-init` or `text/x-magento-init` (see
+Layout XML, blocks and view models are identical in both stacks, and a Hyvä theme reads the same layout handles. The
+templates differ: Luma templates initialize JavaScript with `data-mage-init` or `text/x-magento-init` (see
 [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes)), while Hyvä templates use Alpine.js and
-Tailwind (see [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components)). That is why modules with
-Luma templates need a compatibility module on Hyvä; see [Hyvä module compatibility](/docs/{{version}}/hyva-module-compatibility).
+Tailwind (see [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components)). That is why modules with Luma
+templates need a compatibility module on Hyvä; see
+[Hyvä module compatibility](/docs/{{version}}/hyva-module-compatibility).

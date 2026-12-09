@@ -209,4 +209,6 @@ In developer mode the body also contains a `trace`.
 | 500 | An unexpected error. In production mode the message is replaced by `Internal Error. Details are available in Magento log file. Report ID: ...`; look up the report ID in `var/log/exception.log`. |
 
 > **Note**
-> A 401 for a token that works on other routes means the token's admin role or integration lacks the ACL resource of this route. The resource of every route is in the module's `etc/webapi.xml`; see [webapi.xml](/docs/{{version}}/webapi_xml).
+> A 401 for a token that works on other routes means the token's admin role or integration lacks the ACL resource of
+> this route. The resource of every route is in the module's `etc/webapi.xml`; see
+> [webapi.xml](/docs/{{version}}/webapi_xml).

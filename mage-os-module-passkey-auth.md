@@ -46,7 +46,7 @@ Customer settings are under **Stores > Configuration > Customers > Customer Conf
 | Passkey Added Email Template | `customer/passkey/added_email_template` | `customer_passkey_added_email_template` |
 | Passkey Removed Email Template | `customer/passkey/removed_email_template` | `customer_passkey_removed_email_template` |
 
-```shell
+```bash
 bin/magento config:set customer/passkey/enabled 1
 bin/magento cache:flush
 ```
@@ -55,7 +55,7 @@ The WebAuthn parameters are fixed in `Model\Config`: user verification `preferre
 `preferred`, ceremony timeout 60 seconds. They aren't settings. The module sets no value for the Admin provider. It is
 controlled by the two-factor settings of `Magento_TwoFactorAuth`, for example `twofactorauth/general/force_providers`:
 
-```shell
+```bash
 bin/magento config:set twofactorauth/general/force_providers passkey
 ```
 
@@ -79,12 +79,12 @@ passkey and, according to the module's README, signs the customer out and sends 
 |---------|--------------|
 | `bin/magento security:tfa:passkey:reset-all [-f\|--force]` | Removes the Passkey 2FA registration of every admin user |
 
-The command lists the admin users that have a passkey registered and asks `Reset passkey 2FA for all listed users?
-[y/N]`. With `--force` it skips the question. Without a registered passkey it prints
-`No admin users have passkey 2FA configured.` Run with `--no-interaction` and without `--force`, it answers the question
-with "no" and prints `Aborted.`
+The command lists the admin users that have a passkey registered and asks
+`Reset passkey 2FA for all listed users? [y/N]`. With `--force` it skips the question. Without a registered passkey it
+prints `No admin users have passkey 2FA configured.` Run with `--no-interaction` and without `--force`, it answers the
+question with "no" and prints `Aborted.`
 
-```shell
+```bash
 bin/magento security:tfa:passkey:reset-all --force
 ```
 
@@ -137,8 +137,8 @@ sign-ins also dispatch the core `customer_login` event (the module adds an obser
 in the `webapi_rest`, `webapi_soap` and `graphql` areas), and the storefront sign-in dispatches it through the customer
 session.
 
-A request with an unknown or expired challenge token is rejected with a warning in `system.log` (`Passkey authentication
-rejected`). In the test it did not dispatch `passkey_authentication_failure`.
+A request with an unknown or expired challenge token is rejected with a warning in `system.log`
+(`Passkey authentication rejected`). In the test it did not dispatch `passkey_authentication_failure`.
 
 Example 1: log every passkey sign-in and failure. This ran on Mage-OS 4.0.0 in a throwaway module `Docs_PasskeyDemo`.
 
@@ -235,8 +235,8 @@ REST routes (`etc/webapi.xml`). `self` routes need a customer token, `anonymous`
 Example 2: ask for sign-in options with the REST API. This is the start of a headless sign-in. On the test store it
 returned the challenge, the relying party ID and the allowed credential of the customer:
 
-```shell
-curl -s -X POST https://example.test/rest/V1/passkey/authentication/options \
+```bash
+curl -s -X POST https://app.shop.test/rest/V1/passkey/authentication/options \
   -H 'Content-Type: application/json' -d '{"email":"passkey.demo@example.com"}'
 ```
 

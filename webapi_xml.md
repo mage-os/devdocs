@@ -7,21 +7,31 @@ keywords: Mage-OS, webapi.xml, REST API, SOAP, route, service contract, ACL reso
 
 [TOC]
 
-`webapi.xml` publishes methods of service contract interfaces as REST and SOAP endpoints. Each `route` maps an HTTP method and a URL to one interface method and declares who may call it. `Magento\Webapi\Model\Config\Reader` reads the files of all modules; the result is cached in the `config_webservice` cache type, so run `bin/magento cache:clean config_webservice` after a change.
+`webapi.xml` publishes methods of service contract interfaces as REST and SOAP endpoints. Each `route` maps an HTTP
+method and a URL to one interface method and declares who may call it.
+`Magento\Webapi\Model\Config\Reader` reads the files of all modules; the result is cached in the `config_webservice`
+cache type, so run `bin/magento cache:clean config_webservice` after a change.
 
 ## Location and merging
 
 - Path: `<module>/etc/webapi.xml`. The file is global; there are no area-specific variants.
-- Routes merge by `url` and `method` together, `resource` by `ref` and `parameter` by `name`. A module that is loaded later can therefore redefine an existing route by repeating its `url` and `method`.
+- Routes merge by `url` and `method` together, `resource` by `ref` and `parameter` by `name`. A module that is loaded
+  later can therefore redefine an existing route by repeating its `url` and `method`.
 - Schema: `urn:magento:module:Magento_Webapi:etc/webapi.xsd`.
 
 How a route maps to the service contract:
 
-- REST clients call `https://example.com/rest/<store_code>/V1/...`; without a store code, the default store view is used. The first segment of `url` (`V1`) is the service version.
+- REST clients call `https://example.com/rest/<store_code>/V1/...`; without a store code, the default store view is
+  used. The first segment of `url` (`V1`) is the service version.
 - `:name` segments of the URL become method parameters with the same name: `:questionId` fills `$questionId`.
-- Keys of the JSON request body fill the parameters with the same name, for example `{"question": {...}}` fills `$question`.
-- The return value is converted to JSON (or SOAP) based on the declared types. The Web API reads the `@param` and `@return` annotations of the interface, so write them with fully qualified class names. If one method of an interface used in `webapi.xml` has no `@return`, every REST request fails with HTTP 500 (`Method's return type must be specified using @return annotation`).
-- `service` `class` names an interface. Map it to its implementation with a `preference` in [di.xml](/docs/{{version}}/di_xml).
+- Keys of the JSON request body fill the parameters with the same name, for example `{"question": {...}}` fills
+  `$question`.
+- The return value is converted to JSON (or SOAP) based on the declared types. The Web API reads the
+  `@param` and `@return` annotations of the interface, so write them with fully qualified class names. If one method of
+  an interface used in `webapi.xml` has no `@return`, every REST request fails with HTTP 500
+  (`Method's return type must be specified using @return annotation`).
+- `service` `class` names an interface. Map it to its implementation with a `preference` in
+  [di.xml](/docs/{{version}}/di_xml).
 
 ## Example
 
@@ -61,8 +71,10 @@ The routes of an FAQ module. `etc/webapi.xml`:
 </routes>
 ```
 
-- Anyone can read a question; creating and deleting one needs the ACL resource `Vendor_Module::faq_questions` from [acl.xml](/docs/{{version}}/acl_xml). The POST route accepts HTTPS requests only.
-- `/V1/vendor-faq/mine/questions` is for logged-in customers. `%customer_id%` is replaced with the ID of the customer who owns the token, and `force="true"` ignores any `customerId` the client sends.
+- Anyone can read a question; creating and deleting one needs the ACL resource `Vendor_Module::faq_questions` from
+  [acl.xml](/docs/{{version}}/acl_xml). The POST route accepts HTTPS requests only.
+- `/V1/vendor-faq/mine/questions` is for logged-in customers. `%customer_id%` is replaced with the ID of the customer
+  who owns the token, and `force="true"` ignores any `customerId` the client sends.
 
 The repository interface, `Api/QuestionRepositoryInterface.php`:
 
@@ -101,7 +113,9 @@ interface QuestionRepositoryInterface
 }
 ```
 
-`QuestionInterface` is a data interface with getters and setters (`getQuestionId()`, `setQuestionId()`, ...); `CustomerQuestionsInterface::getList(int $customerId)` returns `\Vendor\Module\Api\Data\QuestionInterface[]`. Map the interfaces to their implementations in `etc/di.xml`:
+`QuestionInterface` is a data interface with getters and setters (`getQuestionId()`, `setQuestionId()`, ...);
+`CustomerQuestionsInterface::getList(int $customerId)` returns `\Vendor\Module\Api\Data\QuestionInterface[]`. Map the
+interfaces to their implementations in `etc/di.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -148,11 +162,13 @@ Child of `route`. The schema makes it optional, but every route needs one.
 | `ref` | yes | An ACL resource id from `acl.xml`, such as `Vendor_Module::faq_questions`, or one of two special values: `self` allows a customer authenticated with a customer token (Admin tokens pass the check too, but then `%customer_id%` is empty), `anonymous` allows every caller without authentication. |
 
 > **Warning**
-> `anonymous` routes are public. Never use `anonymous` or `self` for methods that take a customer or cart ID from the request; force the ID with a `data` parameter instead.
+> `anonymous` routes are public. Never use `anonymous` or
+> `self` for methods that take a customer or cart ID from the request; force the ID with a `data` parameter instead.
 
 ### data and parameter
 
-`data` is an optional child of `route` and contains `parameter` elements, which set method parameters on the server side.
+`data` is an optional child of `route` and contains `parameter` elements, which set method parameters on the server
+side.
 
 | Attribute (of `data`) | Required | Description |
 |-----------|----------|-------------|
@@ -186,7 +202,8 @@ curl -s https://example.com/rest/default/V1/vendor-faq/mine/questions \
   -H "Authorization: Bearer $TOKEN"
 ```
 
-Routes protected by an ACL resource need an Admin user token or an integration (System > Extensions > Integrations) whose role allows that resource. See [REST APIs](/docs/{{version}}/rest-apis) for authentication.
+Routes protected by an ACL resource need an Admin user token or an integration (System > Extensions > Integrations)
+whose role allows that resource. See [REST APIs](/docs/{{version}}/rest-apis) for authentication.
 
 ## Related pages
 

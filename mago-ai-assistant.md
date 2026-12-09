@@ -1,5 +1,5 @@
 ---
-description: How Mago, the AI assistant bundled with Mage-OS 4.1.0, works, from a question in the Admin chat panel to the provider call, the tool calls and the confirmation of a change.
+description: How Mago, the AI assistant in Mage-OS 4.1.0, turns a question in the Admin chat panel into provider calls, tool calls and confirmed changes.
 keywords: Mage-OS, Mago, MagoAssistant_Mago, AI assistant, Admin chat, tool calling, confirmation, MageOS_AiBase, privacy
 ---
 
@@ -49,7 +49,7 @@ Three words come up on every page:
 
 The module is enabled and the assistant is off:
 
-```shell
+```bash
 bin/magento module:status MagoAssistant_Mago
 bin/magento config:show mago/general/enabled
 ```
@@ -67,7 +67,7 @@ Mago Assistant."
 
 2. Enable the assistant:
 
-   ```shell
+   ```bash
    bin/magento config:set mago/general/enabled 1
    bin/magento cache:flush config
    ```
@@ -121,8 +121,9 @@ Chat panel (browser)    Mage-OS (PHP, Admin)              AI provider
    `mago/chat/max_tool_iterations` provider calls, default 10. After that the answer is "Maximum tool iterations
    reached."
 
-7. **A write call waits.** Nothing runs. The panel gets a `confirm` event and shows a card, and the proposal is stored
-   on the message with `pending_confirmation` set. See [Changes need a confirmation](#content-changes-need-a-confirmation).
+7. **A write call waits.** Nothing runs. The panel gets a
+   `confirm` event and shows a card, and the proposal is stored on the message with `pending_confirmation` set. See
+   [Changes need a confirmation](#content-changes-need-a-confirmation).
 
 8. **The answer is stored and the stream ends** with a `done` event.
 
@@ -166,9 +167,10 @@ The first request of the turn above was 55.7 kB of JSON. Its keys were `model`, 
   after it and does not replace it. Three sections follow: `[Store scope]` lists the websites and store views,
   `[Answer widgets]` describes the charts and tables the panel can draw, and a guidance section holds advice from the
   tools.
-- **The tool definitions** were 41.8 kB for 23 tools: name, description and a JSON Schema of the parameters. Mago skill permissions filter the list and
-  can narrow it to read actions. The provider can still see a tool definition when the Admin role lacks the Magento
-  ACL resource for its data. Mago checks that resource when the tool is called, before returning the data.
+- **The tool definitions** were 41.8 kB for 23 tools: name, description and a JSON Schema of the parameters. Mago skill
+  permissions filter the list and can narrow it to read actions. The provider can still see a tool definition when the
+  Admin role lacks the Magento ACL resource for its data. Mago checks that resource when the tool is called, before
+  returning the data.
 - **The same prompt and tool list go out with every provider call** of a conversation. A question answered with one
   tool call costs two provider calls of this size. Plan your costs with that in mind, and check the token counts under
   **Stores > Admin Assistant > Statistics**.
@@ -208,8 +210,8 @@ instructions. They are left out of the first request to keep it small.
 
 The model answers with the tokens, and the panel puts the real values back in the browser. The Admin user reads "Order
 000000001 was placed by Veronica Costello (roni_cost@example.com)" and gets a working link to the order.
-[Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions#content-privacy-and-stored-data) describes
-the rules.
+[Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions#content-privacy-and-stored-data)
+describes the rules.
 
 ## Changes need a confirmation
 

@@ -19,8 +19,8 @@ them. See [acl.xml](/docs/{{version}}/acl_xml).
 `webapi_rest`, `webapi_soap`, `graphql` and `crontab`. Files in `etc/` apply to all areas, files in `etc/<area>/` to
 one. Templates and layouts live in `view/frontend/`, `view/adminhtml/` or `view/base/` (both).
 
-**Attribute set**: A named list of EAV attributes, sorted into attribute groups, that decides which fields a product has. Every
-product belongs to one attribute set.
+**Attribute set**: A named list of EAV attributes, sorted into attribute groups, that decides which fields a product
+has. Every product belongs to one attribute set.
 
 ## B
 
@@ -56,8 +56,9 @@ whether the group runs in a separate process. Declared in `etc/cron_groups.xml`;
 ## D
 
 **Data patch**: A class in `Setup/Patch/Data/` that implements `Magento\Framework\Setup\Patch\DataPatchInterface` and
-changes data once, for example to add a product attribute. `bin/magento setup:upgrade` runs new patches and records
-them in the `patch_list` table. See [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches).
+changes data once, for example to add a product attribute. `bin/magento setup:upgrade` runs new patches and records them
+in the `patch_list` table. See
+[Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches).
 
 **Declarative schema**: Tables, columns, indexes and foreign keys declared in `etc/db_schema.xml`.
 `bin/magento setup:upgrade` compares the declaration with the database and applies the difference. See
@@ -65,7 +66,8 @@ them in the `patch_list` table. See [Create attributes with data patches](/docs/
 
 **Dependency injection (DI)**: The object manager creates objects and passes their dependencies to the constructor.
 `di.xml` decides which class or argument it uses. See
-[Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice) and [di.xml](/docs/{{version}}/di_xml).
+[Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice) and
+[di.xml](/docs/{{version}}/di_xml).
 
 **Deploy mode**: `default`, `developer` or `production`, set with `bin/magento deploy:mode:set`. Production mode serves
 compiled code from `generated/` and static files deployed to `pub/static/`.
@@ -82,8 +84,8 @@ for it. See [Events](/docs/{{version}}/events).
 **Extension**: A module, theme or language package distributed as a Composer package. See
 [Create and package an extension](/docs/{{version}}/create-and-package-an-extension).
 
-**Extension attributes**: Extra fields on a data interface, declared in `etc/extension_attributes.xml`, that the web APIs
-include. See [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml).
+**Extension attributes**: Extra fields on a data interface, declared in `etc/extension_attributes.xml`, that the web
+APIs include. See [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml).
 
 ## F
 
@@ -142,8 +144,9 @@ packages are named `mage-os/*`, while PHP namespaces (`Magento\...`) and the `bi
 by cron or with `bin/magento queue:consumers:start`. Queues run on MySQL, RabbitMQ (AMQP) or a STOMP broker.
 
 **Module**: The basic unit of functionality, named `Vendor_Module`: a directory with `registration.php`,
-`etc/module.xml` and the module's code and configuration. See [Module development](/docs/{{version}}/module-development), and
-[Mage-OS modules](/docs/{{version}}/mage-os-modules) for the modules Mage-OS adds.
+`etc/module.xml` and the module's code and configuration. See
+[Module development](/docs/{{version}}/module-development), and [Mage-OS modules](/docs/{{version}}/mage-os-modules) for
+the modules Mage-OS adds.
 
 **Mview**: The mechanism behind indexers in `schedule` mode. Subscriptions in `etc/mview.xml` add database triggers that
 write the IDs of changed rows to changelog tables named `<view_id>_cl`, and cron reindexes only those IDs.
@@ -220,8 +223,8 @@ for schema changes that `db_schema.xml` can't express.
 
 See [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views).
 
-**Service contract**: The PHP interfaces in a module's `Api/` directory (services such as repositories) and
-`Api/Data/` directory (data interfaces). Other modules and the web APIs use them, and they are usually marked `@api`. See
+**Service contract**: The PHP interfaces in a module's `Api/` directory (services such as repositories) and `Api/Data/`
+directory (data interfaces). Other modules and the web APIs use them, and they are usually marked `@api`. See
 [Service contracts](/docs/{{version}}/service-contracts).
 
 **Static content deployment**: `bin/magento setup:static-content:deploy` copies and compiles the CSS, JavaScript, fonts
@@ -243,8 +246,8 @@ inherit from a parent theme. See [Theme development](/docs/{{version}}/theme-dev
 **View model**: A class that implements `Magento\Framework\View\Element\Block\ArgumentInterface` and holds the logic a
 template needs. Layout XML passes it to a block as an argument, and the template gets it with `$block->getData()`.
 
-**Virtual type**: A `<virtualType>` in `di.xml` that defines a named variant of a class with other constructor arguments,
-without writing a PHP class. See [di.xml](/docs/{{version}}/di_xml).
+**Virtual type**: A `<virtualType>` in `di.xml` that defines a named variant of a class with other constructor
+arguments, without writing a PHP class. See [di.xml](/docs/{{version}}/di_xml).
 
 ## W
 

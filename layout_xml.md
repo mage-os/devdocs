@@ -7,7 +7,11 @@ keywords: Mage-OS, layout XML, layout handle, page_configuration.xsd, page_layou
 
 [TOC]
 
-Layout XML files describe the structure of a page: its containers and blocks, the templates that render them, and the assets in `<head>`. There is no file called `layout.xml`. Each file is named after a layout handle, for example `catalog_product_view.xml`. For every request, `Magento\Framework\View\Model\Layout\Merge` merges the files of all modules and of the active theme (including its parents) for the handles of that request, and caches the result in the `layout` cache. Run `bin/magento cache:clean layout full_page` after a change.
+Layout XML files describe the structure of a page: its containers and blocks, the templates that render them, and the
+assets in `<head>`. There is no file called `layout.xml`. Each file is named after a layout handle, for example
+`catalog_product_view.xml`. For every request, `Magento\Framework\View\Model\Layout\Merge` merges the files of all
+modules and of the active theme (including its parents) for the handles of that request, and caches the result in the
+`layout` cache. Run `bin/magento cache:clean layout full_page` after a change.
 
 ## Location and merging
 
@@ -21,8 +25,13 @@ There are three kinds of layout files, each with its own root element and schema
 
 - `<area>` is `frontend`, `adminhtml`, or `base` for both.
 - Page configuration files are the normal case: they change the `<head>` and `<body>` of full pages.
-- Generic layouts have no `<head>` or `<body>`. They're used for content without a page around it, for example Admin grids loaded with AJAX (`adminhtml_dashboard_customersmost.xml`), and for handles that code loads into a layout of its own, for example `catalog_product_prices.xml`, which the price renderer `Magento\Framework\Pricing\Render` loads.
-- Page layouts define the skeleton of the page: the containers for header, columns and footer. `Magento_Theme` ships `empty` (in `view/base`), `1column`, `2columns-left`, `2columns-right` and `3columns`. A page layout must also be declared in `view/<area>/layouts.xml` (`urn:magento:framework:View/PageLayout/etc/layouts.xsd`) to appear in the Admin.
+- Generic layouts have no `<head>` or `<body>`. They're used for content without a page around it, for example Admin
+  grids loaded with AJAX (`adminhtml_dashboard_customersmost.xml`), and for handles that code loads into a layout of its
+  own, for example `catalog_product_prices.xml`, which the price renderer `Magento\Framework\Pricing\Render` loads.
+- Page layouts define the skeleton of the page: the containers for header, columns and footer.
+  `Magento_Theme` ships `empty` (in `view/base`), `1column`, `2columns-left`, `2columns-right` and
+  `3columns`. A page layout must also be declared in `view/<area>/layouts.xml`
+  (`urn:magento:framework:View/PageLayout/etc/layouts.xsd`) to appear in the Admin.
 
 Themes use the same file names in a module directory:
 
@@ -32,24 +41,30 @@ Themes use the same file names in a module directory:
 | `.../<Module_Name>/layout/override/base/<handle>.xml` | Replaces the module's file. |
 | `.../<Module_Name>/layout/override/theme/<Parent_Vendor>/<parent_theme>/<handle>.xml` | Replaces the parent theme's file. |
 
-The same pattern applies to `page_layout`. Prefer merging over overriding: an overridden file stops receiving changes from upgrades.
+The same pattern applies to `page_layout`. Prefer merging over overriding: an overridden file stops receiving changes
+from upgrades.
 
 Mage-OS loads these handles for a storefront page:
 
 - `default` on every page.
 - The full action name `<route id>_<controller>_<action>`, for example `catalog_product_view` or `cms_index_index`.
-- Page-specific handles, for example `catalog_product_view_type_simple` and `catalog_product_view_id_42` on product pages.
+- Page-specific handles, for example `catalog_product_view_type_simple` and `catalog_product_view_id_42` on product
+  pages.
 
-The page layout (`1column`, ...) isn't one of these handles: a `layout/1column.xml` file has no effect. To change a page layout, add `view/<area>/page_layout/<layout id>.xml`; it merges with the core file of the same name.
+The page layout (`1column`, ...) isn't one of these handles: a `layout/1column.xml` file has no effect. To change a page
+layout, add `view/<area>/page_layout/<layout id>.xml`; it merges with the core file of the same name.
 
-Files are merged in module load order, then the theme files from the top parent down to the active theme. An instruction that names a block or container that doesn't exist on the page is ignored.
+Files are merged in module load order, then the theme files from the top parent down to the active theme. An instruction
+that names a block or container that doesn't exist on the page is ignored.
 
 > **Note**
-> Hyvä and Luma themes use the same layout XML, but block and container names can differ between themes. Check the layout files of the theme you build on before you reference a name.
+> Hyvä and Luma themes use the same layout XML, but block and container names can differ between themes. Check the
+> layout files of the theme you build on before you reference a name.
 
 ## Example
 
-`app/code/Vendor/Module/view/frontend/layout/catalog_product_view.xml` adds a block with a view model to the product page, moves the SKU to the top of the product info column, removes the "Email" link and loads a stylesheet:
+`app/code/Vendor/Module/view/frontend/layout/catalog_product_view.xml` adds a block with a view model to the product
+page, moves the SKU to the top of the product info column, removes the "Email" link and loads a stylesheet:
 
 ```xml
 <?xml version="1.0"?>
@@ -75,7 +90,8 @@ Files are merged in module load order, then the theme files from the top parent 
 </page>
 ```
 
-The block has no `class`, so it's a `Magento\Framework\View\Element\Template`. The logic lives in the view model, which must implement `Magento\Framework\View\Element\Block\ArgumentInterface`:
+The block has no `class`, so it's a `Magento\Framework\View\Element\Template`. The logic lives in the view model, which
+must implement `Magento\Framework\View\Element\Block\ArgumentInterface`:
 
 ```php
 <?php
@@ -102,7 +118,8 @@ class DeliveryInfo implements ArgumentInterface
 }
 ```
 
-The template, `view/frontend/templates/product/delivery-info.phtml`, reads the arguments with `getData()` and escapes everything it prints:
+The template, `view/frontend/templates/product/delivery-info.phtml`, reads the arguments with `getData()` and escapes
+everything it prints:
 
 ```php
 <?php
@@ -119,7 +136,8 @@ $viewModel = $block->getData('view_model');
 
 ## Reference
 
-Names of blocks and containers may contain `[a-zA-Z0-9-_.]` and start with a letter or digit. Aliases (`as`) and positions (`before`, `after`) start with a letter.
+Names of blocks and containers may contain `[a-zA-Z0-9-_.]` and start with a letter or digit. Aliases (`as`) and
+positions (`before`, `after`) start with a letter.
 
 ### page
 
@@ -133,15 +151,20 @@ Root element of page configuration files. Contains `html`, `head`, `body` and `u
 
 ### layout
 
-Root element of page layout and generic layout files. A page layout contains `container`, `referenceContainer`, `move`, `update`, `head` and `body`; a generic layout contains `block`, `container`, `referenceBlock`, `referenceContainer`, `move`, `update` and `uiComponent`.
+Root element of page layout and generic layout files. A page layout contains `container`, `referenceContainer`,
+`move`, `update`, `head` and `body`; a generic layout contains `block`, `container`,
+`referenceBlock`, `referenceContainer`, `move`, `update` and `uiComponent`.
 
 ### body
 
-Child of `page`. Contains `block`, `container`, `referenceBlock`, `referenceContainer`, `move`, `uiComponent` and `attribute`. `<attribute name="class" value="page-faq"/>` adds an attribute to the `<body>` tag; `<html>` takes the same `attribute` element for the `<html>` tag.
+Child of `page`. Contains `block`, `container`, `referenceBlock`, `referenceContainer`, `move`,
+`uiComponent` and `attribute`. `<attribute name="class" value="page-faq"/>` adds an attribute to the
+`<body>` tag; `<html>` takes the same `attribute` element for the `<html>` tag.
 
 ### block
 
-Child of `body`, `container`, `block`, `referenceBlock`, `referenceContainer` or a generic `layout`. Contains `arguments`, `action`, `block`, `container`, `referenceBlock` and `uiComponent`.
+Child of `body`, `container`, `block`, `referenceBlock`, `referenceContainer` or a generic `layout`. Contains
+`arguments`, `action`, `block`, `container`, `referenceBlock` and `uiComponent`.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -159,7 +182,8 @@ Child of `body`, `container`, `block`, `referenceBlock`, `referenceContainer` or
 
 ### container
 
-Child of the same parents as `block`. A container has no class or template; it renders its children, optionally inside an HTML element. Contains `block`, `container`, `referenceBlock`, `referenceContainer` and `uiComponent`.
+Child of the same parents as `block`. A container has no class or template; it renders its children, optionally inside
+an HTML element. Contains `block`, `container`, `referenceBlock`, `referenceContainer` and `uiComponent`.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -172,7 +196,9 @@ Child of the same parents as `block`. A container has no class or template; it r
 
 ### referenceBlock and referenceContainer
 
-Change an element that another file declares. `referenceBlock` contains `arguments`, `action`, `block`, `container`, `referenceBlock`, `referenceContainer` and `uiComponent`; `referenceContainer` contains `block`, `container`, `referenceBlock`, `referenceContainer` and `uiComponent`.
+Change an element that another file declares. `referenceBlock` contains `arguments`, `action`, `block`,
+`container`, `referenceBlock`, `referenceContainer` and `uiComponent`; `referenceContainer` contains `block`,
+`container`, `referenceBlock`, `referenceContainer` and `uiComponent`.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -198,7 +224,8 @@ Moves an element to another parent. Allowed in `body`, in page layouts and in ge
 - In `body`: `<referenceBlock name="..." remove="true"/>` or `<referenceContainer name="..." remove="true"/>`.
 - In `head`: `<remove src="..."/>` removes an asset that another file adds.
 
-A `<remove name="..."/>` element is only allowed in the merged layout schema; page configuration files can't use it in `<body>`.
+A `<remove name="..."/>` element is only allowed in the merged layout schema; page configuration files can't use it in
+`<body>`.
 
 ### update
 
@@ -210,7 +237,8 @@ Includes the instructions of another handle. Allowed in `page`, page layouts and
 
 ### arguments and argument
 
-`arguments` is a child of `block` or `referenceBlock` and contains `argument` elements. Each argument becomes data of the block: read it with `$block->getData('name')`.
+`arguments` is a child of `block` or `referenceBlock` and contains `argument` elements. Each argument becomes data of
+the block: read it with `$block->getData('name')`.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -233,7 +261,8 @@ Includes the instructions of another handle. Allowed in `page`, page layouts and
 
 ### action
 
-Calls a public method of the block. Child of `block` or `referenceBlock`; contains `argument` elements, passed to the method in order.
+Calls a public method of the block. Child of `block` or `referenceBlock`; contains `argument` elements, passed to the
+method in order.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -244,7 +273,8 @@ Prefer `arguments`: they work for every block and keep the logic out of XML.
 
 ### head
 
-Child of `page` (and allowed in page layouts). Contains `title`, `css`, `script`, `link`, `font`, `meta`, `remove` and `attribute`.
+Child of `page` (and allowed in page layouts). Contains `title`, `css`, `script`, `link`, `font`, `meta`, `remove` and
+`attribute`.
 
 | Element | Attributes |
 |---------|------------|
@@ -255,11 +285,15 @@ Child of `page` (and allowed in page layouts). Contains `title`, `css`, `script`
 | `remove` | `src` (required): asset to remove. |
 | `attribute` | `name`, `value`: an attribute of the `<head>` tag. |
 
-`src` is an asset path: `Vendor_Module::css/file.css` for `view/<area>/web/css/file.css` of a module, `css/file.css` for the theme's `web` directory, or a full URL with `src_type="url"`. `src_type` is `resource` (default), `controller` or `url`. In Hyvä themes, styles come from the Tailwind build instead of `css` elements.
+`src` is an asset path: `Vendor_Module::css/file.css` for `view/<area>/web/css/file.css` of a module, `css/file.css` for
+the theme's `web` directory, or a full URL with `src_type="url"`. `src_type` is `resource` (default),
+`controller` or `url`. In Hyvä themes, styles come from the Tailwind build instead of `css` elements.
 
 ### uiComponent
 
-Renders a UI component declared in `view/<area>/ui_component/<name>.xml`, for example `<uiComponent name="vendor_faq_question_listing"/>`. Attributes: `name`, `component`, `as`, `before`, `after`, `output`, `aclResource`, `ifconfig`, `group`, `cacheable`, `ttl`. See [UI components](/docs/{{version}}/ui-components).
+Renders a UI component declared in `view/<area>/ui_component/<name>.xml`, for example
+`<uiComponent name="vendor_faq_question_listing"/>`. Attributes: `name`, `component`, `as`, `before`, `after`, `output`,
+`aclResource`, `ifconfig`, `group`, `cacheable`, `ttl`. See [UI components](/docs/{{version}}/ui-components).
 
 ## Related pages
 

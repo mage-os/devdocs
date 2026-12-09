@@ -7,7 +7,11 @@ keywords: Mage-OS, routes.xml, router, route, frontName, controller, standard ro
 
 [TOC]
 
-`routes.xml` connects the first segment of a URL, the front name, to the modules whose controllers handle the request. `Magento\Framework\App\Route\Config` reads it separately for each area and caches it in the `config` cache, so run `bin/magento cache:clean config` after a change. The list of controller classes is cached in the `compiled_config` cache: after you add a controller class to an installed module, run `bin/magento cache:clean compiled_config`, or its URL returns 404.
+`routes.xml` connects the first segment of a URL, the front name, to the modules whose controllers handle the request.
+`Magento\Framework\App\Route\Config` reads it separately for each area and caches it in the `config` cache, so run
+`bin/magento cache:clean config` after a change. The list of controller classes is cached in the `compiled_config`
+cache: after you add a controller class to an installed module, run `bin/magento cache:clean compiled_config`, or its
+URL returns 404.
 
 ## Location and merging
 
@@ -16,8 +20,10 @@ keywords: Mage-OS, routes.xml, router, route, frontName, controller, standard ro
 | Storefront | `<module>/etc/frontend/routes.xml` | `standard` |
 | Admin | `<module>/etc/adminhtml/routes.xml` | `admin` |
 
-- Mage-OS reads only these two files. A global `etc/routes.xml` is ignored, and so is any other router `id`: the route configuration of an area only uses that area's default router.
-- Files merge by `router` `id`, `route` `id` and `module` `name`. A module can therefore add its controllers to a route that another module declares, see [Add controllers to an existing route](#add-controllers-to-an-existing-route).
+- Mage-OS reads only these two files. A global `etc/routes.xml` is ignored, and so is any other router `id`: the route
+  configuration of an area only uses that area's default router.
+- Files merge by `router` `id`, `route` `id` and `module` `name`. A module can therefore add its controllers to a route
+  that another module declares, see [Add controllers to an existing route](#add-controllers-to-an-existing-route).
 - Schema: `urn:magento:framework:App/etc/routes.xsd`.
 
 A request is matched like this:
@@ -27,7 +33,10 @@ A request is matched like this:
 | `https://example.com/<frontName>/<controller>/<action>` | `<Vendor>\<Module>\Controller\<Controller>\<Action>` |
 | `https://example.com/<admin path>/<frontName>/<controller>/<action>` | `<Vendor>\<Module>\Controller\Adminhtml\<Controller>\<Action>` |
 
-A missing controller or action segment defaults to `index`. The route `id` is used in two other places: URLs are generated from it (`$urlBuilder->getUrl('<route id>/<controller>/<action>')` replaces the route `id` with the `frontName`), and it starts the layout handle of the page (`<route id>_<controller>_<action>`, see [Layout XML](/docs/{{version}}/layout_xml)).
+A missing controller or action segment defaults to `index`. The route `id` is used in two other places: URLs are
+generated from it (`$urlBuilder->getUrl('<route id>/<controller>/<action>')` replaces the route
+`id` with the `frontName`), and it starts the layout handle of the page (`<route id>_<controller>_<action>`, see
+[Layout XML](/docs/{{version}}/layout_xml)).
 
 ## Example
 
@@ -45,7 +54,8 @@ Storefront route, `etc/frontend/routes.xml`:
 </config>
 ```
 
-`https://example.com/faq/question/view` runs `Vendor\Module\Controller\Question\View`, and its layout handle is `vendor_faq_question_view`:
+`https://example.com/faq/question/view` runs `Vendor\Module\Controller\Question\View`, and its layout handle is
+`vendor_faq_question_view`:
 
 ```php
 <?php
@@ -86,7 +96,9 @@ Admin route, `etc/adminhtml/routes.xml`:
 </config>
 ```
 
-`https://example.com/<admin path>/vendor_faq/question/index/` runs `Vendor\Module\Controller\Adminhtml\Question\Index`. Admin controllers extend `Magento\Backend\App\Action`, which checks the `ADMIN_RESOURCE` ACL resource before `execute()` runs:
+`https://example.com/<admin path>/vendor_faq/question/index/` runs
+`Vendor\Module\Controller\Adminhtml\Question\Index`. Admin controllers extend `Magento\Backend\App\Action`, which checks
+the `ADMIN_RESOURCE` ACL resource before `execute()` runs:
 
 ```php
 <?php
@@ -143,7 +155,8 @@ Child of `router`. Contains one or more `module` elements. `id` and `frontName` 
 
 ### module
 
-Child of `route`. Has no content. Mage-OS searches the modules of a route in order and runs the first matching controller class.
+Child of `route`. Has no content. Mage-OS searches the modules of a route in order and runs the first matching
+controller class.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
@@ -157,7 +170,9 @@ named one.
 
 ## Add controllers to an existing route
 
-Repeat the route `id` without `frontName` and add your module. The following file makes `https://example.com/customer/faq/index` run `Vendor\Module\Controller\Faq\Index`, next to the controllers of `Magento_Customer`:
+Repeat the route `id` without `frontName` and add your module. The following file makes
+`https://example.com/customer/faq/index` run `Vendor\Module\Controller\Faq\Index`, next to the controllers of
+`Magento_Customer`:
 
 ```xml
 <?xml version="1.0"?>
@@ -171,7 +186,10 @@ Repeat the route `id` without `frontName` and add your module. The following fil
 </config>
 ```
 
-Core modules add Admin controllers to the `adminhtml` route (front name `admin`) the same way, with `before="Magento_Backend"`. Because the first matching class wins, `before` also lets a controller with the same path replace a core controller. Prefer a [plugin](/docs/{{version}}/plugins) on the core controller: it survives upgrades better.
+Core modules add Admin controllers to the `adminhtml` route (front name `admin`) the same way, with
+`before="Magento_Backend"`. Because the first matching class wins, `before` also lets a controller with the same path
+replace a core controller. Prefer a [plugin](/docs/{{version}}/plugins) on the core controller: it survives upgrades
+better.
 
 ## Other routers
 

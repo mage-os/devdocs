@@ -244,8 +244,8 @@ for v2 Invisible and `type_recaptcha_v3` for v3 Invisible. Set the keys of the t
 the Admin sign-in with v3:
 
 ```bash
-bin/magento config:set recaptcha_backend/type_recaptcha_v3/public_key YOUR_SITE_KEY
-bin/magento config:set recaptcha_backend/type_recaptcha_v3/private_key YOUR_SECRET_KEY
+bin/magento config:set recaptcha_backend/type_recaptcha_v3/public_key <site-key>
+bin/magento config:set recaptcha_backend/type_recaptcha_v3/private_key <secret-key>
 bin/magento config:set recaptcha_backend/type_for/user_login recaptcha_v3
 bin/magento cache:flush
 ```

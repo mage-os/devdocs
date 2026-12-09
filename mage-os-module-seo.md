@@ -17,7 +17,7 @@ module's own documentation is in its repository, [mage-os/module-seo](https://gi
 
 The module is enabled on a fresh Mage-OS 4.1.0 installation:
 
-```shell
+```bash
 bin/magento module:status MageOS_Seo
 ```
 
@@ -134,7 +134,7 @@ scope switcher.
 
 ### Commands
 
-```shell
+```bash
 bin/magento seo:rebuild --help
 ```
 
@@ -179,7 +179,7 @@ without cron, start it by hand with `bin/magento queue:consumers:start mageosSeo
 consumer then rewrote `pub/sitemap.xml`. Magento's own cron job `sitemap_generate` (from `Magento_Sitemap`) still runs
 the sitemaps on schedule. The daily llms rebuild is MageOS_Aeo's job.
 
-A failed rebuild shows as the admin system message **Some SEO files are out of date.** for admins whose role includes
+A failed rebuild shows as the Admin system message **Some SEO files are out of date.** for admins whose role includes
 **Marketing > SEO** (`MageOS_Seo::seo`).
 
 ### Database tables
@@ -231,6 +231,7 @@ A throwaway module `Docs_SeoExample` with this class and registration was instal
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Docs\SeoExample\Model;
@@ -282,6 +283,7 @@ built-in providers use 100, and the pagination provider uses 200.
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Docs\SeoExample\Model;
@@ -327,6 +329,7 @@ an empty array means success.
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Docs\SeoExample\Model;
@@ -364,29 +367,29 @@ class ExampleFeedHandler implements GroupHandlerInterface
 </type>
 ```
 
-`bin/magento seo:rebuild --help` then listed `Feed groups: llms, jsonl, example-feed.`, and `bin/magento seo:rebuild -g
-example-feed` wrote the file. A handler should be cheap to construct: inject an expensive builder as a `\Proxy`. Call
-`MageOS\Seo\Api\Rebuild\InvalidatorInterface::invalidate('example-feed')` from an observer to queue a rebuild when your
-data changes.
+`bin/magento seo:rebuild --help` then listed `Feed groups: llms, jsonl, example-feed.`, and
+`bin/magento seo:rebuild -g example-feed` wrote the file. A handler should be cheap to construct: inject an expensive
+builder as a `\Proxy`. Call `MageOS\Seo\Api\Rebuild\InvalidatorInterface::invalidate('example-feed')` from an observer
+to queue a rebuild when your data changes.
 
 After you change `di.xml`, delete the generated code and flush the cache. See [Plugins](/docs/{{version}}/plugins) and
 [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice).
 
 ## Luma and Hyvä
 
-The module outputs three blocks in `head.additional` and `before.body.end` with plain PHP templates and inline `<script
-type="application/ld+json">` tags (with a CSP nonce when one exists). It adds no JavaScript, RequireJS or Knockout to
-the storefront, and the repository has no mention of Hyvä. It was verified on the Luma theme only. The Admin parts are
-UI components, which Hyvä doesn't change. It should work on a Hyvä theme that renders `head.additional`, but that wasn't
-tested. With `remove_theme_microdata` on (the default), the module removes the theme's `itemscope` and `itemprop`
-product microdata from the rendered page, so the product page has one set of product data. The Luma product page of the
-test store had no `itemscope` or `itemprop` attribute left.
+The module outputs three blocks in `head.additional` and `before.body.end` with plain PHP templates and inline
+`<script type="application/ld+json">` tags (with a CSP nonce when one exists). It adds no JavaScript, RequireJS or
+Knockout to the storefront, and the repository has no mention of Hyvä. It was verified on the Luma theme only. The Admin
+parts are UI components, which Hyvä doesn't change. It should work on a Hyvä theme that renders `head.additional`, but
+that wasn't tested. With `remove_theme_microdata` on (the default), the module removes the theme's `itemscope` and
+`itemprop` product microdata from the rendered page, so the product page has one set of product data. The Luma product
+page of the test store had no `itemscope` or `itemprop` attribute left.
 
 ## Turn it off or remove it
 
 `MageOS_Faq` and `MageOS_Aeo` depend on this module:
 
-```shell
+```bash
 bin/magento module:disable MageOS_Seo
 ```
 
@@ -398,7 +401,7 @@ MageOS_Aeo: MageOS_Aeo->MageOS_Seo
 
 Disable all three together, run `setup:upgrade` and flush the cache:
 
-```shell
+```bash
 bin/magento module:disable MageOS_Seo MageOS_Faq MageOS_Aeo
 bin/magento setup:upgrade
 bin/magento cache:flush

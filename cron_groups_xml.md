@@ -62,7 +62,7 @@ scheduled. All times are in minutes.
 
 | Element | Description |
 |---------|-------------|
-| `schedule_generate_every` | How often `cron:run` adds `pending` runs of the group's jobs to `cron_schedule`. Accepts an optional `tooltip` attribute, shown next to the field in the admin. |
+| `schedule_generate_every` | How often `cron:run` adds `pending` runs of the group's jobs to `cron_schedule`. Accepts an optional `tooltip` attribute, shown next to the field in the Admin. |
 | `schedule_ahead_for` | How far into the future runs are generated. |
 | `schedule_lifetime` | A pending run that hasn't started within this time after its scheduled time is marked `missed` and skipped. |
 | `history_cleanup_every` | How often old rows of the group are deleted from `cron_schedule`. The cleanup also marks runs that have been `running` for more than a day as `error`. |

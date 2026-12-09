@@ -26,8 +26,8 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 - **PHP 8.3, 8.4 or 8.5.** The `mage-os/product-community-edition` package requires `~8.3.0||~8.4.0||~8.5.0`.
 - **Packages come from `https://repo.mage-os.org/`** and are installed to `vendor/mage-os/`. Install a project with
   `composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition .`
-- **The version command** prints both versions: `bin/magento --version` shows `Mage-OS CLI 4.1.0 (based on Magento
-  2.4.9)`.
+- **The version command** prints both versions: `bin/magento --version` shows
+  `Mage-OS CLI 4.1.0 (based on Magento 2.4.9)`.
 - **An interactive installer** runs with `bin/magento install`. It asks for the environment, database, admin user,
   store, search engine, Redis, RabbitMQ and theme (Hyvä or Luma). `bin/magento setup:install` still works. See the
   [installation guide](/docs/{{version}}/installation-guide).

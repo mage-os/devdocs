@@ -22,6 +22,7 @@ A class declares its dependencies as constructor parameters:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;
@@ -51,8 +52,8 @@ For each parameter, the object manager decides in this order:
 
 1. If `di.xml` configures an argument with the parameter's name for this class, it uses that value.
 2. If the parameter has a class or interface type, it takes the object for that type: the class itself, or the
-   implementation that a [preference](#content-preferences) names. It creates this object once and passes the same instance to
-   everyone who asks for it (see [Shared and non-shared objects](#content-shared-and-non-shared-objects)).
+   implementation that a [preference](#content-preferences) names. It creates this object once and passes the same
+   instance to everyone who asks for it (see [Shared and non-shared objects](#content-shared-and-non-shared-objects)).
 3. Otherwise it uses the default value of the parameter.
 
 Two cases fail or surprise you:
@@ -200,8 +201,9 @@ A factory creates a new object each time you call it, and lets you pass construc
 write it: for every class name that ends in `Factory` whose base class exists, Mage-OS generates the factory. Inject
 `ItemFactory` to get `Item` objects:
 
-`$this->itemFactory->create(['name' => 'one'])` returns a new `Item` with the name `one`. The keys of the array are the constructor parameter names, and everything you leave out comes from the object manager.
-The generated class is a thin wrapper, in `generated/code/Vendor/Module/Model/ItemFactory.php`:
+`$this->itemFactory->create(['name' => 'one'])` returns a new `Item` with the name `one`. The keys of the array are the
+constructor parameter names, and everything you leave out comes from the object manager. The generated class is a thin
+wrapper, in `generated/code/Vendor/Module/Model/ItemFactory.php`:
 
 ```text
 public function create(array $data = [])
@@ -267,7 +269,7 @@ interface, a class or a virtual type, and an area such as `frontend` or `adminht
 headers contain ANSI color codes even with `--no-ansi`; strip them with `sed 's/\x1b\[[0-9;]*m//g'` if you save the
 output.
 
-```shell
+```bash
 bin/magento dev:di:info --no-ansi 'Vendor\Module\Api\GreeterInterface'
 ```
 
@@ -287,7 +289,7 @@ Constructor Parameters:
 For an interface, the parameters are those of the implementation. For the class with arguments, plugins and a virtual
 type:
 
-```shell
+```bash
 bin/magento dev:di:info --no-ansi 'Vendor\Module\Model\Report'
 ```
 
@@ -324,8 +326,9 @@ For a virtual type, the output starts with `It is Virtual Type for the Class Ven
 without a configured value and with a requested type is resolved from that type.
 
 `dev:di:info` shows the configuration, not what the running code does. It listed a plugin that the application didn't
-call, because the generated interceptor was out of date (see [What to run after a change](#content-what-to-run-after-a-change)).
-If a plugin or an argument doesn't take effect, check the generated code and the caches before you check the XML.
+call, because the generated interceptor was out of date (see
+[What to run after a change](#content-what-to-run-after-a-change)). If a plugin or an argument doesn't take effect,
+check the generated code and the caches before you check the XML.
 
 ## Check what was injected
 
@@ -334,6 +337,7 @@ The module registers a command that prints what the object manager built. It use
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Console\Command;
@@ -405,11 +409,11 @@ class DemoCommand extends Command
 }
 ```
 
-`Trace` is a class with one public static array, `$log`. `Counter` has a public `int $count`, `Item` takes a `$name`,
-`HeavyService` adds a line to `Trace::$log` in its constructor, and `LazyThing` and `EagerThing` are described in
-[Lazy objects](#content-lazy-objects). The command is registered in `etc/di.xml` with an item in the `commands` argument of
-`Magento\Framework\Console\CommandListInterface`, as described in [CLI commands](/docs/{{version}}/cli-commands).
-In developer mode, without a compile step, the output is:
+`Trace` is a class with one public static array, `$log`. `Counter` has a public `int $count`, `Item` takes a
+`$name`, `HeavyService` adds a line to `Trace::$log` in its constructor, and `LazyThing` and
+`EagerThing` are described in [Lazy objects](#content-lazy-objects). The command is registered in `etc/di.xml` with an
+item in the `commands` argument of `Magento\Framework\Console\CommandListInterface`, as described in
+[CLI commands](/docs/{{version}}/cli-commands). In developer mode, without a compile step, the output is:
 
 ```text
 report:       Daily report: Hello, docs (summary, details)
@@ -429,7 +433,7 @@ EagerThing:   initialized
 
 ## What setup:di:compile changes
 
-```shell
+```bash
 bin/magento setup:di:compile
 ```
 
@@ -447,7 +451,7 @@ reads the `di.xml` files. This also applies in developer mode. On the test store
 `di.xml` and `bin/magento cache:flush` still printed `Daily report`, and only another `setup:di:compile` printed the new
 title. To go back to reading the XML files, remove the compiled files:
 
-```shell
+```bash
 rm -rf generated/code/* generated/metadata/*
 bin/magento cache:flush
 ```
@@ -479,6 +483,7 @@ be eligible, but carries the attribute that opts it out:
 
 ```php
 <?php
+
 declare(strict_types=1);
 
 namespace Vendor\Module\Model;
@@ -550,12 +555,12 @@ too: in a second test, a plugin on a class with no generated interceptor didn't 
 
 A generated interceptor also copies the constructor of its class. After a parameter was added to the constructor of
 `Report`, whose interceptor already existed, the new argument in `di.xml` was silently ignored and the parameter kept
-its default (`?` configured, `!` used). Deleting `generated/code/*` fixed it. Delete the generated code whenever you change
-the constructor of a class that has plugins.
+its default (`?` configured, `!` used). Deleting `generated/code/*` fixed it. Delete the generated code whenever you
+change the constructor of a class that has plugins.
 
-## Next steps
+## Related pages
 
 - [di.xml](/docs/{{version}}/di_xml): every element and argument type.
 - [Plugins](/docs/{{version}}/plugins): before, after and around methods, and how they are compiled.
-- [Overview of the architectural components](/docs/{{version}}/overview-of-the-architectural-components): where the
+- [Architectural overview](/docs/{{version}}/overview-of-the-architectural-components): where the
   object manager fits.
