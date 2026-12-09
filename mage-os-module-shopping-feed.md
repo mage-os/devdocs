@@ -239,6 +239,9 @@ grid.
 - **Conflict with MageOS_Seo microdata removal.** See the Luma and Hyvä section above.
 - **Disabling the module drops the feed tables.** See above.
 - **Public feed files.** Feed files are served from `pub/media` without authentication.
+- **Boolean attributes in your own feed file.** `allow_output_limit="false"` and `filter="false"` are read as true
+  ([module-shopping-feed#39](https://github.com/mage-os/module-shopping-feed/issues/39)); see
+  [mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml#content-known-problems).
 - **Not tested:** uploads (FTP and SFTP), the other presets, Google Local Inventory with MSI, promotions, the Google Ads
   event, Hyvä, the Admin Run Now button and the cron jobs under a real cron.
 - The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets. Mage-OS 4.0.0 and 4.1.0 aren't in

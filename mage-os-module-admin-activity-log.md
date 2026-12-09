@@ -265,6 +265,9 @@ M137 Admin theme. They were not checked on the stock Magento Admin theme.
   grid opens. Open it through the grid.
 - **The README differs from the code:** ([module-admin-activity-log#41](https://github.com/mage-os/module-admin-activity-log/issues/41)) the default retention is 30, not 90 days, and protected fields are masked, not
   left out.
+- **A second adminactivity.xml can only add modules.** Adding an action or a `skip_edit_fields` field breaks every Admin
+  page ([module-admin-activity-log#43](https://github.com/mage-os/module-admin-activity-log/issues/43)); see
+  [adminactivity.xml](/docs/{{version}}/adminactivity_xml#content-what-a-second-file-can-change).
 - **Only Admin requests are logged.** Changes through the REST API, GraphQL, CLI commands, cron jobs and imports are not
   in the log.
 

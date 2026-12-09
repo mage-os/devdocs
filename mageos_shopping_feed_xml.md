@@ -160,6 +160,11 @@ name_with_sku: Simple Product 1 / product_dynamic_1
 
 ## Known problems
 
-`allow_output_limit` and `filter` are read as strings, so `allow_output_limit="false"` turns the option on. With it,
-the output-limit list of the test feed had 6 entries including `name_with_sku`, and without the attribute 5. `filter`
-is read the same way. Leave both attributes out instead of setting them to `false`.
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, `allow_output_limit` and `filter` are read as strings, so `allow_output_limit="false"` and
+> `filter="false"` turn the option on
+> ([module-shopping-feed#39](https://github.com/mage-os/module-shopping-feed/issues/39)). Leave both attributes out
+> instead of setting them to `false`.
+
+With `allow_output_limit="false"`, the output-limit list of the test feed had 6 entries including `name_with_sku`, and
+without the attribute 5.
