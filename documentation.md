@@ -1,6 +1,7 @@
 - ## Introduction
   - [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2)
   - [Core features](/docs/{{version}}/core-features)
+  - [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers)
   - [Versions and updates](/docs/{{version}}/versions-and-updates)
 - ## Getting Started
   - [System requirements](/docs/{{version}}/system-requirements)

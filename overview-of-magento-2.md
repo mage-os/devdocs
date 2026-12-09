@@ -71,6 +71,8 @@ product name, can have a different value in each store view.
 ## Where to go next
 
 - [Core features](/docs/{{version}}/core-features): what ships with Mage-OS.
+- [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers): what behaves differently from
+  Magento Open Source, and the known issues of 4.0.0.
 - [Installation guide](/docs/{{version}}/installation-guide): install Mage-OS with Composer.
 - [Directory structure](/docs/{{version}}/directory-structure): where the code lives.
 - [Module development](/docs/{{version}}/module-development): build your first module.
