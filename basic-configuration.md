@@ -57,7 +57,7 @@ The deploy mode is stored as `MAGE_MODE` in `env.php`:
 | Mode | Errors | Static files and generated classes | Use for |
 |------|--------|------------------------------------|---------|
 | `developer` | Shown in the browser with the stack trace (the Ignition error page that Mage-OS bundles) | Created on the first request | Local development |
-| `default` | "There has been an error processing your request" with an error log record number; details in `var/report/` | Created on the first request | Nothing; a new installation starts in this mode |
+| `default` | "There has been an error processing your request" with an error log record number; details in `var/report/` | Created on the first request | Not recommended; a new installation starts in this mode |
 | `production` | Like `default` | Only what `setup:di:compile` and `setup:static-content:deploy` created; a missing static file returns 404 | Live stores |
 
 In production mode, the Admin also hides **Stores > Configuration > Advanced > Developer**. Show and switch the mode:
