@@ -58,7 +58,9 @@ Create `app/code/Vendor/CustomProductLink/etc/module.xml`:
 </config>
 ```
 
-All paths below are relative to `app/code/Vendor/CustomProductLink/`.
+All paths below are relative to `app/code/Vendor/CustomProductLink/`. To ship the module as a Composer package
+instead, add a `composer.json` as described in
+[Create and package an extension](/docs/{{version}}/create-and-package-an-extension).
 
 ## Step 2: Add the link type to the database
 
