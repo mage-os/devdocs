@@ -9,7 +9,7 @@ keywords: Mage-OS GraphQL, products query, price_range, generateCustomerToken, c
 
 Mage-OS serves GraphQL at `https://example.com/graphql`. GraphQL is built for storefronts: catalog, cart, checkout and
 customer accounts. Back-office tasks such as managing products or orders go through [REST](/docs/{{version}}/rest-apis);
-the [Web API overview](/docs/{{version}}/overview-of-magento-2-apis) compares the APIs.
+the [Web API overview](/docs/{{version}}/web-api-overview) compares the APIs.
 
 ## Send a request
 

@@ -9,7 +9,7 @@ keywords: Mage-OS secure development, CSRF, form key, HttpPostActionInterface, e
 
 Use this checklist for every module you write. It covers your own code. The platform features, such as admin 2FA,
 password hashing, file uploads and session cookies, are described in
-[Security features](/docs/{{version}}/security-features-in-magento-2). Report vulnerabilities as described in
+[Security features](/docs/{{version}}/security-features). Report vulnerabilities as described in
 [Reporting security issues](/docs/{{version}}/reporting-security-issues).
 
 ## Change data only through POST requests with a form key
@@ -126,7 +126,7 @@ variable (`Magento\Framework\Escaper`) and the method for its context:
 
 Don't use the `escape*()` methods of blocks; they are deprecated, and the coding standard reports them. Mark output
 that is already safe, such as rendered child blocks, with `/* @noEscape */`, so reviewers and the coding standard can
-see it was a decision. [Security features](/docs/{{version}}/security-features-in-magento-2) has an example.
+see it was a decision. [Security features](/docs/{{version}}/security-features) has an example.
 
 ## Check authorization
 

@@ -93,7 +93,7 @@ Mage-OS uses the fork and pull request model. Open your pull request against the
 
 The [contribution requirements](https://github.com/mage-os/mageos-magento2/blob/main/.github/CONTRIBUTING.md) in short:
 
-- Follow the [coding standards](/docs/{{version}}/magento-2-coding-standards).
+- Follow the [coding standards](/docs/{{version}}/coding-standards).
 - Bug fixes need step-by-step instructions to reproduce the bug.
 - New logic and features need unit or integration tests, and a proposed update to these docs where it applies.
 - All automated checks must pass. GitHub Actions run, among others, the unit tests and the coding standard on the files
@@ -143,7 +143,7 @@ A GitHub Action runs markdownlint on the Markdown files you change. Check its ou
 The sidebar is built from `documentation.md`. Add your page under the section it belongs to:
 
 ```text
-- ## Getting Started
+- ## Getting started
   - [Installation guide](/docs/{{version}}/installation-guide)
   - [Your new page](/docs/{{version}}/your-new-page)
 ```

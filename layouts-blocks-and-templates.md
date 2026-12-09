@@ -236,6 +236,6 @@ block behavior, such as a custom cache key (`getCacheKeyInfo()`) or a block that
 
 Layout XML, blocks and view models are identical in both stacks, and a Hyvä theme reads the same layout handles.
 The templates differ: Luma templates initialize JavaScript with `data-mage-init` or `text/x-magento-init` (see
-[JavaScript in Luma themes](/docs/{{version}}/javascript-in-magento-2)), while Hyvä templates use Alpine.js and
+[JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes)), while Hyvä templates use Alpine.js and
 Tailwind (see [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components)). That is why modules with
 Luma templates need a compatibility module on Hyvä; see [Hyvä module compatibility](/docs/{{version}}/hyva-module-compatibility).

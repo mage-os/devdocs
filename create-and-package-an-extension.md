@@ -352,7 +352,7 @@ The second command stores the credentials in `auth.json` in the project root. Do
 ### Before you tag a release
 
 - `composer validate` reports no errors.
-- The [coding standard](/docs/{{version}}/magento-2-coding-standards) and [static tests](/docs/{{version}}/static-testing)
+- The [coding standard](/docs/{{version}}/coding-standards) and [static tests](/docs/{{version}}/static-testing)
   pass.
 - [Unit tests](/docs/{{version}}/unit-testing) and [integration tests](/docs/{{version}}/integration-testing) pass.
 - `bin/magento setup:upgrade` and `bin/magento setup:di:compile` run without errors on a project with the supported

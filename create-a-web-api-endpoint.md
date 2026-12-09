@@ -403,7 +403,7 @@ Then give a caller access:
    **API** tab and select **Catalog > Product Summary API**. Admin roles with access to all resources include the new
    resource automatically.
 2. Activate the integration and use its access token as described in
-   [Integration tokens](/docs/{{version}}/overview-of-magento-2-apis#integration-tokens).
+   [Integration tokens](/docs/{{version}}/web-api-overview#integration-tokens).
 
 Read one summary:
 

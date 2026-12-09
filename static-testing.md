@@ -54,7 +54,7 @@ against the PHP versions Mage-OS 4.0 supports, run the PHPCompatibility standard
 vendor/bin/phpcs --standard=PHPCompatibility --runtime-set testVersion 8.3- app/code/Vendor/Module
 ```
 
-For the rules behind the standard, see [Coding standards](/docs/{{version}}/magento-2-coding-standards).
+For the rules behind the standard, see [Coding standards](/docs/{{version}}/coding-standards).
 
 ## PHPStan
 

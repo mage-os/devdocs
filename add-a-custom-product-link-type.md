@@ -3,7 +3,7 @@ description: Add your own product link type next to related products, up-sells a
 keywords: Mage-OS, product links, link type, related products, up-sell, cross-sell, LinkTypeProvider, CollectionProvider, product form modifier, tutorial
 ---
 
-# How to Add a Custom Product Link Type
+# Add a custom product link type
 
 [TOC]
 

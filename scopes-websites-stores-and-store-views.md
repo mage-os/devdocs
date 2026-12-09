@@ -12,7 +12,7 @@ varies between shops is a value in a scope: configuration, product and category 
 accounts. This page is about the code side: what the levels are called in PHP and in the database, how a configuration
 value is inherited and read, which scope a request, a CLI command or a cron job runs in, and how to run code for
 another store view. For what the levels mean for a shop owner, see
-[Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2).
+[Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os).
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode with this setup, which the examples refer to:
 
@@ -647,7 +647,7 @@ the OpenSearch host, out of the database. See [CLI commands](/docs/{{version}}/c
 
 ## Related pages
 
-- [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2)
+- [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os)
 - [Glossary of terms](/docs/{{version}}/glossary-of-terms)
 - [system.xml](/docs/{{version}}/system_xml)
 - [Basic configuration](/docs/{{version}}/basic-configuration)

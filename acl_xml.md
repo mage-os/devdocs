@@ -157,4 +157,4 @@ A REST route in `etc/webapi.xml`:
 - [webapi.xml](/docs/{{version}}/webapi_xml)
 - [routes.xml](/docs/{{version}}/routes_xml)
 - [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
-- [Security features](/docs/{{version}}/security-features-in-magento-2)
+- [Security features](/docs/{{version}}/security-features)

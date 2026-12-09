@@ -10,7 +10,7 @@ keywords: Mage-OS, Magento Open Source, differences, compiled plugins, intercept
 Mage-OS 4.0.0 is Magento Open Source 2.4.9 plus community fixes, extra modules and changed defaults. Most Magento
 documentation, tutorials and AI assistants describe stock Magento, and a few of their instructions fail on Mage-OS or
 behave differently. This page lists those differences. Read it before you follow a Magento guide, and give it to your
-AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2) explains the project, and
+AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) explains the project, and
 [Core features](/docs/{{version}}/core-features) lists the modules Mage-OS adds.
 
 ## What stays the same
@@ -100,7 +100,7 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-magento-2) exp
 
 - **Tests and standards:** PHPUnit 12, `mage-os/magento-coding-standard` for `phpcs --standard=Magento2`, and
   `mage-os/magento2-functional-testing-framework` 4.0.0. See [Unit testing](/docs/{{version}}/unit-testing) and
-  [Coding standards](/docs/{{version}}/magento-2-coding-standards).
+  [Coding standards](/docs/{{version}}/coding-standards).
 - **magerun2** ships with Mage-OS: `vendor/bin/n98-magerun2`. Its `config:env:set` writes a value to
   `app/etc/env.php`, also for a path without a field in `system.xml`, which `bin/magento config:set` rejects (the
   Content Security Policy settings, for example).
@@ -120,7 +120,7 @@ fixed. All issues are on [mage-os/mageos-magento2](https://github.com/mage-os/ma
 | [#440](https://github.com/mage-os/mageos-magento2/issues/440) | `setup:performance:generate-fixtures` stops at "Generating admin users" | Set `<admin_users>0</admin_users>` in a copy of the profile. See [Performance testing](/docs/{{version}}/performance-testing). |
 | [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` writes an array to `env.php` and breaks `bin/magento` and the Admin | Run `config:set` without `--lock-env`. |
 | [#442](https://github.com/mage-os/mageos-magento2/issues/442) | `migrateDataFromAnotherTable` copies columns by position, and the old table is dropped | Declare the columns in the order of the old table. See [db_schema.xml](/docs/{{version}}/db_schema_xml). |
-| [#443](https://github.com/mage-os/mageos-magento2/issues/443) | Async bulk routes with a path parameter return 400 | Send the changes one by one to the async endpoint. See [Web APIs](/docs/{{version}}/overview-of-magento-2-apis). |
+| [#443](https://github.com/mage-os/mageos-magento2/issues/443) | Async bulk routes with a path parameter return 400 | Send the changes one by one to the async endpoint. See [Web APIs](/docs/{{version}}/web-api-overview). |
 | [#444](https://github.com/mage-os/mageos-magento2/issues/444) | `grunt spec` hangs | Install jasmine-core 5. See [JavaScript testing](/docs/{{version}}/javascript-testing). |
 | [#445](https://github.com/mage-os/mageos-magento2/issues/445) | `dev:tests:run unit` exits with 1 even when every test passes | Run PHPUnit directly. See [Unit testing](/docs/{{version}}/unit-testing). |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. See [Troubleshooting](/docs/{{version}}/troubleshooting-common-installation-issues). |

@@ -3,7 +3,7 @@ description: Make a Mage-OS 4.0 store fast with production mode, OPcache, Varnis
 keywords: Mage-OS, performance, production mode, OPcache, Varnish, full page cache, Valkey, Redis, indexers, message queue consumers, catalog:images:resize, minification
 ---
 
-# Performance Best Practices
+# Performance best practices
 
 [TOC]
 

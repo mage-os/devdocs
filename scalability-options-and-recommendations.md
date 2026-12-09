@@ -3,7 +3,7 @@ description: Run Mage-OS 4.0 on several web nodes behind a load balancer, with s
 keywords: Mage-OS, scalability, load balancer, nginx, web nodes, Valkey, Redis, sessions, remote storage, S3, Varnish, cron, RabbitMQ, OpenSearch, database, CDN
 ---
 
-# Scalability Options and Recommendations
+# Scalability options and recommendations
 
 [TOC]
 

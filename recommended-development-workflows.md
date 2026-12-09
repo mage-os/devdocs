@@ -67,7 +67,7 @@ vendor/bin/phpcs --standard=Magento2 app/code/Vendor
 ```
 
 - **Code sniffer**: run `phpcs` from the command line or in your CI pipeline. See
-  [Magento 2 coding standards](/docs/{{version}}/magento-2-coding-standards) and
+  [Magento 2 coding standards](/docs/{{version}}/coding-standards) and
   [Static testing](/docs/{{version}}/static-testing).
 - **IDE integration**: configure your IDE (for example PhpStorm or Visual Studio Code) to run the Magento2 standard
   while you write code.

@@ -3,7 +3,7 @@ description: How to report a security vulnerability in Mage-OS or in Magento Ope
 keywords: Mage-OS, security, vulnerability, responsible disclosure, bug bounty, Intigriti, security@mage-os.org
 ---
 
-# Reporting Security Issues
+# Reporting security issues
 
 [TOC]
 

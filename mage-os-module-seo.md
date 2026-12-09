@@ -370,7 +370,7 @@ example-feed` wrote the file. A handler should be cheap to construct: inject an 
 data changes.
 
 After you change `di.xml`, delete the generated code and flush the cache. See [Plugins](/docs/{{version}}/plugins) and
-[Dependency injection](/docs/{{version}}/di).
+[Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice).
 
 ## Luma and Hyvä
 

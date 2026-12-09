@@ -8,7 +8,7 @@ keywords: Mage-OS extension best practices, ComponentRegistrar, dependency injec
 [TOC]
 
 Go through this checklist before you release a module or hand it over to a client project. Each section links to the
-page with the details. [Create and package an extension](/docs/{{version}}/developing-extensions-in-magento-2) shows
+page with the details. [Create and package an extension](/docs/{{version}}/create-and-package-an-extension) shows
 the files a module needs.
 
 ## Structure and registration
@@ -198,7 +198,7 @@ class AddDefaultReasons implements DataPatchInterface
 ## Code quality and tests
 
 - Run the Magento2 coding standard and fix what it reports. See
-  [Coding standards](/docs/{{version}}/magento-2-coding-standards) and [Static testing](/docs/{{version}}/static-testing).
+  [Coding standards](/docs/{{version}}/coding-standards) and [Static testing](/docs/{{version}}/static-testing).
 - Write [unit tests](/docs/{{version}}/unit-testing) for your logic, in `Test/Unit/`, and
   [integration tests](/docs/{{version}}/integration-testing) for code that uses the database or configuration, in
   `Test/Integration/`. Mage-OS 4.0 uses PHPUnit 12.

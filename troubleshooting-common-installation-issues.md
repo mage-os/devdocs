@@ -3,7 +3,7 @@ description: Fix the errors people hit most when installing Mage-OS 4.0, from Op
 keywords: Mage-OS, installation, troubleshooting, OpenSearch, database version, document root, file permissions, memory_limit, static content deploy, PHP extensions, two-factor authentication
 ---
 
-# Troubleshooting Common Installation Issues
+# Troubleshooting installation issues
 
 [TOC]
 

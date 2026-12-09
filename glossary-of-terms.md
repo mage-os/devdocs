@@ -73,7 +73,7 @@ schema changes. Products, categories, customers and customer addresses use EAV.
 for it. See [Events](/docs/{{version}}/events).
 
 **Extension**: A module, theme or language package distributed as a Composer package. See
-[Create and package an extension](/docs/{{version}}/developing-extensions-in-magento-2).
+[Create and package an extension](/docs/{{version}}/create-and-package-an-extension).
 
 **Extension attributes**: Extra fields on a data interface, declared in `etc/extension_attributes.xml`, that the web APIs
 include. See [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml).
@@ -239,4 +239,4 @@ without writing a PHP class. See [di.xml](/docs/{{version}}/di_xml).
 ## W
 
 **Web API**: The REST, SOAP and GraphQL endpoints of Mage-OS. See
-[Overview of the APIs](/docs/{{version}}/overview-of-magento-2-apis).
+[Overview of the APIs](/docs/{{version}}/web-api-overview).

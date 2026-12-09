@@ -12,7 +12,7 @@ Mage-OS is a modular PHP application. A small framework (`magento/framework`, in
 access. Every feature on top of it, from the catalog to the checkout, is a module. Your own code is a module or a
 theme too: it changes core behavior through configuration files instead of edits to `vendor/`, so it survives
 updates. This page shows how the parts work together.
-[Brief explanation of each component](/docs/{{version}}/brief-explanation-of-each-component) describes the files of
+[Brief explanation of each component](/docs/{{version}}/component-types) describes the files of
 each component type.
 
 ## Modules and components
@@ -216,8 +216,8 @@ come through `pub/index.php`: `bin/magento cron:run` starts the `Magento\Framewo
 
 ## Related pages
 
-- [Brief explanation of each component](/docs/{{version}}/brief-explanation-of-each-component)
-- [Getting started](/docs/{{version}}/overview-of-magento-2-development)
+- [Brief explanation of each component](/docs/{{version}}/component-types)
+- [Getting started](/docs/{{version}}/getting-started-with-mage-os-development)
 - [Service contracts](/docs/{{version}}/service-contracts)
 - [di.xml](/docs/{{version}}/di_xml)
 - [webapi.xml](/docs/{{version}}/webapi_xml)

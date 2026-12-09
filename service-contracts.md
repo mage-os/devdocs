@@ -386,4 +386,4 @@ See [webapi.xml](/docs/{{version}}/webapi_xml) and [REST APIs](/docs/{{version}}
 - [Database access and ORM](/docs/{{version}}/database-access-and-orm)
 - [Architectural overview](/docs/{{version}}/overview-of-the-architectural-components)
 - [di.xml](/docs/{{version}}/di_xml)
-- [Overview of the APIs](/docs/{{version}}/overview-of-magento-2-apis)
+- [Overview of the APIs](/docs/{{version}}/web-api-overview)

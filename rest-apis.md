@@ -8,7 +8,7 @@ keywords: Mage-OS REST API, curl, products API, customers API, searchCriteria, b
 [TOC]
 
 This page shows the REST calls you need most often, using `curl`. Authentication options, store codes and the
-`searchCriteria` syntax are explained in the [Web API overview](/docs/{{version}}/overview-of-magento-2-apis). To
+`searchCriteria` syntax are explained in the [Web API overview](/docs/{{version}}/web-api-overview). To
 expose your own service over REST, see [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint).
 
 ## Before you start
@@ -37,7 +37,7 @@ TOKEN=$(curl -s -X POST "$BASE/V1/integration/admin/token" \
 Admin two-factor authentication is on by default, and then this endpoint doesn't return a token. Use the endpoint of
 the user's 2FA provider, for example `POST /V1/tfa/provider/google/authenticate` with an additional `"otp"` field. For
 integrations, use the access token of an integration instead. Both options are described in
-[Authentication](/docs/{{version}}/overview-of-magento-2-apis#authentication).
+[Authentication](/docs/{{version}}/web-api-overview#authentication).
 
 ## Create a product
 

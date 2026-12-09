@@ -204,3 +204,5 @@ and returns `$this->_getExtensionAttributes()` and `$this->_setExtensionAttribut
 - [webapi.xml](/docs/{{version}}/webapi_xml)
 - [acl.xml](/docs/{{version}}/acl_xml)
 - [Plugins](/docs/{{version}}/plugins)
+- [fieldset.xml](/docs/{{version}}/fieldset_xml): copy a field from one object to another, for example from the quote to
+  the order

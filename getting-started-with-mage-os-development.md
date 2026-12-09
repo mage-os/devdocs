@@ -19,7 +19,7 @@ the steps below.
 |------|------|---------|
 | Modules: PHP code, configuration, layouts, templates | `app/code/<Vendor>/<Module>/`, or a Composer package | [Module development](/docs/{{version}}/module-development) |
 | Themes: the look of the storefront | `app/design/frontend/<Vendor>/<theme>/` | [Theme development](/docs/{{version}}/theme-development) |
-| Language packs | `app/i18n/<Vendor>/<language>/` | [Component types](/docs/{{version}}/brief-explanation-of-each-component) |
+| Language packs | `app/i18n/<Vendor>/<language>/` | [Component types](/docs/{{version}}/component-types) |
 
 Run every `bin/magento` command from the project root. If your PHP runs in Docker, run them inside the PHP
 container.
@@ -368,3 +368,4 @@ Configuration**. To build a theme on Hyvä instead of Luma, and to override temp
 - [Service contracts](/docs/{{version}}/service-contracts)
 - [Recommended development workflows](/docs/{{version}}/recommended-development-workflows)
 - [Unit testing](/docs/{{version}}/unit-testing)
+- [Glossary of terms](/docs/{{version}}/glossary-of-terms)

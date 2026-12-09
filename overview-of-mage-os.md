@@ -76,6 +76,7 @@ product name, can have a different value in each store view.
 - [Installation guide](/docs/{{version}}/installation-guide): install Mage-OS with Composer.
 - [Directory structure](/docs/{{version}}/directory-structure): where the code lives.
 - [Module development](/docs/{{version}}/module-development): build your first module.
+- [Glossary of terms](/docs/{{version}}/glossary-of-terms): short definitions of the terms these docs use.
 - [Get help and support](/docs/{{version}}/how-to-get-help-and-support): where to ask questions and report bugs.
-- [Contributing to Mage-OS](/docs/{{version}}/how-to-contribute-to-the-magento-2-community): fix a bug or improve
+- [Contributing to Mage-OS](/docs/{{version}}/contributing-to-mage-os): fix a bug or improve
   these docs.

@@ -104,5 +104,5 @@ https://github.com/mage-os/devdocs-website.
 
 Submit all documentation to the `main` branch. It is published at https://devdocs.mage-os.org and describes the latest
 Mage-OS release. The
-[contribution guide](https://devdocs.mage-os.org/docs/main/how-to-contribute-to-the-magento-2-community) explains the
+[contribution guide](https://devdocs.mage-os.org/docs/main/contributing-to-mage-os) explains the
 page conventions and how a page loses the "pending human review" banner.

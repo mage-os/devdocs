@@ -2,7 +2,7 @@
 description: Learn how Mage-OS versions are numbered, which releases receive security fixes, when security releases ship, and how to upgrade to the latest release.
 keywords: Mage-OS versions, supported versions, version support policy, release cycle, security releases, end of support, Mage-OS upgrade, system requirements
 ---
-# Versions and Updates
+# Versions and updates
 
 [TOC]
 

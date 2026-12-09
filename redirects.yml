@@ -6,14 +6,14 @@
 # page with the old name exists. See "Renaming & Removing Pages" in README.md.
 
 acl: acl_xml
-api-reference: overview-of-magento-2-apis
+api-reference: web-api-overview
 continious-integration-continious-deployment: production-deployment
 cron_groups: cron_groups_xml
 cron_jobs_xml: crontab_xml
 db_schema: db_schema_xml
 di: di_xml
 diagrams-to-visually-represent-the-architecture: overview-of-the-architectural-components
-extension-use-cases: developing-extensions-in-magento-2
+extension-use-cases: create-and-package-an-extension
 extension_attributes: extension_attributes_xml
 fieldset: fieldset_xml
 how-to-use-and-extend-apis: create-a-web-api-endpoint
@@ -21,13 +21,26 @@ indexer: indexer_xml
 knockoutjs-integration: ui-components
 menu: menu_xml
 observers: events
-requirejs: javascript-in-magento-2
-rest-apis-soap-apis: overview-of-magento-2-apis
+requirejs: javascript-in-luma-themes
+rest-apis-soap-apis: web-api-overview
 routes: routes_xml
-soap-apis: overview-of-magento-2-apis
+soap-apis: web-api-overview
 testing-tools: unit-testing
 the-magento-application: overview-of-the-architectural-components
 the-magento-application-and-service-contracts: service-contracts
-web-api: overview-of-magento-2-apis
+web-api: web-api-overview
 webapi: webapi_xml
 widget: widget_xml
+
+# Pages renamed so that their names say Mage-OS and match their titles (#141).
+overview-of-magento-2: overview-of-mage-os
+overview-of-magento-2-development: getting-started-with-mage-os-development
+javascript-in-magento-2: javascript-in-luma-themes
+magento-2-coding-standards: coding-standards
+developing-extensions-in-magento-2: create-and-package-an-extension
+security-features-in-magento-2: security-features
+overview-of-magento-2-apis: web-api-overview
+how-to-contribute-to-the-magento-2-community: contributing-to-mage-os
+brief-explanation-of-each-component: component-types
+css-preprocessing: styling-luma-themes-with-less
+how-to-add-your-own-products-links-providers: add-a-custom-product-link-type

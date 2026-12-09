@@ -3,7 +3,7 @@ description: The security features built into Mage-OS, such as admin 2FA, passke
 keywords: Mage-OS security, admin 2FA, passkeys, password hashing, Argon2id, escaper, XSS, SQL injection, file upload, admin path, session cookie
 ---
 
-# Security Features
+# Security features
 
 [TOC]
 

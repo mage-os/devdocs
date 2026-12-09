@@ -3,7 +3,7 @@ description: UI components and Knockout in Luma themes and the Mage-OS admin - u
 keywords: Mage-OS UI components, Knockout, uiComponent, uiElement, jsLayout, scope binding, imports, exports, links, listing, dataSource, DataProvider
 ---
 
-# UI components and Knockout
+# UI components in Luma and the Admin
 
 [TOC]
 
@@ -220,7 +220,7 @@ Names can use template strings that refer to the component's own properties, for
 
 - **Configuration:** change the `jsLayout` of the block in your own layout file. All `jsLayout` arguments of a
   block are merged, so you only add the items you change.
-- **Behavior:** write a [mixin](/docs/{{version}}/javascript-in-magento-2). For a UI component, the mixin receives
+- **Behavior:** write a [mixin](/docs/{{version}}/javascript-in-luma-themes). For a UI component, the mixin receives
   the component class and returns an extended class; `this._super()` calls the original method:
 
 ```javascript

@@ -2,7 +2,7 @@
 description: The main sections of app/etc/env.php, such as the database connection and encryption key, and how to override values with environment variables.
 keywords: Mage-OS, env.php, app/etc/env.php, basic configuration, deployment configuration, database connection, environment variables, admin URL, encryption key, crypt key, downloadable domains
 ---
-# Basic Configuration
+# Basic configuration
 
 [TOC]
 

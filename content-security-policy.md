@@ -279,7 +279,7 @@ the whitelist file, where they are easy to find.
 
 A plain `<script>` in a template, as well as an `onclick` attribute, is blocked as soon as the page's policy disallows
 inline code. `<script type="text/x-magento-init">` and `data-mage-init` don't execute code, so the browser leaves them
-alone. See [JavaScript in Luma themes](/docs/{{version}}/javascript-in-magento-2) for how they work.
+alone. See [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes) for how they work.
 
 > **Warning**
 > `renderEventListener()`, which renders an `onclick="..."` attribute, adds `'unsafe-inline'` to `script-src` for the
@@ -438,5 +438,5 @@ verified here. See [Hyvä’s CSP guide](https://docs.hyva.io/hyva-themes/writin
 
 - [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development): the checklist that
   includes the CSP rules for your module.
-- [Security features](/docs/{{version}}/security-features-in-magento-2): the Admin and platform features around the
+- [Security features](/docs/{{version}}/security-features): the Admin and platform features around the
   policy.

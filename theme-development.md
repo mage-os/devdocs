@@ -233,8 +233,8 @@ of time, for example after a deployment, run `bin/magento catalog:images:resize`
 Styling and JavaScript depend on the stack:
 
 - **Luma-based themes** compile LESS from `web/css/source/` and load JavaScript with RequireJS. See
-  [Styling Luma themes with LESS](/docs/{{version}}/css-preprocessing),
-  [JavaScript in Luma themes](/docs/{{version}}/javascript-in-magento-2) and
+  [Styling Luma themes with LESS](/docs/{{version}}/styling-luma-themes-with-less),
+  [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes) and
   [UI components and Knockout](/docs/{{version}}/ui-components).
 - **Hyvä themes** use Tailwind CSS and Alpine.js. See [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started)
   and [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components).

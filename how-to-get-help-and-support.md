@@ -55,7 +55,7 @@ Other problems go elsewhere:
   [Mage-OS Lab discussions](https://github.com/orgs/mage-os-lab/discussions).
 - For a mistake in this documentation, open an issue in the [devdocs repository](https://github.com/mage-os/devdocs/issues),
   or fix the page yourself as described in
-  [Contributing to Mage-OS](/docs/{{version}}/how-to-contribute-to-the-magento-2-community).
+  [Contributing to Mage-OS](/docs/{{version}}/contributing-to-mage-os).
 - Report bugs in PHP itself in the [PHP issue tracker](https://github.com/php/php-src/issues).
 
 ## Report a security issue

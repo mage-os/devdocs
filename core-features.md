@@ -58,7 +58,7 @@ customer segments, are not part of Mage-OS either.
 ### Multistore and international
 
 - Several websites, stores and store views in one installation. The
-  [overview](/docs/{{version}}/overview-of-magento-2) explains the hierarchy.
+  [overview](/docs/{{version}}/overview-of-mage-os) explains the hierarchy.
 - Locales per store view, multiple currencies with currency rates (`Magento_Directory`), and tax rates per country and
   region.
 

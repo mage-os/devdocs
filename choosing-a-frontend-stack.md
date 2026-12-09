@@ -116,8 +116,8 @@ For both stacks:
 
 For Luma:
 
-- [Styling Luma themes with LESS](/docs/{{version}}/css-preprocessing)
-- [JavaScript in Luma themes](/docs/{{version}}/javascript-in-magento-2)
+- [Styling Luma themes with LESS](/docs/{{version}}/styling-luma-themes-with-less)
+- [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes)
 - [UI components and Knockout](/docs/{{version}}/ui-components)
 
 For Hyvä:
