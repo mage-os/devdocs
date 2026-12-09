@@ -70,10 +70,16 @@ Turn them on again before you test performance: `bin/magento cache:enable layout
 | The constructor of a class that has plugins, or the public methods of a class that is injected as a proxy | `rm -rf generated/code/Vendor/Module`, then `bin/magento cache:flush` |
 | A template (`.phtml`) | `bin/magento cache:clean block_html full_page`, if these caches are on |
 | A translation CSV file | `bin/magento cache:clean translate layout full_page` |
+| Hyvä: Tailwind classes in a template or layout file | `npm run build` in the theme's `web/tailwind` directory, or keep `npm run watch` running there |
+| Luma: a LESS file | `rm -rf pub/static/frontend/Vendor/theme var/view_preprocessed/pub/static/frontend/Vendor/theme` |
+| Luma: a JavaScript file in `view/frontend/web/` | Nothing. Reload with the browser cache disabled |
 
 [Plugins](/docs/{{version}}/plugins) explains why plugins need more than `cache:flush`. The full table, with the
 narrower cache types and the frontend builds, is on
 [Development workflows](/docs/{{version}}/recommended-development-workflows#content-what-to-run-after-a-change).
+The frontend itself is covered in [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started),
+[Styling Luma themes with LESS](/docs/{{version}}/styling-luma-themes-with-less) and
+[JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes).
 
 Other commands you'll use often:
 
@@ -86,12 +92,19 @@ bin/magento cron:run                     # run due cron jobs once
 bin/magento list                         # show every command
 ```
 
+Mage-OS also ships n98-magerun2 as `vendor/bin/n98-magerun2`, with commands such as `sys:info`, `dev:console` and
+`config:env:set`; see
+[Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules#content-n98magerun2-dist).
+[The project in Git](/docs/{{version}}/recommended-development-workflows#content-the-project-in-git) lists what to
+commit and what to leave out.
+
 ## Debug
 
 - **Logs** are in `var/log/`: `system.log` gets messages from `info` level up, `exception.log` the logged
   exceptions, and `debug.log` every message including the `debug` level. In developer mode, an uncaught exception
   is shown in the browser but not written to `exception.log`. In default and production mode, the error page shows
-  a report number instead; the report is in `var/report/<number>` and the exception in `exception.log`.
+  a report number instead; the report is in `var/report/<number>` and the exception in `exception.log`. See
+  [Logging](/docs/{{version}}/logging).
 - **Template hints** show the template and block class of every block on the storefront. They appear after the
   configuration and page caches are cleaned:
 
@@ -115,7 +128,11 @@ bin/magento list                         # show every command
   bin/magento dev:di:info "Magento\Catalog\Api\ProductRepositoryInterface"
   ```
 
-- **Xdebug** works as in any PHP application. Run it only when you need it: it slows Mage-OS down a lot.
+- **Xdebug** slows Mage-OS down a lot, so Docker setups such as Warden run it in a separate PHP container that only
+  gets the requests you debug.
+  [Development workflows](/docs/{{version}}/recommended-development-workflows#content-debug) shows the setup.
+- **XSD validation in the IDE.** `bin/magento dev:urn-catalog:generate --ide=phpstorm .idea/misc.xml` maps the
+  `urn:magento:` schema locations to the XSD files, so PhpStorm validates and completes XML files.
 
 ## Build a first module
 
@@ -269,6 +286,10 @@ Enable the module and open `https://<your store>/hello`:
 bin/magento module:enable Vendor_Module
 bin/magento setup:upgrade
 ```
+
+The page shows "Welcome to Default Store View.", or the name of your store view if you renamed it. Check the module
+against the coding standard as described in [Coding standards](/docs/{{version}}/coding-standards) and
+[Static testing](/docs/{{version}}/static-testing).
 
 [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates),
 [routes.xml](/docs/{{version}}/routes_xml) and
