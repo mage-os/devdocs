@@ -20,6 +20,10 @@ A service contract has three kinds of interfaces, each marked `@api`:
 | Repository interface | `Api/` | Load, save, delete and search entities | `Magento\Customer\Api\CustomerRepositoryInterface` |
 | Management interface | `Api/` | Business operations that aren't simple saving and loading | `Magento\Quote\Api\CartManagementInterface` |
 
+Some core modules split a repository into one interface per operation, each with a single `execute()` method, for
+example `Magento\InventoryApi\Api\SourceItemsSaveInterface` of the `Magento_Inventory*` modules. They follow the same
+rules.
+
 Every interface needs an implementation and a `<preference>` in `etc/di.xml` that maps the interface to it. Matching
 namespaces or file names are not enough: without the preference, PHP fails with `Cannot instantiate interface`.
 
@@ -204,6 +208,10 @@ class ItemRepository implements ItemRepositoryInterface
 
 `ItemFactory`, `CollectionFactory` and `SearchResultsInterfaceFactory` don't need files: Mage-OS generates them.
 
+`ItemResource::save()` and `delete()` take a `Magento\Framework\Model\AbstractModel`, not an `ItemInterface`. The
+repository works because the preference in `etc/di.xml` makes every `ItemInterface` an `Item` model. Static analysis
+reports the call, and any other implementation of the interface fails with a `TypeError`.
+
 `Model/ItemManagement.php` uses the repository, not the resource model, so plugins on the repository run for it
 too:
 
@@ -290,6 +298,9 @@ class ActiveItemProvider
 }
 ```
 
+To create an item, inject `Vendor\Module\Api\Data\ItemInterfaceFactory`, call `create()`, set the fields and pass the
+object to `ItemRepositoryInterface::save()`. Code outside the module doesn't use the model's `ItemFactory`.
+
 Core entities work the same way, for example with `Magento\Catalog\Api\ProductRepositoryInterface`,
 `Magento\Customer\Api\CustomerRepositoryInterface` and `Magento\Sales\Api\OrderRepositoryInterface`.
 [Database access and ORM](/docs/{{version}}/database-access-and-orm) covers filter groups, condition types and
@@ -302,8 +313,10 @@ You extend service contracts of other modules without replacing them:
 - **Plugins** on the interface run for its implementation, for example
   `<type name="Magento\Catalog\Api\ProductRepositoryInterface">` with a `<plugin>` in `di.xml`. See
   [Plugins](/docs/{{version}}/plugins).
-- **Extension attributes** add fields to a data interface. See
-  [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml).
+- **Extension attributes** add fields to a data interface. The interface must extend `ExtensibleDataInterface` and
+  have `getExtensionAttributes()` and `setExtensionAttributes()`;
+  [Add extension attributes](/docs/{{version}}/data-interfaces-and-models#content-add-extension-attributes) shows the
+  changes for `ItemInterface`. See [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml).
 - **Preferences** replace the implementation. Use them as a last resort: only one module can replace a type.
 
 ## Rules
@@ -314,8 +327,13 @@ You extend service contracts of other modules without replacing them:
 - Write a complete docblock for every method: `@param`, `@return` and `@throws`, with fully qualified class names
   and typed arrays such as `\Vendor\Module\Api\Data\ItemInterface[]`. The web API reads the types from these
   docblocks.
-- Signal errors with the exceptions from `Magento\Framework\Exception`, such as `NoSuchEntityException`. The web
-  API turns them into error responses.
+- Signal errors with the exceptions from `Magento\Framework\Exception`: `InputException` for invalid input,
+  `NoSuchEntityException` for an ID that doesn't exist, `CouldNotSaveException` and `CouldNotDeleteException` when
+  storing fails. The resource model throws `AlreadyExistsException` when a save breaks a unique key. The web API turns
+  these exceptions into error responses.
+- Other modules go through the repository. Inside your own module, bulk reads and writes, such as an import, can use
+  the collection or `ResourceConnection` instead; [Database access and ORM](/docs/{{version}}/database-access-and-orm)
+  says which level fits.
 
 To publish a method over REST or SOAP, map a URL to it in `etc/webapi.xml`. For `getList()`, also declare a typed
 results interface that extends `SearchResultsInterface` and documents `getItems()` with the item type, as
