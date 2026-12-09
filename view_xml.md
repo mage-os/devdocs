@@ -23,6 +23,13 @@ After changing image sizes, also run `bin/magento catalog:images:resize`.
   both to change an image. Your theme's file therefore only needs the entries you change.
 - Schema: `urn:magento:framework:Config/etc/view.xsd`.
 
+> **Note**
+> Hyvä themes read `view.xml` the same way, but they don't inherit from Luma. The Hyvä default theme
+> (`hyva-themes/magento2-default-theme`) ships its own `etc/view.xml` with the `Magento_Catalog` image ids and its own
+> `gallery` variables (`loop`, `caption`, `pager`, `pagerdir`, `nav` and `maxthumbs`), which its gallery template reads.
+> The Luma `gallery`, `magnifier` and `breakpoints` values of the example below don't apply to it; start a Hyvä child
+> theme's `view.xml` from the Hyvä file.
+
 ## Example
 
 A child theme of Luma that enlarges two product images, changes the gallery navigation and adds a variable for its own
@@ -199,6 +206,15 @@ The command creates every
 skips images that are hidden on the product page.
 `--async` only queues the work; the consumer `media.storage.catalog.image.resize` does the resizing
 (`bin/magento queue:consumers:start media.storage.catalog.image.resize`).
+
+The resized files are stored in `pub/media/catalog/product/cache/`, in one subdirectory per combination of image
+settings, named after a hash of the settings. Every image id with its own settings adds a copy of every product image.
+Files for old sizes stay there after a change: **System > Cache Management > Flush Catalog Images Cache** deletes the
+whole directory, and `catalog:images:resize` then creates the current sizes again.
+
+Products without an image show a placeholder. Upload one per image role under **Stores > Configuration > Catalog >
+Catalog > Product Image Placeholders** (`catalog/placeholder/<role>_placeholder`); without it, Mage-OS uses
+`Magento_Catalog::images/product/placeholder/<role>.jpg` from the theme.
 
 ## Related pages
 
