@@ -86,10 +86,11 @@ from `env.php`. Keep the mode in `env.php` only.
 ## Settings in env.php
 
 `bin/magento setup:install` writes `app/etc/env.php`. Change it afterwards with `bin/magento setup:config:set` and the
-other commands in the table instead of editing it, because the commands check what you enter. `setup:config:set` asks
-before it overwrites an existing value; `-n` answers yes, which scripts need. It tests the database, cache and RabbitMQ
-connections before it saves them, and stops with "Parameter validation failed" if one fails. Every run prints "We saved
-default values for these options: ..." with a list of options you didn't use; the message is harmless.
+other commands in the table instead of editing it, because the commands check what you enter. Before
+`setup:config:set` changes an existing value, it asks, for example,
+"Overwrite the existing configuration for backend-frontname?[Y/n]"; `-n` answers yes. It tests the database, cache and
+RabbitMQ connections before it saves them, and stops with "Parameter validation failed" if one fails. Every run prints
+"We saved default values for these options: ..." with a list of options you didn't use; the message is harmless.
 
 | Section | Holds | Written by |
 |---------|-------|------------|
@@ -99,8 +100,8 @@ default values for these options: ..." with a list of options you didn't use; th
 | `resource` | The connection the setup uses | `setup:install` |
 | `cache` | Storage of the cache and page cache, `id_prefix`, `graphql/id_salt`, `allow_parallel_generation` | `--cache-backend`, `--cache-backend-valkey-*` or `-redis-*`, `--page-cache`, `--page-cache-valkey-*` or `-redis-*`, `--cache-id-prefix`, `--page-cache-id-prefix`, `--allow-parallel-generation`, `--id_salt` |
 | `session` | Session storage | `--session-save`, `--session-save-redis-*` |
-| `queue` | RabbitMQ connection, default queue connection, consumer behaviour | `--amqp-*`, `--queue-default-connection` (`db` or `amqp`), `--consumers-wait-for-messages` |
-| `lock` | Where Mage-OS keeps locks, for example for cron and indexers | `--lock-provider` (`db`, `cache`, `file` or `zookeeper`), `--lock-db-prefix`, `--lock-file-path`, `--lock-zookeeper-*` |
+| `queue` | RabbitMQ connection, default queue connection, consumer behavior | `--amqp-*`, `--queue-default-connection` (`db` or `amqp`), `--consumers-wait-for-messages` |
+| `lock` | Where Mage-OS keeps locks, for example for cron jobs and the configuration cache | `--lock-provider` (`db`, `cache`, `file` or `zookeeper`), `--lock-db-prefix`, `--lock-file-path`, `--lock-zookeeper-*` |
 | `MAGE_MODE` | The [deploy mode](#content-deploy-modes) | `deploy:mode:set` |
 | `http_cache_hosts` | The Varnish servers that receive purge requests | `--http-cache-hosts=host:port,host:port` |
 | `system` | Settings locked for this environment | `config:set --lock-env`; see [Lock a setting](#content-lock-a-setting-in-a-file) |
@@ -127,8 +128,8 @@ bin/magento info:adminuri
 Admin URI: /shopadmin
 ```
 
-The new path works on the next request; the old one returns 404. The other connections follow the same pattern, for
-example `--lock-provider=db --lock-db-prefix=shop_` writes:
+The new path works on the next request; the old one returns 404. The other options work the same way, for example
+`--lock-provider=db --lock-db-prefix=shop_` writes:
 
 ```php
 'lock' => [
@@ -194,10 +195,10 @@ under `db` is ignored, even when its host can't be reached. To scale the databas
 
 ### Encryption key
 
-`crypt/key` encrypts passwords and API credentials in the configuration and other sensitive data. `setup:install`
-generates it. The value can hold several keys, separated by line breaks: Mage-OS encrypts with the last one and
-decrypts with the key that encrypted the value. Back up `env.php` of every environment; without its key, the encrypted
-values can't be read.
+`crypt/key` encrypts sensitive data, such as the passwords and API keys of payment and shipping methods in the
+configuration. `setup:install` generates it. The value can hold several keys, separated by line breaks: Mage-OS
+encrypts with the last one and decrypts with the key that encrypted the value. Back up `env.php` of every environment;
+without its key, the encrypted values can't be read.
 
 `setup:config:set --key` replaces the key without keeping the old one. On the test store, a value encrypted before
 the change was decrypted as an empty string afterwards. To change the key of an installed store, use
@@ -296,7 +297,7 @@ a value becomes read-only in the Admin. Export `scopes` and `themes`, and lock s
 ### Import with app:config:import
 
 When a deployment brings a changed `config.php`, or someone edited the `system` section of `env.php`, write the files
-to the database:
+to the database. On the test store, a store view renamed to "English" in `config.php` gave:
 
 ```bash
 bin/magento app:config:status
