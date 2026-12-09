@@ -23,20 +23,32 @@ code is licensed under OSL 3.0 and AFL 3.0, like Magento Open Source.
 
 ## Compatibility with Magento 2 code
 
-Mage-OS keeps the Magento code base, so your code and your extensions don't change:
+Mage-OS keeps the Magento code base, so your code and your extensions work without changes in most cases.
+[Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers) lists what behaves differently, such
+as the upstream modules that Mage-OS doesn't install.
+
 
 - PHP namespaces and module names stay the same (`Magento\Catalog\...`, `Magento_Catalog`), and the CLI is still
   `bin/magento`.
 - Packages are published as `mage-os/*` on `https://repo.mage-os.org/`. Each package declares in its `composer.json`
   that it replaces its `magento/*` counterpart. For example, `mage-os/module-catalog` 4.1.0 replaces
-  `magento/module-catalog` 104.0.9, so an extension that requires `magento/module-catalog` installs as usual.
+  `magento/module-catalog` 104.0.9, so an extension that requires `magento/module-catalog` installs as usual. In your
+  own extensions, require the `magento/*` package names, not `mage-os/*`, so they install on both products.
 - Modules that Mage-OS adds use the `MageOS_` prefix, for example `MageOS_RMA`. Name your own modules after your
   vendor, for example `Vendor_Module`.
 - Extensions that need Adobe Commerce-only modules don't work on Mage-OS, just as they don't work on Magento Open
   Source.
 
 To see which version you run, use `bin/magento --version`. It prints the Mage-OS version and the Magento Open Source
-version it is based on.
+version it is based on:
+
+```bash
+bin/magento --version
+```
+
+```text
+Mage-OS CLI 4.1.0 (based on Magento 2.4.9)
+```
 
 ## How releases track upstream
 
@@ -44,8 +56,9 @@ version it is based on.
 - When Adobe publishes a security patch for Magento Open Source, Mage-OS publishes a release that includes it.
 - Only the latest Mage-OS release receives fixes, so keep your store up to date.
 
-[Versions and updates](/docs/{{version}}/versions-and-updates) explains the version numbers and how to upgrade. The
-release notes for every version are on [mage-os.org](https://mage-os.org/product/releases/).
+[Versions and updates](/docs/{{version}}/versions-and-updates) lists every release with its Magento Open Source base,
+and explains the version numbers and how to upgrade. The release notes for every version are on
+[mage-os.org](https://mage-os.org/product/releases/).
 
 ## Websites, stores and store views
 
@@ -77,6 +90,7 @@ For configuration and code at each level, see
 - [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers): what behaves differently from
   Magento Open Source, and the known issues of 4.0.0 and 4.1.0.
 - [Installation guide](/docs/{{version}}/installation-guide): install Mage-OS with Composer.
+- [Basic configuration](/docs/{{version}}/basic-configuration): where configuration is stored and which command sets it.
 - [Migrate a Magento Open Source project to Mage-OS](/docs/{{version}}/migrate-magento-open-source-to-mage-os): move an
   existing Magento project to Mage-OS.
 - [Mage-OS modules](/docs/{{version}}/mage-os-modules): the modules Mage-OS adds, one page each.
