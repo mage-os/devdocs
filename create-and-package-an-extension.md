@@ -10,7 +10,9 @@ keywords: Mage-OS extension, module, composer.json, magento2-module, registratio
 An extension is a module, theme or language package that you install with Composer instead of copying it into the
 project. This page builds a minimal module, `Vendor_Example`, enables it, adds a few features the upgrade-safe way, and
 publishes it as a Composer package that installs on Mage-OS and on Magento Open Source. For controllers, models and
-database tables, continue with [Module development](/docs/{{version}}/module-development).
+database tables, continue with [Module development](/docs/{{version}}/module-development). Themes and language packages
+are packaged the same way, with `ComponentRegistrar::THEME` or `ComponentRegistrar::LANGUAGE` in `registration.php`;
+see [Theme development](/docs/{{version}}/theme-development) and [Internationalization](/docs/{{version}}/i18n).
 
 ## Files of a minimal extension
 
@@ -134,7 +136,11 @@ bin/magento setup:upgrade
 
 A path repository installs the branch that is checked out in your working copy, as version `dev-<branch>`, so the
 require needs the `@dev` flag. `module:enable` adds the module to `app/etc/config.php`. `setup:upgrade` applies its
-database schema and patches. Check the result with `bin/magento module:status Vendor_Example`.
+database schema and patches. Check the result with `bin/magento module:status Vendor_Example`:
+
+```text
+Vendor_Example : Module is enabled
+```
 
 A module that belongs to one project only can live in `app/code/Vendor/Example/` instead. It doesn't need a
 `composer.json`, and you skip the two `composer` commands.
@@ -150,7 +156,9 @@ Never edit files in `vendor/`. Use the extension point that fits the change:
 | Add, move or remove blocks on a page | Layout XML | [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates) |
 | Replace a class everywhere | A preference (last resort) | [di.xml](/docs/{{version}}/di_xml) |
 | Add database tables or columns | Declarative schema | [db_schema.xml](/docs/{{version}}/db_schema_xml) |
+| Set defaults for configuration values | `etc/config.xml` | [Module development](/docs/{{version}}/module-development#content-add-a-configuration-value) |
 | Add Admin settings | `etc/adminhtml/system.xml` | [system.xml](/docs/{{version}}/system_xml) |
+| Protect Admin pages, settings and API routes | `etc/acl.xml` | [acl.xml](/docs/{{version}}/acl_xml) |
 | Run tasks on a schedule | Cron jobs | [Cron jobs](/docs/{{version}}/cron-jobs) |
 | Add a `bin/magento` command | A console command | [CLI commands](/docs/{{version}}/cli-commands) |
 
@@ -230,13 +238,20 @@ class AddFreeShippingLabel
 }
 ```
 
-Mage-OS compiles plugins into the generated interceptor classes, so `cache:flush` alone doesn't pick up a new plugin.
-After you add, change or remove a plugin declaration, delete the generated code and flush the cache:
+The sample changes the name wherever the storefront reads it, including the name that is copied into the cart item
+when a customer adds the product to the cart, and from there into the order. `getName()` is also called many times per
+page. Use the sample to try out plugins, not as a pattern for a shop.
+
+Mage-OS compiles plugins into the generated interceptor classes (module `Creatuity_Interception`), so `cache:flush`
+alone doesn't pick up a new plugin, unlike in Magento Open Source. In developer mode, after you add, change or remove a
+plugin declaration, delete the generated code and flush the cache:
 
 ```bash
 rm -rf generated/code/* generated/metadata/*
 bin/magento cache:flush
 ```
+
+In production mode, run `bin/magento setup:di:compile` instead.
 
 If no plugin or event fits, a preference in `etc/di.xml` replaces a class or interface implementation everywhere. Only
 one preference per type can win, so two extensions that replace the same class conflict. Implementing an interface
@@ -302,6 +317,10 @@ bin/magento cache:clean config
 bin/magento vendor:example:hello Alice
 ```
 
+```text
+Hello, Alice!
+```
+
 Until you clean the `config` cache, `bin/magento` doesn't know the new command.
 
 [CLI commands](/docs/{{version}}/cli-commands) covers dependencies, options and proxies.
@@ -335,6 +354,10 @@ bin/magento setup:upgrade
 
 `^1.4` allows every `1.x` release from `1.4.0` on, so `composer update vendor/module-example` installs fixes and
 features but never `2.0.0`. `~1.4.0` allows only patch releases of `1.4`.
+
+Run these commands in development. For a shop in production mode, commit `composer.json`, `composer.lock` and
+`app/etc/config.php`, and let the build run `setup:di:compile` and `setup:static-content:deploy`, as described in
+[Module development](/docs/{{version}}/module-development#content-in-production-mode).
 
 ### Use a private Composer repository
 
