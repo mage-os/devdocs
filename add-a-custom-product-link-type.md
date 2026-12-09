@@ -244,20 +244,26 @@ bin/magento setup:upgrade
 
 The REST API already knows the new type: `GET /V1/products/links/types` lists it,
 `POST /V1/products/{sku}/links` adds accessories, and `GET /V1/products/{sku}/links/accessory` returns them. For
-example, add an accessory with this body:
+example, add an accessory with an admin token in `$TOKEN`, as described in
+[REST APIs](/docs/{{version}}/rest-apis#content-get-a-token):
 
-```json
-{
+```bash
+curl -s -X POST "https://app.shop.test/rest/V1/products/MAIN-SKU/links" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
     "items": [
-        {
-            "sku": "MAIN-SKU",
-            "link_type": "accessory",
-            "linked_product_sku": "ACCESSORY-SKU",
-            "position": 1
-        }
+      {
+        "sku": "MAIN-SKU",
+        "link_type": "accessory",
+        "linked_product_sku": "ACCESSORY-SKU",
+        "position": 1
+      }
     ]
-}
+  }'
 ```
+
+The route calls `Magento\Catalog\Api\ProductLinkManagementInterface::setProductLinks()`, which returns `true`.
 
 ## Step 4: Add the accessory grid to the product form
 
@@ -381,7 +387,8 @@ class AccessoryDataProvider extends AbstractDataProvider
 ```
 
 Create the listing, `view/adminhtml/ui_component/accessory_product_listing.xml`. It's a copy of the core
-`related_product_listing.xml` with the names changed:
+`related_product_listing.xml` from `Magento_Catalog` in which `related` is replaced by `accessory` in every name and the
+data provider class is `AccessoryDataProvider` from above. When the core file changes, apply the same changes:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -532,7 +539,9 @@ Cross-Sells" now has an "Accessory Products" fieldset with an "Add Accessory Pro
 ## Step 5: Show accessories on the product page
 
 Load the accessories in a view model, `ViewModel/Accessories.php`. It returns enabled products that are
-visible in the catalog and assigned to the current store, sorted by position:
+visible in the catalog and assigned to the current store, sorted by position. On the storefront,
+`Magento_CatalogInventory` also leaves out products that are out of stock, through a plugin on
+`getProductCollection()`, unless **Display Out of Stock Products** is on:
 
 ```php
 <?php
