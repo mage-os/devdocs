@@ -9,17 +9,26 @@ keywords: Mage-OS widget, CMS widget, widget.xml, BlockInterface, widget directi
 
 A widget is a block with settings that merchants can fill in and place without a developer: in CMS pages and
 blocks, or in page regions through widget instances. Mage-OS ships widgets such as **Catalog Products List**
-(`Magento\CatalogWidget\Block\Product\ProductsList`), and modules can add their own.
+(`Magento\CatalogWidget\Block\Product\ProductsList`) and the FAQ widget of
+[MageOS_Faq](/docs/{{version}}/mage-os-module-faq), and modules can add their own.
 
 ## How widgets are placed
 
 There are three ways to put a widget on a page:
 
 - **In CMS content.** While editing a CMS page or block in Page Builder, the **Insert Widget...** button of an
-  **HTML Code** element inserts a `{{widget}}` directive into the content.
+  **HTML Code** element inserts a `{{widget}}` directive into the content. With `MageOS_PageBuilderWidget`, the
+  **CMS Widget** content type of Page Builder places a widget without HTML; see
+  [Page Builder modules](/docs/{{version}}/mage-os-module-page-builder-widget-and-template-import-export).
 - **As a widget instance.** **Content > Elements > Widgets > Add Widget** places a widget into a container of
-  selected pages (for example all product pages) for a theme and store views, without touching content.
+  selected pages (for example all product pages) for a theme and store views, without touching content. An instance
+  belongs to one theme, so when a store view moves to another theme, for example from Luma to Hyvä, create its
+  instances again for the new theme. Only containers with a `label` in layout XML are offered.
 - **In layout XML.** A developer adds the widget's block class like any other block.
+
+Widget instances are stored in `widget_instance` (with the theme in `theme_id`) and the pages they're placed on in
+`widget_instance_page`. Each placement becomes a layout update in `layout_update`, linked through
+`widget_instance_page_layout` and `layout_link`.
 
 ## Create a widget
 
@@ -68,12 +77,14 @@ text and a style.
   `source_model`. For a Yes/No field, use `select` with `Magento\Config\Model\Config\Source\Yesno`.
 - `is_email_compatible="true"` also offers the widget in the newsletter template and queue editors.
 
-The [widget.xml reference](/docs/{{version}}/widget_xml) lists every element and parameter type.
+The [widget.xml reference](/docs/{{version}}/widget_xml) lists every element and parameter type, including the
+`block` type for a chooser of products, categories or CMS blocks, `<depends>` for fields that appear only for a
+certain value of another field, and the template options per container.
 
 ### The block
 
 The parameters arrive as block data, so the block only has to implement `BlockInterface` and name its default
-template:
+template. `Block/Widget/Notice.php`:
 
 ```php
 <?php
@@ -134,6 +145,10 @@ The editor writes a directive like this one; you can also type it into the HTML 
 
 `type` is the block class and every other attribute becomes block data. The directive renders only if the class
 is declared in a `widget.xml` and implements `BlockInterface`; otherwise it outputs nothing.
+
+CMS pages and blocks process the directives when they render. To render content with directives in your own code,
+pass it through the filter that `Magento\Cms\Model\Template\FilterProvider` returns:
+`$filterProvider->getBlockFilter()->filter($html)`, or `getPageFilter()` for page content.
 
 ## Use a widget in layout XML
 
