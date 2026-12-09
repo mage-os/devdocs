@@ -49,17 +49,31 @@ Mage-OS loads these handles for a storefront page:
 - `default` on every page.
 - The full action name `<route id>_<controller>_<action>`, for example `catalog_product_view` or `cms_index_index`.
 - Page-specific handles, for example `catalog_product_view_type_simple` and `catalog_product_view_id_42` on product
-  pages.
+  pages, `catalog_category_view_type_layered` (anchor categories; `_type_default` for others) and
+  `catalog_category_view_id_<id>` on category pages, and `cms_page_view_id_<identifier>` on CMS pages.
+- A selectable layout update that a merchant chose for the page under **Design > Custom Layout Update**. Mage-OS offers
+  every handle file named `cms_page_view_selectable_<identifier>_<name>.xml`,
+  `catalog_category_view_selectable_<category id>_<name>.xml` or `catalog_product_view_selectable_<sku>_<name>.xml` as
+  an option for that page, category or product.
+
+To see the handles of a request, print `$block->getLayout()->getUpdate()->getHandles()` in a template.
+`bin/magento dev:template-hints:enable` shows the template and block class of every block on the storefront;
+`dev:template-hints:disable` turns the hints off.
 
 The page layout (`1column`, ...) isn't one of these handles: a `layout/1column.xml` file has no effect. To change a page
 layout, add `view/<area>/page_layout/<layout id>.xml`; it merges with the core file of the same name.
 
 Files are merged in module load order, then the theme files from the top parent down to the active theme. An instruction
-that names a block or container that doesn't exist on the page is ignored.
+that names a block or container that doesn't exist on the page is ignored without an error, so check the name when a
+change doesn't show.
+
+Site-wide `<head>` assets usually go into `default_head_blocks.xml`, which `Magento_Theme` uses for the same purpose.
 
 > **Note**
 > Hyvä and Luma themes use the same layout XML, but block and container names can differ between themes. Check the
-> layout files of the theme you build on before you reference a name.
+> layout files of the theme you build on before you reference a name. With a Hyvä theme active, the Hyvä theme module
+> also loads a `hyva_` copy of every handle, such as `hyva_catalog_product_view`, so a module can change Hyvä pages in
+> `hyva_catalog_product_view.xml` without affecting Luma.
 
 ## Example
 
@@ -177,7 +191,7 @@ Child of `body`, `container`, `block`, `referenceBlock`, `referenceContainer` or
 | `aclResource` | no | ACL resource. The block is rendered only if the admin user is allowed it. `acl` is a deprecated alias. |
 | `group` | no | Adds the block to a named group of its parent, for example the `detailed_info` tabs of the product page. |
 | `cacheable` | no | Default `true`. `false` turns off the full page cache for every page that contains the block; avoid it on storefront pages. |
-| `ttl` | no | Integer cache lifetime in seconds, set on the block with `setTtl()`. |
+| `ttl` | no | Cache lifetime in seconds. With Varnish as the full page cache, a block with a `ttl` on a cacheable page is rendered as a separate ESI request that Varnish caches for that time. The built-in cache ignores it. |
 | `output` | no | Only `1`: render the element as a root output element. |
 
 ### container
@@ -206,6 +220,8 @@ Change an element that another file declares. `referenceBlock` contains `argumen
 | `display` | no | `false` hides the element without removing it, so another file can show it again with `display="true"`. Default `true`. |
 | `remove` | no | `true` removes the element and its children. |
 | `template` | no | `referenceBlock` only: replace the template. |
+| `class` | no | `referenceBlock` only: replace the block class. |
+| `group` | no | `referenceBlock` only: add the block to a named group of its parent, as for `block`. |
 | `htmlTag`, `htmlClass`, `htmlId`, `label` | no | `referenceContainer` only: change the wrapping element or the label. |
 
 ### move
