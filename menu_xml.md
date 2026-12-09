@@ -118,3 +118,4 @@ Removing a menu item doesn't block its page: the URL still works for users whose
 - [routes.xml](/docs/{{version}}/routes_xml)
 - [system.xml](/docs/{{version}}/system_xml): settings pages appear under Stores > Configuration, not in `menu.xml`.
 - [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+- [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms): the grid and form a menu entry usually opens

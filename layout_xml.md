@@ -268,4 +268,5 @@ Renders a UI component declared in `view/<area>/ui_component/<name>.xml`, for ex
 - [view.xml](/docs/{{version}}/view_xml)
 - [widget.xml](/docs/{{version}}/widget_xml)
 - [routes.xml](/docs/{{version}}/routes_xml): the route id starts the handle name.
-- [UI components](/docs/{{version}}/ui-components)
+- [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms) for Admin listings and forms
+- [UI components in Luma](/docs/{{version}}/ui-components) for the storefront

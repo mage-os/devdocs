@@ -3,7 +3,7 @@ description: UI components and Knockout in Luma themes - uiComponent, jsLayout, 
 keywords: Mage-OS UI components, Knockout, uiComponent, uiElement, jsLayout, scope binding, imports, exports, links, mixins
 ---
 
-# UI components in Luma and the Admin
+# UI components in Luma
 
 [TOC]
 

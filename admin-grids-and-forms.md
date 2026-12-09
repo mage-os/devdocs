@@ -1522,8 +1522,9 @@ shows without a modifier, or store the value yourself, for example in an observe
 `controller_action_catalog_product_save_entity_after`.
 
 For a field that needs no PHP, a `view/adminhtml/ui_component/product_form.xml` with a `<fieldset>` and `<field>` is
-merged into the core form like the order grid file above. [Create attributes with data
-patches](/docs/{{version}}/create-attributes-with-data-patches) does this for the category form.
+merged into the core form like the order grid file above.
+[Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches) does this for the category
+form.
 
 ## See your changes
 
@@ -1551,7 +1552,7 @@ In production mode, deploy as described in [Deploying to production](/docs/{{ver
 - [db_schema.xml](/docs/{{version}}/db_schema_xml)
 - [Data interfaces and models](/docs/{{version}}/data-interfaces-and-models)
 - [Service contracts](/docs/{{version}}/service-contracts)
-- [UI components and Knockout](/docs/{{version}}/ui-components)
+- [UI components in Luma](/docs/{{version}}/ui-components)
 - [Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher)
 
 ## Frequently asked questions

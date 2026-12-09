@@ -276,8 +276,8 @@ the page renders it:
 </page>
 ```
 
-[UI components](/docs/{{version}}/ui-components) shows the listing, its data source and the `di.xml` that connects
-it to the collection. Forms follow the same pattern with a `<form>` component and a data provider class.
+[Admin grids and forms](/docs/{{version}}/admin-grids-and-forms) builds a complete listing and form for a custom table:
+data source, collection in `di.xml`, mass action, and the save and delete controllers.
 
 > **Note**
 > The grid and form container blocks (`Magento\Backend\Block\Widget\Grid`, `Grid\Container`, `Grid\Extended` and
@@ -292,6 +292,6 @@ After adding or changing Admin XML files, run `bin/magento cache:flush`. New con
 - [acl.xml](/docs/{{version}}/acl_xml)
 - [menu.xml](/docs/{{version}}/menu_xml)
 - [system.xml](/docs/{{version}}/system_xml)
-- [UI components](/docs/{{version}}/ui-components)
+- [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms)
 - [Layout XML](/docs/{{version}}/layout_xml)
 - [Database access and ORM](/docs/{{version}}/database-access-and-orm)

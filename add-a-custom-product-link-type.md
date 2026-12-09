@@ -261,8 +261,10 @@ example, add an accessory with this body:
 
 ## Step 4: Add the accessory grid to the product form
 
-The core modifier `Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Related` builds the "Related
-Products, Up-Sells, and Cross-Sells" section. Extend it to add a fourth fieldset to that section.
+The core modifier `Magento\Catalog\Ui\DataProvider\Product\Form\Modifier\Related` builds the "Related Products,
+Up-Sells, and Cross-Sells" section. Extend it to add a fourth fieldset to that section.
+[Admin grids and forms](/docs/{{version}}/admin-grids-and-forms#content-add-a-field-to-the-product-form) explains
+modifiers and the product form's data scope.
 
 Register the modifier in `etc/adminhtml/di.xml`. The core `related` modifier has sort order 110, so 115 runs
 after it, when the section already exists:

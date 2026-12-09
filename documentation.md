@@ -31,12 +31,13 @@
 - ## Luma
   - [Styling Luma themes with LESS](/docs/{{version}}/styling-luma-themes-with-less)
   - [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes)
-  - [UI components in Luma and the Admin](/docs/{{version}}/ui-components)
+  - [UI components in Luma](/docs/{{version}}/ui-components)
 - ## Backend development
   - [Module development](/docs/{{version}}/module-development)
   - [Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing)
   - [Database access & ORM](/docs/{{version}}/database-access-and-orm)
   - [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+  - [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms)
   - [Cron jobs](/docs/{{version}}/cron-jobs)
   - [CLI commands](/docs/{{version}}/cli-commands)
   - [Events and observers](/docs/{{version}}/events)

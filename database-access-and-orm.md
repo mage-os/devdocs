@@ -548,3 +548,4 @@ class AddDefaultItems implements DataPatchInterface
 - [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)
 - [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
 - [Indexers](/docs/{{version}}/indexers)
+- [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms): a grid and form for an entity like this one

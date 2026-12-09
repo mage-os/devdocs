@@ -95,6 +95,7 @@ The resource ids are referenced in these places:
 | `etc/adminhtml/menu.xml` | Required `resource` attribute of `<add>`. The menu item is hidden without the permission. |
 | `etc/adminhtml/system.xml` | `<resource>` element of a `<section>`. The section is hidden without the permission. |
 | `etc/webapi.xml` | `<resource ref="..."/>` in the `<resources>` of a route. Besides ACL ids, `webapi.xml` accepts `self` and `anonymous`. |
+| UI component grid or form | `<aclResource>` in the `dataSource`. `mui/index/render` checks it before it returns rows; see [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms#content-data-source-and-collection). |
 | Your own code | `Magento\Framework\AuthorizationInterface::isAllowed('Vendor_Module::items_delete')`. |
 
 An admin controller:

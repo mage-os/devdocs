@@ -229,8 +229,10 @@ class AddCategoryAttribute implements DataPatchInterface, PatchRevertableInterfa
 }
 ```
 
-`view/adminhtml/ui_component/category_form.xml` adds the field to the **Content** section of the form. The name of the
-`<fieldset>` is the section: `general`, `content`, `display_settings`, `search_engine_optimization` and so on, as in
+`view/adminhtml/ui_component/category_form.xml` adds the field to the **Content** section of the form. Merging a
+`ui_component` file into a core form, and modifiers, are explained in
+[Admin grids and forms](/docs/{{version}}/admin-grids-and-forms#content-add-a-field-to-the-product-form). The name of
+the `<fieldset>` is the section: `general`, `content`, `display_settings`, `search_engine_optimization` and so on, as in
 `Magento_Catalog`'s own `category_form.xml`:
 
 ```xml

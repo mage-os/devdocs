@@ -187,3 +187,4 @@ example.
 - [webapi.xml](/docs/{{version}}/webapi_xml) for REST and SOAP routes
 - [Module development](/docs/{{version}}/module-development)
 - [Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing)
+- [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms) for Admin controllers with a grid and a form
