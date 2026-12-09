@@ -28,15 +28,18 @@ when a customer places an order. `Magento\Framework\DataObject\Copy` reads the m
 
 ## Example
 
-A module stores a delivery note in a `delivery_note` column on both the `quote` and the `sales_order` table (declared in
-[db_schema.xml](/docs/{{version}}/db_schema_xml)). It also maps customer data for an ERP export. `etc/fieldset.xml`:
+A module stores a delivery note in a `delivery_note` column on both the `quote` and the `sales_order` table, declared
+as in [Add a column to a core table](/docs/{{version}}/db_schema_xml#content-add-a-column-to-a-core-table). How a value
+gets onto the quote during checkout is shown in
+[Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout#content-accept-and-store-the-value). The
+module also maps customer data for an ERP export. `etc/fieldset.xml`:
 
 ```xml
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
         xsi:noNamespaceSchemaLocation="urn:magento:framework:DataObject/etc/fieldset.xsd">
     <scope id="global">
-        <fieldset id="sales_convert_quote">
+        <fieldset id="vendor_module_quote_to_order">
             <field name="delivery_note">
                 <aspect name="to_order"/>
             </field>
@@ -56,10 +59,11 @@ A module stores a delivery note in a `delivery_note` column on both the `quote` 
 </config>
 ```
 
-- The first fieldset adds `delivery_note` to the core quote-to-order fieldset. On its own, it doesn't reach the order:
-  `Magento\Quote\Model\Quote\Address\ToOrder::convert()` copies the fieldset onto a temporary order, and
+- The first fieldset lists the field to copy from the quote to the order. Adding `delivery_note` to the core
+  fieldset `sales_convert_quote` instead wouldn't be enough:
+  `Magento\Quote\Model\Quote\Address\ToOrder::convert()` copies that fieldset onto a temporary order, and
   `Magento\Quote\Model\QuoteManagement::submitQuote()` then takes over only the fields that `OrderInterface` has getters
-  for. Copy the fieldset again onto the order that is saved, as shown below.
+  for. The module copies its own fieldset onto the order that is saved, as shown below.
 - The second fieldset is your own. The code that uses it is shown in
   [Copy data in your own code](#content-copy-data-in-your-own-code).
 
@@ -100,7 +104,7 @@ class CopyQuoteFieldsToOrder implements ObserverInterface
     {
         $event = $observer->getEvent();
         $this->objectCopyService->copyFieldsetToTarget(
-            'sales_convert_quote',
+            'vendor_module_quote_to_order',
             'to_order',
             $event->getData('quote'),
             $event->getData('order')
@@ -109,9 +113,12 @@ class CopyQuoteFieldsToOrder implements ObserverInterface
 }
 ```
 
-The core fields of
-`sales_convert_quote` are copied a second time with the same values from the same quote; only `delivery_note` is new on
-the saved order.
+Only `delivery_note` is copied; the core fields of the order are left as `submitQuote()` set them.
+
+The order grid in the Admin doesn't read `sales_order` but `sales_order_grid`, which Mage-OS fills from the columns
+listed in the `columns` argument of the virtual type `Magento\Sales\Model\ResourceModel\Order\Grid` (`di.xml` of
+`Magento_Sales`). A copied column appears in the grid only if you add it to `sales_order_grid`, to that argument and to
+the `sales_order_grid` UI component.
 
 ## Reference
 
