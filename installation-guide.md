@@ -130,7 +130,7 @@ What the options do:
 | `--cache-backend`, `--page-cache` | `valkey` or `redis`, with the matching `--cache-backend-valkey-*` and `--page-cache-valkey-*` (or `-redis-*`) options. Leave them out to keep the cache in files. |
 | `--session-save=redis` | Sessions in Valkey or Redis. Leave it out to store sessions in files. |
 | `--backend-frontname` | The Admin path. Without it, `setup:install` generates a random one. |
-| `--admin-*` | The first Admin user. Without these options, no Admin user is created. |
+| `--admin-*` | The first Admin user. Without these options, no Admin user is created; add one later with `bin/magento admin:user:create`. |
 
 > **Warning**
 > Don't use `--session-save=valkey`. In Mage-OS 4.0.0 and 4.1.0, it ignores the `--session-save-valkey-*` options and
@@ -179,26 +179,27 @@ settings, the store uses `en_US`, `America/Los_Angeles` and US dollars.
 bin/magento install
 ```
 
-The wizard needs a terminal: it doesn't work in scripts or with `warden env exec -T`. It shows a step counter and asks
-for:
+Run it in a terminal, for example in `warden shell`. Without a terminal, as in a script or with
+`warden env exec -T`, it takes the default answers, fails to connect to a database on `localhost`, and keeps asking
+again. The wizard shows its progress as "[Step 3/21] Database Configuration" and asks for:
 
 1. **Environment**: development or production. Development sets developer mode and offers to turn off 2FA at the end.
-2. **Database**: host, name, user, password and table prefix. If the database doesn't exist, the wizard tries to create
-   it.
+2. **Database**: host, name, user, password and table prefix. If it can't connect, it tries to create the database.
 3. **Admin account**: name, email, user name and password.
 4. **Store**: store URL, language, time zone, currency and URL rewrites.
 5. **Admin path**: the Admin URL path. It warns if you keep `admin`.
-6. **Search engine**: it looks for OpenSearch or Elasticsearch on `localhost`, `127.0.0.1`, `opensearch` and
-   `elasticsearch` (port 9200) and offers what it finds, then asks for an index prefix and HTTP authentication.
-7. **Redis**: if it finds Redis on `localhost`, `127.0.0.1` or `redis` (port 6379), it offers Redis for the sessions,
+6. **Search engine**: it looks for OpenSearch or Elasticsearch on port 9200 of `localhost`, `127.0.0.1`,
+   `opensearch` and `elasticsearch` and offers what it finds, then asks for an index prefix and HTTP authentication.
+7. **Redis**: if it finds Redis on port 6379 of `localhost`, `127.0.0.1` or `redis`, it offers Redis for the sessions,
    the cache and the page cache (databases 0, 1 and 2). There is no Valkey option; use `setup:install` for Valkey.
-8. **RabbitMQ**: it looks on `localhost`, `127.0.0.1` and `rabbitmq` (port 5672) and offers the default `guest`
-   account, or asks for the connection.
-9. **Logging**, **sample data** and **theme**: Hyvä or Luma.
+8. **RabbitMQ**: it looks on port 5672 of `localhost`, `127.0.0.1` and `rabbitmq` and offers the `guest` account, or
+   asks for host, port, user, password and virtual host.
+9. **Logging**, **sample data** and **theme**: Hyvä, which asks for your Hyvä credentials, or Luma.
 
-After a summary, it checks the file permissions, installs the theme, runs `setup:install`, and connects Redis and
-RabbitMQ. Then it offers to install the cron jobs and to configure SMTP, sets the deploy mode, applies the theme,
-switches the indexers to "Update by Schedule" and, in development, extends the Admin session to 7 days.
+After a summary, it checks that it can write to the project, installs the theme with Composer, asks once more, and
+runs `setup:install`. Then it connects Redis and RabbitMQ, offers to install the cron jobs and to configure SMTP, sets
+the deploy mode, applies the theme, switches the indexers to "Update by Schedule" and, in development, extends the
+Admin session to 7 days. At the end, it prints the storefront and Admin URLs.
 
 > **Warning**
 > The wizard runs `setup:install` with `--cleanup-database`: it drops all tables in the database you enter.
@@ -210,13 +211,15 @@ If you cancel or the installation fails, the wizard saves your answers without t
 Known issues of the wizard in Mage-OS 4.0.0 and 4.1.0:
 
 - **Hyvä** ([mage-os/mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)): the wizard writes
-  the Hyvä project key as the Composer user name, so `composer require hyva-themes/magento2-default-theme` fails with an
-  authentication error. The installation continues with Luma. Install Hyvä afterwards with the
-  [Composer instructions from Hyvä](https://docs.hyva.io/hyva-themes/getting-started/index.html#installing-hyva-theme-with-composer).
+  the Hyvä project key as the Composer user name in `auth.json`, so
+  `composer require hyva-themes/magento2-default-theme` fails with "Authentication Error". The wizard then asks
+  "Hyva installation failed. Continue without Hyva theme?" and installs with Luma. Install Hyvä afterwards with the
+  [Composer instructions from Hyvä](https://docs.hyva.io/hyva-themes/getting-started/index.html#installing-hyva-theme-with-composer):
+  their `composer config` commands replace the entries the wizard wrote.
 - **Search engine and 2FA** ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)):
-  the wizard offers Elasticsearch 7, which `setup:install` rejects; choose OpenSearch. Its "Disable Two-Factor
-  Authentication" step fails with "Could not disable 2FA automatically". Turn 2FA off as shown in "Turn off 2FA on a
-  development machine" below.
+  if it finds no search engine, the wizard offers Elasticsearch 7, which `setup:install` rejects; choose OpenSearch.
+  Its step that turns off 2FA prints "Could not disable 2FA automatically" and suggests a command that fails as well.
+  2FA stays on; turn it off as shown in "Turn off 2FA on a development machine" below.
 
 ## Set file ownership and permissions
 
@@ -280,7 +283,8 @@ runs in default mode; `bin/magento deploy:mode:show` prints the mode.
 Two-factor authentication (2FA) is on. At the first sign-in, the Admin shows "You need to configure Two-Factor
 Authorization in order to proceed to your store's admin area" and emails the Admin user a link with the subject
 "2FA configuration required for Main Website Store". The link opens a page where you choose the providers: Google
-Authenticator, U2F (YubiKey and others) or Passkey. From then on, every sign-in asks for the second factor.
+Authenticator, U2F (YubiKey and others) or Passkey. From then on, every sign-in asks for the second factor. With
+Warden, the email arrives in Mailpit at `https://webmail.warden.test/`.
 
 Without working email, set the authenticator secret on the command line. Use a random Base32 secret and add it to
 your authenticator app as a time-based key:
@@ -328,8 +332,9 @@ bin/magento setup:upgrade
 
 [Warden](https://docs.warden.dev/) runs Mage-OS in Docker containers on Linux and macOS, with MariaDB, OpenSearch,
 Valkey or Redis, RabbitMQ, Varnish and a trusted HTTPS certificate.
-[Install Warden](https://docs.warden.dev/installing.html) and start its global services with `warden svc up`. The commands below use `warden env exec -T php-fpm`, so they also
-work in scripts and for AI agents; `warden shell` opens an interactive shell in the same container.
+[Install Warden](https://docs.warden.dev/installing.html) and start its global services with `warden svc up`. The
+commands below use `warden env exec -T php-fpm`, so they also work in scripts and for AI agents; `warden shell` opens
+an interactive shell in the same container.
 
 Create the environment in an empty project directory:
 
@@ -394,12 +399,18 @@ warden env exec -T php-fpm bin/magento setup:install \
     --amqp-user=guest \
     --amqp-password=guest \
     --http-cache-hosts=varnish:80 \
-    --backend-frontname=shopadmin \
-    --admin-firstname=Local \
-    --admin-lastname=Admin \
-    --admin-email=admin@example.com \
+    --backend-frontname=shopadmin
+```
+
+This command has no `--admin-*` options. Create the Admin user afterwards; the same command adds more users later:
+
+```bash
+warden env exec -T php-fpm bin/magento admin:user:create \
     --admin-user=localadmin \
-    --admin-password='CHANGE_ME_TOO'
+    --admin-password='CHANGE_ME_TOO' \
+    --admin-email=admin@example.com \
+    --admin-firstname=Local \
+    --admin-lastname=Admin
 ```
 
 With Redis instead of Valkey, use `redis` as the host and the `--cache-backend=redis` options described in "Install
