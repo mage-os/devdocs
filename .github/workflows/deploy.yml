@@ -45,7 +45,7 @@ jobs:
           # cache:clear drops the cached pages and llms.txt; the route and config caches stay.
           ssh deploy 'bash -se' <<'EOF'
           cd /var/www/share/devdocs.mage-os.org/current
-          ./bin/checkout_latest_docs.sh
+          bash bin/checkout_latest_docs.sh
           php8.1 artisan cache:clear
           php8.1 artisan sitemap:generate
           EOF
