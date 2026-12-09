@@ -545,8 +545,8 @@ generated for `Report`, I added a second plugin to `di.xml`:
 | `rm -rf generated/code/* generated/metadata/*`, `cache:flush` | `... [first] [second]` |
 
 Deleting only the interceptors regenerates them from the old plugin lists, and deleting only the lists leaves the old
-interceptors in place. `dev:di:info` listed both plugins in every step. The first plugin on a class can work with
-`cache:flush` alone if nothing was generated for it yet, so a missing plugin may only show up later.
+interceptors in place. `dev:di:info` listed both plugins in every step. This applies to the first plugin on a class
+too: in a second test, a plugin on a class with no generated interceptor didn't run after `cache:flush` alone either.
 
 A generated interceptor also copies the constructor of its class. After a parameter was added to the constructor of
 `Report`, whose interceptor already existed, the new argument in `di.xml` was silently ignored and the parameter kept

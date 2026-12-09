@@ -70,7 +70,7 @@ Turn them on again before you test performance: `bin/magento cache:enable layout
 | Added, changed or removed a plugin | `rm -rf generated/code/* generated/metadata/*`, then `bin/magento cache:flush` |
 | The constructor of a class that has plugins, or the public methods of a class that is injected as a proxy | `rm -rf generated/code/Vendor/Module`, then `bin/magento cache:flush` |
 | A template (`.phtml`) | `bin/magento cache:clean block_html full_page`, if these caches are on |
-| A translation CSV file | `bin/magento cache:clean translate full_page` |
+| A translation CSV file | `bin/magento cache:clean translate layout full_page` |
 
 Plugins need more than `cache:flush` because Mage-OS compiles the plugin calls into the generated interceptor classes
 and keeps its plugin list in `generated/metadata/`. Until you delete both, the old plugins keep running.
@@ -366,6 +366,6 @@ Configuration**. To build a theme on Hyvä instead of Luma, and to override temp
 - [Theme development](/docs/{{version}}/theme-development)
 - [CLI commands](/docs/{{version}}/cli-commands)
 - [Service contracts](/docs/{{version}}/service-contracts)
-- [Recommended development workflows](/docs/{{version}}/recommended-development-workflows)
+- [Development workflows](/docs/{{version}}/recommended-development-workflows)
 - [Unit testing](/docs/{{version}}/unit-testing)
 - [Glossary of terms](/docs/{{version}}/glossary-of-terms)

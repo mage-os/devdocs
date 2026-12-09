@@ -23,7 +23,7 @@ These are the cache types in Mage-OS 4.1.0. Use the id with the `bin/magento cac
 | `collections` | Collections Data | Collection data |
 | `reflection` | Reflection Data | API interfaces reflection data |
 | `db_ddl` | Database DDL operations | Results of DDL queries, such as describing tables or indexes |
-| `compiled_config` | Compiled Config | Compilation configuration |
+| `compiled_config` | Compiled Config | Compiled configuration, such as the list of controller classes, the observers from `events.xml` and the plugin list |
 | `eav` | EAV types and attributes | Entity types and attributes |
 | `customer_notification` | Customer Notification | Customer notifications |
 | `config_integration` | Integrations Configuration | Integration configuration |
