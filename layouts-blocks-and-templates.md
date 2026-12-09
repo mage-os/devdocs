@@ -9,8 +9,7 @@ keywords: Mage-OS layout XML, layout handle, container, block, template, phtml, 
 
 Every storefront page is assembled from layout XML. The layout places containers and blocks on the page,
 blocks render `.phtml` templates, and view models give templates their data. This works the same in Luma and Hyvä
-themes; only the markup and JavaScript inside the templates differ (see
-[Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack)).
+themes; the last section of this page says what differs.
 
 ## Layout files and handles
 
@@ -25,7 +24,9 @@ with that name from all modules and the active theme chain:
 | `<route>_<controller>_<action>` | the page of that controller action, for example `checkout_cart_index` |
 
 A module keeps its layout files in `view/frontend/layout/`; a theme keeps them in `<Vendor_Module>/layout/`.
-Each file is a `<page>` element validated by `page_configuration.xsd`:
+Each file is a `<page>` element validated by `page_configuration.xsd`. This is
+`view/frontend/layout/vendor_module_story_index.xml`, for the page of the controller
+`Vendor\Module\Controller\Story\Index` with the route ID `vendor_module`:
 
 ```xml
 <?xml version="1.0"?>
@@ -42,7 +43,9 @@ Each file is a `<page>` element validated by `page_configuration.xsd`:
 ```
 
 The optional `layout` attribute sets the page layout (columns). `<head>` adds assets and meta data, `<body>`
-changes the page structure. The [Layout XML](/docs/{{version}}/layout_xml) page lists every instruction.
+changes the page structure. The [Layout XML](/docs/{{version}}/layout_xml) page lists every instruction, the page
+layouts and where they're defined, the page-specific handles such as `catalog_product_view_id_<id>`, and
+`<update handle="..."/>`.
 
 ## Containers and blocks
 
@@ -55,7 +58,7 @@ The body of a page is a tree of two element types:
   `Magento\Framework\View\Element\Template`. Examples: `logo`, `breadcrumbs`.
 
 You add new elements with `<block>` and `<container>`, and change existing ones with `<referenceBlock>` and
-`<referenceContainer>`:
+`<referenceContainer>`. `view/frontend/layout/default.xml`, which applies to every page:
 
 ```xml
 <?xml version="1.0"?>
@@ -108,6 +111,22 @@ Escape every value you print, using the method that matches the context:
 Mark output that is already safe HTML (for example a rendered child block) with `/* @noEscape */` so the coding
 standard knows it is intentional. Translate texts with `__('Text')`.
 
+### Child blocks
+
+A container renders its children by itself; a block doesn't. When layout XML puts a `<block>` inside another
+`<block>`, the parent's template decides where the child appears:
+
+- `$block->getChildHtml('alias')` renders one child. The alias is the child's `as` attribute, or its name if it has
+  none.
+- `$block->getChildHtml()` without an argument renders all children in their layout order.
+- `$block->getChildBlock('alias')` returns the child block object, and `getChildNames()` the names of all children.
+
+A child that the parent's template never asks for isn't rendered. To render a list of blocks without a template of
+your own, use the block class `Magento\Framework\View\Element\Text\ListText`, which outputs all its children.
+
+To find the block and template behind a part of a page, turn on the template hints described in
+[Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development#content-debug).
+
 ## View models
 
 Templates should not contain logic, and you rarely need your own block class. Put the logic in a view model
@@ -118,7 +137,7 @@ survive upgrades and are easy to test. Hyvä templates use view models the same 
 
 ### Example: newest products on the home page
 
-The view model loads the newest enabled, visible products of the current store:
+`ViewModel/NewProducts.php` loads the newest enabled, visible products of the current store:
 
 ```php
 <?php
