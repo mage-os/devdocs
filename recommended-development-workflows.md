@@ -299,7 +299,7 @@ one.
 **Error page.** In developer mode, an uncaught exception shows the Ignition error page with the stack trace, from the
 bundled module `Swissup_Ignition`. The exception isn't written to `var/log/exception.log`. A controller that threw a
 `RuntimeException` answered with HTTP 500 and the header `X-Ignition-Error-Page: 1`. See
-[Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules#content-swissup_ignition).
+[Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules#content-swissupignition).
 
 **Template hints** show the template file of every block on the storefront:
 
@@ -361,7 +361,7 @@ Check these points in every review of Mage-OS code, besides what the change is m
   [Dependency injection in practice](/docs/{{version}}/dependency-injection-in-practice).
 - **Tables in `db_schema.xml`, with an updated `db_schema_whitelist.json`.** `setup:upgrade` only drops tables and
   columns that the whitelist lists. See
-  [db_schema_whitelist.json](/docs/{{version}}/db_schema_xml#content-db_schema_whitelistjson).
+  [db_schema_whitelist.json](/docs/{{version}}/db_schema_xml#content-dbschemawhitelistjson).
 - **Data changes in data patches.** See [Data patches](/docs/{{version}}/database-access-and-orm#content-data-patches).
 - **An ACL resource on every Admin controller.** `ADMIN_RESOURCE` is set and declared in `acl.xml`. See
   [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml#content-controllers) and

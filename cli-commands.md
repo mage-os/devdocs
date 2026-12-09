@@ -83,7 +83,7 @@ bin/magento config:show general/locale/code --scope=stores --scope-code=default
 - `setup:static-content:deploy` refuses to run in developer and default mode, where static files are generated on
   demand, unless you add `-f`.
 
-[Production deployment](/docs/{{version}}/production-deployment) puts these commands in the right order.
+[Deploying to production](/docs/{{version}}/production-deployment) puts these commands in the right order.
 
 ## Modules
 

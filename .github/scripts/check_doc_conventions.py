@@ -16,11 +16,16 @@ A page passes when:
 - no PHP sample has declare(strict_types=1); straight after <?php, without the
   blank line between them,
 - no prose line is longer than 120 characters. Tables, headings, HTML, code
-  blocks and lines that hold a single word, link or code span are exempt.
+  blocks and lines that hold a single word, link or code span are exempt,
+- every link to a section (#content-...) on the page itself or on another page
+  points to a heading that exists. The site builds the anchors like
+  league/commonmark's SlugNormalizer, with the prefix "content-".
 """
 
+import functools
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -30,6 +35,38 @@ MAX_DESCRIPTION = 160
 # A word, keeping a link or a code span together, as a line can't be broken inside them.
 WORD = re.compile(r"[^\s`\[]*\[[^\]]*\]\([^)]*\)\S*|[^\s`]*`[^`]+`\S*|\S+")
 FENCE = re.compile(r"^(?P<indent>\s*)(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
+SECTION_LINK = re.compile(r"\]\((?:/docs/\{\{version\}\}/(?P<page>[^)#\s]+))?#(?P<anchor>[^)\s]+)\)")
+ANCHOR_PREFIX = "content-"
+
+
+def slug(heading):
+    """Build the anchor of a heading the way league/commonmark's SlugNormalizer does."""
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", heading)
+    text = re.sub(r"<[^>]+>", "", text).replace("`", "").replace("*", "")
+    text = re.sub(r"\s+", "-", text.strip().lower())
+    return "".join(c for c in text if c == "-" or unicodedata.category(c)[0] in "LM" or unicodedata.category(c) in ("Nd", "Nl"))
+
+
+@functools.lru_cache(maxsize=None)
+def anchors(path):
+    """Return the anchors of every heading of a page, with -1, -2 ... for repeated headings."""
+    found = set()
+    fence = None
+    for line in path.read_text(encoding="utf-8").split("\n"):
+        match = FENCE.match(line)
+        if fence is None and match:
+            fence = match.group("fence")
+        elif fence is not None:
+            if match and match.group("fence").startswith(fence) and not match.group("info").strip():
+                fence = None
+        elif re.match(r"^#{1,6} ", line):
+            base = slug(line.lstrip("#").strip())
+            name, count = base, 0
+            while name in found:
+                count += 1
+                name = f"{base}-{count}"
+            found.add(name)
+    return found
 
 
 def check(path):
@@ -84,6 +121,16 @@ def check(path):
                         errors.append((number, "put a blank line between <?php and declare(strict_types=1);"))
                     php_open = None
             continue
+
+        for link in SECTION_LINK.finditer(line):
+            target = path.parent / f"{link.group('page')}.md" if link.group("page") else path
+            anchor = link.group("anchor")
+            if not target.exists():
+                continue
+            if not anchor.startswith(ANCHOR_PREFIX):
+                errors.append((number, f"section link #{anchor} needs the prefix #{ANCHOR_PREFIX}"))
+            elif anchor[len(ANCHOR_PREFIX):] not in anchors(target):
+                errors.append((number, f"section link #{anchor} matches no heading of {target.name}"))
 
         stripped = line.strip()
         if line.startswith("# "):

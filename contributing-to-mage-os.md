@@ -191,8 +191,8 @@ The pages follow these rules, so that a reader finds the same thing in the same 
 - **Expected results:** when the output of a command or request proves that a step worked, show it, shortened to the
   lines that matter, or say in a sentence what you should see.
 
-A GitHub Action checks every page for front matter, a single H1, `[TOC]`, code block languages, the PHP header and the
-line length. To run the check before you push:
+A GitHub Action checks every page for front matter, a single H1, `[TOC]`, code block languages, the PHP header, the line
+length, and links to sections, which use the `#content-` anchors the site generates. To run the check before you push:
 
 ```bash
 python3 .github/scripts/check_doc_conventions.py

@@ -405,8 +405,8 @@ bin/magento cache:flush
 ```
 
 In production mode, also run `bin/magento setup:di:compile`; see
-[Production deployment](/docs/{{version}}/production-deployment). Run `bin/magento cache:flush` after every later change
-to `webapi.xml`, `acl.xml` or the preferences in `di.xml`.
+[Deploying to production](/docs/{{version}}/production-deployment). Run `bin/magento cache:flush` after every later
+change to `webapi.xml`, `acl.xml` or the preferences in `di.xml`.
 
 Then give a caller access:
 

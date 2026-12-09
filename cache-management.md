@@ -84,7 +84,7 @@ bin/magento setup:config:set --page-cache=valkey --page-cache-valkey-server=127.
 The value `redis` and the matching `--cache-backend-redis-*` and `--page-cache-redis-*` options work the same
 way. Varnish is selected under **Stores > Configuration > Advanced > System > Full Page Cache > Caching
 Application** (`Built-in Cache` or `Varnish Cache (Recommended)`). See
-[Production deployment](/docs/{{version}}/production-deployment) for the full Valkey, Redis and Varnish setup.
+[Deploying to production](/docs/{{version}}/production-deployment) for the full Valkey, Redis and Varnish setup.
 
 ## Use the cache in your code
 

@@ -137,7 +137,7 @@ on its type.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
-| `name` | yes | Data key of the value on the block, for example `limit`. A parameter named `template` sets the block's template, see [Templates](#templates). |
+| `name` | yes | Data key of the value on the block, for example `limit`. A parameter named `template` sets the block's template, see [Templates](#content-templates). |
 | `xsi:type` | yes | Parameter type, see the next table. |
 | `required` | no | Any value except `false` makes the field required. |
 | `visible` | no | `true` (default) shows the field in the form; any other value, such as `false`, hides it. |

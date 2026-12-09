@@ -61,7 +61,7 @@ A module stores a delivery note in a `delivery_note` column on both the `quote` 
   `Magento\Quote\Model\QuoteManagement::submitQuote()` then takes over only the fields that `OrderInterface` has getters
   for. Copy the fieldset again onto the order that is saved, as shown below.
 - The second fieldset is your own. The code that uses it is shown in
-  [Copy data in your own code](#copy-data-in-your-own-code).
+  [Copy data in your own code](#content-copy-data-in-your-own-code).
 
 `etc/events.xml` observes `sales_model_service_quote_submit_before`, which receives the quote and the order right before
 the order is saved:
@@ -167,7 +167,7 @@ the target has getters or setters for, so a plain column such as `delivery_note`
 
 | Fieldset | Aspect | Copies | Called in | A field you add arrives |
 |----------|--------|--------|-----------|-------------------------|
-| `sales_convert_quote` | `to_order` | quote → order | `Magento\Quote\Model\Quote\Address\ToOrder` | no, copy it in an observer ([Example](#example)) |
+| `sales_convert_quote` | `to_order` | quote → order | `Magento\Quote\Model\Quote\Address\ToOrder` | no, copy it in an observer ([Example](#content-example)) |
 | `sales_convert_quote_address` | `to_order` | quote address → order | `Magento\Quote\Model\Quote\Address\ToOrder` | no, same as above |
 | `quote_convert_item` | `to_order_item` | quote item → order item | `Magento\Quote\Model\Quote\Item\ToOrderItem` | no, copy it in an `afterConvert()` plugin on `ToOrderItem` |
 | `sales_convert_order` | `to_invoice`, `to_shipment`, `to_cm` | order → invoice, shipment, credit memo | `Magento\Sales\Model\Convert\Order` | yes |

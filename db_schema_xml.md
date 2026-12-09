@@ -86,7 +86,7 @@ Root element. Contains any number of `<table>` elements. Table names must be uni
 | `comment` | no | Table comment. |
 | `charset` | no | Character set. On the supported database versions the default is `utf8mb4`. |
 | `collation` | no | Collation. On the supported database versions the default is `utf8mb4_general_ci`. |
-| `onCreate` | no | `migrateDataFromAnotherTable(old_table)`: copy all rows of `old_table` into this table, by column position, when it's created. See [Rename a table or column](#rename-a-table-or-column). |
+| `onCreate` | no | `migrateDataFromAnotherTable(old_table)`: copy all rows of `old_table` into this table, by column position, when it's created. See [Rename a table or column](#content-rename-a-table-or-column). |
 | `disabled` | no | `true` drops a table declared by another module. |
 
 A table contains `<column>`, `<constraint>` and `<index>` elements in any order. Column names, constraint

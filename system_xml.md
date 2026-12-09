@@ -166,7 +166,7 @@ A heading in the left column of the configuration page. Contains one `label`.
 |-----------|----------|-------------|
 | `id` | yes | Allowed characters: `[a-zA-Z0-9_]`, at least 2. Part of the config path. |
 | `translate` | no | Child elements to translate, for example `label` or `label comment`. |
-| `type` | no | For fields, the input type (see [Field types](#field-types)). Sections and groups use `text`. |
+| `type` | no | For fields, the input type (see [Field types](#content-field-types)). Sections and groups use `text`. |
 | `sortOrder` | no | Position among siblings (number). |
 | `showInDefault` | no | `1` shows the element in the Default Config scope. |
 | `showInWebsite` | no | `1` shows the element in website scope. |

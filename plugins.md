@@ -56,7 +56,7 @@ bin/magento cache:flush
 ```
 
 In production mode, `bin/magento setup:di:compile` generates the interceptors; see
-[Production deployment](/docs/{{version}}/production-deployment). To list the plugins declared for a class, run
+[Deploying to production](/docs/{{version}}/production-deployment). To list the plugins declared for a class, run
 `bin/magento dev:di:info 'Magento\Newsletter\Model\SubscriptionManagerInterface'`, with the area code
 (`frontend`, `adminhtml`, ...) as an optional second argument. The list includes disabled plugins.
 

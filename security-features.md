@@ -139,7 +139,7 @@ The Admin checks the password when an Admin user is saved, and the limits when y
 Advanced > Admin > Security**. Other ways around the forms aren't checked: `bin/magento admin:user:create` accepts a
 shorter password, and `bin/magento config:set admin/security/session_lifetime 3600` is saved. Keep these values within
 the limits yourself. The module is described in detail in
-[Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules#content-aligent_pci4compatibility).
+[Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules#content-aligentpci4compatibility).
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `bin/magento aligent:pci4:disable-inactive-accounts` stops with an error

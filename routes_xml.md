@@ -23,7 +23,8 @@ URL returns 404.
 - Mage-OS reads only these two files. A global `etc/routes.xml` is ignored, and so is any other router `id`: the route
   configuration of an area only uses that area's default router.
 - Files merge by `router` `id`, `route` `id` and `module` `name`. A module can therefore add its controllers to a route
-  that another module declares, see [Add controllers to an existing route](#add-controllers-to-an-existing-route).
+  that another module declares, see
+  [Add controllers to an existing route](#content-add-controllers-to-an-existing-route).
 - Schema: `urn:magento:framework:App/etc/routes.xsd`.
 
 A request is matched like this:

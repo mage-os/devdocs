@@ -52,12 +52,13 @@ AI assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) expla
 - **Valkey works as cache and page cache.** `setup:config:set --cache-backend` and `--page-cache` accept `redis` and
   `valkey`. Give each installation separate logical databases for its caches. In 4.0.0 and 4.1.0, `cache:flush` clears
   the shared `cache:all_ids` index even when installations in the same database have different cache prefixes.
-- **Sessions in Valkey need the Redis handler.** `--session-save=valkey` is accepted but stores sessions in PHP's
-  file storage (mage-os/mageos-magento2#435). Use `--session-save=redis` with the Valkey host instead.
+- **Sessions in Valkey need the Redis handler.** `--session-save=valkey` is accepted but stores sessions in PHP's file
+  storage ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis`
+  with the Valkey host instead.
 - **Varnish configuration comes from a bundled module.** `bin/magento varnish:vcl:generate` belongs to
   `elgentos/magento2-varnish-extended`. In 4.0.0 and 4.1.0 it needs all of its options and a fix of the generated file
-  before Varnish accepts it (mage-os/mageos-magento2#439).
-  [Production deployment](/docs/{{version}}/production-deployment#content-full-page-cache-varnish) has the command.
+  before Varnish accepts it ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)).
+  [Deploying to production](/docs/{{version}}/production-deployment#content-full-page-cache-varnish) has the command.
 - **No database replicas.** A `slave_connection` section in `app/etc/env.php` is ignored. See
   [Basic configuration](/docs/{{version}}/basic-configuration).
 
@@ -129,7 +130,7 @@ says otherwise. #435 and #440 were fixed on `main` after 4.1.0 was released, so 
 | [#435](https://github.com/mage-os/mageos-magento2/issues/435) | `--session-save=valkey` stores sessions in files | Use `--session-save=redis` with the Valkey host. Fixed after 4.1.0. |
 | [#436](https://github.com/mage-os/mageos-magento2/issues/436) | The installer's Hyvä step writes the project key as the Composer user name | Choose Luma in the installer and install Hyvä afterwards. See [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started). |
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The installer offers Elasticsearch 7, and its option to disable 2FA fails | Choose OpenSearch. Disable both 2FA modules as shown above. |
-| [#439](https://github.com/mage-os/mageos-magento2/issues/439) | `varnish:vcl:generate` fails or writes a VCL that Varnish rejects | See [Production deployment](/docs/{{version}}/production-deployment). |
+| [#439](https://github.com/mage-os/mageos-magento2/issues/439) | `varnish:vcl:generate` fails or writes a VCL that Varnish rejects | See [Deploying to production](/docs/{{version}}/production-deployment). |
 | [#440](https://github.com/mage-os/mageos-magento2/issues/440) | `setup:performance:generate-fixtures` stops at "Generating admin users" | Set `<admin_users>0</admin_users>` in a copy of the profile. See [Performance testing](/docs/{{version}}/performance-testing). Fixed after 4.1.0. |
 | [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` (or `--lock-config`) writes an array to `env.php` (or `config.php`) and breaks `bin/magento` and the Admin | Run `config:set` without a lock option. |
 | [#442](https://github.com/mage-os/mageos-magento2/issues/442) | `migrateDataFromAnotherTable` copies columns by position, and the old table is dropped | Declare the columns in the order of the old table. See [db_schema.xml](/docs/{{version}}/db_schema_xml). |

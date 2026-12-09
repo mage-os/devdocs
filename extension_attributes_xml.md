@@ -60,7 +60,7 @@ Root element. Contains one or more `<extension_attributes>` elements.
 
 | Attribute | Required | Description |
 |-----------|----------|-------------|
-| `for` | yes | Fully qualified name of the data interface to extend. It must extend `Magento\Framework\Api\ExtensibleDataInterface`; see [Make your own interface extensible](#make-your-own-interface-extensible). |
+| `for` | yes | Fully qualified name of the data interface to extend. It must extend `Magento\Framework\Api\ExtensibleDataInterface`; see [Make your own interface extensible](#content-make-your-own-interface-extensible). |
 
 Contains any number of `<attribute>` elements.
 

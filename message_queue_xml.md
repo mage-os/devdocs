@@ -48,7 +48,7 @@ When a file doesn't name a connection, Mage-OS uses `queue` > `default_connectio
 `amqp` if one is configured, otherwise `db`. Core files don't name a connection, so the same module runs with and
 without RabbitMQ. Do the same unless your queue must use one broker. A consumer whose connection isn't configured is
 skipped by cron. Setting up RabbitMQ is described in
-[Production deployment](/docs/{{version}}/production-deployment).
+[Deploying to production](/docs/{{version}}/production-deployment).
 
 ## Example
 

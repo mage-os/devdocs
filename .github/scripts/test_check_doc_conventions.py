@@ -55,6 +55,15 @@ class CheckDocConventionsTest(unittest.TestCase):
         self.assertIn("front matter has no keywords", messages)
         self.assertIn("page has no [TOC] marker", messages)
 
+    def test_section_links_need_the_prefix_and_an_existing_heading(self):
+        body = "## Run a `bin/magento` command\n\nSee [it](#content-run-a-binmagento-command)."
+        self.assertEqual([], self.messages(body))
+        self.assertIn("section link #run-a-binmagento-command needs the prefix #content-",
+                      self.messages("## Run it\n\n[it](#run-a-binmagento-command)"))
+        self.assertIn("section link #content-db_schema matches no heading of example.md",
+                      self.messages("## db_schema.xml\n\n[it](#content-db_schema)"))
+        self.assertEqual([], self.messages("## db_schema.xml\n\n[it](#content-dbschemaxml)"))
+
 
 if __name__ == "__main__":
     unittest.main()
