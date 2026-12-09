@@ -46,7 +46,8 @@ The declaration doesn't name any methods. The plugin class decides which methods
 method names: `before`, `after` or `around`, followed by the method name with an uppercase first letter. For
 `subscribe()` that is `beforeSubscribe()`, `afterSubscribe()` and `aroundSubscribe()`.
 
-Mage-OS compiles the plugin calls into the generated interceptor classes (module `Creatuity_Interception`), so
+Mage-OS compiles the plugin calls into the generated interceptor classes (module `Creatuity_Interception`). Magento's
+own generator looks the plugins up at run time, so there a cache flush was enough after a change. In Mage-OS,
 `bin/magento cache:flush` alone doesn't apply a plugin that you add, remove, disable or reorder. In developer mode,
 delete the generated code, then flush the cache:
 
@@ -60,6 +61,23 @@ In production mode, `bin/magento setup:di:compile` generates the interceptors; s
 `bin/magento dev:di:info 'Magento\Newsletter\Model\SubscriptionManagerInterface'`, with the area code
 (`frontend`, `adminhtml`, ...) as an optional second argument. The list includes disabled plugins.
 
+The interceptor of a class is `generated/code/<path of the class>/Interceptor.php`, for example
+`generated/code/Magento/Catalog/Model/Product/Interceptor.php`. A breakpoint in its method steps into each plugin and
+the original method. The section
+[Creatuity_Interception](/docs/{{version}}/mage-os-bundled-third-party-modules#content-creatuityinterception) shows
+what the compiled calls look like. The object manager creates one shared instance of each plugin class, so keep plugins
+free of state.
+
+If a plugin doesn't run, check these in order:
+
+- `dev:di:info` with the area lists it. If not, the type name has a typo, or the plugin is declared in another area's
+  `di.xml`.
+- The generated code is current: delete it as shown above.
+- The method is public and the object isn't one of the cases under
+  [What plugins can't intercept](#content-what-plugins-cant-intercept).
+- The method name of the plugin matches: `before`, `after` or `around` and the method name with an uppercase first
+  letter.
+
 ## Before methods
 
 ```text
@@ -71,7 +89,7 @@ that replaces them. The array replaces the whole argument list, so it must conta
 original order, not only the one you changed.
 
 `Magento\Newsletter\Model\SubscriptionManagerInterface::subscribe(string $email, int $storeId)` subscribes an
-email address. This plugin trims and lowercases the address first:
+email address. This plugin trims and lowercases the address first. `Plugin/NormalizeSubscriberEmail.php`:
 
 ```php
 <?php
@@ -94,6 +112,8 @@ class NormalizeSubscriberEmail
 }
 ```
 
+With the plugin in place, subscribing ` Foo@Example.com ` stores `foo@example.com` in `newsletter_subscriber`.
+
 ## After methods
 
 ```text
@@ -102,12 +122,13 @@ after<Method>(<Type> $subject, <return value> $result, <arguments of the method>
 
 An after method runs once the original method returned. It receives the return value as `$result` and must
 return a value of the same type, changed or not. The original arguments follow `$result`, as the before
-methods left them. They are optional: declare them only if you need them.
+methods left them. They are optional: declare them only if you need them. On a method that returns `void`, `$result`
+is `null` and the value the after method returns is ignored.
 
 The storefront loads the mini cart and other private data through customer data sections
 ([Private content and customer sections](/docs/{{version}}/private-content-on-luma)).
 `Magento\Checkout\CustomerData\Cart::getSectionData()` builds the `cart` section. This plugin adds a value to it,
-which the storefront can then read from the section:
+which the storefront can then read from the section. `Plugin/AddFreeShippingInfoToCart.php`:
 
 ```php
 <?php
@@ -154,7 +175,7 @@ the remaining plugins run.
 
 `Magento\Catalog\Api\ProductRepositoryInterface::save(ProductInterface $product, $saveOptions = false)` saves a
 product. This plugin takes a lock first, so an import and an Admin user can't save the same SKU at the same
-time, and releases it even if the save throws an exception:
+time, and releases it even if the save throws an exception. `Plugin/LockProductSave.php`:
 
 ```php
 <?php
@@ -223,7 +244,8 @@ For everything else, a before or after method is easier to read and debug.
 ## Execution order
 
 Plugins of the same method run in ascending `sortOrder`: a lower value runs first. Plugins with the same
-`sortOrder` have no guaranteed order.
+`sortOrder` have no guaranteed order. When two plugins of other modules need a fixed order, give one of them a new
+`sortOrder` in your own `di.xml`, as described under [Disable a plugin](#content-disable-a-plugin).
 
 Without around methods the order is simple: all before methods, the original method, then all after methods,
 each in ascending `sortOrder`. Every after method receives the result of the previous one, so the plugin with
