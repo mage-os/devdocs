@@ -30,7 +30,7 @@ machine that has Node.js.
 | `routes.xml`, `config.xml` or `system.xml` | `bin/magento cache:clean config full_page` |
 | Layout XML | `bin/magento cache:clean layout block_html full_page` |
 | A template (`.phtml`) | `bin/magento cache:clean block_html full_page` |
-| A translation CSV file | `bin/magento cache:clean translate layout full_page` |
+| A translation CSV file | `bin/magento cache:clean translate layout block_html full_page` |
 | `db_schema.xml` | `bin/magento setup:db-declaration:generate-whitelist --module-name=Vendor_Module`, then `bin/magento setup:upgrade` |
 | A new data or schema patch | `bin/magento setup:upgrade` |
 | A new module, or its `module.xml` | `bin/magento module:enable Vendor_Module`, then `bin/magento setup:upgrade` |

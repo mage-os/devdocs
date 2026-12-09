@@ -69,7 +69,7 @@ Turn them on again before you test performance: `bin/magento cache:enable layout
 | Added, changed or removed a plugin | `rm -rf generated/code/* generated/metadata/*`, then `bin/magento cache:flush` |
 | The constructor of a class that has plugins, or the public methods of a class that is injected as a proxy | `rm -rf generated/code/Vendor/Module`, then `bin/magento cache:flush` |
 | A template (`.phtml`) | `bin/magento cache:clean block_html full_page`, if these caches are on |
-| A translation CSV file | `bin/magento cache:clean translate layout full_page` |
+| A translation CSV file | `bin/magento cache:clean translate layout block_html full_page` |
 | Hyvä: Tailwind classes in a template or layout file | `npm run build` in the theme's `web/tailwind` directory, or keep `npm run watch` running there |
 | Luma: a LESS file | `rm -rf pub/static/frontend/Vendor/theme var/view_preprocessed/pub/static/frontend/Vendor/theme` |
 | Luma: a JavaScript file in `view/frontend/web/` | Nothing. Reload with the browser cache disabled |
