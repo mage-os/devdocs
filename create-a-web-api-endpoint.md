@@ -314,7 +314,15 @@ class ProductSummaryManagement implements ProductSummaryManagementInterface
 ```
 
 `getBySku()` lets the `NoSuchEntityException` of the repository through on purpose: the web API turns it into an
-HTTP 404 response.
+HTTP 404 response. `Magento\Framework\Webapi\ErrorProcessor` maps every exception that a service method throws to a
+status code:
+
+| Exception | HTTP status |
+|---|---|
+| `NoSuchEntityException` | 404 |
+| `AuthorizationException`, `AuthenticationException` | 401 |
+| Any other `LocalizedException`, such as `InputException`, `CouldNotSaveException` or `AlreadyExistsException` | 400, with the exception's message |
+| Any other exception | 500, or 400 for `InvalidArgumentException` and database errors. Outside developer mode, the message is replaced by `Internal Error. Details are available in Magento log file. Report ID: webapi-...`. |
 
 ## Map the interfaces to classes
 
@@ -360,8 +368,11 @@ requires `Magento_Catalog::products`, which also allows creating and deleting pr
 ## Declare the routes
 
 `etc/webapi.xml` maps each URL and HTTP method to a service method and lists the ACL resources a caller needs. Use
-`anonymous` for public routes and `self` for routes that act on the customer of a customer token. See
-[webapi.xml](/docs/{{version}}/webapi_xml) for all elements.
+`anonymous` for public routes and `self` for routes that act on the customer of a customer token. A `self` route must
+take the customer ID from the token, not from the request: core's `GET /V1/customers/me` forces it with
+`<data><parameter name="customerId" force="true">%customer_id%</parameter></data>`. An `anonymous` route has no caller
+to check, so the service method itself must not return or change data that belongs to someone. See
+[webapi.xml](/docs/{{version}}/webapi_xml#content-data-and-parameter) for all elements.
 
 ```xml
 <?xml version="1.0"?>
@@ -403,7 +414,7 @@ Then give a caller access:
    **API** tab and select **Catalog > Product Summary API**. Admin roles with access to all resources include the new
    resource automatically.
 2. Activate the integration and use its access token as described in
-   [Integration tokens](/docs/{{version}}/web-api-overview#integration-tokens).
+   [Integration tokens](/docs/{{version}}/web-api-overview#content-integration-tokens).
 
 Read one summary:
 
@@ -438,7 +449,10 @@ the SOAP service list at `/soap/default?wsdl_list=1`.
 
 The order API (`GET /V1/orders/:id` and `GET /V1/orders`) doesn't return the tracking numbers of the order's
 shipments. You can't add a getter to a core interface, but you can declare an extension attribute and fill it with a
-plugin. It then appears under `extension_attributes` in REST and SOAP responses.
+plugin. It then appears under `extension_attributes` in REST and SOAP responses. A value from a table of your own can
+instead be joined with `<join>` in `extension_attributes.xml`, without a plugin, but only into lists that the repository
+loads with `getList()`, not into `get()`; see
+[extension_attributes.xml](/docs/{{version}}/extension_attributes_xml#content-join).
 
 ### Declare the extension attribute
 
@@ -617,5 +631,11 @@ after plugin on `save()` that stores them.
 | `The consumer isn't authorized to access %resources.` (HTTP 401) | Grant the resource to the integration or admin role, and check that the token is valid. |
 | The extension attribute is missing from the response | Run `bin/magento setup:upgrade` to regenerate the extension classes and the interceptors. Attributes with a `null` value are left out of the response. |
 
-To expose the same data in GraphQL, call the service contract from a resolver; see
-[GraphQL APIs](/docs/{{version}}/graphql-apis#add-your-own-query).
+## Related pages
+
+- [Web API overview](/docs/{{version}}/web-api-overview): tokens, store codes, `searchCriteria` and async routes.
+- [webapi.xml](/docs/{{version}}/webapi_xml), [acl.xml](/docs/{{version}}/acl_xml) and
+  [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml): the files this page uses.
+- [Service contracts](/docs/{{version}}/service-contracts): the interfaces behind the routes.
+- [GraphQL APIs](/docs/{{version}}/graphql-apis#content-add-your-own-query): expose the same data in GraphQL by calling
+  the service contract from a resolver.
