@@ -141,6 +141,103 @@ OpenSearch applies synonyms when the index is built, so a new or changed group h
 reindex. Saving a group marks the `catalogsearch_fulltext` index as invalid; cron rebuilds it, or you run
 `bin/magento indexer:reindex catalogsearch_fulltext`.
 
+## Stopwords and stemming
+
+OpenSearch analyzes the indexed text and the search text with the analyzer `default`, which Mage-OS defines for each
+store view when it creates the index: the `standard` tokenizer, lowercase, ASCII folding and a stemmer for the locale
+of the store view. `keyword_repeat` and `unique_stem` keep each word next to its stem. The `_analyze` API shows the
+result:
+
+```bash
+curl -s -XPOST 'http://opensearch:9200/magento2_product_1/_analyze' -H 'Content-Type: application/json' \
+  -d '{"analyzer":"default","text":"Yellow shoes running"}'
+```
+
+On the English store view of the test store, this returned the tokens `yellow`, `shoes`, `shoe`, `running` and `run`,
+so a search for "yellows" found the same 9 products as "yellow".
+
+Stopwords are not part of the analyzer, so the index contains them. Mage-OS removes them from the search text before
+it sends the query, in `Magento\Elasticsearch\SearchAdapter\Query\Preprocessor\Stopwords`. A search for "the
+yellow" reached OpenSearch as "yellow" and found 9 products; a stopword that stays in the query matches every product
+whose text contains it.
+
+Both are configured per locale, the **Locale** (`general/locale/code`) of the store view, in `etc/esconfig.xml` of
+`Magento_Elasticsearch`:
+
+| Locale | Stemmer | Stopwords file |
+|--------|---------|----------------|
+| `de_DE` | `german` | `stopwords_de_DE.csv` |
+| `en_US` | `english` | `stopwords_en_US.csv` |
+| `es_ES` | `spanish` | `stopwords_es_ES.csv` |
+| `fr_FR` | `french` | `stopwords_fr_FR.csv` |
+| `nl_NL` | `dutch` | `stopwords_nl_NL.csv` |
+| `pt_BR` | `portuguese` | `stopwords_pt_BR.csv` |
+| Any other, such as `de_CH`, `en_GB` or `it_IT` | `english` | `stopwords.csv`, an English list |
+
+A store view in Swiss German therefore gets the English stemmer and English stopwords. To add a locale, add an
+`etc/esconfig.xml` to your module. Mage-OS merges it with the core file, and the schema requires `type` and `default`
+in every file:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Elasticsearch:etc/esconfig.xsd">
+    <stemmer>
+        <type>stemmer</type>
+        <default>english</default>
+        <de_CH>light_german</de_CH>
+    </stemmer>
+    <stopwords_file>
+        <default>stopwords.csv</default>
+        <de_CH>stopwords_de_CH.csv</de_CH>
+    </stopwords_file>
+</config>
+```
+
+The stemmer value is a `language` of the OpenSearch `stemmer` token filter. The stopword files are read from a single
+directory, `etc/stopwords` of `Magento_Elasticsearch`, which the DI arguments `stopwordsModule` and
+`stopwordsDirectory` of the preprocessor name. A locale whose file isn't in that directory breaks every search of its
+store views: on the test store, the search results page returned HTTP 500 with `Cannot gather stats!`, thrown by
+`Stopwords::getStopwordsList()`. Point the arguments at your module, in `etc/di.xml`, shown here with this entry
+only:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Elasticsearch\SearchAdapter\Query\Preprocessor\Stopwords">
+        <arguments>
+            <argument name="stopwordsModule" xsi:type="string">Vendor_Module</argument>
+            <argument name="stopwordsDirectory" xsi:type="string">stopwords</argument>
+        </arguments>
+    </type>
+</config>
+```
+
+Then `etc/stopwords` of your module needs a file for every locale your store views use, plus `stopwords.csv`: copy the
+core files you still need, such as `stopwords_en_US.csv`, and add yours. A file has one lowercase word per line; the
+test module's `stopwords_de_CH.csv` is `stopwords_de_DE.csv` with "ss" in place of "ß".
+
+What a change needs:
+
+- **Stemmer:** it's part of the index settings. Run `bin/magento cache:clean config` and a full reindex of
+  `catalogsearch_fulltext`, which creates a new index. On the test store, the `de_CH` store view's index then had
+  `"default_stemmer":{"type":"stemmer","language":"light_german"}` instead of `english`, and the English store view
+  kept `english`.
+- **Stopwords:** they're applied to each query. Run `bin/magento cache:clean config`; no reindex. A search for
+  "dass yellow" in the `de_CH` store view then reached OpenSearch as "yellow".
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the stopword check is case-sensitive and splits the search text at spaces only, so
+> "The yellow" keeps "The": on the test store it found 800 products, "the yellow" 9 (TODO-ISSUE). Keep the stopword
+> files in lowercase; there's no setting that changes the comparison.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the stopword list is cached under a single cache ID, `elasticsearch_stopwords`, for all
+> locales once its file is older than 15 minutes. After the configuration cache is cleaned, every store view uses the
+> list of the store view that was searched first (TODO-ISSUE). On the test store, after a search in the German store
+> view, "the yellow" in the English store view kept "the" and found 800 products.
+
 ## Rebuild the search index
 
 ```bash
