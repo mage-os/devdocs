@@ -1,6 +1,6 @@
 ---
-description: Choose between REST, GraphQL and SOAP in Mage-OS, get the right token (including with admin 2FA), and use store codes, searchCriteria and bulk APIs.
-keywords: Mage-OS web API, REST, GraphQL, SOAP, admin token, integration token, customer token, two-factor authentication, bearer token, searchCriteria, Swagger, bulk API
+description: Choose between REST, GraphQL and SOAP in Mage-OS, get the right token, and learn the conventions, versions, limits, CORS and async APIs.
+keywords: Mage-OS web API, REST, GraphQL, SOAP, admin token, integration token, customer token, two-factor authentication, bearer token, searchCriteria, API versioning, rate limiting, backpressure, CORS, webhooks, Swagger, bulk API
 ---
 
 # Web API overview
@@ -51,6 +51,10 @@ To accept other credentials, such as access tokens of an external identity provi
 
 ### Admin tokens and two-factor authentication
 
+> **Note**
+> Admin tokens are meant for people and scripts acting as an admin user. For system-to-system integrations, use an
+> integration token: it has its own permissions and needs no one-time password.
+
 Without two-factor authentication, an admin token is one call. The response body is the token as a JSON string:
 
 ```bash
@@ -87,10 +91,6 @@ A user who hasn't set up 2FA can do it over the API with the `tfaToken` from the
 link (`.../tfa/tfa/index/tfat/<tfaToken>/`): `POST /V1/tfa/provider/google/configure` (body: `tfaToken`) returns
 `secret_code` and `qr_code_base64` for the authenticator app, and `POST /V1/tfa/provider/google/activate` (body:
 `tfaToken`, `otp`) confirms it.
-
-> **Note**
-> Admin tokens are meant for people and scripts acting as an admin user. For system-to-system integrations, use an
-> integration token: it has its own permissions and needs no one-time password.
 
 > **Warning**
 > On a local development instance you can turn 2FA off, so that `/V1/integration/admin/token` returns a token again, as
@@ -211,6 +211,25 @@ REST errors have the same format on every route: a `message` whose placeholders 
 HTTP status code. [REST APIs](/docs/{{version}}/rest-apis#content-errors-and-http-status-codes) lists the codes and
 when each occurs.
 
+## API versions
+
+Every REST route of the core modules has `V1` in its URL, and every SOAP service name ends in `V1`, as in
+`catalogProductRepositoryV1`. The version is part of each route in `etc/webapi.xml`, not a setting of the API: there is
+no `V2` of a core route, and no header or parameter selects another format.
+
+The routes are generated from service contracts, the interfaces marked `@api`. By the rules on
+[Service contracts](/docs/{{version}}/service-contracts#content-rules), an existing method keeps its signature; a module
+changes its API by adding methods, interfaces or fields. For clients, this means:
+
+- Responses can gain fields. Every installed module can add `extension_attributes`, and a release can add a field to a
+  data interface. Ignore fields you don't know, and don't depend on the order of the keys.
+- Requests stay valid. A new field in a data interface is optional for existing callers.
+
+A module that has to change one of its own routes in an incompatible way declares a new route, such as
+`/V2/vendor-module/...`, mapped to a new method or interface, and keeps the `V1` route until its next major version.
+See
+[Best practices for extension development](/docs/{{version}}/best-practices-for-extension-development#content-public-api-and-backward-compatibility).
+
 ## Explore the schema
 
 Every installation documents its own REST API, including the routes of installed extensions:
@@ -297,6 +316,63 @@ Check the result with `GET /V1/bulk/<bulk_uuid>/status` or `GET /V1/bulk/<bulk_u
 [Message queues](/docs/{{version}}/message-queues#content-make-a-web-api-route-asynchronous) shows how your own route
 becomes asynchronous and how to follow a bulk.
 
+## Protect public routes
+
+Routes with the `anonymous` resource, `/graphql` and the token routes are open to everyone. Mage-OS limits them in these
+ways:
+
+| Protection | What it does | Default |
+|---|---|---|
+| Order rate limit | Limits the REST and GraphQL calls that place an order, per customer and per guest IP address, and answers further calls with HTTP 429 `Too Many Requests`. Set it under **Stores > Configuration > Sales > Sales > Rate limiting** (`sales/backpressure/*`). | Off |
+| Token lockout | After **Maximum Login Failures to Lock Out Account** failed attempts (`oauth/authentication_lock/max_failures_count`, 6) the admin and customer token routes refuse the user name for **Lockout Time (seconds)** (`oauth/authentication_lock/timeout`, 1800), even with the right password. They answer HTTP 401 with `The account sign-in was incorrect or your account is disabled temporarily. Please wait and try again later.` The settings are under **Stores > Configuration > Services > OAuth > Authentication Locks**. | On |
+| Input limits | **Web Api Input Limits** cap REST page sizes and array lengths. GraphQL checks query depth, complexity, aliases and query length, and **GraphQl Input Limits** add a page size limit. See [Search criteria](/docs/{{version}}/web-api-overview#content-search-criteria) and [GraphQL query limits](/docs/{{version}}/graphql-apis#content-query-limits). | REST limits and the GraphQL page size limit off; the other GraphQL limits on, except in developer mode |
+| reCAPTCHA | Requires an `X-ReCaptcha` header on the REST and GraphQL calls for the forms where reCAPTCHA is enabled, such as customer login and account creation. | Off |
+
+The order rate limit counts requests in Redis or Valkey, configured in `app/etc/env.php`. Without that configuration,
+the limit isn't applied even when it is switched on, and `var/log/system.log` gets
+`Backpressure sliding window not applied. Invalid request logger type:` on every order. This configures it with the
+Valkey server `valkey` and database 3, and allows a guest one order per minute:
+
+```bash
+bin/magento setup:config:set --backpressure-logger=redis --backpressure-logger-redis-server=valkey \
+  --backpressure-logger-redis-db=3
+bin/magento config:set sales/backpressure/enabled 1
+bin/magento config:set sales/backpressure/guest_limit 1
+bin/magento config:set sales/backpressure/period 60
+bin/magento cache:flush
+```
+
+A second guest order within the minute fails:
+
+```json
+{"message":"Too Many Requests"}
+```
+
+Nothing else limits the request rate, so put a rate limit for `/graphql` and the anonymous REST routes, such as
+`POST /V1/guest-carts`, in front of the store: in the web server, the CDN or a web application firewall.
+
+### CORS for browser clients
+
+Mage-OS sends no CORS headers. A preflight `OPTIONS` request to `/graphql` gets HTTP 204 without
+`Access-Control-Allow-*` headers, REST answers `OPTIONS` with HTTP 405 and `The OPTIONS HTTP method is not supported.`,
+and no response has `Access-Control-Allow-Origin`. A browser therefore blocks calls from a page on another origin, such
+as a headless frontend on `pwa.example.com` that calls `shop.example.com`. Serve the frontend and the API from the same
+origin, for example through a reverse proxy that forwards `/graphql`, or have the web server add the CORS headers for
+the origins you allow, including `Authorization`, `Content-Type`, `Store` and `X-Magento-Cache-Id` in
+`Access-Control-Allow-Headers`.
+
+## Outbound events
+
+Mage-OS has no webhooks: it doesn't notify other systems when data changes, and the event services of Adobe Commerce
+aren't part of it. An integration has two ways to learn about changes:
+
+- **Poll** the list routes with a `searchCriteria` filter on `updated_at`, as in the example under
+  [Search criteria](/docs/{{version}}/web-api-overview#content-search-criteria). Orders, products and customers have the
+  field. Store the time of the last run and ask for everything since then.
+- **Push** with a module: an observer or a plugin on the repository publishes a message to a queue, and a consumer
+  sends it to the other system, with retries if the call fails. [Message queues](/docs/{{version}}/message-queues) shows
+  both parts.
+
 ## Related pages
 
 - [REST APIs](/docs/{{version}}/rest-apis): curl examples for products and customers, errors and status codes.
@@ -309,3 +385,4 @@ becomes asynchronous and how to follow a bulk.
   identified and checked, and how to add your own credentials.
 - [Add a two-factor authentication provider](/docs/{{version}}/add-a-two-factor-authentication-provider): admin tokens
   from a provider of your own.
+- [Message queues](/docs/{{version}}/message-queues): consumers for asynchronous routes and outbound messages.

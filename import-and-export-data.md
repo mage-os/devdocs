@@ -499,7 +499,7 @@ The entity `customer_address` (Customer Addresses) imports addresses; `_website`
 
 ```text
 _website,_email,_entity_id,firstname,lastname,street,city,postcode,country_id,region,telephone,_address_default_billing_,_address_default_shipping_
-base,erika.muster@example.com,,Erika,Muster,Hauptstrasse 1,Wuerzburg,97070,DE,Bayern,0931123456,1,1
+base,erika.muster@example.com,,Erika,Muster,Hauptstrasse 1,Wuerzburg,10115,DE,Bayern,0931123456,1,1
 ```
 
 The entity `customer_composite` (Customers and Addresses (single file)) combines both: the customer columns, and the
@@ -508,7 +508,7 @@ it:
 
 ```text
 email,_website,_store,firstname,lastname,group_id,gender,password,_address_firstname,_address_lastname,_address_street,_address_city,_address_postcode,_address_country_id,_address_region,_address_telephone,_address_default_billing_,_address_default_shipping_
-max.mustermann@example.com,base,default,Max,Mustermann,1,Male,CHANGE_ME,Max,Mustermann,Domstrasse 5,Wuerzburg,97070,DE,Bayern,0931654321,1,1
+max.mustermann@example.com,base,default,Max,Mustermann,1,Male,CHANGE_ME,Max,Mustermann,Domstrasse 5,Wuerzburg,10115,DE,Bayern,0931654321,1,1
 ,,,,,,,,Max,Mustermann,Lagerweg 2,Kitzingen,97318,DE,Bayern,0931654322,0,0
 ```
 
