@@ -56,8 +56,8 @@
   - [Import and export data](/docs/{{version}}/import-and-export-data)
 - ## APIs
   - [Web API overview](/docs/{{version}}/web-api-overview)
-  - [REST](/docs/{{version}}/rest-apis)
-  - [GraphQL](/docs/{{version}}/graphql-apis)
+  - [REST APIs](/docs/{{version}}/rest-apis)
+  - [GraphQL APIs](/docs/{{version}}/graphql-apis)
   - [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)
 - ## Testing
   - [Unit testing](/docs/{{version}}/unit-testing)
