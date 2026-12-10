@@ -100,7 +100,49 @@ Valkey server instead of `127.0.0.1`, and the `redis` session handler that page 
 
 The commands write to `app/etc/env.php`; copy that file to all nodes. The cache command stops with an error if it can't
 reach the server, but the session command saves its settings without checking them. With Varnish, the page cache backend
-(`--page-cache`) isn't used. See [server setup](/docs/{{version}}/server-setup-and-configuration) for installing Valkey.
+(`--page-cache`) isn't used. See [server setup](/docs/{{version}}/server-setup-and-configuration) for installing Valkey,
+and [Valkey memory and persistence](/docs/{{version}}/production-deployment#content-valkey-memory-and-persistence) for
+the memory limits and a separate instance for the sessions.
+
+Sticky sessions at the load balancer aren't needed. Every node reads the session from Valkey, and the lock that keeps a
+visitor's parallel requests from overwriting each other's session data is stored in Valkey as well, so it works across
+nodes; [Session locking](/docs/{{version}}/performance-best-practices#content-session-locking) describes its settings.
+
+All nodes must use the same cache key prefix. `setup:install` and `setup:config:set` write one to `id_prefix` in the
+`cache` section of `env.php`, derived from the installation path, and the copied `env.php` carries it to every node.
+Without an `id_prefix`, Mage-OS derives the prefix from the path of `app/etc/`, so nodes or release directories with
+different paths wouldn't find each other's entries. Several environments on one Valkey server need their own database
+numbers, not only their own prefixes; see the `cache:flush` notes in
+[Cache management](/docs/{{version}}/cache-management#content-manage-the-cache-on-the-command-line).
+
+### High availability for Valkey
+
+The cache connects to exactly one host and port: Mage-OS 4.1 has no Sentinel or cluster options for it. The `redis`
+session handler supports Valkey Sentinel with `--session-save-redis-sentinel-servers` (a comma-separated list of
+Sentinel addresses), `--session-save-redis-sentinel-master` (the name of the primary), and
+`--session-save-redis-sentinel-verify-master` and `--session-save-redis-sentinel-connect-retries`. Neither the cache
+nor the sessions support Valkey Cluster. For a cache that survives the loss of its server, give Mage-OS an address that
+always points to the current primary, for example a virtual IP address that moves with it.
+
+When Mage-OS can't connect to Valkey while it sets up the cache for a request, it doesn't fail: it uses a file cache in
+`var/cache/` for that request. In a test with the cache code of 4.0.0 and Valkey stopped, the `valkey` backend fell
+back to Symfony's file system adapter. The store keeps working during an outage, but each node then has its own cache,
+and cache cleans in that time don't reach Valkey. Run `bin/magento cache:flush` once Valkey is back.
+
+### Local copies of the cache (L2 cache)
+
+With many nodes, large cache entries cost network traffic on every request. The backend `symfony_l2` keeps a copy of
+each entry on the node (`local_backend`, `file` by default) in front of the shared cache (`remote_backend`, `redis` by
+default), and checks a hash in the shared cache to detect when the local copy is stale. Its options are
+`remote_backend_options`, `local_backend_options`, `use_stale_cache` (`false`) and `cleanup_percentage` (`90`) in the
+`backend_options` of the cache frontend in `env.php`; no `setup:config:set` option writes them.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the cache backend names of older releases silently select a file cache in `var/cache/`
+> on each node: `Magento\Framework\Cache\Backend\RemoteSynchronizedCache`, `Cm_Cache_Backend_Redis`, and class names
+> written with a leading backslash (TODO-ISSUE). `setup:upgrade` converts only `Magento\Framework\Cache\Backend\Redis`
+> and `Magento\Framework\Cache\Backend\Valkey` to `redis` and `valkey`. After an upgrade, check that the `backend` of
+> every cache frontend in `env.php` is `redis`, `valkey` or `symfony_l2`.
 
 ## Share media files
 
@@ -108,8 +150,8 @@ Uploads go to `pub/media/` on the node that handles the Admin request, so all no
 ways:
 
 - **Shared storage:** mount the same network file system (for example NFS) as `pub/media/` on every node.
-- **Remote storage:** `Magento_RemoteStorage` stores media files and the import/export files (`var/import_export/`) in
-  an S3 bucket instead of the local file system.
+- **Remote storage:** `Magento_RemoteStorage` stores media files and the import and export files in an S3 bucket
+  instead of the local file system. In the bucket, the import and export files are under `import_export/`.
 
 Configure remote storage on one node, synchronize the existing files, and copy `app/etc/env.php` to the other nodes:
 
@@ -131,7 +173,25 @@ Media URLs don't change. With the `nginx.conf.sample` that ships with Mage-OS, a
 image under `/media/` that it doesn't have to `pub/get.php`, which copies the file from the bucket to the node and
 serves it. Other media files, such as PDFs, aren't passed on: proxy them to the bucket. A CDN (see "Use a CDN"
 below) keeps most media requests away from the web nodes. Test product images, image resizing and imports before you
-switch a live store.
+switch a live store. `remote-storage:sync` copies the media files only; import and export files that already exist
+stay on the node.
+
+### Files in var/
+
+Without remote storage, some files in `var/` are written on one node and read on another. Mount these directories
+from shared storage on every node, like `pub/media/`:
+
+| Directory | Written by | Read by |
+|-----------|------------|---------|
+| `var/export/` | The `exportProcessor` consumer, on the worker node | The Admin's export grid and download |
+| `var/importexport/` | The upload in **System > Data Transfer > Import** | The import, which starts in a later Admin request |
+| `var/import_history/` | Each import, with a copy of the file and its error report | **System > Data Transfer > Import History** |
+
+`var/.maintenance.flag` belongs to the node where `maintenance:enable` runs, as described above. Logs (`var/log/`) and
+error reports (`var/report/`) stay on each node; collect them centrally. With the cache and sessions in Valkey,
+`var/cache/`, `var/page_cache/` and `var/session/` aren't used. Mage-OS writes sitemap files below `pub/`, at the path
+set for each sitemap, on the node that generates them, usually the cron node; choose a path below `/media/` so that
+every node serves them.
 
 ## Use Varnish in front of all nodes
 
@@ -173,6 +233,20 @@ Mage-OS sends every purge to each server in the list. If one doesn't answer, the
 for the missing server, which slows down saves and cache cleans. Remove a Varnish server from `--http-cache-hosts`
 before you take it down.
 
+## Run the Admin on its own node
+
+Imports, exports, reindexing and large grids make Admin requests slow and heavy. A separate Admin node keeps them away
+from the nodes that serve customers. It runs the same code, `env.php` and shared directories as the web nodes; often
+it's also the cron and worker node. There are two ways to send the Admin to it:
+
+- **By path:** the load balancer sends requests whose path starts with the Admin path (`bin/magento info:adminuri`)
+  to the Admin node, and everything else to the web nodes. Mage-OS needs no change.
+- **By host name:** set **Stores > Configuration > Advanced > Admin > Admin Base URL > Use Custom Admin URL**
+  (`admin/url/use_custom`) to **Yes** and **Custom Admin URL** (`admin/url/custom`) to a base URL ending with `/`, such
+  as `https://admin.example.com/`, and point that host name at the Admin node. Mage-OS then serves the Admin only when
+  the request's host name and port match this URL; on the storefront host name, the Admin path no longer opens the
+  Admin. [Admin URL path](/docs/{{version}}/security-features#content-admin-url-path) describes the related settings.
+
 ## Run cron on one node
 
 Install the crontab (`bin/magento cron:install`) on exactly one node, for example a separate admin or worker node that
@@ -180,6 +254,24 @@ customers don't reach. Cron runs indexers, emails, cleanups and, by default, the
 node only adds load. Mage-OS uses locks so that cron groups and consumers don't run twice at once. The default lock
 provider, `db`, stores them in the shared database and works across nodes; the `file` provider (`--lock-provider=file`)
 only works on a single server.
+
+If the cron node fails, install the crontab on another node. The locks are named database locks (`GET_LOCK`), which
+the database releases when the connection that holds them ends. A node that crashes without closing its connections
+keeps its locks until the database drops them after `wait_timeout`, 8 hours by default on MariaDB 11.8. Until then, the
+new cron node logs "Could not acquire lock for cron group" and skips that group. Find the connection that holds a group
+lock and end it:
+
+```sql
+SELECT IS_USED_LOCK('CRON_default');
+KILL <connection-id>;
+```
+
+The core groups are `default`, `index` and `consumers`; bundled modules and extensions add more, such as
+`mageos_shopping_feed`. Repeat the check for each group the new node skips. In a test, a client that vanished from the
+network kept its lock until `KILL`, or until `wait_timeout` ran out. Jobs that the failed node left in the `running`
+state are set to `error` with the message "Time out" once they were scheduled more than a day ago. Installing the
+crontab on a second node at the same time doesn't run a job twice, because each job takes its own lock, but that
+node's group processes wait up to 60 seconds for the group lock and then log the warning above.
 
 ## Run queue consumers on a worker node
 
