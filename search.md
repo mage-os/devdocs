@@ -541,10 +541,14 @@ prices per customer group and website (`price_<group>_<website>`) and, with MSI,
 them. Data that isn't a product attribute goes in through two DI arguments of `Magento_Elasticsearch`, which the
 OpenSearch engine uses:
 
-| Virtual type and argument | Interface | Role |
-|---------------------------|-----------|------|
-| `additionalFieldsProviderForElasticsearch`, `fieldsProviders` | `Magento\AdvancedSearch\Model\Adapter\DataMapper\AdditionalFieldsProviderInterface` | The values. `getFields(array $productIds, $storeId)` returns `[<product ID> => [<field> => <value>]]` for each batch of products. Core registers `categories` and `prices`. |
-| `elasticsearch5FieldProvider`, `providers` | `Magento\Elasticsearch\Model\Adapter\FieldMapper\Product\FieldProviderInterface` | The mapping. `getFields()` returns `[<field> => ['type' => <type>]]`; Mage-OS adds it to the mapping when it creates the index. Core registers `static` and `dynamic`. |
+- **The values:** the argument `fieldsProviders` of the virtual type `additionalFieldsProviderForElasticsearch` takes
+  classes that implement `Magento\AdvancedSearch\Model\Adapter\DataMapper\AdditionalFieldsProviderInterface`.
+  `getFields(array $productIds, $storeId)` returns `[<product ID> => [<field> => <value>]]` for each batch of products.
+  Core registers `categories` and `prices`.
+- **The mapping:** the argument `providers` of the virtual type `elasticsearch5FieldProvider` takes classes that
+  implement `Magento\Elasticsearch\Model\Adapter\FieldMapper\Product\FieldProviderInterface`. `getFields()` returns
+  `[<field> => ['type' => <type>]]`; Mage-OS adds it to the mapping when it creates the index. Core registers `static`
+  and `dynamic`.
 
 The following example adds `vendor_units_sold`, the number of units ordered per product, to sort the catalog by best
 sellers.
@@ -882,7 +886,7 @@ With the OpenSearch container stopped, the store behaved like this:
 | **Test Connection** in the Admin | **Connection failed! Test again?** and a dialog with `No alive nodes found in your cluster`. |
 | `bin/magento indexer:reindex catalogsearch_fulltext` | `Catalog Search index process error during indexation process:` and `Could not ping search engine: No alive nodes found in your cluster`, exit code 1. The index is then **Reindex required**. |
 | `bin/magento setup:upgrade` | `Upgrade failed: Could not validate a connection to the OpenSearch. No alive nodes found in your cluster`, exit code 1. |
-| `var/log/exception.log` | `main.CRITICAL: OpenSearch\Common\Exceptions\NoNodesAvailableException: No alive nodes found in your cluster` for every failed request. The failed product save also wrote `main.ERROR: Could not ping search engine: ...` to `var/log/system.log`. |
+| `var/log/exception.log` | A `main.CRITICAL` entry with the `NoNodesAvailableException` of the OpenSearch client, `No alive nodes found in your cluster`, for every failed request. The failed product save also wrote `main.ERROR: Could not ping search engine: ...` to `var/log/system.log`. |
 
 Check the connection from the PHP container or server, with the host and port from
 `bin/magento config:show catalog/search`:
