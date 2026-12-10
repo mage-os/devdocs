@@ -114,12 +114,14 @@ Then set `SELENIUM_HOST=selenium` and `SELENIUM_PORT=4444` in `dev/tests/accepta
 - A short session timeout: `mftf doctor` and `run:test` leave their browser session open after they finish. Selenium
   closes it once the timeout has passed, here after about 100 seconds. Until then, the next run can fail with the same
   message. Restarting the container also frees the sessions.
-- Set `SELENIUM_CLOSE_ALL_SESSIONS=false` in `.env`. With the default `true`, the end of a suite asks Selenium for
-  `/wd/hub/sessions`, which Selenium 4 doesn't have, and the run stops with `Unable to find handler for (GET)
-  /wd/hub/sessions`.
 - With a certificate that Chrome doesn't trust, such as the one of a local development environment, the pages don't
   load. Add `acceptInsecureCerts: true` next to `unhandledPromptBehavior` in the `capabilities` of
   `dev/tests/acceptance/tests/functional.suite.yml`.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, a suite fails at its end with `Unable to find handler for (GET) /wd/hub/sessions`
+> (TODO-ISSUE). With `SELENIUM_CLOSE_ALL_SESSIONS=true`, the default in `.env`, the generated suite class asks Selenium
+> for the list of all sessions, which Selenium 4 no longer offers. Set `SELENIUM_CLOSE_ALL_SESSIONS=false`.
 
 `vendor/bin/mftf doctor` checks the setup: it requests an Admin API token with the credentials and the one-time code,
 connects to Selenium, opens the Admin and the storefront in the browser, and runs a command through `command.php`:
