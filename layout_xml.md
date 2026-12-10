@@ -290,26 +290,75 @@ Prefer `arguments`: they work for every block and keep the logic out of XML.
 ### head
 
 Child of `page` (and allowed in page layouts). Contains `title`, `css`, `script`, `link`, `font`, `meta`, `remove` and
-`attribute`.
+`attribute`. `Magento\Framework\View\Page\Config\Renderer` copies every attribute of `css`, `script` and `link`
+except `src`, `src_type`, `order` and `ie_condition` into the HTML tag as it is, so the attribute does what HTML makes
+of it. The table says what came out on Mage-OS 4.0.0 with Luma; Mage-OS 4.1.0 doesn't change the code.
 
-| Element | Attributes |
-|---------|------------|
+| Element | Attributes and their effect |
+|---------|-----------------------------|
 | `title` | Text: the page title. |
-| `css`, `link`, `font` | `src` (required), `media`, `rel`, `type`, `as` (`font`, `script` or `style`), `defer`, `integrity`, `crossorigin` (`anonymous` or `use-credentials`), `order`, `src_type`, `charset`, `hreflang`, `sizes`, `target`, `rev`, `ie_condition`. |
-| `script` | `src` (required), `async`, `defer`, `type`, `integrity`, `crossorigin`, `src_type`, `charset`, `ie_condition`. |
-| `meta` | `content` (required), `name`, `http-equiv`, `charset`, `scheme`. |
+| `css` | `src` (required). Rendered as `<link rel="stylesheet" type="text/css" media="all">`; with any other attribute, `media="all"` is left out. `media`, `crossorigin` and `integrity` work. `rel` is written after `rel="stylesheet"`, so the browser ignores it: `rel="preload"` doesn't preload. `as`, `defer`, `hreflang`, `sizes`, `target`, `charset` and `rev` are written, but do nothing on a stylesheet. |
+| `script` | `src` (required). Rendered as `<script type="text/javascript">`. `async`, `defer`, `crossorigin` and `integrity` work; `charset` is written but deprecated in HTML. `type` is written after `type="text/javascript"`, so the browser ignores it (see the warning below). |
+| `link` | `src` (required). The other attributes, such as `rel`, `type`, `sizes`, `media`, `hreflang`, `as` and `crossorigin`, are written as they are; a `link` without `rel` does nothing. A `src` with the extension `.js` becomes a `<script>`, one with `.css` a stylesheet, and one with `.svg`, `.ttf`, `.eot`, `.woff` or `.woff2` a font preload without your attributes. |
+| `font` | `src` (required). Always rendered as `<link rel="preload" as="font" crossorigin="anonymous">`; other attributes are dropped. |
+| `meta` | `name` and `content` (required). `name="charset"` renders `<meta charset>`, `name="content_type"` and `name="x_ua_compatible"` render the `http-equiv` tags, and a `name` that starts with `og:` renders `property`. The `charset`, `http-equiv` and `scheme` attributes are ignored. A `property` attribute fails the schema check in developer mode. |
 | `remove` | `src` (required): asset to remove. |
 | `attribute` | `name`, `value`: an attribute of the `<head>` tag. |
 
-`src` is an asset path: `Vendor_Module::css/file.css` for `view/<area>/web/css/file.css` of a module, `css/file.css` for
-the theme's `web` directory, or a full URL with `src_type="url"`. `src_type` is `resource` (default),
-`controller` or `url`. In Hyvä themes, styles come from the Tailwind build instead of `css` elements.
+Three attributes are read by Mage-OS instead of being written:
+
+- `src_type`: `resource` (default), `controller` or `url`. `src` is an asset path: `Vendor_Module::css/file.css` for
+  `view/<area>/web/css/file.css` of a module, `css/file.css` for the theme's `web` directory, a route path with
+  `controller`, or a full URL with `url`.
+- `order` (`css`, `link` and `font`): an integer that sorts the elements of one `<head>`, lowest first. Every layout
+  file has its own `<head>`, so `order` can't move an asset in front of those of another file, such as the theme's
+  `default_head_blocks.xml`.
+- `ie_condition`: wraps the tag in `<!--[if IE 9]>` and `<![endif]-->`. Current browsers read that as a comment and
+  don't load the asset, so the attribute only hides an asset.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, three head elements don't render what they declare (TODO-ISSUE):
+> `<script type="module">` keeps `type="text/javascript"` in front of yours, so the browser loads a classic script; a
+> `link` whose `src` ends in `.svg`, such as an SVG favicon, becomes a font preload; and `<meta http-equiv="refresh">`
+> renders `<meta name="" content="...">`. Write such tags in a template and add the block to the `head.additional`
+> block with `referenceBlock`, as `Magento_Catalog` does for the Open Graph tags in `catalog_product_opengraph.xml`.
+
+In Hyvä themes, styles come from the Tailwind build instead of `css` elements.
 
 ### uiComponent
 
 Renders a UI component declared in `view/<area>/ui_component/<name>.xml`, for example
 `<uiComponent name="vendor_faq_question_listing"/>`. Attributes: `name`, `component`, `as`, `before`, `after`, `output`,
 `aclResource`, `ifconfig`, `group`, `cacheable`, `ttl`. See [UI components](/docs/{{version}}/ui-components).
+
+## Admin pages
+
+Admin layout files go into `view/adminhtml/layout/`. The points below come from the layout files of `Magento_Backend`
+and `Magento_Theme` and a test page on Mage-OS 4.0.0 with the M137 Admin theme; Mage-OS 4.1.0 doesn't change them.
+
+- **Handles.** An Admin page loads `default` and the full action name `<route id>_<controller>_<action>` of its Admin
+  route, for example `adminhtml_dashboard_index` (route `adminhtml` of `Magento_Backend`). The test page for the Admin
+  controller on [routes.xml](/docs/{{version}}/routes_xml#content-example) printed `default vendor_faq_question_index`.
+- **Page layouts.** `Magento_Backend` sets `admin-1column` in its `default.xml`. `admin-2columns-left` adds a side
+  column with the `left` container, which edit pages use for their tabs (`catalog_category_edit.xml`); `admin-empty`
+  has only `content`. `admin-login` is the login page's, and `admin-popup` the one of the account activity window
+(`security_session_activity.xml`). Set the layout with
+  `<page layout="admin-2columns-left">`; the body gets the class `page-layout-admin-2columns-left`.
+- **Form key.** `Magento_Backend` adds the block `formkey`, a hidden `form_key` input, to the `page.formkey` container
+  of every page, and the page defines the JavaScript variable `FORM_KEY`. A form that you render yourself gets the
+  key from `$block->getFormKey()` of a `Magento\Backend\Block\Template`. Don't include the `formkey` handle that some
+  core files still use: it declares the same block directly in `<body>`, and with `<update handle="formkey"/>` the test
+  page had no `form_key` input at all.
+- **`editor` handle.** `<update handle="editor"/>` adds `Magento_Backend::js/bootstrap/editor.js`, which loads the
+  Insert Variable dialog (`Magento_Variable/variables`) and the media browser (`mage/adminhtml/browser`), and the styles
+  of their windows (`prototype/windows/themes/default.css`). It loads no editor. Core includes it on pages with
+  WYSIWYG fields, such as `cms_page_edit.xml`, `cms_block_edit.xml` and `catalog_category_edit.xml`.
+- **`popup` handle.** `<update handle="popup"/>` removes the `header` container and the `menu` block. A controller that
+  calls `setActiveMenu()` then fails with `Call to a member function setActive() on false`.
+
+The handles printed above came from a template with
+`<?= $escaper->escapeHtml(implode(' ', $block->getLayout()->getUpdate()->getHandles())) ?>`; handles included with
+`<update>` are merged, but not listed.
 
 ## Related pages
 
