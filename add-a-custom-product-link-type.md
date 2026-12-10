@@ -1,6 +1,6 @@
 ---
-description: Add your own product link type next to related products, up-sells and cross-sells, with an admin grid, REST support and product page output.
-keywords: Mage-OS, product links, link type, related products, up-sell, cross-sell, LinkTypeProvider, CollectionProvider, product form modifier, tutorial
+description: Add a product link type next to related products, up-sells and cross-sells, with an Admin grid, REST, import, export, GraphQL and product page output.
+keywords: Mage-OS, product links, link type, related products, up-sell, cross-sell, LinkTypeProvider, CollectionProvider, product form modifier, product import, product export, GraphQL, module:uninstall, tutorial
 ---
 
 # Add a custom product link type
@@ -9,7 +9,8 @@ keywords: Mage-OS, product links, link type, related products, up-sell, cross-se
 
 Mage-OS links products to each other through link types: related products, up-sells and cross-sells. This
 tutorial adds a fourth type, "accessory", in a module called `Vendor_CustomProductLink`. At the end you can
-assign accessories on the product edit page, set them through the REST API and list them on the product page.
+assign accessories on the product edit page, set them through the REST API and the product import, read them with
+GraphQL and list them on the product page.
 
 ## Prerequisites
 
@@ -101,7 +102,8 @@ class AccessoryLink
 ```
 
 Add a data patch, `Setup/Patch/Data/AddAccessoryLinkType.php`, that inserts the link type and its
-`position` attribute:
+`position` attribute. Its `revert()` method removes them again when the module is uninstalled; see
+[Remove the module](#content-remove-the-module):
 
 ```php
 <?php
@@ -112,9 +114,10 @@ namespace Vendor\CustomProductLink\Setup\Patch\Data;
 
 use Magento\Framework\Setup\ModuleDataSetupInterface;
 use Magento\Framework\Setup\Patch\DataPatchInterface;
+use Magento\Framework\Setup\Patch\PatchRevertableInterface;
 use Vendor\CustomProductLink\Model\AccessoryLink;
 
-class AddAccessoryLinkType implements DataPatchInterface
+class AddAccessoryLinkType implements DataPatchInterface, PatchRevertableInterface
 {
     public function __construct(
         private readonly ModuleDataSetupInterface $moduleDataSetup
@@ -139,6 +142,14 @@ class AddAccessoryLinkType implements DataPatchInterface
         );
 
         return $this;
+    }
+
+    public function revert(): void
+    {
+        $this->moduleDataSetup->getConnection()->delete(
+            $this->moduleDataSetup->getTable('catalog_product_link_type'),
+            ['link_type_id = ?' => AccessoryLink::TYPE_ID]
+        );
     }
 
     public static function getDependencies(): array
@@ -652,9 +663,179 @@ add the module to the theme's Tailwind content paths so the classes are built.
 > accessory, for example disabling it, shows once that page is cleaned from the full page cache, for example when
 > you save the main product.
 
+## Step 6: Import and export accessories
+
+The product export already loads the links of every type that `LinkTypeProvider` knows, but it writes only the
+columns of a fixed list, so accessories are missing from the file. The product import ignores unknown columns, so an
+`accessory_sku` column is accepted and has no effect. Two additions to `etc/di.xml` connect the link type to both.
+Add them inside `<config>`:
+
+```xml
+<type name="Magento\CatalogImportExport\Model\Export\RowCustomizer\Composite">
+    <arguments>
+        <argument name="customizers" xsi:type="array">
+            <item name="accessory" xsi:type="string">Vendor\CustomProductLink\Model\Export\AccessoryRowCustomizer</item>
+        </argument>
+    </arguments>
+</type>
+<type name="Magento\CatalogImportExport\Model\Import\Product\LinkProcessor">
+    <arguments>
+        <argument name="linkNameToId" xsi:type="array">
+            <item name="accessory_" xsi:type="const">Vendor\CustomProductLink\Model\AccessoryLink::TYPE_ID</item>
+        </argument>
+    </arguments>
+</type>
+```
+
+For each entry of `linkNameToId`, the import reads the columns `<name>sku` and `<name>position`, here
+`accessory_sku` and `accessory_position`. The core types use the columns `related_skus`, `crosssell_skus` and
+`upsell_skus`, which the import renames internally through a list that modules can't extend, so the accessory column
+is `accessory_sku`, without the "s". The export names the accessories `accessory_skus`; the row customizer adds the
+two columns to the file and renames the value, so that an exported file can be imported again.
+`Model/Export/AccessoryRowCustomizer.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\CustomProductLink\Model\Export;
+
+use Magento\CatalogImportExport\Model\Export\RowCustomizerInterface;
+
+class AccessoryRowCustomizer implements RowCustomizerInterface
+{
+    public function prepareData($collection, $productIds): void
+    {
+    }
+
+    public function addHeaderColumns($columns): array
+    {
+        return array_merge($columns, ['accessory_sku', 'accessory_position']);
+    }
+
+    public function addData($dataRow, $productId): array
+    {
+        if (isset($dataRow['accessory_skus'])) {
+            $dataRow['accessory_sku'] = $dataRow['accessory_skus'];
+            unset($dataRow['accessory_skus']);
+        }
+
+        return $dataRow;
+    }
+
+    public function getAdditionalRowsCount($additionalRowsCount, $productId): array
+    {
+        return $additionalRowsCount;
+    }
+}
+```
+
+Delete `generated/code/*` and `generated/metadata/*` and run `bin/magento cache:flush`. An export of the products
+under **System > Data Transfer > Export** now ends with the two columns, filled in the row of the default scope:
+
+```text
+sku,store_view_code,...,configurable_variation_labels,accessory_sku,accessory_position
+MAIN-SKU,,...,,"ACCESSORY-SKU,CABLE-SKU","1,2"
+MAIN-SKU,default,...,,,
+```
+
+A file with these columns, imported with the **Add/Update** behavior, adds the listed accessories to each product or
+updates their positions. Accessories that aren't in the file stay. `__EMPTY__VALUE__` in `accessory_sku` removes all
+accessories of the product:
+
+```text
+sku,accessory_sku,accessory_position
+MAIN-SKU,"ACCESSORY-SKU,CABLE-SKU","1,2"
+OTHER-SKU,__EMPTY__VALUE__,
+```
+
+[Import and export data](/docs/{{version}}/import-and-export-data) explains the file format and how to run both.
+
+## Step 7: Return accessories in GraphQL
+
+The `product_links` field of a product lists only related products, up-sells and cross-sells; the types are fixed in
+its resolver. Add an `accessories` field to `ProductInterface` instead, resolved like `related_products`.
+`etc/schema.graphqls`:
+
+```graphql
+interface ProductInterface {
+    accessories: [ProductInterface] @doc(description: "The accessories of the product, sorted by position.") @resolver(class: "Vendor\\CustomProductLink\\Model\\Resolver\\Batch\\Accessories")
+}
+```
+
+The resolver, `Model/Resolver/Batch/Accessories.php`, extends the batch resolver of `Magento_RelatedProductGraphQl`,
+which loads the linked products of all products in a response with one query:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\CustomProductLink\Model\Resolver\Batch;
+
+use Magento\RelatedProductGraphQl\Model\Resolver\Batch\AbstractLikedProducts;
+use Vendor\CustomProductLink\Model\AccessoryLink;
+
+class Accessories extends AbstractLikedProducts
+{
+    protected function getNode(): string
+    {
+        return 'accessories';
+    }
+
+    protected function getLinkType(): int
+    {
+        return AccessoryLink::TYPE_ID;
+    }
+}
+```
+
+`AbstractLikedProducts` isn't marked `@api`, so check it when you update Mage-OS. Add `Magento_RelatedProductGraphQl`
+to the `<sequence>` in `etc/module.xml`, and `magento/module-related-product-graph-ql` to `require` if you ship a
+`composer.json`. Then run `bin/magento setup:upgrade` and `bin/magento cache:flush`, and query a product:
+
+```bash
+curl -s "https://app.shop.test/graphql" -H "Content-Type: application/json" \
+  -d '{"query": "{ products(filter: {sku: {eq: \"MAIN-SKU\"}}) { items { sku accessories { sku name } } } }"}'
+```
+
+```text
+{"data":{"products":{"items":[{"sku":"MAIN-SKU","accessories":[{"sku":"ACCESSORY-SKU","name":"Accessory"},{"sku":"CABLE-SKU","name":"Cable"}]}]}}}
+```
+
+The field is on every product type, such as `SimpleProduct` and `ConfigurableProduct`. Like `related_products`, it
+leaves out accessories that are disabled, not salable or not assigned to the website of the store.
+
+## Duplicate a product
+
+**Save & Duplicate** on the product edit page copies the accessories with their positions to the new product, like
+the core link types. No code is needed for it.
+
+## Remove the module
+
+Disabling or deleting the module leaves the `accessory` row in `catalog_product_link_type` and all accessory links in
+the database. Product saves keep them, the export and GraphQL no longer show them, and they come back if you enable
+the module again.
+
+To delete them, uninstall the module before you delete it. `module:uninstall --non-composer` calls `revert()` of the
+data patch from step 2, which deletes the link type row. The foreign keys of `catalog_product_link` and
+`catalog_product_link_attribute` cascade, so the links, their positions and the `position` attribute of the type go
+with it:
+
+```bash
+bin/magento module:uninstall --non-composer Vendor_CustomProductLink
+bin/magento module:disable Vendor_CustomProductLink
+rm -rf app/code/Vendor/CustomProductLink
+bin/magento setup:upgrade
+```
+
+`module:uninstall --non-composer` prints nothing, removes the patch from `patch_list` and leaves the module enabled,
+so disable it right after. Afterwards `SELECT * FROM catalog_product_link_type;` returns the four rows of a fresh
+database again. For a module installed with Composer, see
+[Remove an extension](/docs/{{version}}/create-and-package-an-extension#content-remove-an-extension).
+
 ## Limitations
 
-- GraphQL doesn't return accessories: the `product_links` field of a product only lists related products,
-  up-sells and cross-sells.
 - The link type ID is fixed. If you install the module on another database, check that the ID is still free
   before you run `setup:upgrade`. If it's taken, the data patch fails and `setup:upgrade` stops.
