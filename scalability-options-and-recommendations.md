@@ -138,10 +138,11 @@ default), and checks a hash in the shared cache to detect when the local copy is
 `backend_options` of the cache frontend in `env.php`; no `setup:config:set` option writes them.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the cache backend names of older releases silently select a file cache in `var/cache/`
-> on each node: `Magento\Framework\Cache\Backend\RemoteSynchronizedCache`, `Cm_Cache_Backend_Redis`, and class names
-> written with a leading backslash (TODO-ISSUE). `setup:upgrade` converts only `Magento\Framework\Cache\Backend\Redis`
-> and `Magento\Framework\Cache\Backend\Valkey` to `redis` and `valkey`. After an upgrade, check that the `backend` of
+> In Mage-OS 4.0.0 and 4.1.0, every cache backend name of older releases silently selects a file cache in `var/cache/`
+> on each node: `Cm_Cache_Backend_Redis`, `Magento\Framework\Cache\Backend\Redis`, `...\Valkey` and
+> `...\RemoteSynchronizedCache`, with or without a leading backslash
+> ([mageos-magento2#522](https://github.com/mage-os/mageos-magento2/issues/522)). The first `setup:upgrade` to 4.x
+> converts the exact `Redis` and `Valkey` class names once; a value copied in later stays. Check that the `backend` of
 > every cache frontend in `env.php` is `redis`, `valkey` or `symfony_l2`.
 
 ## Share media files
