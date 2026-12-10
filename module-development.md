@@ -463,8 +463,8 @@ The response has the store view's message, not the default from `config.xml`. Th
 `enabled` is still `1` in the default scope: the store view value wins.
 
 - Controllers return a result object. `JsonFactory` creates JSON, `PageFactory` a page with layout and blocks,
-  `RedirectFactory` a redirect. For a page, see the first module in
-  [Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development#content-build-a-first-module).
+  `RedirectFactory` a redirect. For a page, see
+  [Return a result](/docs/{{version}}/storefront-controllers-and-routing#content-return-a-result).
 - A form that posts data needs a controller that implements `HttpPostActionInterface`. A POST request to this
   controller doesn't run it: without a valid form key, Mage-OS redirects it to the referring page or the home page.
 - Don't extend `Magento\Framework\App\Action\Action`. It's deprecated since Magento 2.4.0 (framework 103.0.0) in

@@ -41,6 +41,23 @@ Mage-OS finds components in two ways:
 Use `app/code` and `app/design` for code that belongs to one project. Code you reuse across projects is better
 off as a Composer package.
 
+## Naming rules
+
+Mage-OS checks only that a name is registered once: a second component with the same type and name stops every
+`bin/magento` command with "Module 'Vendor_Module' from '...' has been already defined in '...'". The formats below
+come from the XML schemas and the core components. Follow them, so that names stay unique and recognizable:
+
+- **Modules:** `Vendor_Module`, both parts starting with an uppercase letter and made of letters and digits only, such
+  as `Vendor_Faq`. That is the pattern `module.xsd` allows for the name in `etc/module.xml`. The PHP namespace is
+  `Vendor\Module`, the same as the directory `app/code/Vendor/Module`.
+- **Vendor name:** use your own. `Magento` and `MageOS` belong to the core and to Mage-OS's own modules, and a module
+  with the name of an existing one triggers the error above. See
+  [Best practices for extension development](/docs/{{version}}/best-practices-for-extension-development).
+- **Themes:** the vendor directory starts with an uppercase letter and the theme directory is lowercase, as in
+  `frontend/Magento/luma` and `adminhtml/MageOS/m137-admin-theme`.
+- **Language packs:** the directory and the registered name are lowercase, as in `app/i18n/Vendor/de_de` and
+  `vendor_de_de`. `language.xml` names the locale in the form `de_DE`, which `package.xsd` requires.
+
 ## Module
 
 A module is the unit of functionality: PHP classes, configuration and view files for one feature. Only

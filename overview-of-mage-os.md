@@ -27,7 +27,6 @@ Mage-OS keeps the Magento code base, so your code and your extensions work witho
 [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers) lists what behaves differently, such
 as the upstream modules that Mage-OS doesn't install.
 
-
 - PHP namespaces and module names stay the same (`Magento\Catalog\...`, `Magento_Catalog`), and the CLI is still
   `bin/magento`.
 - Packages are published as `mage-os/*` on `https://repo.mage-os.org/`. Each package declares in its `composer.json`
@@ -54,7 +53,8 @@ Mage-OS CLI 4.1.0 (based on Magento 2.4.9)
 
 - Each Mage-OS release is built on a Magento Open Source release. Mage-OS 4.1.0 is built on 2.4.9.
 - When Adobe publishes a security patch for Magento Open Source, Mage-OS publishes a release that includes it.
-- Only the latest Mage-OS release receives fixes, so keep your store up to date.
+- Only the latest Mage-OS release receives fixes, so keep your store up to date. See
+  [Supported versions](/docs/{{version}}/versions-and-updates#content-supported-versions).
 
 [Versions and updates](/docs/{{version}}/versions-and-updates) lists every release with its Magento Open Source base,
 and explains the version numbers and how to upgrade. The release notes for every version are on

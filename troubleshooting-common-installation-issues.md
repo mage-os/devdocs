@@ -58,21 +58,9 @@ value to `app/etc/env.php`, where it overrides the database and can no longer be
 On an installed store, `bin/magento setup:upgrade` stops with the same message while OpenSearch is unreachable, and
 the storefront's search and category pages fail with "No alive nodes found in your cluster".
 
-### Upgrading a store that uses another search engine
-
-A store that still uses MySQL search can't be upgraded: `bin/magento setup:upgrade` stops with "Your current search
-engine, 'MySQL', is not supported. You must install a supported search engine before upgrading." A store that uses an
-engine Mage-OS no longer has, such as `elasticsearch7`, upgrades without an error, but then falls back to OpenSearch
-and logs "elasticsearch7 search engine doesn't exist. Falling back to opensearch" in `var/log/system.log`. In both
-cases, set up OpenSearch, switch the store to it, and upgrade:
-
-```bash
-bin/magento config:set catalog/search/engine opensearch
-bin/magento config:set catalog/search/opensearch_server_hostname opensearch.example.com
-bin/magento config:set catalog/search/opensearch_server_port 9200
-bin/magento setup:upgrade
-bin/magento indexer:reindex catalogsearch_fulltext
-```
+On an installed store that still uses MySQL search or a search engine Mage-OS no longer has, such as `elasticsearch7`,
+switch to OpenSearch before you upgrade; see
+[Stores that don't use OpenSearch](/docs/{{version}}/versions-and-updates#content-stores-that-dont-use-opensearch).
 
 ## Database version is not supported
 

@@ -72,7 +72,9 @@ the current release.
 ## Supported versions
 
 Mage-OS is maintained by a community-run nonprofit organization. It provides security patches and updates for the
-**latest release only**. Older releases receive no fixes, so upgrade promptly to keep your store secure.
+**latest release only**, as stated under "Version Support" on the [releases page](https://mage-os.org/product/releases)
+and in the README of [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2). Older releases receive no
+fixes, so upgrade promptly to keep your store secure.
 
 A release stops receiving fixes as soon as the next one ships. This includes major versions: once a new major version
 is out, the previous major version receives no more fixes. Plan for a major upgrade about twice a year.
@@ -109,6 +111,23 @@ The command prints the Mage-OS release and the Magento Open Source release it is
 - **Read the release notes** on the [releases page](https://mage-os.org/product/releases) before a major upgrade.
 - **Preview the Composer changes.** After the `require-commerce` step below, `composer update --dry-run` shows what
   would change and stops with a `Problem` section when an extension doesn't allow the new versions.
+- **Switch to OpenSearch** if the store uses another search engine, as described below.
+
+### Stores that don't use OpenSearch
+
+A store that still uses MySQL search can't be upgraded: `bin/magento setup:upgrade` stops with "Your current search
+engine, 'MySQL', is not supported. You must install a supported search engine before upgrading." A store that uses an
+engine Mage-OS no longer has, such as `elasticsearch7`, upgrades without an error, but then falls back to OpenSearch
+and logs "elasticsearch7 search engine doesn't exist. Falling back to opensearch" in `var/log/system.log`. In both
+cases, set up OpenSearch, switch the store to it, and upgrade:
+
+```bash
+bin/magento config:set catalog/search/engine opensearch
+bin/magento config:set catalog/search/opensearch_server_hostname opensearch.example.com
+bin/magento config:set catalog/search/opensearch_server_port 9200
+bin/magento setup:upgrade
+bin/magento indexer:reindex catalogsearch_fulltext
+```
 
 ## Upgrade
 
