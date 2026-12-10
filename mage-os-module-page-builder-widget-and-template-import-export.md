@@ -385,8 +385,17 @@ Findings from a test of both:
   ([module-pagebuilder-template-import-export#29](https://github.com/mage-os/module-pagebuilder-template-import-export/issues/29))
   The `Content-Disposition` header of the response was `attachment; filename="/var/www/html/var/export/template.zip"`,
   which discloses the installation path.
+- **The CMS Widget element drops a widget without a preview template.**
+  ([module-page-builder-widget#23](https://github.com/mage-os/module-page-builder-widget/issues/23)) In developer mode,
+  the `widget-preview/<template>` fallback of `Build::execute()` points to a file that doesn't exist, the build request
+  returns `null` for the directive, and the page is saved with an empty widget element. A widget without a `template`
+  parameter, such as SEO FAQ List of `MageOS_Faq`, fails with HTTP 500. Declare `previewTemplates`; see
+  [Widgets in Page Builder content](/docs/{{version}}/widget_xml#content-widgets-in-page-builder-content).
+- **The CMS Widget element saves the first option of a `select` with a `source_model`.**
+  ([module-page-builder-widget#25](https://github.com/mage-os/module-page-builder-widget/issues/25)) A **No** in a
+  Yes/No parameter was saved as `1`.
 - **README mistakes.** The `previewJs` example in the Widget README ends with `</previewJS>`, which is not well-formed
   XML.
 - **Not tested.** Dropbox (webhook, token generation, remote import, the sync cron job with credentials), the second
-  step of the Admin import dialog, drag and drop of a widget from the menu and the widget form of the Page Builder
-  stage.
+  step of the Admin import dialog and drag and drop of a widget from the menu. The widget form of the Page Builder stage
+  was tested for [widget.xml](/docs/{{version}}/widget_xml#content-widgets-in-page-builder-content).

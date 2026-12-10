@@ -151,9 +151,11 @@ always calls `execute()`. Pass both arguments: without the area, the command ask
 with a `TypeError`.
 
 > **Warning**
-> In n98-magerun2 10.2.0 and earlier, `dev:module:observer:list` also lists observers that are switched off with
-> `disabled="true"`, without marking them (TODO-ISSUE). Check the `events.xml` files of the modules that load later
-> before you rely on an entry.
+> In n98-magerun2 10.2.0 and earlier, `dev:module:observer:list` doesn't show whether an observer is switched off with
+> `disabled="true"` ([n98-magerun2#2236](https://github.com/netz98/n98-magerun2/issues/2236)). It lists the observer
+> without a marker, and when the observer is declared in `etc/events.xml` and switched off in an area file such as
+> `etc/frontend/events.xml`, the `global` listing still shows it and the area listing leaves it out. Check the
+> `events.xml` files of the modules that load later before you rely on an entry.
 
 ## Disable a core observer
 

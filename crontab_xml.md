@@ -297,9 +297,11 @@ installation. `etc/adminhtml/system.xml`:
 ```
 
 Validate the value. An invalid expression doesn't only break this job: whenever `cron:run` generates the schedule of
-the group, it stops with `Invalid cron expression: every hour`, and no job of the group runs, not even those that were
-already pending. Core has no backend model for a cron expression field; this one uses the parser of
-`Magento\Cron\Model\Schedule` and rejects what the scheduler can't read. `Model/Config/Backend/CronExpression.php`:
+the group (every `schedule_generate_every` minutes, and after a cache flush), it stops with
+`Invalid cron expression: every hour` before it runs any job of the group, and the jobs declared after this one in the
+group are never scheduled ([mageos-magento2#530](https://github.com/mage-os/mageos-magento2/issues/530)). Core has no
+backend model for a cron expression field; this one uses the parser of `Magento\Cron\Model\Schedule` and rejects what
+the scheduler can't read. `Model/Config/Backend/CronExpression.php`:
 
 ```php
 <?php
@@ -377,8 +379,11 @@ vendor_module_export_feed  pending  2026-12-10 15:00:00
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, the fields **Reconciliation sweep schedule (cron expression)** and **Oversold stock
 > sweep schedule (cron expression)** under **Stores > Configuration > Catalog > Inventory > Source-Level Reservations**
-> accept any text (TODO-ISSUE). Their jobs are in the `default` group, so a mistyped value stops every job of that
-> group, even with both sweeps switched off. Enter five space-separated fields, such as the default `0 * * * *`.
+> accept any text ([mageos-inventory#27](https://github.com/mage-os/mageos-inventory/issues/27)). Their jobs are in the
+> `default` group and are scheduled even with both sweeps switched off. A mistyped value stops every schedule
+> generation of that group before any job runs, and the `default` jobs that come after the two sweep jobs, such as
+> `bulk_cleanup`, `sitemap_generate` and `catalog_product_alert`, are never scheduled. Enter five space-separated
+> fields, such as the default `0 * * * *`.
 
 ## Related pages
 

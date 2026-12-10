@@ -137,6 +137,12 @@ crontab/translate_select_attributes/jobs/mageos_translate_select_attributes/sche
 Until you save an expression, the jobs have no schedule and never run (checked: no `mageos_translate_*` rows appear in
 `cron_schedule`).
 
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the two translation cron expression fields accept any text
+> ([module-automatic-translation#84](https://github.com/mage-os/module-automatic-translation/issues/84)). A value such
+> as `every hour` is saved, and from then on every schedule generation of the job's group fails, so the job is never
+> scheduled again. Enter five space-separated fields, such as `0 * * * *`.
+
 ## CLI commands, cron jobs and database tables
 
 | Command | What it does |

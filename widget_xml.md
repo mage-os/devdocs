@@ -288,8 +288,10 @@ template on the storefront:
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0 (`mage-os/module-page-builder-widget` 1.5.0), the CMS Widget element drops a widget that
 > has no preview template, in developer mode: the build request returns `null` for the directive, the stage shows
-> "Widget preview not available", and the page is saved with an empty element (TODO-ISSUE). Declare `previewTemplates`
-> as above, or use a Text or HTML Code element.
+> "Widget preview not available", and the page is saved with an empty element
+> ([module-page-builder-widget#23](https://github.com/mage-os/module-page-builder-widget/issues/23)). In default and
+> production mode the widget is kept without a preview. Declare `previewTemplates` as above, or use a Text or HTML Code
+> element.
 
 A widget with `previewTemplates` only validates while `MageOS_PageBuilderWidget` is enabled, because the
 `Magento_Widget` schema doesn't know the element.

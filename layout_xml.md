@@ -317,11 +317,13 @@ Three attributes are read by Mage-OS instead of being written:
   don't load the asset, so the attribute only hides an asset.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, three head elements don't render what they declare (TODO-ISSUE):
-> `<script type="module">` keeps `type="text/javascript"` in front of yours, so the browser loads a classic script; a
-> `link` whose `src` ends in `.svg`, such as an SVG favicon, becomes a font preload; and `<meta http-equiv="refresh">`
-> renders `<meta name="" content="...">`. Write such tags in a template and add the block to the `head.additional`
-> block with `referenceBlock`, as `Magento_Catalog` does for the Open Graph tags in `catalog_product_opengraph.xml`.
+> In Mage-OS 4.0.0 and 4.1.0, three head elements don't render what they declare
+> ([mageos-magento2#531](https://github.com/mage-os/mageos-magento2/issues/531)): `<script type="module">` is written
+> as `<script type="text/javascript" type="module">`, so the browser runs it as a classic script; a `link` to a `.svg`
+> file of a theme or module, such as an SVG favicon, becomes a font preload without your `rel` and `type`; and every
+> `<meta http-equiv="...">` renders `<meta name="" content="...">`, so only the last one is left. Write such tags in a
+> template and add the block to the `head.additional` block with `referenceBlock`, as `Magento_Catalog` does for the
+> Open Graph tags in `catalog_product_opengraph.xml`.
 
 In Hyvä themes, styles come from the Tailwind build instead of `css` elements.
 
