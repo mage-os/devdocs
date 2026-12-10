@@ -153,12 +153,108 @@ With `catalog_product_index_eav` emptied, the layered navigation was unchanged.
 
 ## Create a custom indexer
 
-A custom indexer has three parts: `etc/indexer.xml` declares it, `etc/mview.xml` declares the tables it watches in
-Update by Schedule mode, and one class does the work. The example builds a product label index from the table
-`vendor_module_label_product`. [indexer.xml](/docs/{{version}}/indexer_xml) and [mview.xml](/docs/{{version}}/mview_xml)
-describe every element, including dependencies between indexers.
+The example module `Vendor_Module` in `app/code/Vendor/Module` keeps product labels such as "New" or "Sale" in the
+table `vendor_module_label_product` and builds the index `vendor_module_product_label_index`, which category pages read.
+It's the same module as on [indexer.xml](/docs/{{version}}/indexer_xml) and [mview.xml](/docs/{{version}}/mview_xml),
+which describe every element of the two files. The module has these files:
 
-`etc/indexer.xml`:
+```text
+app/code/Vendor/Module/
+├── Model/
+│   ├── Indexer/
+│   │   ├── ProductLabel.php
+│   │   └── ProductLabelProcessor.php
+│   ├── ProductLabelWriter.php
+│   └── ResourceModel/
+│       └── ProductLabelIndex.php
+├── Observer/
+│   └── AddProductLabel.php
+├── Test/
+│   └── Integration/
+│       └── Model/
+│           └── Indexer/
+│               └── ProductLabelTest.php
+├── etc/
+│   ├── db_schema.xml
+│   ├── db_schema_whitelist.json
+│   ├── frontend/
+│   │   └── events.xml
+│   ├── indexer.xml
+│   ├── module.xml
+│   └── mview.xml
+└── registration.php
+```
+
+### Register the module
+
+`registration.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Magento\Framework\Component\ComponentRegistrar;
+
+ComponentRegistrar::register(ComponentRegistrar::MODULE, 'Vendor_Module', __DIR__);
+```
+
+The index uses `ActiveTableSwitcher` from `Magento_Catalog`, so the module loads after it. `etc/module.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="Vendor_Module">
+        <sequence>
+            <module name="Magento_Catalog"/>
+            <module name="Magento_Indexer"/>
+        </sequence>
+    </module>
+</config>
+```
+
+### Declare the tables
+
+The module needs the source table, the index table and a replica of the index table with the same structure, in which
+a full rebuild writes the new index. `etc/db_schema.xml`:
+
+```xml
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="vendor_module_label_product" resource="default" engine="innodb" comment="Label of a product">
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="varchar" name="label" length="64" nullable="false" comment="Label"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="product_id"/>
+        </constraint>
+    </table>
+    <table name="vendor_module_product_label_index" resource="default" engine="innodb" comment="Product label index">
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="varchar" name="label" length="64" nullable="false" comment="Label"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="product_id"/>
+        </constraint>
+    </table>
+    <table name="vendor_module_product_label_index_replica" resource="default" engine="innodb"
+           comment="Product label index">
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product ID"/>
+        <column xsi:type="varchar" name="label" length="64" nullable="false" comment="Label"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="product_id"/>
+        </constraint>
+    </table>
+</schema>
+```
+
+Generate `etc/db_schema_whitelist.json` with
+`bin/magento setup:db-declaration:generate-whitelist --module-name=Vendor_Module`; see
+[db_schema.xml](/docs/{{version}}/db_schema_xml).
+
+### Declare the indexer and its view
+
+`etc/indexer.xml` gives the indexer its ID, the class that builds the index and the view that tracks changes:
 
 ```xml
 <?xml version="1.0"?>
@@ -172,9 +268,8 @@ describe every element, including dependencies between indexers.
 </config>
 ```
 
-`etc/mview.xml`. The view `id` equals the indexer's `view_id`, and every subscribed table delivers product IDs
-through its `entity_column`. Keep `group="indexer"`: the cron jobs only process views of that group. The triggers
-record inserts, updates and deletes, but not an update that only changes an `updated_at` column.
+`etc/mview.xml` subscribes the view to the tables whose changes affect the index. Both deliver product IDs through their
+`entity_column`. Keep `group="indexer"`: the cron jobs only process views of that group.
 
 ```xml
 <?xml version="1.0"?>
@@ -189,10 +284,13 @@ record inserts, updates and deletes, but not an update that only changes an `upd
 </config>
 ```
 
-The class implements `Magento\Framework\Indexer\ActionInterface` for full and partial reindexing and
-`Magento\Framework\Mview\ActionInterface` for Update by Schedule. The untyped `$id` and `$ids` parameters follow
-the interfaces. `ProductLabelIndex` stands for your own resource model that writes the index table, which you
-declare in [db_schema.xml](/docs/{{version}}/db_schema_xml). `Model/Indexer/ProductLabel.php`:
+### Write the index
+
+The indexer class implements `Magento\Framework\Indexer\ActionInterface` for full and partial reindexing and
+`Magento\Framework\Mview\ActionInterface` for Update by Schedule. The untyped `$id` and `$ids` parameters follow the
+interfaces. The `CacheContext` calls make the full page cache drop the pages of the changed products; see
+[Clean the cache after an index update](/docs/{{version}}/indexer_xml#content-clean-the-cache-after-an-index-update).
+`Model/Indexer/ProductLabel.php`:
 
 ```php
 <?php
@@ -201,59 +299,142 @@ declare(strict_types=1);
 
 namespace Vendor\Module\Model\Indexer;
 
+use Magento\Catalog\Model\Product;
 use Magento\Framework\Indexer\ActionInterface as IndexerActionInterface;
+use Magento\Framework\Indexer\CacheContext;
 use Magento\Framework\Mview\ActionInterface as MviewActionInterface;
 use Vendor\Module\Model\ResourceModel\ProductLabelIndex;
 
 class ProductLabel implements IndexerActionInterface, MviewActionInterface
 {
     public function __construct(
-        private readonly ProductLabelIndex $index
+        private readonly ProductLabelIndex $index,
+        private readonly CacheContext $cacheContext
     ) {
     }
 
     /**
-     * Rebuilds the whole index: indexer:reindex and the indexer_reindex_all_invalid cron job.
+     * Rebuilds the whole index, for example on bin/magento indexer:reindex.
      */
     public function executeFull(): void
     {
         $this->index->rebuild();
+        $this->cacheContext->registerTags([Product::CACHE_TAG]);
     }
 
     /**
-     * Update on Save, for several products.
-     *
      * @param int[] $ids
      */
     public function executeList(array $ids): void
     {
-        $this->index->rebuild(array_map('intval', $ids));
+        $this->reindex(array_map('intval', $ids));
     }
 
     /**
-     * Update on Save, for one product.
-     *
      * @param int $id
      */
     public function executeRow($id): void
     {
-        $this->index->rebuild([(int) $id]);
+        $this->reindex([(int) $id]);
     }
 
     /**
-     * Update by Schedule: the indexer_update_all_views cron job passes the IDs from the changelog.
+     * Called by cron with the entity IDs from the changelog table.
      *
      * @param int[] $ids
      */
     public function execute($ids): void
     {
-        $this->index->rebuild(array_map('intval', $ids));
+        $this->reindex(array_map('intval', $ids));
+    }
+
+    /**
+     * @param int[] $productIds
+     */
+    private function reindex(array $productIds): void
+    {
+        $this->index->rebuild($productIds);
+        $this->cacheContext->registerEntities(Product::CACHE_TAG, $productIds);
     }
 }
 ```
 
-In Update on Save mode, nothing calls `executeRow()` or `executeList()` by itself: the code that saves your data
-has to. A processor class gives that code one call that does the right thing in both modes.
+The resource model does the database work. For a list of products, it deletes their index rows and inserts them again
+from the source, so a label or product that was deleted also disappears from the index. Without IDs, it fills the
+replica table and swaps it with the index table in one `RENAME TABLE`, so the storefront never reads a half-built
+index; [Build a large index table safely](/docs/{{version}}/indexer_xml#content-build-a-large-index-table-safely)
+explains the replica. `Model/ResourceModel/ProductLabelIndex.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\ResourceModel;
+
+use Magento\Catalog\Model\ResourceModel\Indexer\ActiveTableSwitcher;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\DB\Select;
+
+class ProductLabelIndex
+{
+    private const INDEX_TABLE = 'vendor_module_product_label_index';
+    private const SOURCE_TABLE = 'vendor_module_label_product';
+
+    public function __construct(
+        private readonly ResourceConnection $resource,
+        private readonly ActiveTableSwitcher $tableSwitcher
+    ) {
+    }
+
+    /**
+     * Without IDs, rebuilds the whole index in the replica table and swaps the tables.
+     *
+     * @param int[]|null $productIds
+     */
+    public function rebuild(?array $productIds = null): void
+    {
+        $connection = $this->resource->getConnection();
+        $indexTable = $this->resource->getTableName(self::INDEX_TABLE);
+        $select = $this->getSourceSelect();
+
+        if ($productIds === null) {
+            $replicaTable = $this->tableSwitcher->getAdditionalTableName($indexTable);
+            $connection->truncateTable($replicaTable);
+            $connection->query($connection->insertFromSelect($select, $replicaTable, ['product_id', 'label']));
+            $this->tableSwitcher->switchTable($connection, [$indexTable]);
+
+            return;
+        }
+
+        $connection->delete($indexTable, ['product_id IN (?)' => $productIds]);
+        $select->where('product.entity_id IN (?)', $productIds);
+        $connection->query($connection->insertFromSelect($select, $indexTable, ['product_id', 'label']));
+    }
+
+    private function getSourceSelect(): Select
+    {
+        return $this->resource->getConnection()->select()
+            ->from(['product' => $this->resource->getTableName('catalog_product_entity')], ['entity_id'])
+            ->join(
+                ['label' => $this->resource->getTableName(self::SOURCE_TABLE)],
+                'label.product_id = product.entity_id',
+                ['label']
+            );
+    }
+}
+```
+
+`INSERT ... SELECT` runs in the database, so the memory of the PHP process doesn't grow with the catalog. An index whose
+rows you compute in PHP has to read the source in batches instead, as the core price indexer does with
+`Magento\Framework\DB\Query\Generator::generate()`. Cron passes changelog IDs to `execute()` in batches of 1,000 and
+passes the same IDs again after an error, so `execute()` must be safe to run twice; see
+[Batch size and memory](/docs/{{version}}/indexer_xml#content-batch-size-and-memory).
+
+### Update the index on save
+
+In Update on Save mode, nothing calls `executeRow()` or `executeList()` by itself: the code that saves your data has to.
+A processor class gives that code one call that does the right thing in both modes.
 `Model/Indexer/ProductLabelProcessor.php`:
 
 ```php
@@ -271,25 +452,331 @@ class ProductLabelProcessor extends AbstractProcessor
 }
 ```
 
-Inject `ProductLabelProcessor` where label assignments are saved and call
-`$this->productLabelProcessor->reindexList($productIds)` after the save. It updates the index in Update on Save
-mode and does nothing in Update by Schedule mode, where the triggers have already recorded the change.
+`reindexList()` and `reindexRow()` update the index in Update on Save mode and do nothing in Update by Schedule mode,
+where the triggers have already recorded the change. The class that saves labels calls it after the write.
+`Model/ProductLabelWriter.php`:
 
-Register and build the index:
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\App\ResourceConnection;
+use Vendor\Module\Model\Indexer\ProductLabelProcessor;
+
+class ProductLabelWriter
+{
+    public function __construct(
+        private readonly ResourceConnection $resource,
+        private readonly ProductLabelProcessor $processor
+    ) {
+    }
+
+    /**
+     * @param array<int, string> $labels Labels by product ID
+     */
+    public function save(array $labels): void
+    {
+        $rows = [];
+        foreach ($labels as $productId => $label) {
+            $rows[] = ['product_id' => (int) $productId, 'label' => $label];
+        }
+        $this->resource->getConnection()->insertOnDuplicate(
+            $this->resource->getTableName('vendor_module_label_product'),
+            $rows,
+            ['label']
+        );
+        $this->processor->reindexList(array_keys($labels));
+    }
+}
+```
+
+Labels written by other code, such as an import with plain SQL, reach the index only in Update by Schedule mode or with
+the next full reindex.
+
+### Install and run the indexer
 
 ```bash
+bin/magento module:enable Vendor_Module
 bin/magento setup:upgrade
-bin/magento indexer:reindex vendor_module_product_label
 bin/magento indexer:status vendor_module_product_label
 ```
 
 `setup:upgrade` registers the indexer in Update by Schedule mode, creates the changelog table
-`vendor_module_product_label_cl` with its triggers, and marks the indexer `invalid` until the first full reindex.
+`vendor_module_product_label_cl` and the triggers on both subscribed tables, and marks the indexer invalid:
 
-An index that changes what the storefront shows must also clean the cached pages of the changed entities, or the full
-page cache keeps the old output. Register the IDs with `Magento\Framework\Indexer\CacheContext`; `Magento_Indexer`
-dispatches `clean_cache_by_tags` itself when the run ends. See
-[Clean the cache after an index update](/docs/{{version}}/indexer_xml#content-clean-the-cache-after-an-index-update).
+```text
++-----------------------------+----------------+------------------+-----------+---------------------+---------------------+
+| ID                          | Title          | Status           | Update On | Schedule Status     | Schedule Updated    |
++-----------------------------+----------------+------------------+-----------+---------------------+---------------------+
+| vendor_module_product_label | Product Labels | Reindex required | Schedule  | idle (0 in backlog) | 2026-12-10 16:57:45 |
++-----------------------------+----------------+------------------+-----------+---------------------+---------------------+
+```
+
+Add two labels and build the index:
+
+```sql
+INSERT INTO vendor_module_label_product (product_id, label) VALUES (21, 'New'), (51, 'Sale');
+```
+
+```bash
+bin/magento indexer:reindex vendor_module_product_label
+```
+
+```text
+Product Labels index has been rebuilt successfully in 00:00:00
+```
+
+`vendor_module_product_label_index` now holds the rows of products 21 and 51, and the status is `Ready`. The full
+rebuild also moved `mview_state.version_id` to the end of the changelog, so the two inserts aren't processed again.
+
+In Update by Schedule mode, change the source data:
+
+```sql
+INSERT INTO vendor_module_label_product (product_id, label) VALUES (81, 'Bestseller');
+UPDATE vendor_module_label_product SET label = 'Back in stock' WHERE product_id = 21;
+```
+
+`indexer:status` shows the schedule status `idle (2 in backlog)` until the cron job `indexer_update_all_views` runs.
+`bin/magento cron:run --group=index` starts the group in a separate process, so the backlog drops to 0 a few seconds
+after the command returns. Then the index holds:
+
+```text
+product_id  label
+21          Back in stock
+51          Sale
+81          Bestseller
+```
+
+Switch to Update on Save and rebuild:
+
+```bash
+bin/magento indexer:set-mode realtime vendor_module_product_label
+bin/magento indexer:reindex vendor_module_product_label
+```
+
+```text
+Index mode for Indexer Product Labels was changed from 'Update by Schedule' to 'Update on Save'
+Product Labels index has been rebuilt successfully in 00:00:00
+```
+
+Now a call of `ProductLabelWriter::save([111 => 'Limited', 51 => 'Clearance'])` updates the index in the same request,
+without cron:
+
+```text
+product_id  label
+21          Back in stock
+51          Clearance
+81          Bestseller
+111         Limited
+```
+
+After `bin/magento indexer:set-mode schedule vendor_module_product_label`, the same call left the index unchanged and
+wrote the product ID to the changelog instead (`idle (1 in backlog)`).
+
+### Read the index on the storefront
+
+The storefront reads an index table with a join, so the indexed values arrive with the products in one query. This
+observer adds the label to the product collection of category and search result pages. The event
+`catalog_block_product_list_collection` is dispatched by `Magento\Catalog\Block\Product\ListProduct` before the
+collection is loaded, in Luma and in Hyvä. `etc/frontend/events.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Event/etc/events.xsd">
+    <event name="catalog_block_product_list_collection">
+        <observer name="vendor_module_add_product_label" instance="Vendor\Module\Observer\AddProductLabel"/>
+    </event>
+</config>
+```
+
+`Observer/AddProductLabel.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Observer;
+
+use Magento\Catalog\Model\ResourceModel\Product\Collection;
+use Magento\Framework\Event\Observer;
+use Magento\Framework\Event\ObserverInterface;
+
+class AddProductLabel implements ObserverInterface
+{
+    public function execute(Observer $observer): void
+    {
+        /** @var Collection $collection */
+        $collection = $observer->getEvent()->getData('collection');
+        $collection->getSelect()->joinLeft(
+            ['product_label' => $collection->getTable('vendor_module_product_label_index')],
+            'product_label.product_id = e.entity_id',
+            ['product_label' => 'product_label.label']
+        );
+    }
+}
+```
+
+The left join keeps products without a label. Every product of the list then carries the label as
+`$product->getData('product_label')`. Print it in your theme's copy of the list template: in Luma,
+`Magento_Catalog::product/list.phtml` with the loop variable `$_product`; in Hyvä,
+`Magento_Catalog::product/list/item.phtml` with `$product`:
+
+```php
+<?php if ($_product->getData('product_label')): ?>
+    <span class="product-label"><?= $escaper->escapeHtml($_product->getData('product_label')) ?></span>
+<?php endif; ?>
+```
+
+On the test store with Luma, the category page showed "Limited" under product 111 and "Gift idea" under product 141,
+and the toolbar count and paging didn't change. The core indexes are read the same ways:
+
+- The price index is joined by `Magento\Catalog\Model\ResourceModel\Product\Collection::addPriceData()`, which resolves
+  the table of the current website and customer group with
+  `Magento\Catalog\Model\Indexer\Product\Price\PriceTableResolver`.
+- `catalogsearch_fulltext` is never joined. Category and search pages load their products with
+  `Magento\CatalogSearch\Model\ResourceModel\Fulltext\Collection`, which asks the search engine for the matching product
+  IDs, sort order and layered navigation counts (`Magento\OpenSearch\SearchAdapter\Adapter`) and then loads these
+  products from MySQL.
+
+### Test the indexer
+
+An integration test checks the indexer against a real database: create products with a fixture, write source rows,
+reindex, and read the index table. The test setup is described on
+[Integration testing](/docs/{{version}}/integration-testing). After the test installation, the framework switches every
+indexer to Update on Save (`Magento\TestFramework\Application::setIndexerToRealtime()`), so the processor in
+`ProductLabelWriter` reindexes immediately. `Test/Integration/Model/Indexer/ProductLabelTest.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Test\Integration\Model\Indexer;
+
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Framework\App\ResourceConnection;
+use Magento\Framework\Indexer\IndexerInterface;
+use Magento\Framework\Indexer\IndexerRegistry;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Fixture\DataFixtureStorageManager;
+use Magento\TestFramework\Fixture\DbIsolation;
+use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\TestCase;
+use Vendor\Module\Model\ProductLabelWriter;
+
+#[DbIsolation(true)]
+class ProductLabelTest extends TestCase
+{
+    private ResourceConnection $resource;
+    private IndexerInterface $indexer;
+
+    protected function setUp(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $this->resource = $objectManager->get(ResourceConnection::class);
+        $this->indexer = $objectManager->get(IndexerRegistry::class)->get('vendor_module_product_label');
+    }
+
+    #[DataFixture(ProductFixture::class, count: 2, as: 'product')]
+    public function testReindexListWritesTheLabelsOfTheGivenProducts(): void
+    {
+        $first = $this->getProductId('product1');
+        $second = $this->getProductId('product2');
+        $this->saveLabels([$first => 'New', $second => 'Sale']);
+
+        $this->indexer->reindexList([$first, $second]);
+
+        self::assertSame([$first => 'New', $second => 'Sale'], $this->getIndexedLabels([$first, $second]));
+    }
+
+    #[DataFixture(ProductFixture::class, as: 'product')]
+    public function testReindexRowRemovesADeletedLabel(): void
+    {
+        $productId = $this->getProductId('product');
+        $this->saveLabels([$productId => 'New']);
+        $this->indexer->reindexRow($productId);
+
+        $this->resource->getConnection()->delete(
+            $this->resource->getTableName('vendor_module_label_product'),
+            ['product_id = ?' => $productId]
+        );
+        $this->indexer->reindexRow($productId);
+
+        self::assertSame([], $this->getIndexedLabels([$productId]));
+    }
+
+    #[DataFixture(ProductFixture::class, as: 'product')]
+    public function testWriterUpdatesTheIndexInUpdateOnSaveMode(): void
+    {
+        self::assertFalse($this->indexer->isScheduled());
+        $productId = $this->getProductId('product');
+
+        Bootstrap::getObjectManager()->get(ProductLabelWriter::class)->save([$productId => 'Sale']);
+
+        self::assertSame([$productId => 'Sale'], $this->getIndexedLabels([$productId]));
+    }
+
+    private function getProductId(string $fixture): int
+    {
+        return (int) DataFixtureStorageManager::getStorage()->get($fixture)->getId();
+    }
+
+    /**
+     * @param array<int, string> $labels
+     */
+    private function saveLabels(array $labels): void
+    {
+        foreach ($labels as $productId => $label) {
+            $this->resource->getConnection()->insertOnDuplicate(
+                $this->resource->getTableName('vendor_module_label_product'),
+                ['product_id' => $productId, 'label' => $label]
+            );
+        }
+    }
+
+    /**
+     * @param int[] $productIds
+     * @return array<int, string>
+     */
+    private function getIndexedLabels(array $productIds): array
+    {
+        $connection = $this->resource->getConnection();
+
+        return $connection->fetchPairs(
+            $connection->select()
+                ->from($this->resource->getTableName('vendor_module_product_label_index'), ['product_id', 'label'])
+                ->where('product_id IN (?)', $productIds)
+                ->order('product_id')
+        );
+    }
+}
+```
+
+Run it from `dev/tests/integration`:
+
+```bash
+cd dev/tests/integration
+../../../vendor/bin/phpunit ../../../app/code/Vendor/Module/Test/Integration
+```
+
+```text
+...                                                                 3 / 3 (100%)
+
+Time: 00:00.391, Memory: 111.00 MB
+
+OK (3 tests, 4 assertions)
+```
+
+`DbIsolation(true)` rolls each test back, which rules out DDL statements: `executeFull()` truncates and renames tables,
+so the adapter refuses it inside the test transaction ("DDL statements are not allowed in transactions"). Test the
+full rebuild in a test with `DbIsolation(false)` that deletes its own rows afterwards, or on a store with
+`bin/magento indexer:reindex`. `setScheduled()` creates and drops triggers, so the same applies to tests that switch the
+mode.
 
 ## Related pages
 
