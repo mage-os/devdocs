@@ -203,6 +203,38 @@ To change what a core controller does, write a [plugin](/docs/{{version}}/plugin
 Because the first matching class wins, `before` could also let a controller with the same path replace a core
 controller, but your copy then misses every change that later releases make to the original.
 
+## Front names that collide
+
+A front name belongs to one route per area. When two modules declare different route ids with the same `frontName`,
+developer mode stops every request of that area with an error that names the file read second:
+
+```text
+Invalid Document
+Error in merged XML after reading /var/www/html/app/code/Vendor/Other/etc/frontend/routes.xml
+Element 'route': Duplicate key-sequence ['faq'] in unique identity-constraint 'uniqueRouteFrontName'.
+```
+
+Default and production mode don't validate the merged configuration. There, the route that is read first, in module
+load order, gets the front name: `/faq/index/index` ran the controller of `Vendor_Module`, and every controller of the
+other route returned 404, including those that `Vendor_Module` doesn't have. Two modules that use the same route id
+don't collide: their modules are merged into one route, as in
+[Add controllers to an existing route](#content-add-controllers-to-an-existing-route), and for a controller path that
+both have, the module searched first wins. The Admin router reads its routes the same way.
+
+Before you choose a front name, search the area's routes for it:
+
+```bash
+grep -rn 'frontName="faq"' vendor/*/*/etc/frontend/routes.xml app/code/*/*/etc/frontend/routes.xml
+```
+
+```text
+app/code/Vendor/Module/etc/frontend/routes.xml:5:        <route id="vendor_faq" frontName="faq">
+app/code/Vendor/Other/etc/frontend/routes.xml:5:        <route id="other_faq" frontName="faq">
+```
+
+Two lines with different route ids are a collision. This was tested on Mage-OS 4.0.0 in developer and default mode;
+Mage-OS 4.1.0 doesn't change the routing code.
+
 ## Other routers
 
 URLs that don't follow the `<frontName>/<controller>/<action>` pattern, such as CMS pages and product URL rewrites, are
