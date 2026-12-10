@@ -199,11 +199,11 @@ npm installs ESLint 9.22 into `vendor/mage-os/magento-coding-standard/node_modul
 root with the package's configuration. ESLint only checks files below the directory you run it from, so the package's
 own `npm run eslint` script can't check files of your project.
 
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the ESLint configuration skips every `.js` file below a directory named `vendor` in any
-> letter case, so it also skips `app/code/Vendor/` (TODO-ISSUE). ESLint then reports that all files are ignored and
-> exits with code 2. Pass `--no-ignore` for such a path, as below, and point it at the module's `view/` directory so
-> that ESLint doesn't check a `node_modules/` directory.
+> **Note**
+> The configuration ignores every `.js` file below a directory named `vendor`, in any letter case, so it also skips
+> `app/code/Vendor/`, the placeholder vendor of these docs. ESLint then reports that all files are ignored and exits
+> with code 2. For such a path, pass `--no-ignore`, as below, and point it at the module's `view/` directory so that
+> ESLint doesn't check a `node_modules/` directory.
 
 ```bash
 vendor/mage-os/magento-coding-standard/node_modules/.bin/eslint \
