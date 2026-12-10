@@ -44,4 +44,6 @@ Adobe's security patches and ship in the next Mage-OS security release. See
 To follow new releases and security bulletins:
 
 - [Mage-OS releases](https://mage-os.org/product/releases)
+- [Mage-OS security advisories](https://github.com/mage-os/mageos-magento2/security/advisories) on GitHub, which list
+  the affected releases, the fixed release and the CVE ID of each published vulnerability
 - [Adobe security bulletins for Adobe Commerce and Magento Open Source](https://helpx.adobe.com/security/products/magento.html)
