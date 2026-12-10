@@ -10,8 +10,9 @@ keywords: Mage-OS, search, OpenSearch, catalog search, search engine, search wei
 Mage-OS hands quick search, advanced search, category listings with their layered navigation and the GraphQL
 `products` query to an external search engine. The `catalogsearch_fulltext` indexer copies the product data into it.
 This page explains how to connect and tune OpenSearch, how to query the search and extend its index from code, and
-what fails when the engine is unreachable. [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine)
-explains how Mage-OS picks the engine and how search requests and documents flow through it.
+what fails when the engine is [unreachable](#content-opensearch-is-unreachable).
+[Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine) explains how Mage-OS picks the engine and
+how search requests and documents flow through it.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode with Luma and OpenSearch 3.4.0. Mage-OS 4.1.0
 doesn't change the search code. Hyvä wasn't tested.
@@ -231,6 +232,8 @@ What a change needs:
 > In Mage-OS 4.0.0 and 4.1.0, the stopword check is case-sensitive and splits the search text at spaces only, so
 > "The yellow" keeps "The": on the test store it found 800 products, "the yellow" 9 (TODO-ISSUE). Keep the stopword
 > files in lowercase; there's no setting that changes the comparison.
+
+Store views with different locales share the cached list:
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, the stopword list is cached under a single cache ID, `elasticsearch_stopwords`, for all
@@ -819,6 +822,124 @@ that match "simple". The errors you get from a request:
 | `Request name '<name>' doesn't exist.` | No `search_request.xml` declares the request, or the configuration cache is old. |
 | `The request query and filters aren't set. Verify the query and filters and try again.` | No placeholder of the request was bound, so every query was dropped. |
 | `Could not perform search query.` | OpenSearch rejected the query, for example a field with the wrong type; `var/log/exception.log` has its answer. |
+
+## Troubleshooting
+
+The failures below were reproduced on the test store in developer mode, where the storefront shows the exception on
+the page. Production mode wasn't tested.
+
+### OpenSearch is unreachable
+
+With the OpenSearch container stopped, the store behaved like this:
+
+| Where | What happened |
+|-------|---------------|
+| Category pages, advanced search, REST `/V1/search` | HTTP 500 with `Could not perform search query.` |
+| Search results page, autocomplete (`/search/ajax/suggest/`) | HTTP 500 with `No alive nodes found in your cluster` |
+| Home page, product pages | Loaded normally. |
+| GraphQL `products` | `total_count` 0 and no items, without an error and with `Cache-Control: no-store`. A `filter` on `sku` returned nothing either, so a headless storefront shows empty listings and missing products. |
+| Saving a product in the Admin or through REST | With `catalogsearch_fulltext` in **Update on Save**, the save failed with `The stock item was unable to be saved. Please try again.` and nothing was saved. In **Update by Schedule**, the save worked and the change waited in the changelog. |
+| **Test Connection** in the Admin | **Connection failed! Test again?** and a dialog with `No alive nodes found in your cluster`. |
+| `bin/magento indexer:reindex catalogsearch_fulltext` | `Catalog Search index process error during indexation process:` and `Could not ping search engine: No alive nodes found in your cluster`, exit code 1. The index is then **Reindex required**. |
+| `bin/magento setup:upgrade` | `Upgrade failed: Could not validate a connection to the OpenSearch. No alive nodes found in your cluster`, exit code 1. |
+| `var/log/exception.log` | `main.CRITICAL: OpenSearch\Common\Exceptions\NoNodesAvailableException: No alive nodes found in your cluster` for every failed request. The failed product save also wrote `main.ERROR: Could not ping search engine: ...` to `var/log/system.log`. |
+
+Check the connection from the PHP container or server, with the host and port from
+`bin/magento config:show catalog/search`:
+
+```bash
+curl -s 'http://opensearch:9200/_cluster/health?pretty'
+```
+
+A cluster that answers returns its `status`: `green`, or `yellow` on a single node. If it doesn't answer, start
+OpenSearch or fix the host name, port or firewall. On the test store, category pages and search worked again as soon as
+OpenSearch was back, because the index was still there. Then rebuild the index, which the failed attempts marked as
+invalid, with `bin/magento indexer:reindex catalogsearch_fulltext`. Keep `catalogsearch_fulltext` in
+**Update by Schedule** in production, so that an outage doesn't stop product saves.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, **OpenSearch Server Timeout** (`catalog/search/opensearch_server_timeout`) applies only
+> to the connection check of **Test Connection** and the indexer; search and indexing requests have no timeout
+> ([magento/magento2#41045](https://github.com/magento/magento2/issues/41045), TODO-ISSUE). With the OpenSearch
+> container paused, a category page waited 136 seconds, as long as the pause lasted, and **Test Connection** gave up
+> after 15 seconds. An OpenSearch that accepts connections but doesn't answer ties up PHP workers until it recovers.
+
+### The index is read-only
+
+When the disk of an OpenSearch node passes the flood-stage watermark, 95 % by default, OpenSearch puts the block
+`index.blocks.read_only_allow_delete` on its indices, and removes it when the disk usage falls below the high
+watermark again. To reproduce this without filling the disk, the test store turned off the disk check
+(`cluster.routing.allocation.disk.threshold_enabled: false`), which otherwise removed the block within seconds, and
+set the block on the index by hand:
+
+- Searching kept working.
+- Saving a product returned success, but its document wasn't updated and nothing was logged.
+- A full reindex failed with `Catalog Search index process error during indexation process:` followed by
+  `{"error":{"root_cause":[{"type":"cluster_block_exception","reason":"index [magento2_product_1_v86] blocked by:
+  [TOO_MANY_REQUESTS/12/disk usage exceeded flood-stage watermark, index has read-only-allow-delete block];"}],...,
+  "status":429}`. It left the new index `magento2_product_1_v87` behind, without the alias.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the incremental indexing of `catalogsearch_fulltext` ignores the errors in the
+> response of OpenSearch's bulk request, so a product change that OpenSearch rejects is lost without an error or a log
+> entry (TODO-ISSUE). Run a full reindex after a read-only index or any other indexing problem was fixed.
+
+Check the disk and the blocks:
+
+```bash
+curl -s 'http://opensearch:9200/_cat/allocation?v'
+curl -s 'http://opensearch:9200/magento2_product_*/_settings?filter_path=**.blocks'
+```
+
+Free disk space, remove the block if OpenSearch hasn't done so yet, and rebuild the index:
+
+```bash
+curl -s -XPUT 'http://opensearch:9200/magento2_product_*/_settings' -H 'Content-Type: application/json' \
+  -d '{"index.blocks.read_only_allow_delete":null}'
+bin/magento indexer:reindex catalogsearch_fulltext
+```
+
+On the test store, the reindex removed both old versions and the document had the lost change.
+
+### Empty results after changing the index prefix
+
+Changing **OpenSearch Index Prefix** (`catalog/search/opensearch_index_prefix`) marks `catalogsearch_fulltext` as
+**Reindex required**, and Mage-OS searches the new alias, such as `shop2_product_1`, which doesn't exist until the next
+reindex. On the test store:
+
+- Category pages returned HTTP 200 with "We can't find products matching the selection."
+- The search results page returned HTTP 500 with `{"error":{"root_cause":[{"type":"index_not_found_exception",
+  "reason":"no such index [shop2_product_1]",...`.
+- GraphQL `products` returned `total_count` 0; REST `/V1/search` returned `Could not perform search query.`
+
+`bin/magento indexer:reindex catalogsearch_fulltext` creates the indices with the new prefix. The indices with the old
+prefix stay; delete them with `curl -XDELETE 'http://opensearch:9200/<old prefix>_product_*'` unless another
+installation still uses them. A store pointed at another cluster shows the same symptoms until the reindex.
+
+### The search index is stuck
+
+`bin/magento indexer:status` shows the state of `catalogsearch_fulltext`:
+
+| Status | Meaning and fix |
+|--------|-----------------|
+| **Reindex required** | The index is invalid, after a change to the engine, the prefix, a searchable attribute or a synonym group, or after a failed reindex. The `indexer_reindex_all_invalid` cron job rebuilds it; run `bin/magento indexer:reindex catalogsearch_fulltext` to do it now. |
+| **Processing** | A reindex is running, or one was killed (out of memory, a deployment, a server restart). |
+| **Update by Schedule** with a backlog, such as `idle (29 in backlog)` | Changes wait for the `indexer_update_all_views` cron job. A backlog that doesn't shrink means cron doesn't run or OpenSearch rejects the updates. [Indexers](/docs/{{version}}/indexers) explains the cron jobs. |
+
+After a killed reindex, the status stays **Processing** and every new reindex stops with
+`Catalog Search index is locked by another reindex process. Skipping.` and exit code 1. Cron doesn't rebuild it either,
+because it rebuilds only invalid indexes. Make sure no reindex is running, then reset the state and rebuild:
+
+```bash
+bin/magento indexer:reset catalogsearch_fulltext
+bin/magento indexer:reindex catalogsearch_fulltext
+```
+
+With `'indexer' => ['use_application_lock' => true]` in `app/etc/env.php`, Mage-OS holds a lock while it reindexes and
+reports an index without the lock as **Reindex required**, so a killed reindex no longer blocks the next one; on the
+test store, the next reindex then worked without a reset. A killed full reindex can also leave a partial index version
+that no alias points to: `_cat/indices` lists it next to the current one. Delete it with
+`curl -XDELETE 'http://opensearch:9200/<index>'`.
 
 ## Related pages
 
