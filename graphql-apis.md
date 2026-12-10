@@ -160,8 +160,12 @@ Every query is checked against a maximum depth of 20 and a maximum complexity of
 with `Max query depth should be 20 but got 21.` or `Max query complexity should be 1000 but got <n>.` The limits are
 the `queryDepth` and `queryComplexity` arguments of `Magento\Framework\GraphQl\Query\QueryComplexityLimiter` in the
 `etc/di.xml` of `Magento_GraphQl`; a `<type>` with other values in your module's `etc/di.xml` changes them. The
-**GraphQl Input Limits** group also limits the number of aliases (`graphql/validation/alias_limit_enabled`) and the
-query length (`graphql/validation/query_length_limit_enabled`).
+**GraphQl Input Limits** group also limits the number of aliases (`graphql/validation/alias_limit_enabled`, on by
+default with 10 aliases: `Max Aliases in query should be 10 but got 11.`) and the query length
+(`graphql/validation/query_length_limit_enabled`, on by default with 1,048,576 characters).
+
+None of these limits is checked in developer mode, so test large queries in default or production mode: a query
+with a depth of 29 runs in developer mode and fails with `Max query depth should be 20 but got 29.` in default mode.
 
 Introspection queries, which return the whole schema, are allowed. To turn them off in production, set
 `'graphql' => ['disable_introspection' => true]` in `app/etc/env.php`.
