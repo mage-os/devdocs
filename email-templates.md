@@ -203,15 +203,49 @@ class ReminderSender
 - `sendMessage()` sends at once, in the current request. If the transport fails, it logs the cause and throws
   `Magento\Framework\Exception\MailException` ("Transport error: Unable to send mail at this time.").
 
+## Preview and test
+
+**Preview in the Admin.** Go to **Marketing > Communications > Email Templates** and click **Add New Template**.
+Select the template under **Load Default Template**, for example **Item Reminder** for the sample above, click **Load
+Template**, then **Preview Template**. For a saved custom template, use **Preview** in the grid. The preview opens in a
+new window and renders the content with the design of the default store view, including the configured header and
+footer. It doesn't pass any variables and doesn't show the subject: for the sample, it shows the Luma header, "Hello ,"
+and "is waiting for you.". Use it to check the layout, and send a real email to check the content.
+
+**Send a test email.** Call the sender class from the command line with n98-magerun2, which ships with Mage-OS:
+
+```bash
+vendor/bin/n98-magerun2 dev:console -n -a frontend -e '$di->get(\Vendor\Module\Model\ReminderSender::class)->send("jane@example.com", "Jane Doe", "Fusion Backpack", 1);'
+```
+
+On Warden, every email the store sends lands in Mailpit at `https://webmail.warden.test/`, because the PHP containers
+deliver PHP's `sendmail_path` to it; see
+[Catch outgoing email](/docs/{{version}}/recommended-development-workflows#content-catch-outgoing-email). On a Mage-OS
+4.0.0 test store on Warden, the command printed `= null` and Mailpit showed this message:
+
+```text
+From: Owner <owner@example.com>
+To: Jane Doe <jane@example.com>
+Subject: Your item at Main Website Store
+
+Hello Jane Doe,
+
+Fusion Backpack is waiting for you.
+```
+
+The sender is the `general` identity, whose default name and address are "Owner" and `owner@example.com`.
+
+**Disable sending.** **Stores > Configuration > Advanced > System > Mail Sending Settings > Disable Email
+Communications** (`system/smtp/disable`) stops every email without an error: `sendMessage()` returns and nothing is
+sent. With `bin/magento config:set system/smtp/disable 1`, the command above printed `= null` as before, and no message
+arrived in Mailpit. Check this setting first when no email arrives.
+
 ## Mail transport
 
 Mage-OS sends mail with Symfony Mailer (`Magento\Email\Model\Transport`). **Stores > Configuration > Advanced >
 System > Mail Sending Settings** (`system/smtp/*`) chooses the **Transport**: `sendmail` (the default, through PHP's
-`sendmail_path`) or `smtp` with **Host**, **Port**, **Username**, **Password**, **Auth** and **SSL**.
-
-**Disable Email Communications** (`system/smtp/disable`) stops every email without an error: `sendMessage()` returns
-and nothing is sent. Check it first when no email arrives. On Warden, every email ends up in Mailpit; see
-[Catch outgoing email](/docs/{{version}}/recommended-development-workflows#content-catch-outgoing-email).
+`sendmail_path`) or `smtp` with **Host**, **Port**, **Username**, **Password**, **Auth** and **SSL**. Outside Warden,
+point the SMTP settings to a mail catcher to test without sending real email.
 
 With **Stores > Configuration > Sales > Sales Emails > General Settings > Asynchronous sending**
 (`sales_email/general/async_sending`), order, invoice, shipment and credit memo emails aren't sent when the document is

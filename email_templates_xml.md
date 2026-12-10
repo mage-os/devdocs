@@ -143,7 +143,8 @@ identity and sends the email right away. `sendMessage()` throws `Magento\Framewo
 sending fails. Read the template id from the configuration field instead of hard-coding it, so a custom template chosen
 in the Admin is used automatically. `TransportBuilder` has no method for attachments.
 [Send an email from code](/docs/{{version}}/email-templates#content-send-an-email-from-code) has a complete sender
-class.
+class, and [Preview and test](/docs/{{version}}/email-templates#content-preview-and-test) shows how to preview the
+template in the Admin, send a test email to a mail catcher and switch sending off.
 
 Sales emails (order, invoice, shipment and credit memo) are sent by cron instead when **Stores > Configuration >
 Sales > Sales Emails > General Settings > Asynchronous sending** (`sales_email/general/async_sending`) is enabled.
