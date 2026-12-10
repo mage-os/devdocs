@@ -20,7 +20,8 @@ loads many models at once. This page builds all four for the `vendor_module_item
 | `Model/ResourceModel/Item/Collection.php` | Collection | `Magento\Framework\Model\ResourceModel\Db\Collection\AbstractCollection` |
 
 The repository that other code uses to load and save items is described in
-[Service contracts](/docs/{{version}}/service-contracts).
+[Service contracts](/docs/{{version}}/service-contracts). Everything on this page was run on Mage-OS 4.0.0; Mage-OS
+4.1.0 doesn't change the code it uses.
 
 ## Data interface
 
@@ -213,17 +214,134 @@ use Vendor\Module\Model\ResourceModel\Item as ItemResource;
 
 class Collection extends AbstractCollection
 {
+    /**
+     * @var string
+     */
+    protected $_idFieldName = 'item_id';
+
+    /**
+     * @var string
+     */
+    protected $_eventPrefix = 'vendor_module_item_collection';
+
+    /**
+     * @var string
+     */
+    protected $_eventObject = 'item_collection';
+
     protected function _construct(): void
     {
         $this->_init(Item::class, ItemResource::class);
     }
+
+    public function toOptionArray(): array
+    {
+        return $this->_toOptionArray('item_id', 'title');
+    }
 }
 ```
+
+- `$_idFieldName` is the primary key column. `toOptionArray()` and `toOptionHash()` take the option values from it;
+  without it, every value is empty. They take the labels from a column `name`, so a table without one overrides
+  `toOptionArray()` as above. The result, such as `[['value' => 1, 'label' => 'Test item'], ...]`, can serve as the
+  options of a select field in an Admin form.
+- With `$_eventPrefix` and `$_eventObject` both set, loading the collection dispatches
+  `vendor_module_item_collection_load_before` and `vendor_module_item_collection_load_after`, and observers get the
+  collection under the key `item_collection`. Without them, only the generic `core_collection_abstract_load_before` and
+  `core_collection_abstract_load_after` events run. Use a prefix that differs from the model's, as core does with
+  `cms_page` and `cms_page_collection`.
+
+To load columns of another table with every item, join it in `_initSelect()`. Add this method to the collection to
+read the store code:
+
+```php
+protected function _initSelect(): self
+{
+    parent::_initSelect();
+    $this->getSelect()->joinLeft(
+        ['store' => $this->getTable('store')],
+        'main_table.store_id = store.store_id',
+        ['store_code' => 'code']
+    );
+    $this->addFilterToMap('store_id', 'main_table.store_id');
+    $this->addFilterToMap('is_active', 'main_table.is_active');
+
+    return $this;
+}
+```
+
+Every item then has the value in `getData('store_code')`. The `store` table also has the columns `store_id` and
+`is_active`, so without `addFilterToMap()`, `addFieldToFilter('is_active', 1)` fails with SQL error 1052, "Column
+'is_active' in WHERE is ambiguous". The map makes the filter use the column of `main_table`, the alias of the
+collection's own table.
 
 The model methods `$item->load()` and `$item->save()` are deprecated. Load, save and delete with the resource model
 (`$itemResource->load($item, $itemId)`, `save($item)`, `delete($item)`) inside your module, and give other code
 the repository. [Database access and ORM](/docs/{{version}}/database-access-and-orm) shows how to filter
 collections and use search criteria.
+
+## Dates, prices and JSON columns
+
+The database returns every value as a string, whatever the column type, and the model keeps it as it comes. A value
+you set keeps its PHP type until the model is loaded again. So convert in the getter, and declare the type the value
+means:
+
+| Column type | Value after a load | Getter |
+|-------------|--------------------|--------|
+| `int`, `smallint`, `boolean` | `"1"` | `int` or `bool`, cast as in `getItemId()` and `isActive()` |
+| `decimal` | `"19.990000"` | `float`, cast as for integers; core's `ProductInterface::getPrice()` returns `float` too |
+| `date` | `"2026-12-10"` | `?string` |
+| `timestamp`, `datetime` | `"2026-12-10 11:02:26"`, in UTC | `?string`, converted only for display |
+| `json` | `"{"color":"red"}"` | `array`, decoded by the resource model |
+
+Mage-OS sets the time zone of the database connection to UTC, so `timestamp` columns are read and written in UTC.
+For display, convert the value to the store's time zone with `Magento\Framework\Stdlib\DateTime\TimezoneInterface`:
+`$this->timezone->formatDateTime($item->getData('created_at'), \IntlDateFormatter::MEDIUM, \IntlDateFormatter::SHORT)`
+returns "Dec 10, 2026, 12:02 PM" for 11:02 UTC in a store set to Europe/Berlin. A column that the database fills
+with its default, such as `created_at`, stays `null` in a new model after `save()`, because the model isn't read
+again. Load it again if you need the value.
+
+For a `json` column, such as an `options` column added to the table, list the column in `$_serializableFields` of
+the resource model. `save()` then stores the array as JSON, and `load()` and `save()` turn it back into an array.
+`Model/ResourceModel/Item.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\ResourceModel;
+
+use Magento\Framework\Model\ResourceModel\Db\AbstractDb;
+
+class Item extends AbstractDb
+{
+    /**
+     * @var array
+     */
+    protected $_serializableFields = ['options' => [[], []]];
+
+    protected function _construct(): void
+    {
+        $this->_init('vendor_module_item', 'item_id');
+    }
+}
+```
+
+The first value is stored when the field is empty, the second is set when the stored value is empty. The getter of the
+model returns `$this->getData('options') ?? []`. Collections don't decode these fields; add this method to the
+collection to decode them for every loaded item:
+
+```php
+protected function _afterLoad(): self
+{
+    foreach ($this->_items as $item) {
+        $this->getResource()->unserializeFields($item);
+    }
+
+    return parent::_afterLoad();
+}
+```
 
 ## Load and save hooks
 
@@ -318,11 +436,155 @@ attributes for you: the module that declares one fills it and stores it itself, 
 repository. After a change to `extension_attributes.xml`, delete `generated/code/Vendor/Module/` and run
 `bin/magento cache:flush`. See [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml).
 
+### Custom attributes
+
+`AbstractExtensibleModel` adds two things to `AbstractModel`. Its constructor also takes a
+`Magento\Framework\Api\ExtensionAttributesFactory` and a `Magento\Framework\Api\AttributeValueFactory`, so a model
+with a constructor of its own must accept both and pass them on. And it implements
+`Magento\Framework\Api\CustomAttributesDataInterface` with `getCustomAttributes()`, `getCustomAttribute()` and
+`setCustomAttribute()`.
+
+Custom attributes are the EAV attributes that merchants add in the Admin to products, categories, customers and
+addresses. The data interfaces of these entities extend `CustomAttributesDataInterface`, and the web API lists the
+values under `custom_attributes`. The model learns the attribute codes from `getCustomAttributesCodes()`, which returns
+an empty list unless the model overrides it, as the EAV models do. On a model of a flat table such as
+`vendor_module_item`, `setCustomAttribute('stock_note', ...)` does nothing and `getCustomAttribute('stock_note')`
+returns `null`. Use extension attributes for your own entities.
+
 ## Data objects without a table
 
 Not every data interface is a table row. For values that are only passed around, such as the request or response
-of a web API, implement the data interface on `Magento\Framework\Api\AbstractSimpleObject` instead of a model. It
-stores the values with `_get()` and `setData()` and has no resource model.
+of a web API, implement the data interface on `Magento\Framework\Api\AbstractSimpleObject` instead of a model. It has
+no resource model and no events: `setData()` stores a value and `_get()` reads it, or returns `null` if it isn't set.
+
+`Api/Data/ImportResultInterface.php` describes the result of an import:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Api\Data;
+
+/**
+ * The result of an item import.
+ *
+ * @api
+ */
+interface ImportResultInterface
+{
+    public const CREATED = 'created';
+    public const ERRORS = 'errors';
+
+    /**
+     * @return int
+     */
+    public function getCreated(): int;
+
+    /**
+     * @param int $created
+     * @return $this
+     */
+    public function setCreated(int $created): self;
+
+    /**
+     * @return string[]
+     */
+    public function getErrors(): array;
+
+    /**
+     * @param string[] $errors
+     * @return $this
+     */
+    public function setErrors(array $errors): self;
+}
+```
+
+`Model/ImportResult.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\Api\AbstractSimpleObject;
+use Vendor\Module\Api\Data\ImportResultInterface;
+
+class ImportResult extends AbstractSimpleObject implements ImportResultInterface
+{
+    public function getCreated(): int
+    {
+        return (int)$this->_get(self::CREATED);
+    }
+
+    public function setCreated(int $created): self
+    {
+        return $this->setData(self::CREATED, $created);
+    }
+
+    public function getErrors(): array
+    {
+        return $this->_get(self::ERRORS) ?? [];
+    }
+
+    public function setErrors(array $errors): self
+    {
+        return $this->setData(self::ERRORS, $errors);
+    }
+}
+```
+
+Add the preference to `etc/di.xml`:
+
+```xml
+<preference for="Vendor\Module\Api\Data\ImportResultInterface" type="Vendor\Module\Model\ImportResult"/>
+```
+
+Code that returns a result creates it with the generated `Vendor\Module\Api\Data\ImportResultInterfaceFactory`:
+
+```php
+$result = $this->importResultFactory->create();
+$result->setCreated(2)->setErrors(['Line 3: the SKU is empty.']);
+```
+
+## Convert between arrays and data objects
+
+`Magento\Framework\Reflection\DataObjectProcessor::buildOutputDataArray()` turns a data object into an array, the
+way the web API builds its responses. It calls the getters of the interface you name and derives the keys from the
+getter names:
+
+```php
+$data = $this->dataObjectProcessor->buildOutputDataArray($item, ItemInterface::class);
+```
+
+```text
+['item_id' => 1, 'sku' => 'TEST-001', 'title' => 'Test item', 'active' => true]
+```
+
+The keys are field names, not column names: `isActive()` becomes `active`, and a column without a getter in the
+interface, such as `price`, is missing. Extension attributes that are set appear under `extension_attributes`. For the
+column names and values, use `$item->getData()`. The import result above becomes
+`['created' => 2, 'errors' => ['Line 3: the SKU is empty.']]`.
+
+`Magento\Framework\Api\DataObjectHelper::populateWithArray()` fills a data object from an array. It treats models
+differently from other data objects. For a model, it copies each scalar value whose key matches a setter straight into
+the model's data, without calling the setter, so the keys must be column names:
+
+```php
+$item = $this->itemFactory->create();
+$this->dataObjectHelper->populateWithArray(
+    $item,
+    ['sku' => 'TEST-010', 'title' => 'Copy', 'is_active' => false],
+    ItemInterface::class
+);
+```
+
+With the key `active` from `buildOutputDataArray()` instead, the value lands under `active`: `isActive()` returns
+`false`, but the resource model ignores the key, and the row is saved with the column default, active. Keys that match
+no setter are dropped. For other data objects, such as `ImportResult`, `populateWithArray()` calls the setters, and
+`['created' => 5, 'errors' => ['a', 'b']]` fills both fields.
 
 ## Related pages
 
