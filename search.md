@@ -109,7 +109,7 @@ weren't run.
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, a password that contains `#`, `/` or `?` breaks the connection with
 > `Could not parse URI: "https://magento:<password>@search.example.com:9200"`, because Mage-OS puts the credentials
-> into the URL without encoding them (TODO-ISSUE). Use a password without these characters; `@`, `:`, `%` and `!`
+> into the URL without encoding them. Use a password without these characters; `@`, `:`, `%` and `!`
 > worked.
 
 ### Other Catalog Search settings
@@ -269,7 +269,7 @@ What a change needs:
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, the stopword check is case-sensitive and splits the search text at spaces only, so
-> "The yellow" keeps "The": on the test store it found 800 products, "the yellow" 9 (TODO-ISSUE). Keep the stopword
+> "The yellow" keeps "The": on the test store it found 800 products, "the yellow" 9. Keep the stopword
 > files in lowercase; there's no setting that changes the comparison.
 
 Store views with different locales share the cached list:
@@ -277,7 +277,7 @@ Store views with different locales share the cached list:
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, the stopword list is cached under a single cache ID, `elasticsearch_stopwords`, for all
 > locales once its file is older than 15 minutes. After the configuration cache is cleaned, every store view uses the
-> list of the store view that was searched first (TODO-ISSUE). On the test store, after a search in the German store
+> list of the store view that was searched first. On the test store, after a search in the German store
 > view, "the yellow" in the English store view kept "the" and found 800 products.
 
 ## Rebuild the search index
@@ -458,8 +458,8 @@ What the class has to get right:
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `SearchCriteriaBuilder::create()` adds an empty sort order when you haven't called
-> `addSortOrder()`, and the search fails with `Could not perform search query.` (TODO-ISSUE). `var/log/exception.log`
-> shows the OpenSearch error `No enum constant org.opensearch.search.sort.SortOrder.`. Always call `addSortOrder()`.
+> `addSortOrder()`, and the search fails with `Could not perform search query.` The OpenSearch error in
+> `var/log/exception.log` is `No enum constant org.opensearch.search.sort.SortOrder.` Always call `addSortOrder()`.
 
 The search runs against the index of the current store view: `Magento\Framework\Search\Search` binds the `scope`
 dimension to the ID of the current store.
@@ -899,8 +899,8 @@ invalid, with `bin/magento indexer:reindex catalogsearch_fulltext`. Keep `catalo
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, **OpenSearch Server Timeout** (`catalog/search/opensearch_server_timeout`) applies only
-> to the connection check of **Test Connection** and the indexer; search and indexing requests have no timeout
-> ([magento/magento2#41045](https://github.com/magento/magento2/issues/41045), TODO-ISSUE). With the OpenSearch
+> to the connection check (ping) of **Test Connection** and the indexer; search and indexing requests have no timeout
+> ([magento/magento2#41045](https://github.com/magento/magento2/issues/41045)). With the OpenSearch
 > container paused, a category page waited 136 seconds, as long as the pause lasted, and **Test Connection** gave up
 > after 15 seconds. An OpenSearch that accepts connections but doesn't answer ties up PHP workers until it recovers.
 
@@ -922,7 +922,7 @@ set the block on the index by hand:
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, the incremental indexing of `catalogsearch_fulltext` ignores the errors in the
 > response of OpenSearch's bulk request, so a product change that OpenSearch rejects is lost without an error or a log
-> entry (TODO-ISSUE). Run a full reindex after a read-only index or any other indexing problem was fixed.
+> entry. Run a full reindex after a read-only index or any other indexing problem was fixed.
 
 Check the disk and the blocks:
 
@@ -1041,5 +1041,5 @@ A reindex was killed and left the indexer in the state **Processing**. If no rei
 
 ### Does OpenSearch Server Timeout protect the storefront from a slow cluster?
 
-No. In Mage-OS 4.0.0 and 4.1.0 the timeout applies only to the connection check of **Test Connection** and the
-indexer. On the test store, a category page waited as long as OpenSearch was paused, 136 seconds.
+No. In Mage-OS 4.0.0 and 4.1.0 the timeout applies only to the connection check (ping) of **Test Connection**
+and the indexer. On the test store, a category page waited as long as OpenSearch was paused, 136 seconds.
