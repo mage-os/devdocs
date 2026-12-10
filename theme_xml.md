@@ -1,5 +1,5 @@
 ---
-description: theme.xml reference for Mage-OS. Title, parent and preview image of a theme, and why later changes to them need an update of the theme table.
+description: theme.xml reference for Mage-OS. Title, parent and preview image of a theme, and how later changes to them reach the theme table.
 keywords: Mage-OS, theme.xml, theme title, parent theme, preview image, theme table, theme registration
 ---
 
@@ -53,12 +53,14 @@ stores that file name.
 per theme to the `theme` table: `theme_path`, `theme_title`, `parent_id`, `preview_image`, `area` and `type`.
 Storefront and Admin then read the theme from that row, not from `theme.xml`.
 
-A theme that already has a row is skipped. On the test store, `Vendor/luma_child` (parent `Magento/luma`) got a new
-title and `<parent>Magento/blank</parent>` in its `theme.xml`. After `setup:upgrade` and `cache:flush`, the row still
-had the old title and the Luma parent, and `images/logo.svg` still came from
-`vendor/mage-os/theme-frontend-luma/web/images/logo.svg`.
+`setup:upgrade` registers new themes only: a theme that already has a row is skipped. On the test store,
+`Vendor/luma_child` (parent `Magento/luma`) got a new title and `<parent>Magento/blank</parent>` in its `theme.xml`.
+After `setup:upgrade` and `cache:flush`, the row still had the old title and the Luma parent, and `images/logo.svg`
+still came from `vendor/mage-os/theme-frontend-luma/web/images/logo.svg`.
 
-To apply a changed title or parent, update the row:
+In default and developer mode, the next request to any Admin page copies a changed title and parent from `theme.xml` to
+the row (the plugin `Magento\Theme\Model\Theme\Plugin\Registration`). On the test store, one request to the Admin
+sign-in page updated both. In production mode nothing copies them, so update the row there:
 
 ```sql
 UPDATE theme t
@@ -67,7 +69,7 @@ SET t.parent_id = p.theme_id, t.theme_title = 'Vendor Luma Child (renamed)'
 WHERE t.theme_path = 'Vendor/luma_child' AND t.area = 'frontend';
 ```
 
-Then run `bin/magento cache:flush`, delete `pub/static/frontend/<Vendor>/<theme>` and
+When the row has changed, run `bin/magento cache:flush`, delete `pub/static/frontend/<Vendor>/<theme>` and
 `var/view_preprocessed/pub/static/frontend/<Vendor>/<theme>`, and in production mode deploy the static files again.
 After the update, the same `logo.svg` came from `vendor/mage-os/theme-frontend-blank/web/images/logo.svg`.
 

@@ -130,9 +130,13 @@ Leave the default of an encrypted path empty. A default such as
 `backend_model` on a `config.xml` path is not the `<backend_model>` of a `system.xml` field: that one runs when the
 value is saved in the Admin or with `config:set`.
 
-After you add or remove `backend_model`, run `bin/magento cache:flush`. `cache:clean config` rebuilds the configuration
-in the same process, with the declarations it had loaded before, so on the test store the next request still got the
-old result.
+After you add or remove `backend_model`, run `bin/magento cache:flush`.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, one `bin/magento cache:clean config` keeps the old `backend_model`: it rebuilds the
+> configuration from the cached `config.xml` declarations before it cleans them, and saves that result
+> ([mageos-magento2#519](https://github.com/mage-os/mageos-magento2/issues/519)). Run `cache:flush`, or
+> `cache:clean config` twice. `setup:upgrade` isn't affected.
 
 ## Defaults and the CLI
 

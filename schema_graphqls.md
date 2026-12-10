@@ -177,12 +177,16 @@ explained in [GraphQL APIs](/docs/{{version}}/graphql-apis#content-caching).
 Arguments are declared in parentheses after the field name. An argument that the client leaves out and that has no
 default is missing from `$args`, so read arguments with `??`.
 
-Mage-OS passes a default value to the resolver only for the scalar types `Int`, `Float`, `String`, `Boolean` and `ID`,
-and only when the default isn't `false`, `0` or an empty string. A test query with the defaults `Int = 5`,
-`String = "x"`, `Boolean = true` and `Float = 0.5` received them in `$args`. `Boolean = false`, `Int = 0` and an enum
-default such as `status: VendorFaqQuestionStatus = DRAFT` were missing from `$args` and from the introspection result.
-Set these defaults in the resolver instead, as the example does for `status`, and name them in the `@doc` of the
-argument.
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, an argument default of `false`, `0`, `0.0`, `""`, `"0"` or an enum value never reaches
+> the resolver and is missing from the introspection result
+> ([mageos-magento2#517](https://github.com/mage-os/mageos-magento2/issues/517)). Set these defaults in the resolver
+> instead, as the example does for `status`, and name them in the `@doc` of the argument.
+
+A test query with the defaults `Int = 5`, `String = "x"`, `Boolean = true` and `Float = 0.5` received them in `$args`.
+`Boolean = false`, `Int = 0`, `String = "0"` and `status: VendorFaqQuestionStatus = DRAFT` were missing. Fields of an
+`input` type get no default at all, whatever its value: with `input VendorFaqFilter { size: Int = 5 }`, the argument
+`filter: {}` arrived as an empty array.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with requests sent to `/graphql`. Mage-OS 4.1.0
 doesn't change the GraphQL framework.

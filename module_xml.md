@@ -121,9 +121,13 @@ bin/magento setup:upgrade
 bin/magento cache:flush
 ```
 
-`cache:flush` alone doesn't change the order, because `app/etc/config.php` still has the old one. Run `cache:flush`
-after `setup:upgrade --keep-generated` as well: on the test store, the configuration cache still held the old merge
-order after that command.
+`cache:flush` alone doesn't change the order, because `app/etc/config.php` still has the old one.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, `setup:upgrade --keep-generated` writes the new order to `app/etc/config.php`, but the
+> configuration cache it rebuilds still merges `config.xml` in the old order
+> ([magento/magento2#41867](https://github.com/magento/magento2/issues/41867)). Run `bin/magento cache:clean config`
+> or `cache:flush` after it. `di.xml` isn't affected.
 
 ## What sequence doesn't do
 
