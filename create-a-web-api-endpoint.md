@@ -1030,9 +1030,9 @@ class ProductSummaryRepositoryTest extends WebapiAbstract
 }
 ```
 
-Copy `dev/tests/api-functional/phpunit_rest.xml.dist` to `phpunit_rest.xml` in the same directory, set
-`TESTS_BASE_URL` to the store URL, such as `https://app.shop.test`, and `TESTS_WEBSERVICE_APIKEY` to the password of the
-admin user in `TESTS_WEBSERVICE_USER`. Then run the test file:
+Copy `dev/tests/api-functional/phpunit_rest.xml.dist` to `phpunit_rest.xml` in the same directory and set
+`TESTS_BASE_URL` to the store URL, such as `https://app.shop.test`. `TESTS_WEBSERVICE_USER` and
+`TESTS_WEBSERVICE_APIKEY` can keep their template values: the framework doesn't read them. Then run the test file:
 
 ```bash
 cd dev/tests/api-functional
@@ -1044,7 +1044,9 @@ OK (2 tests, 3 assertions)
 ```
 
 The file sets `TESTS_MAGENTO_INSTALLATION` to `disabled`, so the tests run against the installed store and write
-their fixtures to its database. Run them on a development or test store only.
+their fixtures to its database. Every run also adds an integration with access to all resources, which stays in the
+store; [What the run leaves in the store](/docs/{{version}}/functional-testing#content-what-the-run-leaves-in-the-store)
+shows how to delete it. Run the tests on a development or test store only.
 
 ## Add fields to an existing entity
 

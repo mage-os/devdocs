@@ -219,3 +219,4 @@ If nothing appears in `cron_schedule` at all, check `crontab -l` as the file own
 - [Indexers](/docs/{{version}}/indexers)
 - [CLI commands](/docs/{{version}}/cli-commands)
 - [crontab.xml](/docs/{{version}}/crontab_xml)
+- [Integration testing](/docs/{{version}}/integration-testing): run a cron job in a test

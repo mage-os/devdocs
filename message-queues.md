@@ -670,6 +670,7 @@ than **Stores > Configuration > Advanced > System > Bulk Actions > Days Saved in
 - [Web API overview](/docs/{{version}}/web-api-overview)
 - [Events and observers](/docs/{{version}}/events)
 - [Cron jobs](/docs/{{version}}/cron-jobs)
+- [Integration testing](/docs/{{version}}/integration-testing): tests for the publisher and the consumer
 - [Performance best practices](/docs/{{version}}/performance-best-practices)
 - [Scalability options and recommendations](/docs/{{version}}/scalability-options-and-recommendations)
 - [Deploying to production](/docs/{{version}}/production-deployment)
