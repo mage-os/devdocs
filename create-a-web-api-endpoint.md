@@ -560,7 +560,9 @@ interface ProductSummaryRepositoryInterface
 ```
 
 `getList()` passes the search criteria on to the product repository, so callers can filter and sort on product
-fields such as `sku`, `name` and `price`. `Model/ProductSummaryRepository.php`:
+fields such as `sku`, `name` and `price`, with the same results as `GET /V1/products`. See the warning about sorting
+by price under [List and search products](/docs/{{version}}/rest-apis#content-list-and-search-products).
+`Model/ProductSummaryRepository.php`:
 
 ```php
 <?php

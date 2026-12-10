@@ -134,6 +134,12 @@ until you have fetched `total_count` items; a page after the last one returns an
 releases returned the last page again instead, so stop on `total_count`, not on a repeated page. `-G` makes curl append
 the `--data-urlencode` values to the URL as a query string.
 
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, sorting by `price` through a store view, such as `/rest/V1/products` or
+> `/rest/default/V1/products`, leaves out the products that aren't in the price index, such as disabled and
+> out-of-stock products, and lowers `total_count` to match (TODO-ISSUE). Sort by price through `/rest/all/V1/products`,
+> which returns all matches.
+
 ## Update a product
 
 `PUT /V1/products/:sku` takes the SKU from the URL, and only the fields you send are changed:
