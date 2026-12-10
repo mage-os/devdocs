@@ -12,7 +12,8 @@ Mage-OS is a modular PHP application. A small framework (`magento/framework`, in
 access. Every feature on top of it, from the catalog to the checkout, is a module. Your own code is a module or a
 theme too: it changes core behavior through configuration files instead of edits to `vendor/`, so it survives
 updates. This page shows how the parts work together.
-[Component types](/docs/{{version}}/component-types) describes the files of each component type.
+[Component types](/docs/{{version}}/component-types) describes the files of each component type. The examples were run
+on Mage-OS 4.0.0; Mage-OS 4.1.0 doesn't change the code they use.
 
 ## Modules and components
 
@@ -156,6 +157,40 @@ only one preference per type wins, so a preference breaks every other module tha
 [Plugins](/docs/{{version}}/plugins), [Events and observers](/docs/{{version}}/events),
 [layout.xml](/docs/{{version}}/layout_xml) and
 [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml).
+
+## How configuration is loaded
+
+Each kind of configuration file, such as `di.xml`, `events.xml` or `config.xml`, exists once per module. Mage-OS merges
+all files of one kind into a single configuration:
+
+1. **Module order.** The files are merged in the order of the modules in `app/etc/config.php`, which
+   `bin/magento setup:upgrade` sorts so that each module comes after the modules in its `<sequence>`. When two files
+   set the same value, the later one wins. With `Magento_Catalog` in its `<sequence>`, the `etc/config.xml` of
+   `Vendor_Module` can set `catalog/frontend/grid_per_page` to `24`, and `ScopeConfigInterface` returns `24` instead
+   of the `12` from `Magento_Catalog`. See
+   [Sequence versus the Composer require](/docs/{{version}}/module-development#content-sequence-versus-the-composer-require).
+2. **Scopes.** The files in `etc/` of all modules form the global configuration. For the area of the request, the
+   files in `etc/<area>/` are merged on top of it. `app/etc/di.xml` comes before all module `di.xml` files.
+3. **Validation.** In developer mode, Mage-OS validates the files and the merged result against the XSD of the file
+   type, and an invalid file stops every request and command. In default and production mode, it doesn't validate.
+   A misspelled `<preferences>` element in `etc/di.xml`:
+
+   ```text
+   Invalid Document
+   Error in merged XML after reading /var/www/html/app/code/Vendor/Module/etc/di.xml
+   Element 'preferences': This element is not expected.
+   Line: 7
+   ```
+
+4. **Cache.** The merged configuration of each scope is saved in the `config` cache type, and Mage-OS reads the files
+   again only when that cache is empty. Until you run `bin/magento cache:clean config` or `cache:flush`, a changed file
+   has no effect: in the example above, `grid_per_page` stayed `12`, and the invalid `di.xml` went unnoticed.
+
+Once `bin/magento setup:di:compile` has run, the object manager reads its configuration from `generated/metadata/`
+instead of the `di.xml` files; see
+[What setup:di:compile changes](/docs/{{version}}/dependency-injection-in-practice#content-what-setupdicompile-changes).
+How the values of `config.xml` combine with the database, `app/etc/env.php` and environment variables is described
+under [Which value wins](/docs/{{version}}/basic-configuration#content-which-value-wins).
 
 ## How a request is handled
 
