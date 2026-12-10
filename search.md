@@ -71,7 +71,46 @@ bin/magento config:set catalog/search/opensearch_server_port 9200
 bin/magento indexer:reindex catalogsearch_fulltext
 ```
 
-Reindex after you switch the engine or point it at another cluster, or the new index is empty.
+Reindex after you switch the engine or point it at another cluster, or the new index is empty. To check the connection
+on the command line, see [OpenSearch is unreachable](#content-opensearch-is-unreachable).
+
+### Secured clusters
+
+A cluster with the OpenSearch security plugin, or a hosted service, asks for HTTP basic authentication and usually
+TLS. Put the scheme into the host name, turn on authentication and set the user:
+
+```bash
+bin/magento config:set catalog/search/opensearch_server_hostname https://search.example.com
+bin/magento config:set catalog/search/opensearch_server_port 9200
+bin/magento config:set catalog/search/opensearch_enable_auth 1
+bin/magento config:set catalog/search/opensearch_username magento
+bin/magento config:set --lock-env catalog/search/opensearch_password 'CHANGE_ME'
+bin/magento indexer:reindex catalogsearch_fulltext
+```
+
+`setup:install` takes the same values as `--opensearch-host=https://search.example.com`, `--opensearch-enable-auth=1`,
+`--opensearch-username` and `--opensearch-password`. These commands were run against OpenSearch 3.10.1 with the
+security plugin and its demo certificates, in a second container next to the test store; the `setup:install` options
+weren't run.
+
+- **The password** is a plain text field, stored unencrypted in `core_config_data` unless you set it with
+  `--lock-env`, which writes it to `app/etc/env.php`. A value there overrides the database.
+- **TLS** uses the certificate store of the system that runs PHP. Mage-OS has no setting for a CA file, a client
+  certificate or skipping the verification, and the host name must match the certificate. With a self-signed
+  certificate, **Test Connection** and the reindex failed with `No alive nodes found in your cluster`, the same message
+  as for a stopped cluster; `curl https://search.example.com:9200` from the same server showed the cause,
+  `curl: (60) SSL certificate problem: unable to get local issuer certificate`. Adding the cluster's CA to the
+  system's trust store (`update-ca-trust` on the CentOS-based PHP container of the test store) fixed it.
+- **A wrong user or password** fails with `Unknown 401 error from OpenSearch null`; the storefront shows
+  `Could not perform search query.`
+- **Other authentication**, such as API keys or AWS request signing, has no setting: Mage-OS sends only basic
+  authentication.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, a password that contains `#`, `/` or `?` breaks the connection with
+> `Could not parse URI: "https://magento:<password>@search.example.com:9200"`, because Mage-OS puts the credentials
+> into the URL without encoding them (TODO-ISSUE). Use a password without these characters; `@`, `:`, `%` and `!`
+> worked.
 
 ### Other Catalog Search settings
 
@@ -940,6 +979,16 @@ reports an index without the lock as **Reindex required**, so a killed reindex n
 test store, the next reindex then worked without a reset. A killed full reindex can also leave a partial index version
 that no alias points to: `_cat/indices` lists it next to the current one. Delete it with
 `curl -XDELETE 'http://opensearch:9200/<index>'`.
+
+## Third-party search services
+
+On a project that uses a hosted search service, check `bin/magento config:show catalog/search/engine` first. Most
+services don't replace the engine: they copy the catalog with their own indexer and replace the search box and result
+pages in the browser, while Mage-OS keeps using OpenSearch for GraphQL, layered navigation and everything else the
+service leaves alone. Keep OpenSearch running and indexed on such projects; everything on this page applies to it.
+[Hosted search services](/docs/{{version}}/add-a-custom-search-engine#content-hosted-search-services) explains the
+pattern, and [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine) what a service that does
+replace the engine registers.
 
 ## Related pages
 
