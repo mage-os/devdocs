@@ -253,7 +253,7 @@ curl -s -X POST "$BASE/all/V1/products/TEST-002/media" \
 ```
 
 The response is the ID of the new gallery entry as a JSON string, such as `"101"`. Mage-OS stores the file under
-`pub/media/catalog/product/f/r/front.png`.
+`pub/media/catalog/product/f/r/front.png`, or as `front_1.png` if that name is taken.
 
 - `GET /V1/products/:sku/media` lists the entries, each with its file content in base64.
   `PUT /V1/products/:sku/media/:entryId` and `DELETE /V1/products/:sku/media/:entryId` change or remove one.
