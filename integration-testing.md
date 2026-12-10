@@ -1,6 +1,6 @@
 ---
-description: Set up and run Mage-OS 4 integration tests with PHPUnit 12, a test database, OpenSearch, data fixtures and the test framework's attributes.
-keywords: Mage-OS, integration testing, PHPUnit 12, install-config-mysql.php, TESTS_CLEANUP, DataFixture, DbIsolation, AppArea, Config, fixtures
+description: Set up and run Mage-OS 4 integration tests with PHPUnit 12, and test plugins, controllers, store views, cron jobs and queues with fixtures.
+keywords: Mage-OS, integration testing, PHPUnit 12, install-config-mysql.php, TESTS_CLEANUP, DataFixture, DbIsolation, AppArea, Config, fixtures, AbstractController, AbstractBackendController, PluginList, compiled interceptors, ClearQueueProcessor
 ---
 
 # Integration testing
@@ -113,7 +113,7 @@ Other constants in the same file:
 | `TESTS_POST_INSTALL_SETUP_COMMAND_CONFIG_FILE` | `etc/post-install-setup-command-config.php` | Setup commands to run after the installation. |
 | `TESTS_MAGENTO_MODE` | `developer` | The mode of the test instance: `default`, `developer` or `production`. |
 | `TESTS_MEM_USAGE_LIMIT`, `TESTS_MEM_LEAK_LIMIT` | not set | Memory thresholds that make a run fail. |
-| `TESTS_EXTRA_VERBOSE_LOG` | `1` | Prints every CLI command that the bootstrap and the tests run. |
+| `TESTS_EXTRA_VERBOSE_LOG` | `1` | Logs every CLI command that the bootstrap runs to `var/log/debug.log` and `var/log/system.log` of the project, not of the sandbox. The `setup:install` line contains the test database password. |
 
 With cleanup disabled, the test instance keeps its database and its caches, so it doesn't notice changes to your
 module's configuration, schema or patches. Delete the sandbox directory to force a fresh installation on the next run:
@@ -168,6 +168,57 @@ cd dev/tests/integration
 Without a path or `--testsuite`, PHPUnit runs the complete core suite, which takes hours. So does
 `bin/magento dev:tests:run integration`. A run that installs the test instance takes much longer than one that reuses
 it; with `TESTS_CLEANUP` enabled, every run installs it.
+
+### What a run looks like
+
+While the framework installs the test instance, PHPUnit prints nothing. On the test store for this page (Mage-OS 4.0.0
+in Warden, MariaDB 11.8, OpenSearch 3, 16 CPU cores), the installation took 20 to 30 seconds. Then PHPUnit prints its
+header and runs the tests:
+
+```text
+PHPUnit 12.5.45 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.4.27
+Configuration: /var/www/html/dev/tests/integration/phpunit.xml
+
+...                                                                 3 / 3 (100%)
+
+Time: 00:02.351, Memory: 159.50 MB
+
+OK (3 tests, 3 assertions)
+
+=== Memory Usage System Stats ===
+Memory usage (OS):    221.99M (139.18% of 159.50M reported by PHP)
+Estimated memory leak: 62.49M (28.15% of used memory)
+```
+
+`Time:` counts only the tests, not the installation. With `TESTS_CLEANUP` disabled, the same run took less than two
+seconds in total. To follow the installation while it runs, watch the project's `var/log/debug.log`.
+
+For the run, the framework copies the test modules from `dev/tests/integration/_files/Magento` to
+`app/code/Magento/TestModule*` and deletes them again when PHPUnit ends. An empty `app/code/Magento` directory stays
+behind; don't commit it.
+
+### Run the tests in CI
+
+A CI job needs what a developer needs: a Mage-OS project with your module, a database server, OpenSearch and, if
+`install-config-mysql.php` names it, RabbitMQ. The job then creates the test database and user, writes
+`install-config-mysql.php` as shown above and runs PHPUnit with the path to your tests. Leave `TESTS_CLEANUP` at
+`enabled` there: every job starts with an empty database anyway.
+
+For a module that lives in its own repository, create a Mage-OS project in the job (see
+[Installation guide](/docs/{{version}}/installation-guide)), require the module from the checked-out directory as in
+[Develop an extension in a path repository](/docs/{{version}}/recommended-development-workflows#content-develop-an-extension-in-a-path-repository),
+and pass PHPUnit the module's directory under `vendor/`.
+
+To keep runs fast and apart from your development store:
+
+- Run only your own tests. The core suite takes hours.
+- Locally, keep `TESTS_CLEANUP` disabled: two seconds instead of half a minute per run on the test store.
+- Give the test instance its own RabbitMQ virtual host with the `amqp-virtualhost` key in `install-config-mysql.php`.
+  Otherwise it uses the queues of your development store, and a consumer of the development store can take the test's
+  messages. Create the virtual host first, for example with `rabbitmqctl add_vhost integration_tests` and
+  `rabbitmqctl set_permissions -p integration_tests guest ".*" ".*" ".*"`.
 
 ## Write an integration test
 
@@ -251,6 +302,456 @@ class FreeShippingHintTest extends TestCase
 - `DbIsolation(true)` wraps each test in a database transaction and rolls it back afterwards. A test with data fixtures
   gets a transaction even without the attribute. With `DbIsolation(false)`, the framework removes the fixture data
   itself after the test instead.
+
+## Test plugins and observers
+
+A unit test of a plugin class can't tell whether `di.xml` applies it. An integration test can: it checks the declaration
+and calls the plugged class through the object manager, so the call goes through the generated interceptor. This plugin
+adds the free shipping hint to the cart data that Luma's mini cart reads from `customer/section/load`.
+
+`Plugin/AddFreeShippingHintToCartSection.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Plugin;
+
+use Magento\Checkout\CustomerData\Cart;
+use Vendor\Module\Model\FreeShippingHint;
+
+class AddFreeShippingHintToCartSection
+{
+    public function __construct(
+        private readonly FreeShippingHint $freeShippingHint
+    ) {
+    }
+
+    public function afterGetSectionData(Cart $subject, array $result): array
+    {
+        $result['free_shipping_hint'] = $this->freeShippingHint->getMessage((float) ($result['subtotalAmount'] ?? 0));
+
+        return $result;
+    }
+}
+```
+
+The section is loaded by a storefront request, so the plugin is declared in `etc/frontend/di.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Checkout\CustomerData\Cart">
+        <plugin name="vendor_module_free_shipping_hint" type="Vendor\Module\Plugin\AddFreeShippingHintToCartSection"/>
+    </type>
+</config>
+```
+
+`Test/Integration/Plugin/AddFreeShippingHintToCartSectionTest.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Test\Integration\Plugin;
+
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Checkout\CustomerData\Cart;
+use Magento\Checkout\Model\Session as CheckoutSession;
+use Magento\Framework\Interception\PluginList\PluginList;
+use Magento\Quote\Test\Fixture\AddProductToCart as AddProductToCartFixture;
+use Magento\Quote\Test\Fixture\GuestCart as GuestCartFixture;
+use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Fixture\Config;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Fixture\DataFixtureStorageManager;
+use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\TestCase;
+use Vendor\Module\Plugin\AddFreeShippingHintToCartSection;
+
+#[AppArea('frontend')]
+class AddFreeShippingHintToCartSectionTest extends TestCase
+{
+    public function testPluginIsDeclaredForTheFrontend(): void
+    {
+        $plugins = Bootstrap::getObjectManager()->get(PluginList::class)->get(Cart::class, []);
+
+        self::assertSame(
+            AddFreeShippingHintToCartSection::class,
+            $plugins['vendor_module_free_shipping_hint']['instance'] ?? null
+        );
+    }
+
+    #[
+        Config('carriers/freeshipping/active', '1', 'store', 'default'),
+        Config('carriers/freeshipping/free_shipping_subtotal', '50', 'store', 'default'),
+        DataFixture(ProductFixture::class, ['price' => 20], as: 'product'),
+        DataFixture(GuestCartFixture::class, as: 'cart'),
+        DataFixture(AddProductToCartFixture::class, ['cart_id' => '$cart.id$', 'product_id' => '$product.id$']),
+    ]
+    public function testCartSectionContainsTheHint(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $cartId = DataFixtureStorageManager::getStorage()->get('cart')->getId();
+        $objectManager->get(CheckoutSession::class)->setQuoteId($cartId);
+
+        $sectionData = $objectManager->get(Cart::class)->getSectionData();
+
+        self::assertSame('Add $30.00 more to get free shipping.', $sectionData['free_shipping_hint']);
+    }
+}
+```
+
+- `AppArea('frontend')` loads the configuration of the frontend area. Without it, `etc/frontend/di.xml` doesn't apply,
+  and both tests fail.
+- `PluginList::get()` returns the plugins of a class by name, with their `instance` and `sortOrder`. The first test
+  fails when the plugin's name, class or area changes.
+- The second test proves that the plugin runs. Setting the quote ID on the checkout session makes the cart fixture the
+  current cart.
+
+Observers work the same way: `Magento\Framework\Event\ConfigInterface::getObservers('<event-name>')` returns the
+observers of an event by name, and a test that triggers the event checks the observer's effect.
+
+### Plugins and compiled interceptors
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, a plugin that you add after the test instance was installed isn't applied, even with
+> `TESTS_CLEANUP` enabled (TODO-ISSUE). Mage-OS generates interceptors with `creatuity/magento2-interceptors`, which
+> caches the plugin lists in `generated/metadata/staticcache` of the project, not of the sandbox.
+
+On the test store, a new plugin was declared in `PluginList` once the sandbox's cache was gone, but it ran only after
+both the project's `generated/metadata/staticcache` and the sandbox's generated code were deleted. Run this from the
+project root after you add or remove a plugin:
+
+```bash
+rm -rf generated/metadata/staticcache \
+    dev/tests/integration/tmp/sandbox-*/generated/code \
+    dev/tests/integration/tmp/sandbox-*/var/cache
+```
+
+The directory is shared: a test run also rewrites the plugin lists that your development store reads, and they then
+contain the plugins of the framework's test modules.
+
+## Test controllers
+
+Controller tests send a request through the complete application, including routing, layout and templates. Extend
+`Magento\TestFramework\TestCase\AbstractController`, call `dispatch()` with a path and check `getResponse()`. The
+storefront test below needs a block that renders the hint on the cart page. The view model passes the cart subtotal
+to the class from [Unit testing](/docs/{{version}}/unit-testing).
+
+`ViewModel/FreeShippingHint.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\ViewModel;
+
+use Magento\Checkout\Model\Session as CheckoutSession;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+use Vendor\Module\Model\FreeShippingHint as FreeShippingHintModel;
+
+class FreeShippingHint implements ArgumentInterface
+{
+    public function __construct(
+        private readonly FreeShippingHintModel $freeShippingHint,
+        private readonly CheckoutSession $checkoutSession
+    ) {
+    }
+
+    public function getMessage(): ?string
+    {
+        $subtotal = (float) $this->checkoutSession->getQuote()->getSubtotal();
+
+        return $this->freeShippingHint->getMessage($subtotal);
+    }
+}
+```
+
+`view/frontend/layout/checkout_cart_index.xml` adds the block above the cart items. Luma shows the container only when
+the cart has items:
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="checkout.cart.form.before">
+            <block name="vendor_module.free_shipping_hint"
+                   template="Vendor_Module::cart/free-shipping-hint.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">Vendor\Module\ViewModel\FreeShippingHint</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+`view/frontend/templates/cart/free-shipping-hint.phtml`:
+
+```php
+<?php
+/**
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ */
+
+/** @var \Vendor\Module\ViewModel\FreeShippingHint $viewModel */
+$viewModel = $block->getData('view_model');
+$message = $viewModel->getMessage();
+?>
+<?php if ($message !== null): ?>
+    <div class="message info free-shipping-hint"><?= $escaper->escapeHtml($message) ?></div>
+<?php endif; ?>
+```
+
+`Test/Integration/Controller/CartPageTest.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Test\Integration\Controller;
+
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Checkout\Model\Session as CheckoutSession;
+use Magento\Quote\Test\Fixture\AddProductToCart as AddProductToCartFixture;
+use Magento\Quote\Test\Fixture\GuestCart as GuestCartFixture;
+use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Fixture\Config;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Fixture\DataFixtureStorageManager;
+use Magento\TestFramework\TestCase\AbstractController;
+
+#[AppArea('frontend')]
+class CartPageTest extends AbstractController
+{
+    #[
+        Config('carriers/freeshipping/active', '1', 'store', 'default'),
+        Config('carriers/freeshipping/free_shipping_subtotal', '50', 'store', 'default'),
+        DataFixture(ProductFixture::class, ['price' => 20], as: 'product'),
+        DataFixture(GuestCartFixture::class, as: 'cart'),
+        DataFixture(AddProductToCartFixture::class, ['cart_id' => '$cart.id$', 'product_id' => '$product.id$']),
+    ]
+    public function testCartPageShowsTheHint(): void
+    {
+        $cartId = DataFixtureStorageManager::getStorage()->get('cart')->getId();
+        $this->_objectManager->get(CheckoutSession::class)->setQuoteId($cartId);
+
+        $this->dispatch('checkout/cart/index');
+
+        self::assertSame(200, $this->getResponse()->getHttpResponseCode());
+        self::assertStringContainsString(
+            '<div class="message info free-shipping-hint">Add $30.00 more to get free shipping.</div>',
+            $this->getResponse()->getBody()
+        );
+    }
+
+    public function testEmptyCartShowsNoHint(): void
+    {
+        $this->dispatch('checkout/cart/index');
+
+        self::assertStringNotContainsString('free-shipping-hint', $this->getResponse()->getBody());
+    }
+}
+```
+
+`AbstractController` also offers `assertRedirect()`, `assert404NotFound()` and `assertSessionMessages()`.
+
+For Admin pages, extend `Magento\TestFramework\TestCase\AbstractBackendController`. Its `setUp()` logs in the admin user
+from the `admin-*` values of `install-config-mysql.php` and turns off the secret keys in Admin URLs. Admin paths start
+with the `backend-frontname` of the installation, `backend`. This test checks the core carrier settings that
+`FreeShippingHint` reads:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Test\Integration\Controller;
+
+use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\TestCase\AbstractBackendController;
+
+#[AppArea('adminhtml')]
+class CarrierSettingsTest extends AbstractBackendController
+{
+    protected $resource = 'Magento_Shipping::carriers';
+    protected $uri = 'backend/admin/system_config/edit/section/carriers';
+    protected $expectedNoAccessResponseCode = 302;
+
+    public function testShowsTheFreeShippingMinimum(): void
+    {
+        $this->dispatch($this->uri);
+
+        self::assertSame(200, $this->getResponse()->getHttpResponseCode());
+        self::assertStringContainsString(
+            'carriers_freeshipping_free_shipping_subtotal',
+            $this->getResponse()->getBody()
+        );
+    }
+}
+```
+
+With `$resource` and `$uri` set, the class inherits two more tests. `testAclHasAccess` dispatches `$uri` and expects
+neither 404 nor 403. `testAclNoAccess` denies `$resource` to the admin user and expects
+`$expectedNoAccessResponseCode`, by default 403. Configuration pages redirect a user who may not see a section instead,
+hence 302 here. The run lists all three tests:
+
+```text
+Carrier Settings (Vendor\Module\Test\Integration\Controller\CarrierSettings)
+ ✔ Acl has access
+ ✔ Acl no access
+ ✔ Shows the free shipping minimum
+```
+
+## Test several websites and store views
+
+The `Store` fixtures create websites, store groups and store views for one test, and `Config` sets values for each of
+them. Give the store view a fixed code when a `Config` attribute needs it:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Test\Integration\Model;
+
+use Magento\Store\Test\Fixture\Group as GroupFixture;
+use Magento\Store\Test\Fixture\Store as StoreFixture;
+use Magento\Store\Test\Fixture\Website as WebsiteFixture;
+use Magento\TestFramework\Fixture\Config;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\TestCase;
+use Vendor\Module\Model\FreeShippingHint;
+
+class FreeShippingHintMultiStoreTest extends TestCase
+{
+    #[
+        DataFixture(WebsiteFixture::class, as: 'website'),
+        DataFixture(GroupFixture::class, ['website_id' => '$website.id$'], as: 'group'),
+        DataFixture(StoreFixture::class, ['store_group_id' => '$group.id$', 'code' => 'vendor_b2b'], as: 'store'),
+        Config('carriers/freeshipping/active', '1', 'store', 'default'),
+        Config('carriers/freeshipping/free_shipping_subtotal', '50', 'store', 'default'),
+        Config('carriers/freeshipping/active', '1', 'store', 'vendor_b2b'),
+        Config('carriers/freeshipping/free_shipping_subtotal', '200', 'store', 'vendor_b2b'),
+    ]
+    public function testEachStoreViewUsesItsOwnMinimum(): void
+    {
+        $hint = Bootstrap::getObjectManager()->get(FreeShippingHint::class);
+
+        self::assertSame(30.0, $hint->getRemainingAmount(20.0, 'default'));
+        self::assertSame(180.0, $hint->getRemainingAmount(20.0, 'vendor_b2b'));
+    }
+}
+```
+
+A `Config` value can name a store view that a data fixture of the same test creates. After the test, the website, the
+store group, the store view and the values are gone again.
+
+## Test cron jobs and queue consumers
+
+A cron job is a class with a method, so a test can run it the way cron does: read the job from the cron
+configuration, create the class and call the method. This test checks the job from
+[Cron jobs](/docs/{{version}}/cron-jobs):
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Test\Integration\Cron;
+
+use Magento\Cron\Model\ConfigInterface;
+use Magento\TestFramework\Fixture\AppArea;
+use Magento\TestFramework\Helper\Bootstrap;
+use PHPUnit\Framework\TestCase;
+use Vendor\Module\Cron\CleanupItems;
+
+#[AppArea('crontab')]
+class CleanupItemsTest extends TestCase
+{
+    public function testJobIsScheduledAndRuns(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $job = $objectManager->get(ConfigInterface::class)->getJobs()['default']['vendor_module_cleanup_items'] ?? null;
+
+        self::assertSame(CleanupItems::class, $job['instance'] ?? null);
+        self::assertSame('15 3 * * *', $job['schedule']);
+
+        $objectManager->create($job['instance'])->{$job['method']}();
+        // Assert the effect of the job here, for example that the expired rows are gone.
+    }
+}
+```
+
+`AppArea('crontab')` loads `etc/crontab/di.xml` and `etc/crontab/events.xml`, like a real cron run.
+
+For queues, test the handler like any other class, and test the wiring separately: that your code publishes the right
+message to the right queue. This test checks the observer from [Message queues](/docs/{{version}}/message-queues),
+which publishes a message after every product save:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Notify\Test\Integration;
+
+use Magento\Catalog\Test\Fixture\Product as ProductFixture;
+use Magento\Framework\MessageQueue\Consumer\ConfigInterface as ConsumerConfig;
+use Magento\Framework\MessageQueue\QueueRepository;
+use Magento\TestFramework\Fixture\DataFixture;
+use Magento\TestFramework\Fixture\DbIsolation;
+use Magento\TestFramework\Helper\Bootstrap;
+use Magento\TestFramework\MessageQueue\ClearQueueProcessor;
+use PHPUnit\Framework\TestCase;
+
+class ProductSavedNotificationTest extends TestCase
+{
+    private const CONSUMER = 'vendor_notify.notification';
+
+    public static function setUpBeforeClass(): void
+    {
+        Bootstrap::getObjectManager()->get(ClearQueueProcessor::class)->execute(self::CONSUMER);
+    }
+
+    #[
+        DbIsolation(false),
+        DataFixture(ProductFixture::class, ['sku' => 'vendor-notify-test']),
+    ]
+    public function testSavingAProductQueuesANotification(): void
+    {
+        $objectManager = Bootstrap::getObjectManager();
+        $consumer = $objectManager->get(ConsumerConfig::class)->getConsumer(self::CONSUMER);
+        $queue = $objectManager->get(QueueRepository::class)->get($consumer->getConnection(), $consumer->getQueue());
+
+        $message = $queue->dequeue();
+        self::assertNotNull($message, 'The queue is empty.');
+        $queue->acknowledge($message);
+
+        self::assertSame('{"sku":"vendor-notify-test","text":"Product saved"}', $message->getBody());
+    }
+}
+```
+
+- `ClearQueueProcessor` removes messages that earlier runs left in the queue. It runs in `setUpBeforeClass()` because
+  the framework applies the data fixtures before `setUp()`, which would remove the fixture's message.
+- `DbIsolation(false)` is required here. The observer listens to `catalog_product_save_commit_after`, and in a test
+  wrapped in a transaction the commit never happens: with `DbIsolation(true)`, the queue stays empty.
+- The test reads the connection and the queue from the consumer configuration, so it works with the database queue and
+  with RabbitMQ.
+- To run the real consumer inside the test, call
+  `$objectManager->get(Magento\Framework\MessageQueue\ConsumerFactory::class)->get(self::CONSUMER)->process(1)`. It
+  processes one message. The consumer creates its handler with `create()`, so a double registered with
+  `addSharedInstance()` doesn't replace it.
 
 ## Attributes reference
 
@@ -341,7 +842,9 @@ directory. Write new fixtures as classes: you can reuse them with different data
   name and run PHPUnit inside the PHP container.
 - **The installation stops at the search engine or RabbitMQ:** check `opensearch-host` and `opensearch-port`, or remove
   the `amqp-*` keys if you don't run RabbitMQ.
-- **Your changes have no effect:** with `TESTS_CLEANUP` disabled, delete `dev/tests/integration/tmp/sandbox-*`.
+- **Your changes have no effect, or a new module is missing, for example `Consumer 'vendor_notify.notification' is not
+  declared.`:** with `TESTS_CLEANUP` disabled, delete `dev/tests/integration/tmp/sandbox-*`.
+- **A new plugin doesn't run:** see [Plugins and compiled interceptors](#content-plugins-and-compiled-interceptors).
 
 ## Related pages
 

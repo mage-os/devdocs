@@ -1,6 +1,6 @@
 ---
-description: Generate realistic test data, profile requests with the built-in profiler and query log, and check full page cache hits in Mage-OS 4.
-keywords: Mage-OS, performance testing, generate-fixtures, performance toolkit, profiler, query log, full page cache, Varnish, X-Magento-Cache-Debug
+description: Generate test data, run a k6 load test, read the profiler, find slow and repeated queries and measure the storefront, indexers and cron in Mage-OS 4.
+keywords: Mage-OS, performance testing, generate-fixtures, performance toolkit, profiler, query log, full page cache, Varnish, X-Magento-Cache-Debug, k6, load test, Lighthouse, Core Web Vitals, slow query log, N+1
 ---
 
 # Performance testing
@@ -65,8 +65,182 @@ The command prints the planned amounts, generates the data, sets the indexer mod
 profiles take much longer. With `--skip-reindex` (`-s`), it skips the reindex, and you run `bin/magento indexer:reindex`
 yourself later.
 
-The profiles only create data. Mage-OS 4.1 ships no load test scenarios, so drive traffic against the generated store
-with a load testing tool of your choice, such as JMeter, k6 or Gatling.
+The profiles only create data. Mage-OS 4.1 ships no load test scenarios; [Run a load test](#content-run-a-load-test)
+shows one.
+
+The generator can't remove what it created. Dump the database before you run it, for example with
+`vendor/bin/n98-magerun2 db:dump`, and import the dump when you're done; see
+[Work with production-like data](/docs/{{version}}/recommended-development-workflows#content-work-with-production-like-data).
+The same applies when you use the generated store for an upgrade rehearsal: generate once, dump, and import the dump
+before every attempt.
+
+## Run a load test
+
+A load test sends the requests of many customers at once and checks response times and errors. This
+[k6](https://grafana.com/docs/k6/latest/) script lets 10 virtual customers open the home page, a category and a product,
+add the product to the cart, and open the cart and the checkout, for one minute. The thresholds are the pass criteria:
+k6 exits with an error when one of them fails. Save it as `storefront.js`:
+
+```javascript
+import http from 'k6/http';
+import { check, group, sleep } from 'k6';
+
+const BASE_URL = __ENV.BASE_URL || 'https://app.shop.test';
+const CATEGORY = __ENV.CATEGORY || '/category-1.html';
+const PRODUCT = __ENV.PRODUCT || '/simple-product-1.html';
+const PRODUCT_ID = __ENV.PRODUCT_ID || '1';
+
+export const options = {
+    insecureSkipTLSVerify: true,
+    scenarios: {
+        browse_and_buy: { executor: 'constant-vus', vus: 10, duration: '1m' },
+    },
+    thresholds: {
+        http_req_failed: ['rate<0.01'],
+        'http_req_duration{page:home}': ['p(95)<500'],
+        'http_req_duration{page:category}': ['p(95)<800'],
+        'http_req_duration{page:product}': ['p(95)<800'],
+        'http_req_duration{page:add_to_cart}': ['p(95)<1500'],
+        'http_req_duration{page:cart}': ['p(95)<1500'],
+        'http_req_duration{page:checkout}': ['p(95)<2000'],
+    },
+};
+
+export default function () {
+    // Magento accepts a form key from the form_key cookie, as Luma's JavaScript sets it on cached pages
+    const formKey = Math.random().toString(36).slice(2, 18).padEnd(16, 'x');
+    http.cookieJar().set(BASE_URL, 'form_key', formKey);
+
+    group('browse', () => {
+        check(http.get(`${BASE_URL}/`, { tags: { page: 'home' } }), { 'home 200': (r) => r.status === 200 });
+        check(http.get(`${BASE_URL}${CATEGORY}`, { tags: { page: 'category' } }), { 'category 200': (r) => r.status === 200 });
+        check(http.get(`${BASE_URL}${PRODUCT}`, { tags: { page: 'product' } }), { 'product 200': (r) => r.status === 200 });
+    });
+
+    group('buy', () => {
+        const added = http.post(
+            `${BASE_URL}/checkout/cart/add/product/${PRODUCT_ID}/`,
+            { product: PRODUCT_ID, qty: 1, form_key: formKey },
+            { tags: { page: 'add_to_cart' }, redirects: 0 }
+        );
+        check(added, { 'added to cart': (r) => r.status === 302 });
+        check(http.get(`${BASE_URL}/checkout/cart/`, { tags: { page: 'cart' } }), {
+            'cart has the product': (r) => r.body.includes('cart item'),
+        });
+        check(http.get(`${BASE_URL}/checkout/`, { tags: { page: 'checkout' } }), { 'checkout 200': (r) => r.status === 200 });
+    });
+
+    sleep(1);
+}
+```
+
+- Set the category, product URL and product ID to ones of your store. A generated store has URLs such as
+  `/category-1.html` and `/simple-product-1.html`.
+- The add-to-cart request needs a form key. Like Luma's JavaScript on cached pages, the script sets its own key in the
+  `form_key` cookie and sends the same value, which Mage-OS accepts.
+- The threshold values are examples. Set them from a measurement of your store, then keep them to catch regressions.
+
+Run it with the k6 container. In a Warden environment, start it in the store's Docker network and map the host name to
+the address that the PHP container resolves it to, as for
+[Selenium](/docs/{{version}}/functional-testing#content-start-selenium):
+
+```bash
+docker run --rm --user "$(id -u):$(id -g)" --network <env-name>_default \
+    --add-host app.shop.test:"$(warden env exec -T php-fpm getent hosts app.shop.test | awk '{print $1}')" \
+    -v "$PWD":/scripts -e BASE_URL=https://app.shop.test \
+    grafana/k6:2.4.0 run --summary-export /scripts/before.json /scripts/storefront.js
+```
+
+k6 prints the checks, the thresholds and the timings per page. The run on the test store, in developer mode with
+Varnish:
+
+```text
+  █ THRESHOLDS
+
+    http_req_duration{page:add_to_cart}
+    ✓ 'p(95)<1500' p(95)=166.79ms
+    ...
+    http_req_duration{page:home}
+    ✓ 'p(95)<500' p(95)=1.43ms
+    ...
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+  █ TOTAL RESULTS
+
+    http_req_failed................: 0.00%  0 out of 2418
+    http_reqs......................: 2418   39.620071/s
+```
+
+Record the 95th percentile (`p(95)`) per page, the error rate (`http_req_failed`) and the throughput (`http_reqs` per
+second). Averages hide the slow requests that customers notice.
+
+### Compare two runs
+
+Run the same script before and after a change, under the same conditions, and export both summaries with
+`--summary-export`. This `jq` command prints the 95th percentile of every page:
+
+```bash
+jq -r '.metrics | to_entries[] | select(.key | startswith("http_req_duration{page:"))
+    | "\(.key | ltrimstr("http_req_duration{page:") | rtrimstr("}"))\t\(.value["p(95)"] | floor) ms"' before.json
+```
+
+On the test store, the second run had the `full_page` cache type disabled:
+
+| Page | Full page cache on | Full page cache off |
+|------|-------------------:|--------------------:|
+| Home | 0 ms | 117 ms |
+| Category | 1 ms | 192 ms |
+| Product | 0 ms | 176 ms |
+| Add to cart | 124 ms | 129 ms |
+| Cart | 188 ms | 186 ms |
+| Checkout | 192 ms | 186 ms |
+| Requests per second | 40.5 | 32.0 |
+
+The cart, the checkout and the add-to-cart request are never cached, so they show what PHP and the database cost. A
+change to them shows up only there.
+
+### Target values
+
+Mage-OS defines no target values. For pages that customers open, Google's
+[Web Vitals](https://web.dev/articles/vitals) are a common yardstick: a
+[time to first byte](https://web.dev/articles/ttfb) of at most 0.8 seconds, a Largest Contentful Paint of at most 2.5
+seconds, an Interaction to Next Paint of at most 200 milliseconds and a Cumulative Layout Shift of at most 0.1, each for
+75% of the page views. A page from the full page cache answers in a few milliseconds; the uncached pages above took
+between 120 and 200 milliseconds on the test store.
+
+How many requests the cache answers shows in Varnish's counters, here since its start:
+
+```bash
+warden env exec -T varnish varnishstat -1 -f MAIN.cache_hit -f MAIN.cache_miss
+```
+
+```text
+MAIN.cache_hit            7404         1.83 Cache hits
+MAIN.cache_miss           2137         0.53 Cache misses
+```
+
+Outside Warden, run `varnishstat` in the Varnish container or on the Varnish server. The hit rate is
+`cache_hit / (cache_hit + cache_miss)`, here 78%. Measure it with real traffic or a load test that spreads over many
+URLs: the script above requests the same three pages again and again.
+
+## Measure the storefront in the browser
+
+Server timings don't show what the browser does with the page. Lighthouse loads a page in Chrome and measures the Web
+Vitals that it can measure without users:
+
+```bash
+npx lighthouse https://app.shop.test/category-1.html --only-categories=performance \
+    --chrome-flags="--headless=new" --output=json --output-path=./category.json
+```
+
+Without `--preset=desktop`, Lighthouse simulates a mobile phone with a slow network. Lighthouse 12.8 gave a Luma
+category page of the test store, in developer mode, a performance score of 91 with a Largest Contentful Paint of 3.4
+seconds and a Cumulative Layout Shift of 0.012; on the desktop preset, the home page scored 100. Measure in production
+mode with minified files, see
+[Optimize storefront assets](/docs/{{version}}/performance-best-practices#content-optimize-storefront-assets), and
+compare the same pages before and after a change. Field data of real visitors, such as the Chrome UX Report, is
+more reliable than single Lighthouse runs.
 
 ## Profile requests with the built-in profiler
 
@@ -84,6 +258,34 @@ use the `csvfile` output; every profiled request overwrites `var/log/profiler.cs
 ```bash
 bin/magento dev:profiler:enable csvfile
 ```
+
+### Read the profiler table
+
+The table lists one row per timer, nested by indentation. This is the start of the table for Luma's cart page on the
+test store, shortened:
+
+```text
+Code Profiler (Memory usage: real - 18874368, emalloc - 13177976)
+Timer Id                                       Time      Avg       Cnt  Emalloc     RealMem
+magento                                        0.082195  0.082195  1    8,963,640   0
+·  store.resolve                               0.004067  0.004067  1    597,768     0
+·  routers_match                               0.040340  0.040340  1    5,621,624   0
+·  ·  CONTROLLER_ACTION:checkout_cart_index    0.024323  0.024323  1    3,515,280   0
+·  ·  ·  ·  LAYOUT                             0.023292  0.007764  3    3,438,064   0
+·  ·  ·  ·  ·  layout_generate_blocks         0.021519  0.021519  1    3,269,416   0
+·  LAYOUT                                      0.013255  0.013255  1    731,432     0
+·  ·  layout_render                            0.013253  0.013253  1    731,008     0
+·  ·  ·  TEMPLATE:.../module-catalog/view/base/templates/js/components.phtml  0.005253  0.005253  1  94,184  0
+```
+
+- `Time` is the total in seconds, `Cnt` how often the timer ran and `Avg` the time per run. A timer with a high `Cnt`
+  and a small `Avg`, such as an event or a template inside a loop, can still cost the most in total.
+- `Emalloc` and `RealMem` are the memory that PHP allocated while the timer ran, in bytes, as reported by
+  `memory_get_usage()` and `memory_get_usage(true)`.
+- `magento` is the whole request. Compare its children to see where the time goes: here, routing and the controller
+  took half of the 82 ms, mostly to generate the layout's blocks, and rendering took another 13 ms.
+- `TEMPLATE:` rows name the template file, `EVENT:` rows an event with its observers, and timers that you add with
+  `Profiler::start()` appear under their own name.
 
 Turn the profiler off when you're done:
 
@@ -143,7 +345,82 @@ The command stores these settings in the `db_logger` section of `app/etc/env.php
 bin/magento dev:query-log:disable
 ```
 
-It sets `output` to `disabled` and keeps the other settings in `env.php`.
+It sets `output` to `disabled` and keeps the other settings in `env.php`. To read a slow query's execution plan, see
+[Find slow queries](/docs/{{version}}/performance-best-practices#content-find-slow-queries).
+
+### Find repeated queries
+
+A query that runs once per item of a list, also called an N+1 query, is often slower in total than any single slow
+query. Log all queries of one request without call stacks, then count the queries that only differ in their values:
+
+```bash
+bin/magento dev:query-log:enable --include-call-stack=false
+curl -s -o /dev/null https://app.shop.test/category-1.html
+bin/magento dev:query-log:disable
+grep '^SQL:' var/debug/db.log | sed -E "s/'[^']*'/?/g; s/\b[0-9]+\b/N/g" | sort | uniq -c | sort -rn | head
+```
+
+Flush the full page cache first, so the request reaches PHP. On the test store, an uncached Luma category page ran 283
+queries, among them:
+
+```text
+     19 SQL: SELECT `catalog_product_entity_tier_price`.`value_id` AS `price_id`, ...
+     14 SQL: SELECT `main`.`value_id`, `main`.`value` AS `file`, `main`.`media_type`, ...
+     14 SQL: SELECT COUNT(DISTINCT e.entity_id) FROM `catalog_product_entity` AS `e` ...
+```
+
+Turn the call stack on again (`--include-call-stack=true`) for the request to see which code sends a repeated query.
+
+### Use the database's slow query log
+
+The query log only sees the queries of Mage-OS requests and commands. The slow query log of MySQL or MariaDB also
+catches cron jobs, consumers and other clients. As a database administrator, turn it on for a test:
+
+```bash
+mysql -u root -p -e "SET GLOBAL slow_query_log_file = '/tmp/slow.log';
+    SET GLOBAL long_query_time = 0.01; SET GLOBAL slow_query_log = ON;"
+```
+
+Reproduce the load, then summarize the log by total time with `mysqldumpslow` (`mariadb-dumpslow` on MariaDB) on the
+database server, and turn the log off with `SET GLOBAL slow_query_log = OFF`:
+
+```bash
+mariadb-dumpslow -s t -t 10 /tmp/slow.log
+```
+
+On the test store, no storefront query took 10 ms; a full reindex logged eight, the slowest a product attribute query
+of the indexers that examined 35,410 rows in 0.03 seconds.
+
+## Measure indexers, cron jobs and consumers
+
+Work that runs outside of requests needs its own numbers:
+
+- **Indexers:** `bin/magento indexer:reindex` prints the time of each indexer, for example
+  `Product Price index has been rebuilt successfully in 00:00:00`. The resolution is one second, so time a large catalog
+  or a single indexer: `time bin/magento indexer:reindex catalog_product_price`. See
+  [Indexers](/docs/{{version}}/indexers).
+- **Cron jobs:** the `cron_schedule` table records when each job started and finished. This query lists the slowest
+  jobs that succeeded:
+
+  ```sql
+  SELECT job_code, COUNT(*) AS runs,
+      ROUND(AVG(TIMESTAMPDIFF(SECOND, executed_at, finished_at)), 1) AS avg_seconds,
+      MAX(TIMESTAMPDIFF(SECOND, executed_at, finished_at)) AS max_seconds
+  FROM cron_schedule WHERE status = 'success'
+  GROUP BY job_code ORDER BY max_seconds DESC LIMIT 10;
+  ```
+
+  See [Check what ran](/docs/{{version}}/cron-jobs#content-check-what-ran).
+- **Consumers:** queue more messages than you process, then time a consumer with a fixed number of messages and divide.
+  On the test store, the consumer of [Message queues](/docs/{{version}}/message-queues), whose handler only writes a
+  log line, processed 500 of 1,000 queued messages in 0.55 seconds:
+
+  ```bash
+  time bin/magento queue:consumers:start vendor_notify.notification --max-messages=500
+  ```
+
+  With `consumers_wait_for_messages` set to `1` in `app/etc/env.php`, the command waits for new messages once the queue
+  is empty and doesn't return before it reaches `--max-messages`.
 
 ## Check full page cache hits
 
