@@ -71,6 +71,8 @@ Only `composer.json`, `registration.php` and `etc/module.xml` are required. The 
 - `autoload.psr-4` maps the namespace `Vendor\Example\` to the package root.
 - `require` lists every package whose classes, layout handles or configuration your code uses.
 - There is no `version` field. Composer takes the version from your Git tags (see below).
+- `license` is `proprietary` for a package you don't publish. For an open-source licence, see
+  [Publish a public package on Packagist](#content-publish-a-public-package-on-packagist).
 
 ### Require magento/* package names
 
@@ -120,7 +122,7 @@ patterns in `app/etc/registration_globlist.php`.
 `<sequence>` loads your module after `Magento_Catalog`, so your configuration, `di.xml` and layout files are merged
 after the catalog's and can change them. Add every module whose files you extend, and require its package in
 `composer.json` as well. The `setup_version` attribute is optional; leave it out when you use declarative schema and
-patches.
+patches, unless you ship an uninstall class (see [Remove an extension](#content-remove-an-extension)).
 
 ## Install and enable it
 
@@ -372,6 +374,51 @@ composer config http-basic.composer.example.com USERNAME TOKEN
 
 The second command stores the credentials in `auth.json` in the project root. Don't commit that file.
 
+### Publish a public package on Packagist
+
+[Packagist.org](https://packagist.org) is Composer's default repository, so a package published there installs without
+a `repositories` entry: `composer require vendor/module-example:^1.4`. Prepare the repository before you submit it:
+
+- Set `license` to the [SPDX identifier](https://spdx.org/licenses/) of the licence you chose, such as `OSL-3.0` or
+  `MIT`, and add the licence text to the repository, for example as `LICENSE.txt`. The Mage-OS packages declare
+  `["OSL-3.0", "AFL-3.0"]`.
+- Leave out the `version` field. Packagist reads the versions from your Git tags, as described in
+  [Tag versions](#content-tag-versions).
+- Keep files that a shop doesn't need, such as tests, out of the download with `export-ignore` lines in
+  `.gitattributes`. `git archive`, which GitHub uses for its download archives, and `composer archive` leave those
+  paths out.
+
+`.gitattributes`:
+
+```text
+/Test export-ignore
+/.gitattributes export-ignore
+```
+
+Check the package in its repository. `--strict` turns warnings into errors: a missing `license`, a `license` that isn't
+an SPDX identifier, and a `version` field. `composer archive` packs the files the way a download contains them:
+
+```bash
+composer validate --strict
+composer archive --format=zip --dir=/tmp/archive
+unzip -Z1 /tmp/archive/*.zip
+```
+
+```text
+./composer.json is valid
+Creating the archive into "/tmp/archive".
+Created: /tmp/archive/vendor-module-example-5dd4e064699121df06f70acbe922262a99229a17-2420aa.zip
+LICENSE.txt
+composer.json
+etc/module.xml
+registration.php
+```
+
+`Test/` and `.gitattributes` aren't in the archive. Then push the repository to a public Git host such as GitHub, and
+submit its URL on Packagist. Packagist's own guide covers the account, the submission and the hook that picks up new
+tags: [How to submit packages](https://packagist.org/about#how-to-submit-packages) and
+[How to update packages](https://packagist.org/about#how-to-update-packages).
+
 ### Before you tag a release
 
 - `composer validate` reports no errors.
@@ -380,6 +427,95 @@ The second command stores the credentials in `auth.json` in the project root. Do
 - [Unit tests](/docs/{{version}}/unit-testing) and [integration tests](/docs/{{version}}/integration-testing) pass.
 - `bin/magento setup:upgrade` and `bin/magento setup:di:compile` run without errors on a project with the supported
   Mage-OS version.
+
+## Remove an extension
+
+What stays behind depends on the order of the steps. Back up the database first, then disable the module before you
+remove its code:
+
+```bash
+bin/magento module:disable Vendor_Example
+bin/magento setup:upgrade
+composer remove vendor/module-example
+bin/magento setup:upgrade
+```
+
+- `module:disable` sets the module to `0` in `app/etc/config.php`, so its code no longer runs.
+- The first `setup:upgrade` drops the tables and columns that the module declared in `db_schema.xml` and listed in
+  `db_schema_whitelist.json`, with their data, as the warning on [db_schema.xml](/docs/{{version}}/db_schema_xml)
+  describes. If you run `composer remove` first, the whitelist is gone with the code, and the tables stay.
+- `composer remove` deletes the package from `vendor/`. `bin/magento module:status Vendor_Example` then answers
+  "Module does not exist", and the second `setup:upgrade` removes the module from `app/etc/config.php`.
+- A path repository stays in `composer.json` until you remove it with
+  `composer config --unset repositories.vendor-example`.
+
+For a module in `app/code/`, delete its directory instead of running `composer remove`.
+
+The database keeps the rows the module wrote outside its own tables. Delete them yourself, or let the module do it as
+described below:
+
+| What | Where | What happens if it stays |
+|------|-------|--------------------------|
+| The applied data and schema patches | `patch_list`, one row per patch class | When the module is installed again, its patches don't run again. In the test, the module's table came back empty. |
+| Configuration values | `core_config_data`, under the module's paths | Nothing, until the module is installed again and finds its old values. |
+| Data that patches wrote to core tables, such as product attributes | For attributes, `eav_attribute` | See [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches#content-remove-an-attribute). |
+
+### Remove an extension with module:uninstall
+
+`bin/magento module:uninstall` removes a module that was installed with Composer in one command. It turns on
+maintenance mode, runs `composer remove`, and removes the module from `app/etc/config.php` and from the `setup_module`
+table. With `-n` it doesn't ask before it removes anything.
+
+```bash
+bin/magento module:uninstall --remove-data Vendor_Example
+```
+
+```text
+Enabling maintenance mode
+You are removing data without a database backup.
+Removing data of Vendor_Example
+Removing Vendor_Example from module registry in database
+Removing Vendor_Example from module list in deployment configuration
+Removing code from Magento codebase:
+Disabling maintenance mode
+```
+
+`--remove-data` calls `revert()` of every data patch of the module that implements `PatchRevertableInterface` and
+deletes its `patch_list` row, and runs the module's `Setup/Uninstall.php`. It doesn't drop the tables from
+`db_schema.xml` and doesn't delete configuration values: write that into the uninstall class.
+
+`Setup/Uninstall.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Example\Setup;
+
+use Magento\Framework\Setup\ModuleContextInterface;
+use Magento\Framework\Setup\SchemaSetupInterface;
+use Magento\Framework\Setup\UninstallInterface;
+
+class Uninstall implements UninstallInterface
+{
+    public function uninstall(SchemaSetupInterface $setup, ModuleContextInterface $context): void
+    {
+        $connection = $setup->getConnection();
+        $connection->dropTable($setup->getTable('vendor_example_note'));
+        $connection->delete($setup->getTable('core_config_data'), ['path LIKE ?' => 'vendor_example/%']);
+    }
+}
+```
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, `module:uninstall --remove-data` runs `Setup/Uninstall.php` only for a module with a
+> `setup_version` in `etc/module.xml`, because it looks for uninstall classes through the `setup_module` table
+> (TODO-ISSUE). Without `setup_version`, it skips the class without a message, and "Removing data of Vendor_Example" is
+> missing from the output. Set `setup_version="1.0.0"` on the `<module>` element if you ship an uninstall class.
+
+A module in `app/code/` is removed with `module:uninstall --non-composer`, which only reverts the revertable data
+patches; see [CLI commands](/docs/{{version}}/cli-commands).
 
 ## Related pages
 
