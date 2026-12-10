@@ -1,6 +1,6 @@
 ---
 description: How to contribute to Mage-OS. Discuss larger changes first, fork, branch, open a pull request against main, and improve these docs.
-keywords: Mage-OS, contribute, contributing, pull request, fork, GitHub, Magento Open Source, upstream, devdocs, documentation
+keywords: Mage-OS, contribute, contributing, pull request, fork, GitHub, Magento Open Source, upstream, patch, composer-patches, devdocs, documentation
 ---
 
 # Contributing to Mage-OS
@@ -84,7 +84,8 @@ Mage-OS uses the fork and pull request model. Open your pull request against the
    The modules are the directories under `app/code/Magento/` of your clone; `composer install` adds the libraries they
    need. Both test commands exit with code 0 when the tests pass and the file has no errors or warnings.
    [Unit testing](/docs/{{version}}/unit-testing), [Integration testing](/docs/{{version}}/integration-testing) and
-   [Static testing](/docs/{{version}}/static-testing) explain the test suites.
+   [Static testing](/docs/{{version}}/static-testing) explain the test suites. To see the change working in a shop,
+   [test it in a project](#content-test-your-change-in-a-project).
 
 4. Commit with a message that explains what the change does, and push the branch to your fork:
 
@@ -109,6 +110,76 @@ The [contribution requirements](https://github.com/mage-os/mageos-magento2/blob/
 - All automated checks must pass. GitHub Actions run, among others, the unit tests and the coding standard on the files
   you changed.
 - Answer review questions. A pull request whose author doesn't respond within two weeks is closed.
+
+## Test your change in a project
+
+To see a core change working in a shop, apply it as a patch to the installed package of a Mage-OS project. A Composer
+path repository that points to your clone doesn't work for core modules: the modules in the clone are named
+`magento/*`, the installed `mage-os/*` packages already replace those names, and Composer keeps the installed package.
+
+1. In your clone, write the changes of your branch to a patch file, one per package:
+
+   ```bash
+   git diff upstream/main...HEAD -- app/code/Magento/Catalog > catalog-fix.patch
+   ```
+
+   A module directory `app/code/Magento/<Module>/` is installed as the package in its `composer.json` with `mage-os/`
+   instead of `magento/`, for example `vendor/mage-os/module-catalog/` or
+   `vendor/mage-os/module-catalog-inventory/`. `lib/internal/Magento/Framework/` is `vendor/mage-os/framework/`,
+   except its `Amqp`, `Bulk`, `MessageQueue` and `Stomp` directories, which are packages of their own.
+
+2. In the project, apply the patch to the installed package. `-p5` removes `a/app/code/Magento/Catalog/` from the
+   paths in the patch. Try it with `--dry-run` first: it fails when the project's file differs from the one your branch
+   started from, for example in an older release.
+
+   ```bash
+   patch -d vendor/mage-os/module-catalog -p5 --dry-run < catalog-fix.patch
+   patch -d vendor/mage-os/module-catalog -p5 < catalog-fix.patch
+   ```
+
+   ```text
+   patching file Console/Command/ProductAttributesCleanUp.php
+   ```
+
+3. Delete the generated code and flush the cache. Run `bin/magento setup:upgrade` as well if the change touches
+   `db_schema.xml` or a patch class.
+
+   ```bash
+   rm -rf generated/code/* generated/metadata/*
+   bin/magento cache:flush
+   ```
+
+4. To undo the change, reinstall the package with `composer reinstall mage-os/module-catalog`.
+
+Composer overwrites the patched files whenever it reinstalls or updates the package. To keep the fix in a project until
+a Mage-OS release contains it, let the [cweagans/composer-patches](https://github.com/cweagans/composer-patches) plugin
+apply it on every install. Install the plugin:
+
+```bash
+composer config allow-plugins.cweagans/composer-patches true
+composer require cweagans/composer-patches
+```
+
+Put the patch file into the project, for example as `patches/catalog-fix.patch`, and list it in the `extra` section of
+the project's `composer.json`. Version 2 of the plugin takes the `-p` value as `depth`:
+
+```json
+"extra": {
+    "patches": {
+        "mage-os/module-catalog": [
+            {
+                "description": "Clarify the cleanup command description",
+                "url": "patches/catalog-fix.patch",
+                "depth": 5
+            }
+        ]
+    }
+}
+```
+
+`composer patches-relock` records the patch in `patches.lock.json`, and `composer patches-repatch` reinstalls the
+package and applies it. Commit `composer.json`, `patches.lock.json` and the patch file. Remove the entry when you
+update to the release with the fix.
 
 ## Contribute to this documentation
 
