@@ -54,9 +54,8 @@ options, to use an OpenSearch service with the host name `opensearch`:
 --search-engine=opensearch --opensearch-host=opensearch --opensearch-port=9200 --opensearch-index-prefix=magento2
 ```
 
-Use a different index prefix for every installation that shares the same OpenSearch cluster. Mage-OS keeps one index
-per store view, named `<prefix>_product_<store id>_v<n>`, behind the alias `<prefix>_product_<store id>`. A full
-reindex builds the next version, points the alias at it and deletes the old index.
+Use a different index prefix for every installation that shares the same OpenSearch cluster;
+[Inspect the index](#content-inspect-the-index) shows the index names.
 
 ### After installation
 
@@ -106,9 +105,18 @@ Which product attributes are searched is set per attribute, under **Stores > Att
 In a data patch, `Magento\Eav\Setup\EavSetup::addAttribute()` takes these settings as `searchable`,
 `search_weight`, `visible_in_advanced_search`, `filterable` and `filterable_in_search`.
 
+Mage-OS installs `name` with the weight 5 and `sku` with 6. In the OpenSearch query, quick search matches the text
+against each searchable attribute with a boost of its weight plus 1, so `name` gets 6 and `sku` 7, and against
+`_search`, the field that collects all searchable text, with a boost of 2. It also matches the text as the start of a
+phrase in `name` and `sku`, with the same boosts. Mage-OS boosts by nothing else: not by sales, stock, date or margin.
+To rank by such data, [add it to the index](#content-add-data-to-the-product-index) and sort by it. With MSI and
+**Display Out of Stock Products** set to **Yes**, the search results page sorts out-of-stock products last, before
+any other sort order; category pages don't.
+
 You don't edit `search_request.xml` to make an attribute searchable. Mage-OS generates the attribute part of the
 search requests (`quick_search_container`, `advanced_search_container` and `catalog_view_container`) from these
-settings in `Magento\CatalogSearch\Model\Search\RequestGenerator`.
+settings in `Magento\CatalogSearch\Model\Search\RequestGenerator`; [Search requests](#content-search-requests)
+explains when you need the file.
 
 When you change **Use in Search**, **Visible in Advanced Search** or **Use in Layered Navigation** of an
 attribute, Mage-OS marks the `catalogsearch_fulltext` index as invalid. A save through
@@ -147,6 +155,48 @@ bin/magento indexer:set-mode schedule catalogsearch_fulltext
 ```
 
 See [Indexers](/docs/{{version}}/indexers) for indexer modes and cron.
+
+## Inspect the index
+
+Mage-OS keeps one index per store view, named `<prefix>_product_<store id>_v<n>`, behind the alias
+`<prefix>_product_<store id>`. A full reindex builds the next version, points the alias at it and deletes the old
+index. Query the OpenSearch REST API from a host or container that reaches the cluster, with the prefix `magento2` and
+the store ID 1:
+
+```bash
+curl -s 'http://opensearch:9200/_cat/indices/magento2_product_1*?v'
+```
+
+```text
+health status index                  uuid                   pri rep docs.count docs.deleted store.size pri.store.size
+yellow open   magento2_product_1_v81 lzwV8KG2Rh2zWLFFsLT1ew   1   1        816            4      2.7mb          2.7mb
+```
+
+The index is `yellow` on a single-node cluster because it asks for one replica that no other node can hold. More
+requests that help when results look wrong:
+
+| Request | Shows |
+|---------|-------|
+| `GET /_cat/aliases/magento2_product_1?v` | The index version the alias points to. |
+| `GET /magento2_product_1/_count` | The number of documents, one per product that is enabled and visible in the catalog or search. |
+| `GET /magento2_product_1/_doc/<product id>` | The document of a product, with the values Mage-OS indexed. |
+| `GET /magento2_product_1/_mapping/field/<field>` | The type of a field, such as `vendor_units_sold`. |
+| `GET /magento2_product_1/_settings` | The analyzers, with the stemmer and the synonyms. |
+
+### See the queries Mage-OS sends
+
+The search slow log of OpenSearch with a threshold of 0 logs every query against an index, with its body:
+
+```bash
+curl -s -XPUT 'http://opensearch:9200/magento2_product_1/_settings' -H 'Content-Type: application/json' \
+  -d '{"index.search.slowlog.threshold.query.trace":"0ms"}'
+```
+
+The log goes to the OpenSearch log, in a Docker container to its output (`docker logs <container>`), as lines such as
+`[TRACE][i.s.s.query] [...] [magento2_product_1_v81][0] took[908.1micros], ... total_hits[9 hits], ...
+source[{"from":0,"size":1,"query":{"bool":{"should":[{"match":{"_search":{"query":"yellow",...`. The setting belongs to
+the index, so a full reindex, which creates a new one, turns it off. To turn it off yourself, set it to `null`. Use
+it on development and test systems; on a busy store it writes a line for every search.
 
 ## Query the search from code
 
@@ -341,6 +391,337 @@ The response, shortened:
   becomes a filter in the search request.
 
 [GraphQL APIs](/docs/{{version}}/graphql-apis) explains the request format, headers and caching.
+
+## Add data to the product index
+
+Each product document holds the attributes that are searchable, filterable, used for sorting or visible in advanced
+search, plus `category_ids`, the category positions (`position_category_<id>`) and names (`name_category_<id>`), the
+prices per customer group and website (`price_<group>_<website>`) and, with MSI, `is_out_of_stock`.
+[The index flow](/docs/{{version}}/add-a-custom-search-engine#content-the-index-flow) explains how the indexer builds
+them. Data that isn't a product attribute goes in through two DI arguments of `Magento_Elasticsearch`, which the
+OpenSearch engine uses:
+
+| Virtual type and argument | Interface | Role |
+|---------------------------|-----------|------|
+| `additionalFieldsProviderForElasticsearch`, `fieldsProviders` | `Magento\AdvancedSearch\Model\Adapter\DataMapper\AdditionalFieldsProviderInterface` | The values. `getFields(array $productIds, $storeId)` returns `[<product ID> => [<field> => <value>]]` for each batch of products. Core registers `categories` and `prices`. |
+| `elasticsearch5FieldProvider`, `providers` | `Magento\Elasticsearch\Model\Adapter\FieldMapper\Product\FieldProviderInterface` | The mapping. `getFields()` returns `[<field> => ['type' => <type>]]`; Mage-OS adds it to the mapping when it creates the index. Core registers `static` and `dynamic`. |
+
+The following example adds `vendor_units_sold`, the number of units ordered per product, to sort the catalog by best
+sellers.
+
+`Model/Search/UnitsSoldFieldsProvider.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\Search;
+
+use Magento\AdvancedSearch\Model\Adapter\DataMapper\AdditionalFieldsProviderInterface;
+use Magento\Framework\App\ResourceConnection;
+
+/**
+ * Adds the number of units ordered per product to the documents of the product index.
+ */
+class UnitsSoldFieldsProvider implements AdditionalFieldsProviderInterface
+{
+    public const FIELD = 'vendor_units_sold';
+
+    public function __construct(
+        private readonly ResourceConnection $resourceConnection
+    ) {
+    }
+
+    /**
+     * @param int[] $productIds
+     * @param int $storeId
+     * @return array<int, array<string, int>>
+     */
+    public function getFields(array $productIds, $storeId)
+    {
+        $connection = $this->resourceConnection->getConnection();
+        $select = $connection->select()
+            ->from(
+                $this->resourceConnection->getTableName('sales_order_item'),
+                ['product_id', 'units' => new \Zend_Db_Expr('SUM(qty_ordered)')]
+            )
+            ->where('product_id IN (?)', $productIds)
+            ->group('product_id');
+        $sold = $connection->fetchPairs($select);
+
+        $fields = [];
+        foreach ($productIds as $productId) {
+            $fields[$productId] = [self::FIELD => (int)($sold[$productId] ?? 0)];
+        }
+
+        return $fields;
+    }
+}
+```
+
+The provider returns a value for every product, so that products without orders sort as 0 instead of missing.
+
+`Model/Search/UnitsSoldFieldMapping.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model\Search;
+
+use Magento\Elasticsearch\Model\Adapter\FieldMapper\Product\FieldProviderInterface;
+
+/**
+ * Declares the type of the vendor_units_sold field in the index mapping.
+ */
+class UnitsSoldFieldMapping implements FieldProviderInterface
+{
+    public function getFields(array $context = []): array
+    {
+        return [UnitsSoldFieldsProvider::FIELD => ['type' => 'integer']];
+    }
+}
+```
+
+`etc/di.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <virtualType name="additionalFieldsProviderForElasticsearch"
+                 type="Magento\AdvancedSearch\Model\Adapter\DataMapper\AdditionalFieldsProvider">
+        <arguments>
+            <argument name="fieldsProviders" xsi:type="array">
+                <item name="vendor_units_sold" xsi:type="object">Vendor\Module\Model\Search\UnitsSoldFieldsProvider</item>
+            </argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="elasticsearch5FieldProvider"
+                 type="Magento\Elasticsearch\Model\Adapter\FieldMapper\Product\CompositeFieldProvider">
+        <arguments>
+            <argument name="providers" xsi:type="array">
+                <item name="vendor_units_sold" xsi:type="object">Vendor\Module\Model\Search\UnitsSoldFieldMapping</item>
+            </argument>
+        </arguments>
+    </virtualType>
+</config>
+```
+
+List `Magento_Elasticsearch` and `Magento_OpenSearch` in the `<sequence>` of `etc/module.xml`. Rebuild the index, which
+creates a new index with the new mapping, and check the mapping and a document:
+
+```bash
+bin/magento indexer:reindex catalogsearch_fulltext
+curl -s 'http://opensearch:9200/magento2_product_1/_mapping/field/vendor_units_sold'
+curl -s 'http://opensearch:9200/magento2_product_1/_doc/2?_source_includes=sku,vendor_units_sold'
+```
+
+```text
+{"magento2_product_1_v81":{"mappings":{"vendor_units_sold":{"full_name":"vendor_units_sold","mapping":{"vendor_units_sold":{"type":"integer"}}}}}}
+{"_index":"magento2_product_1_v81","_id":"2",...,"found":true,"_source":{"vendor_units_sold":80,"sku":"product_dynamic_2"}}
+```
+
+Without the mapping class, OpenSearch maps a new field through the dynamic templates of the index: a whole number
+becomes `integer`, but a string becomes `text` copied into `_search`, the field that quick search matches, so it is
+searched as if it were a searchable attribute. Declare a type for every field you add, such as `keyword` for a string
+that you filter or sort on.
+
+Mage-OS writes the value when it writes the product's document: in a full reindex, and when the product is reindexed
+after a change to it. An order doesn't save the product. For data that changes on its own, schedule a full reindex
+or reindex the affected products with
+`$indexerRegistry->get('catalogsearch_fulltext')->reindexList($productIds)`; on the test store this updated
+`vendor_units_sold` of the given products right away.
+
+### Sort by the field
+
+The search API and REST sort by any field of the index: `sortOrders[0][field]=vendor_units_sold` works as soon as the
+field is indexed. The storefront offers the sort orders that
+`Magento\Catalog\Model\Config::getAttributeUsedForSortByArray()` returns, so add yours there with a plugin.
+
+`Plugin/AddBestsellerSortOption.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Plugin;
+
+use Magento\Catalog\Model\Config;
+use Vendor\Module\Model\Search\UnitsSoldFieldsProvider;
+
+class AddBestsellerSortOption
+{
+    /**
+     * @param array<string, mixed> $options
+     * @return array<string, mixed>
+     */
+    public function afterGetAttributeUsedForSortByArray(Config $subject, array $options): array
+    {
+        $options[UnitsSoldFieldsProvider::FIELD] = __('Best Sellers');
+
+        return $options;
+    }
+}
+```
+
+`etc/frontend/di.xml`:
+
+```xml
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Catalog\Model\Config">
+        <plugin name="vendor_module_bestseller_sort" type="Vendor\Module\Plugin\AddBestsellerSortOption"/>
+    </type>
+</config>
+```
+
+Delete the generated interceptor of `Magento\Catalog\Model\Config` afterwards (`rm -rf generated/code/*`); until then
+the plugin doesn't run ([Apply a change](/docs/{{version}}/di_xml#content-apply-a-change) explains why). Luma's
+**Sort By** list on category and search result pages then has **Best Sellers**, and
+`/category-1.html?product_list_order=vendor_units_sold&product_list_dir=desc` listed the products with 80, 75 and 5
+units first. The collection passes the sort to the engine, which received
+`"sort":[{"vendor_units_sold":{"order":"desc"}},...]`. A category whose **Available Product Listing Sort By** is
+restricted shows only the options selected there.
+
+GraphQL accepts only the fields of `ProductAttributeSortInput` in `sort`; `sort: {vendor_units_sold: DESC}` fails with
+`Field "vendor_units_sold" is not defined by type "ProductAttributeSortInput".` Add the field to the input type in
+`etc/schema.graphqls`, and the sort reaches the engine:
+
+```graphql
+input ProductAttributeSortInput {
+    vendor_units_sold: SortEnum @doc(description: "Sort by the number of units ordered.")
+}
+```
+
+## Search requests
+
+`etc/search_request.xml` declares the named search requests: their queries (`boolQuery`, `matchQuery`,
+`filteredQuery`), filters (`termFilter`, `rangeFilter`, `wildcardFilter`) and buckets (`termBucket`, `dynamicBucket`),
+with placeholders such as `$search_term$` that the caller binds. Mage-OS merges the files of all modules by the request
+name in `query` and, within a request, by the names of queries, filters and buckets. Read
+`Magento/CatalogSearch/etc/search_request.xml` and `Magento/CatalogGraphQl/etc/search_request.xml` as models.
+
+Use attribute settings, not `search_request.xml`, for product attributes. Mage-OS generates the filter, the bucket
+and the text match of each attribute for `quick_search_container`, `catalog_view_container` and
+`advanced_search_container` from **Use in Search**, **Use in Layered Navigation** and the other settings in
+[Choose the searchable attributes](#content-choose-the-searchable-attributes). Write `search_request.xml` when you
+need:
+
+- a filter or a bucket on a field that isn't a product attribute, such as a field you
+  [added to the index](#content-add-data-to-the-product-index), in a core request;
+- a request of your own, with its own filters and buckets, for a block, a feed or an API client.
+
+This file declares `vendor_bestsellers`, which returns the products of a category with a minimum number of units sold
+and counts them per category, and adds the same filter to quick search.
+
+`etc/search_request.xml`:
+
+```xml
+<?xml version="1.0"?>
+<requests xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+          xsi:noNamespaceSchemaLocation="urn:magento:framework:Search/etc/search_request.xsd">
+    <request query="vendor_bestsellers" index="catalogsearch_fulltext">
+        <dimensions>
+            <dimension name="scope" value="default"/>
+        </dimensions>
+        <queries>
+            <query xsi:type="boolQuery" name="vendor_bestsellers" boost="1">
+                <queryReference clause="must" ref="category"/>
+                <queryReference clause="must" ref="visibility"/>
+                <queryReference clause="must" ref="units_sold"/>
+            </query>
+            <query xsi:type="filteredQuery" name="category">
+                <filterReference clause="must" ref="category_filter"/>
+            </query>
+            <query xsi:type="filteredQuery" name="visibility">
+                <filterReference clause="must" ref="visibility_filter"/>
+            </query>
+            <query xsi:type="filteredQuery" name="units_sold">
+                <filterReference clause="must" ref="units_sold_filter"/>
+            </query>
+        </queries>
+        <filters>
+            <filter xsi:type="termFilter" name="category_filter" field="category_ids" value="$category_ids$"/>
+            <filter xsi:type="termFilter" name="visibility_filter" field="visibility" value="$visibility$"/>
+            <filter xsi:type="rangeFilter" name="units_sold_filter" field="vendor_units_sold"
+                    from="$units_sold.from$" to="$units_sold.to$"/>
+        </filters>
+        <aggregations>
+            <bucket name="category_bucket" field="category_ids" xsi:type="termBucket">
+                <metrics>
+                    <metric type="count"/>
+                </metrics>
+            </bucket>
+        </aggregations>
+        <from>0</from>
+        <size>10000</size>
+    </request>
+    <request query="quick_search_container" index="catalogsearch_fulltext">
+        <queries>
+            <query xsi:type="boolQuery" name="quick_search_container">
+                <queryReference clause="must" ref="units_sold"/>
+            </query>
+            <query xsi:type="filteredQuery" name="units_sold">
+                <filterReference clause="must" ref="units_sold_filter"/>
+            </query>
+        </queries>
+        <filters>
+            <filter xsi:type="rangeFilter" name="units_sold_filter" field="vendor_units_sold"
+                    from="$units_sold.from$" to="$units_sold.to$"/>
+        </filters>
+    </request>
+</requests>
+```
+
+- `index="catalogsearch_fulltext"` selects the product index; `<dimension name="scope">` is replaced by the store ID.
+- The `boolQuery` named like the request is the root. Its `queryReference` entries point to the other queries, and
+  `filteredQuery` entries wrap the filters.
+- A range filter takes its bounds from `<name>.from` and `<name>.to`. A query, filter or bucket whose placeholders
+  the caller doesn't bind is dropped, so both requests also work without the units sold filter.
+- `<size>` is the page size when the caller sets none.
+
+The second `<request>` has only the parts it adds: Mage-OS merges its query reference, query and filter into the core
+`quick_search_container`. The storefront quick search didn't change, because it never binds `units_sold`.
+
+Clean the configuration cache (`bin/magento cache:clean config`) and run the request through REST, or through
+`SearchInterface` with the same filter names, `setRequestName('vendor_bestsellers')` and
+`addSortOrder('vendor_units_sold', 'DESC')`:
+
+```bash
+curl -sG https://app.shop.test/rest/default/V1/search \
+  --data-urlencode 'searchCriteria[requestName]=vendor_bestsellers' \
+  --data-urlencode 'searchCriteria[filterGroups][0][filters][0][field]=category_ids' \
+  --data-urlencode 'searchCriteria[filterGroups][0][filters][0][value]=3' \
+  --data-urlencode 'searchCriteria[filterGroups][1][filters][0][field]=units_sold.from' \
+  --data-urlencode 'searchCriteria[filterGroups][1][filters][0][value]=1' \
+  --data-urlencode 'searchCriteria[sortOrders][0][field]=vendor_units_sold' \
+  --data-urlencode 'searchCriteria[sortOrders][0][direction]=DESC'
+```
+
+The test store returned the products 2, 1 and 3 (80, 75 and 5 units) and `category_bucket` with their categories.
+OpenSearch received this query, as its [slow log](#content-see-the-queries-mage-os-sends) shows:
+
+```text
+{"from":0,"size":10000,"query":{"bool":{"must":[{"term":{"category_ids":{"value":"3","boost":1.0}}},
+{"range":{"vendor_units_sold":{"from":"1","to":null,"include_lower":true,"include_upper":true,"boost":1.0}}}],
+"adjust_pure_negative":true,"boost":1.0}},"stored_fields":"_none_","docvalue_fields":[{"field":"_id"},
+{"field":"_score"}],"sort":[{"vendor_units_sold":{"order":"desc"}}],"track_total_hits":2147483647,
+"aggregations":{"category_bucket":{"terms":{"field":"category_ids","size":500,"min_doc_count":1,...}}}}
+```
+
+With `units_sold.from` bound, the quick search request returned only the products with sales: 3 of the 801 products
+that match "simple". The errors you get from a request:
+
+| Message | Cause |
+|---------|-------|
+| `Request name '<name>' doesn't exist.` | No `search_request.xml` declares the request, or the configuration cache is old. |
+| `The request query and filters aren't set. Verify the query and filters and try again.` | No placeholder of the request was bound, so every query was dropped. |
+| `Could not perform search query.` | OpenSearch rejected the query, for example a field with the wrong type; `var/log/exception.log` has its answer. |
 
 ## Related pages
 
