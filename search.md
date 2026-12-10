@@ -1,6 +1,6 @@
 ---
-description: Connect Mage-OS to OpenSearch, choose which product attributes are searchable, manage search terms and synonyms, and rebuild the search index.
-keywords: Mage-OS, search, OpenSearch, catalog search, search engine, search weight, synonyms, search terms, catalogsearch_fulltext
+description: Connect Mage-OS to OpenSearch, query and extend the product search index from code, tune stopwords and stemming, and fix search failures.
+keywords: Mage-OS, search, OpenSearch, catalog search, search engine, search weight, synonyms, search terms, catalogsearch_fulltext, SearchInterface, V1/search, GraphQL products search, search_request.xml, additionalFieldsProviderForElasticsearch, esconfig.xml, stopwords, stemmer, No alive nodes found in your cluster, read_only_allow_delete, OpenSearch HTTP auth
 ---
 
 # Search
@@ -331,11 +331,11 @@ curl -s -XPUT 'http://opensearch:9200/magento2_product_1/_settings' -H 'Content-
   -d '{"index.search.slowlog.threshold.query.trace":"0ms"}'
 ```
 
-The log goes to the OpenSearch log, in a Docker container to its output (`docker logs <container>`), as lines such as
-`[TRACE][i.s.s.query] [...] [magento2_product_1_v81][0] took[908.1micros], ... total_hits[9 hits], ...
-source[{"from":0,"size":1,"query":{"bool":{"should":[{"match":{"_search":{"query":"yellow",...`. The setting belongs to
-the index, so a full reindex, which creates a new one, turns it off. To turn it off yourself, set it to `null`. Use
-it on development and test systems; on a busy store it writes a line for every search.
+OpenSearch writes the entries to its log, which in Docker is the output of the container (`docker logs <container>`),
+as lines such as `[TRACE][i.s.s.query] [...] [magento2_product_1_v81][0] took[908.1micros], ... total_hits[9 hits],
+... source[{"from":0,"size":1,"query":{"bool":{"should":[{"match":{"_search":{"query":"yellow",...`. The setting
+belongs to the index, so a full reindex, which creates a new index, turns it off. To turn it off yourself, set it to
+`null`. Use it on development and test systems; on a busy store it writes a line for every search.
 
 ## Query the search from code
 
@@ -351,7 +351,8 @@ layered navigation shows; the product data itself comes from the database.
 name. Each filter binds the placeholder of the same name in the request: `search_term`, `category_ids`, `visibility`,
 `price.from` and `price.to`, and the code of each filterable attribute with an option ID. A request part whose
 placeholder you don't bind is dropped. This class runs the storefront quick search and loads one page of products,
-in a module `Vendor_Module` in `app/code/Vendor/Module`.
+in a module `Vendor_Module` in `app/code/Vendor/Module`; [Module development](/docs/{{version}}/module-development)
+shows the files every module needs.
 
 `Model/ProductSearch.php`:
 
@@ -992,8 +993,53 @@ replace the engine registers.
 
 ## Related pages
 
+- [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine): how Mage-OS picks the engine, the query
+  and index flows, hosted search services
 - [Indexers](/docs/{{version}}/indexers)
-- [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine)
+- [REST APIs](/docs/{{version}}/rest-apis)
+- [GraphQL APIs](/docs/{{version}}/graphql-apis)
+- [di.xml](/docs/{{version}}/di_xml)
 - [Installation guide](/docs/{{version}}/installation-guide)
 - [Deploying to production](/docs/{{version}}/production-deployment)
 - [Cache management](/docs/{{version}}/cache-management)
+
+## Frequently asked questions
+
+### Does GET /V1/search need a token?
+
+No. Its route allows anonymous access, and **Web API Security** doesn't restrict it, so anyone can search the
+catalog through it, as on the storefront. A request with an admin token returns the same result.
+
+### Why does my search through SearchInterface return the second page?
+
+The search API counts pages from 0: `Magento\Framework\Search\Search` starts at `currentPage * pageSize`. Pass
+`setCurrentPage(0)` for the first page, as the storefront collection does with `page - 1`. REST `/V1/search` counts the
+same way.
+
+### Why does "The yellow" find almost every product when "the yellow" finds a few?
+
+Mage-OS removes stopwords from the search text before it queries OpenSearch, but the comparison is case-sensitive, so
+"The" stays in the query and matches every product whose text contains "the". On the test store, the two searches
+found 800 and 9 products.
+
+### Do I need a reindex after changing stopwords or the stemmer?
+
+Stopwords no: they're removed from each query, so cleaning the configuration cache is enough. The stemmer yes: it's
+part of the index settings, so it takes effect with the next full reindex of `catalogsearch_fulltext`.
+
+### Why does GraphQL return no products while category pages show an error?
+
+The GraphQL `products` query catches the error of the search engine and returns `total_count` 0 without an `errors`
+entry, and without caching the response. Check the engine as described in
+[OpenSearch is unreachable](#content-opensearch-is-unreachable).
+
+### Why does indexer:reindex say the index is locked by another reindex process?
+
+A reindex was killed and left the indexer in the state **Processing**. If no reindex is running, run
+`bin/magento indexer:reset catalogsearch_fulltext` and reindex. With `indexer/use_application_lock` set in
+`app/etc/env.php`, Mage-OS detects a killed reindex itself.
+
+### Does OpenSearch Server Timeout protect the storefront from a slow cluster?
+
+No. In Mage-OS 4.0.0 and 4.1.0 the timeout applies only to the connection check of **Test Connection** and the
+indexer. On the test store, a category page waited as long as OpenSearch was paused, 136 seconds.
