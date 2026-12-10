@@ -768,7 +768,8 @@ main.DEBUG: cache_invalidate:  {"method":"GET","url":"http:/","invalidateInfo":{
 ```
 
 With Varnish, the bundled `Elgentos_VarnishExtended` module sends one purge request per tag, so a save logs one line
-per tag.
+per tag, after an extra request with an empty pattern that removes nothing
+([elgentos/magento2-varnish-extended#143](https://github.com/elgentos/magento2-varnish-extended/issues/143)).
 
 ### Why a page isn't cached
 

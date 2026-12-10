@@ -108,9 +108,9 @@ weren't run.
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, a password that contains `#`, `/` or `?` breaks the connection with
-> `Could not parse URI: "https://magento:<password>@search.example.com:9200"`, because Mage-OS puts the credentials
-> into the URL without encoding them. Use a password without these characters; `@`, `:`, `%` and `!`
-> worked.
+> `Could not parse URI: "https://magento:<password>@search.example.com:9200"`, because Mage-OS puts the credentials into
+> the URL without encoding them ([mageos-magento2#537](https://github.com/mage-os/mageos-magento2/issues/537)). Use a
+> password without these characters; `@`, `:`, `%` and `!` worked.
 
 ### Other Catalog Search settings
 
@@ -268,17 +268,19 @@ What a change needs:
   "dass yellow" in the `de_CH` store view then reached OpenSearch as "yellow".
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the stopword check is case-sensitive and splits the search text at spaces only, so
-> "The yellow" keeps "The": on the test store it found 800 products, "the yellow" 9. Keep the stopword
-> files in lowercase; there's no setting that changes the comparison.
+> In Mage-OS 4.0.0 and 4.1.0, the stopword check is case-sensitive and splits the search text at spaces only, so "The
+> yellow" keeps "The": on the test store it found 800 products, "the yellow" 9
+> ([mageos-magento2#534](https://github.com/mage-os/mageos-magento2/issues/534)). Keep the stopword files in lowercase;
+> there's no setting that changes the comparison.
 
 Store views with different locales share the cached list:
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, the stopword list is cached under a single cache ID, `elasticsearch_stopwords`, for all
 > locales once its file is older than 15 minutes. After the configuration cache is cleaned, every store view uses the
-> list of the store view that was searched first. On the test store, after a search in the German store
-> view, "the yellow" in the English store view kept "the" and found 800 products.
+> list of the store view that was searched first
+> ([mageos-magento2#535](https://github.com/mage-os/mageos-magento2/issues/535)). On the test store, after a search in
+> the German store view, "the yellow" in the English store view kept "the" and found 800 products.
 
 ## Rebuild the search index
 
@@ -458,7 +460,8 @@ What the class has to get right:
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `SearchCriteriaBuilder::create()` adds an empty sort order when you haven't called
-> `addSortOrder()`, and the search fails with `Could not perform search query.` The OpenSearch error in
+> `addSortOrder()`, and the search fails with `Could not perform search query.`
+> ([mageos-magento2#533](https://github.com/mage-os/mageos-magento2/issues/533)). The OpenSearch error in
 > `var/log/exception.log` is `No enum constant org.opensearch.search.sort.SortOrder.` Always call `addSortOrder()`.
 
 The search runs against the index of the current store view: `Magento\Framework\Search\Search` binds the `scope`
@@ -924,9 +927,10 @@ set the block on the index by hand:
   "status":429}`. It left the new index `magento2_product_1_v87` behind, without the alias.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the incremental indexing of `catalogsearch_fulltext` ignores the errors in the
-> response of OpenSearch's bulk request, so a product change that OpenSearch rejects is lost without an error or a log
-> entry. Run a full reindex after a read-only index or any other indexing problem was fixed.
+> In Mage-OS 4.0.0 and 4.1.0, the incremental indexing of `catalogsearch_fulltext` ignores the errors in the response of
+> OpenSearch's bulk request, so a product change that OpenSearch rejects is lost without an error or a log entry
+> ([mageos-magento2#536](https://github.com/mage-os/mageos-magento2/issues/536)). Run a full reindex after a read-only
+> index or any other indexing problem was fixed.
 
 Check the disk and the blocks:
 
