@@ -253,7 +253,8 @@ of `package.json.sample` that [JavaScript testing](/docs/{{version}}/javascript-
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `npx grunt static` stops with `Invalid Options: - Unknown options: useEslintrc`, and
 > `package.json.sample` links the ESLint plugin from `vendor/magento/magento-coding-standard`, a directory that doesn't
-> exist in Mage-OS (TODO-ISSUE). Run ESLint directly as shown below.
+> exist in Mage-OS ([mageos-magento2#526](https://github.com/mage-os/mageos-magento2/issues/526)). Run ESLint
+> directly as shown below.
 
 Change the path in the project's `package.json` to the Mage-OS package and run `npm install` again:
 

@@ -100,8 +100,9 @@ The most important setting is the `TESTS_CLEANUP` constant:
 <const name="TESTS_CLEANUP" value="disabled"/>
 ```
 
-- `enabled` (the default) uninstalls the test instance before every run, which empties the test database and removes
-  its generated code and caches, then installs it again. It's slower but always clean; use it in CI.
+- `enabled` (the default) uninstalls the test instance before every run, which empties the test database and its
+  caches, then installs it again. It keeps the test instance's generated code; see
+  [Plugins and compiled interceptors](#content-plugins-and-compiled-interceptors). It's slower; use it in CI.
 - `disabled` reuses the installed test instance, so runs start in seconds. Use it while you write tests.
 
 Other constants in the same file:
@@ -418,22 +419,30 @@ observers of an event by name, and a test that triggers the event checks the obs
 ### Plugins and compiled interceptors
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a plugin that you add after the test instance was installed isn't applied, even with
-> `TESTS_CLEANUP` enabled (TODO-ISSUE). Mage-OS generates interceptors with `creatuity/magento2-interceptors`, which
-> caches the plugin lists in `generated/metadata/staticcache` of the project, not of the sandbox.
+> In Mage-OS 4.0.0 and 4.1.0, a plugin or an extension attribute that you add after the test instance was installed
+> isn't picked up, even with `TESTS_CLEANUP` enabled. The cleanup keeps the test instance's generated code
+> ([mageos-magento2#525](https://github.com/mage-os/mageos-magento2/issues/525)), and the compiled interceptors of
+> `creatuity/magento2-interceptors` keep their plugin lists in the project's `generated/metadata/staticcache`, which
+> the test instance shares
+> ([creatuity/magento2-interceptors#34](https://github.com/creatuity/magento2-interceptors/issues/34)).
+> Run the commands below after you add or remove a plugin or an extension attribute.
 
-On the test store, a new plugin was declared in `PluginList` once the sandbox's cache was gone, but it ran only after
-both the project's `generated/metadata/staticcache` and the sandbox's generated code were deleted. Run this from the
-project root after you add or remove a plugin:
+Run this from the project root:
 
 ```bash
-rm -rf generated/metadata/staticcache \
-    dev/tests/integration/tmp/sandbox-*/generated/code \
+bin/magento cache:clean compiled_plugins
+rm -rf dev/tests/integration/tmp/sandbox-*/generated/code \
     dev/tests/integration/tmp/sandbox-*/var/cache
 ```
 
-The directory is shared: a test run also rewrites the plugin lists that your development store reads, and they then
-contain the plugins of the framework's test modules.
+`cache:clean compiled_plugins` empties `generated/metadata/staticcache`; `cache:flush` doesn't. If the project's own
+`generated/code` has an interceptor for the plugged class, delete it as well, for example
+`generated/code/Magento/Checkout/CustomerData/Cart/Interceptor.php` for the plugin above: Composer's autoloader finds
+the project's interceptor before the test instance's.
+
+The plugin lists are shared in the other direction too: after a test run, the development store reads lists that
+contain the plugins of the framework's test modules and of modules that are disabled in the project. Run
+`bin/magento cache:clean compiled_plugins` after a test run as well.
 
 ## Test controllers
 

@@ -120,8 +120,10 @@ Then set `SELENIUM_HOST=selenium` and `SELENIUM_PORT=4444` in `dev/tests/accepta
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, a suite fails at its end with `Unable to find handler for (GET) /wd/hub/sessions`
-> (TODO-ISSUE). With `SELENIUM_CLOSE_ALL_SESSIONS=true`, the default in `.env`, the generated suite class asks Selenium
-> for the list of all sessions, which Selenium 4 no longer offers. Set `SELENIUM_CLOSE_ALL_SESSIONS=false`.
+> ([mageos-magento2#527](https://github.com/mage-os/mageos-magento2/issues/527)). With
+> `SELENIUM_CLOSE_ALL_SESSIONS=true`, the default in `.env`, the generated suite class asks Selenium for the list of all
+> sessions, which Selenium 4 no longer offers. Set `SELENIUM_CLOSE_ALL_SESSIONS=false`. Upstream MFTF fixed it in 6.0.3
+> and 7.0.1.
 
 `vendor/bin/mftf doctor` checks the setup: it requests an Admin API token with the credentials and the one-time code,
 connects to Selenium, opens the Admin and the storefront in the browser, and runs a command through `command.php`:

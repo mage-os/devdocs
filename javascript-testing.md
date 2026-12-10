@@ -90,9 +90,9 @@ npx grunt spec:luma --file=dev/tests/js/jasmine/tests/app/code/Vendor/Module/fro
 bin/magento setup:static-content:deploy -f --area adminhtml --theme Magento/backend en_US
 ```
 
-> **Warning**
+> **Note**
 > In Mage-OS 4.0.0 and 4.1.0, the Admin run reports two failures in the core `validate-admin-password` specs of
-> `tests/lib/mage/validation.test.js` (TODO-ISSUE). The bundled module `Aligent_Pci4Compatibility` adds an Admin mixin
+> `tests/lib/mage/validation.test.js`. The bundled module `Aligent_Pci4Compatibility` adds an Admin mixin
 > to `mage/validation` that replaces the rule with a fixed minimum of 12 characters, while the specs test the core rule,
 > which reads the minimum from the field. They aren't caused by your code.
 
