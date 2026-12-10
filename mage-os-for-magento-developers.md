@@ -127,6 +127,8 @@ project runs, and rules for AI assistants.
 These are bugs in Mage-OS 4.0.0 and 4.1.0. The docs use the workarounds; remove them from your own code when the issue
 is fixed. All issues are on [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/issues) unless the link
 says otherwise. #435 and #440 were fixed on `main` after 4.1.0 was released, so the fixes ship with the next release.
+The two n98-magerun2 issues are fixed for the next n98-magerun2 release. Mage-OS requires `n98/magerun2-dist` `^10.0`,
+so `composer update n98/magerun2-dist` installs that release once it's out.
 
 | Issue | What happens | Workaround |
 |-------|--------------|------------|
@@ -160,5 +162,5 @@ says otherwise. #435 and #440 were fixed on `main` after 4.1.0 was released, so 
 | [#514](https://github.com/mage-os/mageos-magento2/issues/514) | A product import file with `additional_attributes` but no `product_type` column fails validation with `Undefined array key "product_type"` | Add a `product_type` column; it may be empty. See [Import and export data](/docs/{{version}}/import-and-export-data#content-clear-a-value). |
 | [#515](https://github.com/mage-os/mageos-magento2/issues/515) | The product export writes the attribute's default label to `configurable_variation_labels` instead of the product's own label | Correct the labels in the file before you import it. See [Import and export data](/docs/{{version}}/import-and-export-data#content-configurable-products). |
 | [mageos-security-package#15](https://github.com/mage-os/mageos-security-package/issues/15), [module-passkey-auth#26](https://github.com/mage-os/module-passkey-auth/issues/26) | The 2FA provider selection page links the Passkey provider to the storefront home page | Use **Send me a link via email** on that page. See [Add a two-factor authentication provider](/docs/{{version}}/add-a-two-factor-authentication-provider#content-switching-providers). |
-| [n98-magerun2#2232](https://github.com/netz98/n98-magerun2/issues/2232) | The bundled `n98-magerun2 sys:info` reports the Composer plugins, the coding standard, the functional testing framework and the MSI modules as `not installed` | Use `composer show`. See [Inspect a project before you change it](/docs/{{version}}/inspect-a-project#content-faster-answers-with-n98-magerun2). |
-| [n98-magerun2#2233](https://github.com/netz98/n98-magerun2/issues/2233) | The bundled `n98-magerun2 sys:check` reports that `db.connection.default.initStatements` is missing | Ignore the line: the key is optional. |
+| [n98-magerun2#2232](https://github.com/netz98/n98-magerun2/issues/2232) | `n98-magerun2 sys:info` 10.2.0 and earlier reports the Composer plugins, the coding standard, the functional testing framework and the MSI modules as `not installed` | Use `composer show`. See [Inspect a project before you change it](/docs/{{version}}/inspect-a-project#content-faster-answers-with-n98-magerun2). |
+| [n98-magerun2#2233](https://github.com/netz98/n98-magerun2/issues/2233) | `n98-magerun2 sys:check` 10.2.0 and earlier reports that `db.connection.default.initStatements` is missing | Ignore the line: the key is optional. |
