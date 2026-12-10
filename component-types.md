@@ -10,7 +10,7 @@ keywords: Mage-OS components, ComponentRegistrar, registration.php, module struc
 Everything Mage-OS loads is a component: a directory with a `registration.php` that registers its type, its name
 and its path with `Magento\Framework\Component\ComponentRegistrar`. This page lists the types and their files. The
 [Architectural overview](/docs/{{version}}/overview-of-the-architectural-components) explains how they work
-together.
+together. The commands on this page were run on Mage-OS 4.0.0; Mage-OS 4.1.0 doesn't change them.
 
 ## Types and locations
 
@@ -258,6 +258,33 @@ The setup application in `setup/src/Magento/Setup` registers as `magento/setup` 
 comes with `mage-os/magento2-base` and contains the installer, the `module:*` commands and most `setup:*` commands, for
 example `setup:install`, `setup:upgrade` and `setup:di:compile`. The interactive `bin/magento install` wizard of Mage-OS
 sits next to it in `setup/src/MageOS/Installer`. You don't write setup components.
+
+## Check the registration
+
+For a module, `bin/magento module:status Vendor_Module` prints `Module is enabled`, `Module is disabled` or, if no
+`registration.php` registers the name, `Module does not exist`.
+[Enable and check a module](/docs/{{version}}/module-development#content-enable-and-check-a-module) shows the commands
+around it.
+
+A theme also needs a row in the `theme` table before you can select it under **Content > Design > Configuration**.
+`bin/magento setup:upgrade` adds every theme it finds on disk, and in developer and default mode, opening any Admin
+page, even the login page, does too. Mage-OS adds a command that compares the themes on disk with the table, which
+Magento Open Source doesn't have:
+
+```bash
+bin/magento theme:registration:status
+```
+
+For a new theme before `setup:upgrade`:
+
+```text
+Unregistered themes detected:
+  - frontend/Vendor/theme
+Run setup:upgrade to register themes.
+```
+
+The command then exits with code 2, so a deployment script can stop on it. Once every theme is registered, it prints
+`All themes are registered.` and exits with 0.
 
 ## Related pages
 
