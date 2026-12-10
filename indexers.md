@@ -77,18 +77,8 @@ Switching an indexer to `realtime` drops its changelog and marks it `invalid`, s
 `indexer:status` prints one row per indexer: the status, the mode (`Update On`) and, for indexers on schedule,
 how many changelog entries are still waiting, for example `idle (12 in backlog)`.
 
-Two more commands control the dimensions of the product price index, which can be split into one table per
-website, per customer group or both. That only pays off for large catalogs with many websites or customer
-groups:
-
-```bash
-bin/magento indexer:show-dimensions-mode
-bin/magento indexer:set-dimensions-mode catalog_product_price website
-```
-
-The modes are `none` (default), `website`, `customer_group` and `website_and_customer_group`. Changing the mode
-marks the price index `invalid`; the next reindex fills the new tables, such as `catalog_product_index_price_ws1`
-for website 1.
+The dimensions of the product price index have commands of their own; see
+[Price index dimensions](#content-price-index-dimensions).
 
 ## Indexer status
 
@@ -96,7 +86,7 @@ for website 1.
 |--------|-------------|---------|
 | `valid` | Ready | The index is up to date, apart from the backlog of a scheduled indexer. |
 | `invalid` | Reindex required | The index needs a full rebuild. Cron does it, or run `indexer:reindex`. |
-| `working` | Processing | A reindex is running. |
+| `working` | Processing | A reindex is running, or one was killed; see [An indexer stuck in Processing](#content-an-indexer-stuck-in-processing). |
 | `suspended` | Suspended | Cron doesn't process the indexer's changelog until you set another status, for example during a large import. |
 
 While an indexer is suspended, its triggers keep writing changes to the changelog, and the cleanup job keeps them.
@@ -777,6 +767,272 @@ so the adapter refuses it inside the test transaction ("DDL statements are not a
 full rebuild in a test with `DbIsolation(false)` that deletes its own rows afterwards, or on a store with
 `bin/magento indexer:reindex`. `setScheduled()` creates and drops triggers, so the same applies to tests that switch the
 mode.
+
+## Diagnose indexer problems
+
+### Where the state is kept
+
+`bin/magento indexer:status` reads two tables:
+
+- `indexer_state` has one row per indexer. `status` is `valid`, `invalid`, `working` or `suspended` and becomes the
+  Status column. `hash_config` is a hash of the indexer's declaration: `setup:upgrade` marks the indexer `invalid` when
+  it no longer matches.
+- `mview_state` has one row per view. `mode` is `enabled` in Update by Schedule mode, when the triggers and the
+  changelog exist, and `disabled` in Update on Save mode. `status` (`idle`, `working` or `suspended`) becomes the
+  Schedule Status column. `version_id` is the last changelog row that was processed.
+
+The view ID is the indexer's `view_id`, which equals the indexer ID except for `customer_grid` (`customer_dummy`) and
+`design_config_grid` (`design_config_dummy`).
+
+```sql
+SELECT indexer_id, status, updated FROM indexer_state WHERE indexer_id = 'vendor_module_product_label';
+SELECT view_id, mode, status, version_id FROM mview_state WHERE view_id = 'vendor_module_product_label';
+```
+
+```text
+indexer_id                   status  updated
+vendor_module_product_label  valid   2026-12-10 17:06:49
+
+view_id                      mode     status  version_id
+vendor_module_product_label  enabled  idle    4
+```
+
+Every changelog row with a `version_id` above `mview_state.version_id` is waiting; that's the backlog.
+[Inspect the backlog](/docs/{{version}}/indexer_xml#content-inspect-the-backlog) has the SQL that counts it.
+
+### An indexer stuck in Processing
+
+When the process of a full reindex is killed, for example by a deployment timeout or the out-of-memory killer, nothing
+resets the status: `indexer_state.status` stays `working`, and `indexer:status` shows `Processing` long after the run
+ended. The cron job `indexer_reindex_all_invalid` only rebuilds `invalid` indexers, so it never rebuilds this one, and
+a manual reindex refuses to start:
+
+```bash
+bin/magento indexer:reindex catalogsearch_fulltext
+```
+
+```text
+process error during indexation process:
+Catalog Search index is locked by another reindex process. Skipping.
+```
+
+Check that no reindex is running anymore, then find the stuck indexers:
+
+```sql
+SELECT indexer_id, status, updated FROM indexer_state WHERE status = 'working';
+```
+
+```text
+indexer_id              status   updated
+catalogsearch_fulltext  working  2026-12-10 17:01:46
+```
+
+Mark the indexer invalid and rebuild it, or let cron rebuild it within a minute:
+
+```bash
+bin/magento indexer:reset catalogsearch_fulltext
+bin/magento indexer:reindex catalogsearch_fulltext
+```
+
+```text
+Catalog Search indexer has been invalidated.
+Catalog Search index has been rebuilt successfully in 00:00:01
+```
+
+`indexer:reset` only sets the status to `invalid`. It doesn't change the view, the changelog or the triggers.
+
+The same can happen to a view: when the cron job `indexer_update_all_views` dies while it processes a changelog,
+`mview_state.status` stays `working`. The Schedule Status then shows, for example, `working (2 in backlog)` forever,
+because the job skips views that aren't `idle`. A full `bin/magento indexer:reindex` of the indexer sets the view back
+to `idle` and moves its `version_id` to the end of the changelog.
+
+With `indexer/use_application_lock` in `app/etc/env.php`, Mage-OS detects both cases by itself; see
+[Release the status of a dead process](#content-release-the-status-of-a-dead-process).
+
+### Scheduled changes don't reach the index
+
+An indexer is in Update by Schedule mode, its status is `Ready` and its backlog stays at 0, but changes don't show on
+the storefront. The triggers that write to the changelog are missing. A database imported from a dump made with
+`mysqldump --skip-triggers` or `mariadb-dump --skip-triggers` has none, while `mview_state.mode` still says `enabled`,
+so Mage-OS doesn't notice. Both tools include triggers unless you pass that option.
+
+List the triggers of the database:
+
+```sql
+SELECT EVENT_OBJECT_TABLE, COUNT(*) AS triggers
+FROM information_schema.TRIGGERS
+WHERE TRIGGER_SCHEMA = DATABASE()
+GROUP BY EVENT_OBJECT_TABLE;
+```
+
+After the import, the result was empty. Every table that a view in Update by Schedule mode subscribes to should have
+three triggers, one each for insert, update and delete:
+
+```text
+EVENT_OBJECT_TABLE                 triggers
+catalogrule_product_price          3
+catalog_product_entity             3
+catalog_product_entity_datetime    3
+catalog_product_entity_decimal     3
+catalog_product_entity_int         3
+catalog_product_entity_tier_price  3
+catalog_product_link               3
+catalog_product_website            3
+customer_address_entity            3
+customer_entity                    3
+customer_entity_datetime           3
+customer_entity_decimal            3
+customer_entity_int                3
+inventory_source_item              3
+vendor_module_label_product        3
+```
+
+`bin/magento indexer:set-mode schedule` doesn't help: the view is already enabled, so the command prints "Index mode
+for Indexer Product Labels has not been changed" and creates nothing. Recreate the triggers, then rebuild the
+indexers in Update by Schedule mode, because the changes made without triggers are in no changelog:
+
+```bash
+bin/magento setup:db-schema:upgrade
+bin/magento indexer:reindex vendor_module_product_label catalog_product_price
+```
+
+`setup:db-schema:upgrade`, like `setup:upgrade`, runs `Magento\Indexer\Setup\Recurring`, which drops and creates the
+triggers of every view in Update by Schedule mode and keeps the changelog tables. On the test store it restored all 45
+triggers in under three seconds.
+
+### A growing backlog
+
+The Schedule Status shows a backlog that keeps growing, for example `idle (100 in backlog)` after a price import, and
+the storefront shows the old data: on the test store, the category page showed the old prices of 100 products changed
+with SQL until the next cron run. The cron job `indexer_update_all_views` doesn't run. Check when the indexer jobs last
+finished:
+
+```sql
+SELECT job_code, MAX(finished_at) AS last_success
+FROM cron_schedule
+WHERE job_code LIKE 'indexer%' AND status = 'success'
+GROUP BY job_code;
+```
+
+```text
+job_code                     last_success
+indexer_reindex_all_invalid  2026-12-10 17:07:08
+indexer_update_all_views     2026-12-10 17:07:08
+```
+
+If the time isn't from the last minute or two, cron or its `index` group isn't running; see
+[Cron jobs](/docs/{{version}}/cron-jobs#content-check-what-ran). `bin/magento cron:run --group=index` processes the
+backlog once, and a full `indexer:reindex` of the indexer also clears it. A Schedule Status of `working` that doesn't
+change points to a view stuck in `working`, described above. The processed rows stay in the `_cl` table until the
+job `indexer_clean_all_changelogs` deletes them.
+
+## Tune indexing
+
+The settings in this section mainly affect full reindexes.
+[Batch size and memory](/docs/{{version}}/indexer_xml#content-batch-size-and-memory) covers the changelog batches of
+Update by Schedule.
+
+### Reindex in parallel
+
+The environment variable `MAGE_INDEXER_THREADS_COUNT` lets `Magento\Indexer\Model\ProcessManager` fork child
+processes during a full reindex. It works only on the command line, with the PHP extension `pcntl`, and not during
+`setup:install` and `setup:upgrade`. Set it for `bin/magento indexer:reindex` or in the environment of the cron process:
+
+```bash
+MAGE_INDEXER_THREADS_COUNT=4 bin/magento indexer:reindex catalog_product_price
+```
+
+Four indexers split their work into units and run up to that many units at the same time:
+
+| Indexer | One process per |
+|---------|-----------------|
+| `catalogsearch_fulltext` | Store view |
+| `catalog_category_product`, `catalog_product_category` | Store view |
+| `catalog_product_price` | Price dimension, see [Price index dimensions](#content-price-index-dimensions) |
+| `inventory` | Stock other than the default stock, when there are two or more |
+
+All other indexers ignore the variable, and a store with one store view gains nothing for search and categories. On
+the test store, with the price index split by customer group, the command above forked four child processes.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, a reindex with `MAGE_INDEXER_THREADS_COUNT` above 1 fails with "Fail in child process"
+> when the cache uses Redis or Valkey, because the child processes share the parent's cache connection
+> ([mageos-magento2#516](https://github.com/mage-os/mageos-magento2/issues/516)). Leave the variable unset on such
+> stores. A failed run can leave the indexer in `Processing`; reset it as described in
+> [An indexer stuck in Processing](#content-an-indexer-stuck-in-processing).
+
+On the test store, every parallel price reindex failed with the Valkey cache and succeeded with the file cache.
+
+### Price index dimensions
+
+The price index can be split into one table per website, per customer group or both:
+
+```bash
+bin/magento indexer:show-dimensions-mode
+bin/magento indexer:set-dimensions-mode catalog_product_price customer_group
+```
+
+```text
+Dimensions mode for indexer "Product Price" was changed from 'none' to 'customer_group'
+```
+
+The modes are `none` (the default), `website`, `customer_group` and `website_and_customer_group`. Changing the mode
+marks the price index `invalid`. The next reindex fills one table per dimension, `catalog_product_index_price_cg0` to
+`catalog_product_index_price_cg3` for the four customer groups of the test store, and leaves
+`catalog_product_index_price` empty; the storefront reads the table of the visitor's website and customer group. The
+split gives `MAGE_INDEXER_THREADS_COUNT` one unit per table and makes each table smaller. It pays off for large
+catalogs with many websites or customer groups.
+
+### Batch sizes
+
+The full reindex of the core catalog indexers works in batches. The keys below `indexer/batch_size` in
+`app/etc/env.php` override the defaults, which come from `di.xml` arguments and class constants:
+
+| Key below `indexer/batch_size` | What one batch is | Default |
+|--------------------------------|-------------------|---------|
+| `catalog_product_price/default`, `catalog_product_price/<product_type>` | Products per batch of the price reindex | 5000 |
+| `catalog_category_product` | Rows per batch of the category product reindex | 100000 |
+| `cataloginventory_stock/default`, `cataloginventory_stock/<product_type>` | Products per batch of the stock reindex | 200 |
+| `catalogsearch_fulltext/mysql_get` | Products read from MySQL per query | 1000 |
+| `catalogsearch_fulltext/partial_reindex` | Product IDs per batch when the search index is updated for changed products | 1000 |
+| `catalogsearch_fulltext/elastic_save` | Documents per request to the search engine | 500 |
+| `inventory/default` | Rows per insert into an inventory stock index | 100 |
+
+`<product_type>` is a product type such as `simple` or `configurable`; without it, `default` applies. The setting is
+read with `Magento\Framework\App\DeploymentConfig`, so add it to the array in `app/etc/env.php`:
+
+```php
+'indexer' => [
+    'batch_size' => [
+        'catalogsearch_fulltext' => [
+            'mysql_get' => 200
+        ]
+    ]
+],
+```
+
+With this setting, the test store's search reindex read its products with `LIMIT 200` instead of `LIMIT 1000`. For the
+price, category product and stock indexers, Mage-OS raises the session's `tmp_table_size` and `max_heap_table_size` to
+fit one batch and logs a warning when a batch needs more than 20% of `innodb_buffer_pool_size`. Lower a batch size when
+a reindex runs out of memory or hits that warning; raise it only when the database has memory to spare.
+
+### Release the status of a dead process
+
+`indexer/use_application_lock` ties the `working` status to a lock held by the process that set it. The lock comes
+from the lock provider in `app/etc/env.php` (`db` by default, a MySQL lock that ends with the connection).
+`app/etc/env.php`:
+
+```php
+'indexer' => [
+    'use_application_lock' => true
+],
+```
+
+Merge it with the `batch_size` key if you use both. When the process is gone, Mage-OS reads an indexer in `working` as
+`invalid` and a view in `working` as `idle`. On the test store, a reindex killed with `SIGKILL` showed
+`Reindex required` instead of `Processing`, and the next `indexer_reindex_all_invalid` run rebuilt it; a killed
+changelog update showed `idle (2 in backlog)` and the next run processed the backlog. `indexer_state` still contains
+`working` in these cases, so SQL queries show a different status than `indexer:status`.
 
 ## Related pages
 
