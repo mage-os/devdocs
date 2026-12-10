@@ -259,10 +259,10 @@ If the cron node fails, install the crontab on another node. The locks are named
 the database releases when the connection that holds them ends. A node that crashes without closing its connections
 keeps its locks until the database drops them after `wait_timeout`, 8 hours by default on MariaDB 11.8. Until then, the
 new cron node logs "Could not acquire lock for cron group" and skips that group. Find the connection that holds a group
-lock and end it:
+lock and end it. The lock name starts with the database name from `env.php` and `|`, here `magento`:
 
 ```sql
-SELECT IS_USED_LOCK('CRON_default');
+SELECT IS_USED_LOCK('magento|CRON_default');
 KILL <connection-id>;
 ```
 
