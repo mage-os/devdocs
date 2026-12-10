@@ -101,21 +101,74 @@ Contains `images` and `videos` elements.
 | `transparency` | `true`/`false` | Keep a transparent background. |
 | `background` | `[R, G, B]`, for example `[255, 255, 255]` | Color of the padding. |
 
-`Magento_Catalog` reads its image ids in `Magento\Catalog\Block\Product\ImageFactory` (behind
-`$block->getImage($product, 'category_page_grid')` in product list templates),
-`Magento\Catalog\Helper\Image::init($product, $imageId)`,
-`Magento\Catalog\Block\Product\View\Gallery` and `catalog:images:resize`. Luma defines ids such as
-`category_page_grid`, `category_page_list`, `product_base_image`, `product_page_image_medium`,
-`product_page_image_large`, `mini_cart_product_thumbnail`, `cart_page_product_thumbnail` and `product_comparison_list`;
-search the theme's `etc/view.xml` for the full list. An `images` element with another
-`module` only has an effect if code asks that module for the id; `product_page_main_image` in `module="Magento_Theme"`,
-for example, does nothing.
+Code reads image ids only from `images` elements with `module="Magento_Catalog"`: through
+`Magento\Catalog\Block\Product\ImageFactory` (behind `$block->getImage($product, '<id>')` in product templates),
+`Magento\Catalog\Helper\Image::init($product, '<id>')`, `Magento\Catalog\Model\Product\Image\UrlBuilder` and
+`Magento\Catalog\Block\Product\View\Gallery`. `catalog:images:resize` creates every id of that module. An `images`
+element with another `module` has no effect. Luma and Blank define the same ids, some with other sizes; Page Builder and
+Swatches add ids in their module `view.xml`, and the Admin theme `Magento/backend` has its own. The ids that core code
+requests in Mage-OS 4.1:
+
+| Image id | `type` | Used in |
+|----------|--------|---------|
+| `category_page_grid`, `category_page_list` | `small_image` | Category and search result pages in grid and list mode: `Magento_Catalog::product/list.phtml`. |
+| `product_page_image_small`, `product_page_image_medium`, `product_page_image_large` | `thumbnail`, `image`, `image` | Product page gallery: thumbnails, main image and full-screen image (`Magento\Catalog\Block\Product\View\Gallery`, `GalleryOptions`), and the images of configurable product options. `product_page_image_large` also gives the image URLs of the XML sitemap. |
+| `product_base_image` | `image` | Open Graph image of the product page (`product/view/opengraph/general.phtml`) and the product image of the review page (`Magento_Review::view.phtml`). |
+| `related_products_list`, `upsell_products_list`, `cart_cross_sell_products` | `small_image` | Related products, up-sells and cart cross-sells: `Magento_Catalog::product/list/items.phtml`. |
+| `mini_cart_product_thumbnail` | `thumbnail` | Mini cart (`Magento\Checkout\CustomerData\DefaultItem`). |
+| `cart_page_product_thumbnail` | `small_image` | Cart page (`Magento_Checkout::cart/item/default.phtml`). |
+| `product_thumbnail_image` | `thumbnail` | Checkout order summary (`Magento\Checkout\Model\DefaultConfigProvider`), price and stock alert emails, and in the Admin the configurable product matrix. |
+| `product_comparison_list`, `product_small_image` | `small_image` | Compare products page (`Magento_Catalog::product/compare/list.phtml`); `product_small_image` also in the wish list email. |
+| `wishlist_thumbnail` | `small_image` | My Wish List (`Magento_Wishlist::item/column/image.phtml`). |
+| `wishlist_sidebar_block` | `thumbnail` | Wish list sidebar (`Magento\Wishlist\CustomerData\Wishlist`). |
+| `wishlist_small_image` | `small_image` | `Magento\Wishlist\Block\AbstractBlock::getImageUrl()`. |
+| `customer_shared_wishlist` | `small_image` | Shared wish list page (`Magento_Wishlist::shared.phtml`). |
+| `new_products_content_widget_grid`, `new_products_content_widget_list`, `new_products_images_only_widget` | `small_image` | Templates of the Catalog New Products List widget. `new_products_content_widget_grid` also in the Catalog Products List widget and the Page Builder product carousel. |
+| `side_column_widget_product_thumbnail` | `thumbnail` | Sidebar template of the Catalog New Products List widget. |
+| `recently_viewed_products_grid_content_widget`, `recently_viewed_products_list_content_widget`, `recently_viewed_products_images_names_widget`, `recently_viewed_products_images_only_widget` | `small_image` | Templates of the Recently Viewed Products widget (`Magento_Catalog` and `Magento_Reports`). |
+| `recently_compared_products_grid_content_widget`, `recently_compared_products_list_content_widget`, `recently_compared_products_images_names_widget`, `recently_compared_products_images_only_widget` | `small_image` for the content templates, `thumbnail` for the others | Templates of the Recently Compared Products widget. |
+| `bundled_product_customization_page` | `thumbnail` | Summary of a bundle product (`Magento_Bundle::catalog/product/view/summary.phtml`). |
+| `customer_account_product_review_page` | `image` | A review in the customer account (`Magento_Review::customer/view.phtml`). |
+| `gift_messages_checkout_thumbnail` | `thumbnail` | Gift message form (`Magento_GiftMessage::inline.phtml`). |
+| `product_swatch_image_small`, `product_swatch_image_medium`, `product_swatch_image_large` | `thumbnail`, `image`, `image` | Gallery images of the selected swatch option (`Magento\Swatches\Helper\Data`). |
+| `swatch_image`, `swatch_image_base`, `swatch_thumb`, `swatch_thumb_base` | `swatch_image`, `swatch_image`, `swatch_thumb`, `swatch_thumb` | Image swatches and their tooltips, from `Magento_Swatches`'s own `etc/view.xml`. |
+| `rss_thumbnail` | `thumbnail` | RSS feeds of categories, new products, specials and wish lists. |
+| `sendfriend_small_image` | `small_image` | Email to a Friend (`Magento\SendFriend\Model\SendFriend`). |
+| `product_listing_thumbnail`, `product_listing_thumbnail_preview` | `thumbnail` | Admin product grid and product pickers (`Magento\Catalog\Ui\Component\Listing\Columns\Thumbnail`), from `Magento/backend`. |
+
+Luma and Blank also define `product_page_main_image`, `product_page_main_image_default`, `product_page_more_views`,
+`review_page_product_image`, `customer_account_my_tags_tag_view`, `gift_messages_checkout_small_image`,
+`product_stock_alert_email_product_image` and `shared_wishlist_email`, Luma also `category_page_grid-1`, and Page
+Builder `pagebuilder_page_grid`, `pagebuilder_page_list` and `pagebuilder_product_image_admin`. No code in Mage-OS 4.1
+requests them, so changing them has no effect on any page, but `catalog:images:resize` still creates their files.
+To add an id for your own code, see [Image ids of a module](#content-image-ids-of-a-module).
 
 ### videos and video
 
-`videos` (`module` required) contains `video` elements with a required `id` and a required `type` (`play_if_base`,
-`show_related` or `video_auto_restart`), and the optional boolean children `play_if_base`, `show_related` and
-`video_auto_restart`.
+`videos` is still in the schema, but nothing reads it. Until 2016, `Magento_ProductVideo` set the options of the
+product video player in its own `etc/view.xml`, one `video` element per option, with the option as `id`, `type` and
+child element:
+
+```xml
+<videos module="Magento_ProductVideo">
+    <video id="play_if_base" type="play_if_base">
+        <play_if_base>1</play_if_base>
+    </video>
+    <video id="show_related" type="show_related">
+        <show_related>0</show_related>
+    </video>
+    <video id="video_auto_restart" type="video_auto_restart">
+        <video_auto_restart>0</video_auto_restart>
+    </video>
+</videos>
+```
+
+Then the file was removed, and the options became configuration values under **Stores > Configuration > Catalog >
+Catalog > Product Video** (`catalog/product_video/play_if_base`, `show_related` and `video_auto_restart`).
+`Magento\ProductVideo\Model\VideoExtractor` still parses a `videos` element, but the player reads only the
+configuration: with `video_auto_restart` set to 1 in a `view.xml`, the product page kept `"videoAutoRestart":"0"` in
+its video settings, and showed `"1"` after `bin/magento config:set catalog/product_video/video_auto_restart 1`. Remove
+`videos` from old themes.
 
 ### vars and var
 
@@ -189,6 +242,107 @@ class Delivery implements ArgumentInterface
 `Magento\Catalog\Block\Product\View\Gallery` uses the same mechanism to pass the `gallery`,
 `magnifier` and `breakpoints` variables of `Magento_Catalog` to the Luma product gallery. Variables aren't CSS custom
 properties; to use a value in CSS, print it from a template.
+
+## Image ids of a module
+
+A module adds an image id in its own `etc/view.xml`. Declare it under `module="Magento_Catalog"`, because the image
+code reads only that module; the same id under `module="Vendor_Module"` wasn't found, and
+`Magento\Catalog\Helper\Image` returned the URL of a placeholder named `.jpg`. Themes can change the size by repeating
+the id, as for the core ids. `etc/view.xml`:
+
+```xml
+<?xml version="1.0"?>
+<view xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/view.xsd">
+    <media>
+        <images module="Magento_Catalog">
+            <image id="vendor_module_product_label" type="small_image">
+                <width>120</width>
+                <height>120</height>
+            </image>
+        </images>
+    </media>
+</view>
+```
+
+In a template of a product block, `$block->getImage($product, '<id>')` of
+`Magento\Catalog\Block\Product\AbstractProduct` renders the `<img>` through
+`Magento\Catalog\Block\Product\ImageFactory`. For the URL alone, use `Magento\Catalog\Helper\Image` in a view model.
+`ViewModel/ProductImage.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\ViewModel;
+
+use Magento\Catalog\Helper\Image as ImageHelper;
+use Magento\Catalog\Model\Product;
+use Magento\Framework\View\Element\Block\ArgumentInterface;
+
+class ProductImage implements ArgumentInterface
+{
+    public function __construct(
+        private readonly ImageHelper $imageHelper
+    ) {
+    }
+
+    public function getUrl(Product $product, string $imageId): string
+    {
+        return $this->imageHelper->init($product, $imageId)->getUrl();
+    }
+}
+```
+
+`view/frontend/layout/catalog_product_view.xml` adds a product block with the view model to the product page:
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="product.info.main">
+            <block class="Magento\Catalog\Block\Product\View" name="vendor.module.product.label"
+                   template="Vendor_Module::product/view/label.phtml" after="product.info.price">
+                <arguments>
+                    <argument name="product_image" xsi:type="object">Vendor\Module\ViewModel\ProductImage</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+`view/frontend/templates/product/view/label.phtml`:
+
+```php
+<?php
+/** @var \Magento\Catalog\Block\Product\View $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \Vendor\Module\ViewModel\ProductImage $productImage */
+$product = $block->getProduct();
+$productImage = $block->getData('product_image');
+?>
+<div class="vendor-module-product-label">
+    <?= /* @noEscape */ $block->getImage($product, 'vendor_module_product_label')->toHtml() ?>
+    <a href="<?= $escaper->escapeUrl($productImage->getUrl($product, 'vendor_module_product_label')) ?>">
+        <?= $escaper->escapeHtml(__('Open the label image')) ?>
+    </a>
+</div>
+```
+
+After `bin/magento cache:flush`, the product page in Luma showed the image at 120 × 120 pixels, and the link pointed to
+the same file:
+
+```text
+<img class="product-image-photo"
+     src="https://app.shop.test/media/catalog/product/cache/16359f9c8ddfa823fcb5503b1e11b7ae/c/0/c0c7c76d30bd3dcaefc96f40275bdc0a.jpg"
+     loading="lazy" width="120" height="120" alt="Simple Product 1"/>
+```
+
+The file in the cache directory was 120 × 120 pixels. The first request created it; `catalog:images:resize` then
+created the id's files for all product images, because it includes the module ids of `Magento_Catalog`.
 
 ## Resize catalog images
 
