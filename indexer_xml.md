@@ -24,8 +24,9 @@ indexers whose declaration changed as invalid and recreates the database trigger
 
 ## Example
 
-An indexer that builds a product label table. It reads stock data, so it declares a dependency on the
-`cataloginventory_stock` indexer. `etc/indexer.xml`:
+An indexer that builds a product label table. The `dependencies` element is only needed when the index reads the
+tables of another index; a label index limited to products in stock reads `cataloginventory_stock_status`, so it
+declares the `cataloginventory_stock` indexer, as below. `etc/indexer.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -447,8 +448,11 @@ bin/magento indexer:reindex vendor_module_product_label
 All of these commands except `indexer:info` take a space-separated list of indexer codes; without a list they apply to
 every indexer. `setup:upgrade` creates new indexers in "Update by Schedule" mode and marks them invalid until the first
 full reindex. For an indexer stuck in "Processing" or "Suspended", `indexer:reset` marks it invalid and
-`indexer:set-status` sets the status directly; these commands, the dimension modes of the price index and the status
-values are described on [Indexers](/docs/{{version}}/indexers#content-manage-indexers-on-the-command-line).
+`indexer:set-status` sets the status directly.
+[Indexers](/docs/{{version}}/indexers#content-manage-indexers-on-the-command-line) describes these commands and the
+status values,
+[An indexer stuck in Processing](/docs/{{version}}/indexers#content-an-indexer-stuck-in-processing) the fix for a killed
+reindex, and [Price index dimensions](/docs/{{version}}/indexers#content-price-index-dimensions) the dimension modes.
 
 ## Related pages
 
