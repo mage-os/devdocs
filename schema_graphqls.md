@@ -147,7 +147,7 @@ A query with the `DRAFT` status:
 | Definition | Use |
 |------------|-----|
 | `type` | An output type with fields. `type Query` and `type Mutation` hold the entry points. |
-| `input` | An input type for arguments, for example a filter or the data of a mutation. |
+| `input` | An input type for arguments, for example a filter or the data of a mutation; see [Add a mutation](/docs/{{version}}/graphql-apis#content-add-a-mutation). |
 | `enum` | A fixed list of values. The resolver receives and returns the value names as strings. |
 | `interface` | Fields shared by several types. Needs `@typeResolver`. |
 | `union` | One of several types. Needs `@typeResolver`. No core module declares one. |

@@ -320,7 +320,8 @@ because `Item` extends `AbstractModel`, but PHPStan reports it from level 5, whi
 ```
 
 To expose the repository as a REST endpoint, the interfaces also need complete docblocks and a typed search
-results interface. See [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint).
+results interface with a class of its own; see
+[Add a list endpoint](/docs/{{version}}/create-a-web-api-endpoint#content-add-a-list-endpoint).
 
 ### Search criteria
 

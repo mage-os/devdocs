@@ -106,7 +106,9 @@ MariaDB or MySQL is required. Neither list above names a MySQL version for Mage-
 when it applies the database schema, during `setup:install` and `setup:upgrade`, and accepts MySQL 5.7 and 8.0 to 8.4,
 and MariaDB 10.2 and later, including 11.x and 12.x. Any other server stops the command with "Current version of RDBMS
 is not supported". Passing this check doesn't mean that a version is tested or still maintained (MySQL 5.7, for
-example, reached its end of life in 2023), so use a version from the table above.
+example, reached its end of life in 2023), so use a version from the table above. MySQL 8.4 turns binary logging on by
+default, which needs one more setting before the installation; see
+[Binary logging](/docs/{{version}}/server-setup-and-configuration#content-binary-logging).
 
 ### Search engine
 

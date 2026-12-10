@@ -31,7 +31,7 @@ These are the cache types in Mage-OS 4.1.0. Use the id with the `bin/magento cac
 | `full_page` | Page Cache | Full-page cache of the built-in page cache |
 | `config_webservice` | Web Services Configuration | REST and SOAP configuration, generated WSDL |
 | `translate` | Translations | Translation files |
-| `graphql_query_resolver_result` | GraphQL Query Resolver Results | Results from resolvers in GraphQL queries |
+| `graphql_query_resolver_result` | GraphQL Query Resolver Results | Results from resolvers in GraphQL queries, see [Cache resolver results](/docs/{{version}}/graphql-apis#content-cache-resolver-results) |
 | `compiled_plugins` | Compiled Plugins Config | Plugin configuration for the compiled interceptors of `Creatuity_Interception`, which Mage-OS installs |
 
 ## Manage the cache on the command line

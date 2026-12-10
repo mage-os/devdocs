@@ -181,7 +181,7 @@ Child of `route`. The schema makes it optional, but every route needs one.
 
 | Attribute (of `resource`) | Required | Description |
 |-----------|----------|-------------|
-| `ref` | yes | An ACL resource id from `acl.xml`, such as `Vendor_Module::faq_questions`, or one of two special values: `self` allows a customer authenticated with a customer token (admin tokens of a role with **Resource Access: All** pass the check too, but then `%customer_id%` is empty), `anonymous` allows every caller without authentication. |
+| `ref` | yes | An ACL resource id from `acl.xml`, such as `Vendor_Module::faq_questions`, or one of two special values: `self` allows a customer authenticated with a customer token (admin tokens of a role with **Resource Access: All** pass the check too, but then `%customer_id%` is empty), `anonymous` allows every caller without authentication. [Routes for customers and guests](/docs/{{version}}/create-a-web-api-endpoint#content-routes-for-customers-and-guests) shows both with their checks. |
 
 > **Warning**
 > `anonymous` routes are public. Never use `anonymous` or

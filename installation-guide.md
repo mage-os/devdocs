@@ -40,7 +40,9 @@ SQL
 ```
 
 With MySQL, run `sudo mysql` instead. If PHP runs on another host or in another container, replace `localhost` with
-that host's address, or with `%` to allow any host.
+that host's address, or with `%` to allow any host. On MySQL 8.4, and on any server with binary logging on, the
+installation fails with `ERROR 1419` when it creates the indexer triggers, unless you allow them first; see
+[Binary logging](/docs/{{version}}/server-setup-and-configuration#content-binary-logging).
 
 ## Create the project
 

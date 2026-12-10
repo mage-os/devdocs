@@ -519,6 +519,8 @@ messages. The `--max-messages` value is `maxMessages` from `queue_consumer.xml`,
 On busy stores or on several servers, run the consumers under a process manager such as systemd or Supervisor
 instead, as described in
 [Run queue consumers on a worker node](/docs/{{version}}/scalability-options-and-recommendations#content-run-queue-consumers-on-a-worker-node).
+[Message queues: RabbitMQ](/docs/{{version}}/production-deployment#content-message-queues-rabbitmq) has a systemd unit
+for them.
 
 ## Make a web API route asynchronous
 
