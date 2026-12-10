@@ -302,7 +302,11 @@ class FreeShippingHintTest extends TestCase
   SKU is `simple-product%uniqid%`), so fixtures don't collide with existing data.
 - `DbIsolation(true)` wraps each test in a database transaction and rolls it back afterwards. A test with data fixtures
   gets a transaction even without the attribute. With `DbIsolation(false)`, the framework removes the fixture data
-  itself after the test instead.
+  itself after the test instead. Inside the transaction, DDL statements fail with "DDL statements are not allowed in
+  transactions", so code that creates, truncates or renames tables (a full reindex, switching an indexer's mode) needs
+  `DbIsolation(false)`.
+- After installing, the framework switches every indexer to Update on Save, so saves in a test update the indexes
+  immediately. [Test the indexer](/docs/{{version}}/indexers#content-test-the-indexer) shows an indexer test.
 
 ## Test plugins and observers
 
