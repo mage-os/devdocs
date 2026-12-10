@@ -393,8 +393,9 @@ The configurable attribute must be a select attribute with the global scope, in 
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, the export writes the attribute's default label to `configurable_variation_labels`
-> (`vendor_color=Vendor Color`), not the label of the product (`Color`). Correct the labels in the file before you
-> import it into another store.
+> (`vendor_color=Vendor Color`), not the label of the product (`Color`)
+> ([mageos-magento2#515](https://github.com/mage-os/mageos-magento2/issues/515)). Correct the labels in the file before
+> you import it into another store.
 
 ### Grouped products
 
@@ -457,7 +458,8 @@ The file has a `product_type` column because of a bug:
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, a product file with a value in `additional_attributes` but no `product_type` column fails
 > validation with `Undefined array key "product_type"` in the Admin and "Warning: Undefined array key "product_type""
-> from code. Add the column `product_type` with the product's type to every file that uses `additional_attributes`.
+> from code ([mageos-magento2#514](https://github.com/mage-os/mageos-magento2/issues/514)). Add a `product_type` column
+> to every file that uses `additional_attributes`; an empty value is enough.
 
 ### Advanced pricing
 

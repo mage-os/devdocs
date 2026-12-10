@@ -85,8 +85,9 @@ plugins and observers, so register there only if your engine speaks the OpenSear
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `Magento\CatalogSearch\Model\Search\ItemCollectionProvider::getCollection()` returns
-> the `default` factory itself instead of a collection when the current engine has no entry, so advanced search
-> results fail with "Return value must be of type Magento\Framework\Data\Collection". Register your engine in its
+> the `default` factory itself instead of a collection when the current engine has no entry, so the advanced search
+> form and results fail with "Return value must be of type Magento\Framework\Data\Collection"
+> ([mageos-magento2#513](https://github.com/mage-os/mageos-magento2/issues/513)). Register your engine in its
 > `factories` argument.
 
 The product collections behind these providers come from `Magento_Elasticsearch` even when the engine isn't

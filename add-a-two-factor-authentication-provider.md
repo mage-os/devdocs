@@ -194,9 +194,12 @@ After that, the configure page of the new provider opens.
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `tfa/tfa/providerselection` links an active provider that has no `verifyidentity` extra
-> action to the store's home page. The Passkey provider of `MageOS_PasskeyAuth` 1.0.2 has none, so a user who signs in
-> with a passkey and selects another provider sees a "Passkey" link that leads to the storefront. Use **Send me a link
-> via email** on that page, and declare `verifyidentity` in your own provider.
+> action to the store's home page
+> ([mageos-security-package#15](https://github.com/mage-os/mageos-security-package/issues/15)). The Passkey provider of
+> `MageOS_PasskeyAuth` 1.0.2 has none
+> ([module-passkey-auth#26](https://github.com/mage-os/module-passkey-auth/issues/26)), so a user who signs in with a
+> passkey and selects another provider sees a "Passkey" link that leads to the storefront. Use **Send me a link via
+> email** on that page, and declare `verifyidentity` in your own provider.
 
 ## Build an email code provider
 
