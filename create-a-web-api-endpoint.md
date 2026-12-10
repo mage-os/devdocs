@@ -683,14 +683,14 @@ curl -s -G "https://example.com/rest/V1/vendor-module/product-summaries" -H "Aut
 {
     "items": [
         {"sku": "TEST-001", "name": "Test product", "price": 19.99},
-        {"sku": "TEST-002", "name": "Test product 002", "price": 9}
+        {"sku": "TEST-002", "name": "Test product 2", "price": 9}
     ],
     "search_criteria": {
         "filter_groups": [{"filters": [{"field": "sku", "value": "TEST-%", "condition_type": "like"}]}],
         "sort_orders": [{"field": "name", "direction": "ASC"}],
         "page_size": 2
     },
-    "total_count": 4
+    "total_count": 2
 }
 ```
 
