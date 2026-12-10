@@ -149,6 +149,52 @@ reload the Admin as a user whose role allows the item's resource.
 Removing a menu item doesn't block its page: the URL still works for users whose role allows the controller's ACL
 resource. Restrict the role in System > Permissions > User Roles instead.
 
+## Top-level items
+
+This section was checked on Mage-OS 4.0.0 in both Admin themes: M137, the default, and Magento/backend. The later M137
+releases don't change the menu styles.
+
+### Icon
+
+A new top-level item appears in the menu bar with a generic icon. `Magento\Backend\Block\Menu` gives each item the
+CSS class `item-<name>`, where `<name>` is the part of the `id` after `::`, lowercase, with `-` instead of `_`:
+`Vendor_Module::feed` gets `item-feed`, next to `level-0`. The vendor and module aren't part of the class, so an item
+`Vendor_Module::catalog` would get the icon and styles of Catalog; give the item a name of its own.
+
+The icon is a glyph of the Admin icon font, set as `content` of the link's `:before`. Put the rule into the module's
+`view/adminhtml/web/css/source/_module.less`, which the Admin theme compiles into its `styles.css`. That file is
+imported before the theme's menu styles, so the selector needs `.level-0` to win over the default icon of
+`.admin__menu .level-0 > a:before`:
+
+```less
+.admin__menu {
+    .level-0.item-feed {
+        > a {
+            &:before {
+                content: @icon-export__content;
+            }
+        }
+    }
+}
+```
+
+The `@icon-*__content` variables are listed in
+`vendor/mage-os/theme-adminhtml-backend/web/css/source/variables/_icons.less`. In developer mode, delete the compiled
+Admin files and reload the page without the browser cache, because the URL of `styles.css` doesn't change:
+
+```bash
+rm -rf pub/static/adminhtml var/view_preprocessed/*
+```
+
+In production mode, `bin/magento setup:static-content:deploy` compiles the file.
+
+### Depth
+
+The menu has three levels: the top-level item in the bar, headings in its flyout, and links below the headings. A
+level-1 item without `action` is a heading when it has children and isn't shown when it has none; with an `action`
+it's a link. Items on level 3 and deeper are rendered, but at the same indent as level 2, so the flyout no longer shows
+which item they belong to. Keep to three levels.
+
 ## Related pages
 
 - [acl.xml](/docs/{{version}}/acl_xml)
