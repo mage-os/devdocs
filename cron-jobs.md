@@ -211,6 +211,11 @@ If nothing appears in `cron_schedule` at all, check `crontab -l` as the file own
 - Keep each run short and safe to repeat. Process large amounts of data in batches, or publish messages to a
   queue from the job and do the work in a consumer, see [Message queues](/docs/{{version}}/message-queues).
 - Let exceptions that mean "this run failed" reach cron, so the run is marked `error`.
+- Validate a cron expression that the Admin can change: one invalid expression stops every job of its group. See
+  [Let the Admin set the schedule](/docs/{{version}}/crontab_xml#content-let-the-admin-set-the-schedule).
+- To change or switch off a job of another module, set its expression in the configuration instead of copying the
+  job; see
+  [Change or switch off a job of another module](/docs/{{version}}/crontab_xml#content-change-or-switch-off-a-job-of-another-module).
 
 ## Related pages
 

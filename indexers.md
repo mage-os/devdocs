@@ -253,9 +253,9 @@ bin/magento indexer:status vendor_module_product_label
 `vendor_module_product_label_cl` with its triggers, and marks the indexer `invalid` until the first full reindex.
 
 An index that changes what the storefront shows must also clean the cached pages of the changed entities, or the full
-page cache keeps the old output. Register the IDs with `Magento\Framework\Indexer\CacheContext` and dispatch
-`clean_cache_by_tags` after the rebuild, as the core catalog indexers do; see
-[Invalidate full-page cache entries](/docs/{{version}}/cache-management#content-invalidate-full-page-cache-entries).
+page cache keeps the old output. Register the IDs with `Magento\Framework\Indexer\CacheContext`; `Magento_Indexer`
+dispatches `clean_cache_by_tags` itself when the run ends. See
+[Clean the cache after an index update](/docs/{{version}}/indexer_xml#content-clean-the-cache-after-an-index-update).
 
 ## Related pages
 

@@ -342,8 +342,8 @@ and `Magento_Theme` and a test page on Mage-OS 4.0.0 with the M137 Admin theme; 
 - **Page layouts.** `Magento_Backend` sets `admin-1column` in its `default.xml`. `admin-2columns-left` adds a side
   column with the `left` container, which edit pages use for their tabs (`catalog_category_edit.xml`); `admin-empty`
   has only `content`. `admin-login` is the login page's, and `admin-popup` the one of the account activity window
-(`security_session_activity.xml`). Set the layout with
-  `<page layout="admin-2columns-left">`; the body gets the class `page-layout-admin-2columns-left`.
+  (`security_session_activity.xml`). Set the layout with `<page layout="admin-2columns-left">`; the body gets the
+  class `page-layout-admin-2columns-left`.
 - **Form key.** `Magento_Backend` adds the block `formkey`, a hidden `form_key` input, to the `page.formkey` container
   of every page, and the page defines the JavaScript variable `FORM_KEY`. A form that you render yourself gets the
   key from `$block->getFormKey()` of a `Magento\Backend\Block\Template`. Don't include the `formkey` handle that some

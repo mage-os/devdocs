@@ -95,7 +95,8 @@ class Index extends Action implements HttpGetActionInterface
 ```
 
 The content of the page comes from its layout file, `view/adminhtml/layout/vendor_module_item_index.xml` (route
-`id`, controller and action). `setActiveMenu()` highlights the menu item.
+`id`, controller and action). `setActiveMenu()` highlights the menu item. Admin handles, page layouts and the form key
+are on [layout.xml](/docs/{{version}}/layout_xml#content-admin-pages).
 
 `Controller/Adminhtml/Item/Save.php` receives the form. It accepts only POST, needs its own permission, and saves
 through the repository:
@@ -212,7 +213,8 @@ also stays hidden when the role lacks the resource of a parent menu item, here `
 </config>
 ```
 
-See [menu.xml](/docs/{{version}}/menu_xml).
+See [menu.xml](/docs/{{version}}/menu_xml); [Top-level items](/docs/{{version}}/menu_xml#content-top-level-items)
+covers the icon and the depth of an entry of its own in the menu bar.
 
 ## Configuration settings
 

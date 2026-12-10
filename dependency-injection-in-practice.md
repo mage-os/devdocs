@@ -456,6 +456,9 @@ rm -rf generated/code/* generated/metadata/*
 bin/magento cache:flush
 ```
 
+[Errors of setup:di:compile](/docs/{{version}}/di_xml#content-errors-of-setupdicompile) lists the errors the compile
+reports and two mistakes it doesn't catch.
+
 In production mode the compile step belongs to the build. Don't delete the generated files on a live store; see
 [Adobe’s single-machine deployment guide](https://experienceleague.adobe.com/en/docs/commerce-operations/configuration-guide/deployment/single-machine).
 

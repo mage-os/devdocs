@@ -173,6 +173,9 @@ area, or the command asks for it:
 vendor/bin/n98-magerun2 dev:module:observer:list customer_register_success frontend
 ```
 
+[List the observers of an event](/docs/{{version}}/events_xml#content-list-the-observers-of-an-event) shows its output
+and what it leaves out.
+
 Besides the explicit `dispatch()` calls, three groups of events exist for every request or model.
 
 **Model events.** Every model that extends `Magento\Framework\Model\AbstractModel` dispatches events around
