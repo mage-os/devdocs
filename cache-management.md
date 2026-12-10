@@ -86,6 +86,12 @@ way. Varnish is selected under **Stores > Configuration > Advanced > System > Fu
 Application** (`Built-in Cache` or `Varnish Cache (Recommended)`). See
 [Deploying to production](/docs/{{version}}/production-deployment) for the full Valkey, Redis and Varnish setup.
 
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, a `backend` in `env.php` other than `redis`, `valkey`, `symfony_l2` or another short
+> identifier, such as `Cm_Cache_Backend_Redis` or `Magento\Framework\Cache\Backend\Redis` from an older `env.php`,
+> silently caches to `var/cache/` ([mageos-magento2#522](https://github.com/mage-os/mageos-magento2/issues/522)). Write
+> the backend with `setup:config:set` as above, or use the short identifiers when you copy an `env.php`.
+
 ## Use the cache in your code
 
 Inject `Magento\Framework\App\CacheInterface`. The cache stores strings, so serialize arrays with
