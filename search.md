@@ -7,8 +7,14 @@ keywords: Mage-OS, search, OpenSearch, catalog search, search engine, search wei
 
 [TOC]
 
-Mage-OS hands quick search, advanced search and layered navigation to an external search engine. The
-`catalogsearch_fulltext` indexer copies the product data into it.
+Mage-OS hands quick search, advanced search, category listings with their layered navigation and the GraphQL
+`products` query to an external search engine. The `catalogsearch_fulltext` indexer copies the product data into it.
+This page explains how to connect and tune OpenSearch, how to query the search and extend its index from code, and
+what fails when the engine is unreachable. [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine)
+explains how Mage-OS picks the engine and how search requests and documents flow through it.
+
+Everything on this page was run on Mage-OS 4.0.0 in developer mode with Luma and OpenSearch 3.4.0. Mage-OS 4.1.0
+doesn't change the search code. Hyvä wasn't tested.
 
 ## Search engines
 
@@ -141,6 +147,200 @@ bin/magento indexer:set-mode schedule catalogsearch_fulltext
 ```
 
 See [Indexers](/docs/{{version}}/indexers) for indexer modes and cron.
+
+## Query the search from code
+
+PHP, REST and GraphQL all run a named search request, such as `quick_search_container` for quick search or
+`catalog_view_container` for a category page, against the index of the current store view.
+[Which features use the engine](/docs/{{version}}/add-a-custom-search-engine#content-which-features-use-the-engine)
+lists the requests. The engine returns product IDs in ranking order, the number of matches and the aggregations that
+layered navigation shows; the product data itself comes from the database.
+
+### PHP
+
+`Magento\Search\Api\SearchInterface::search()` takes a `Magento\Framework\Api\Search\SearchCriteria` with the request
+name. Each filter binds the placeholder of the same name in the request: `search_term`, `category_ids`, `visibility`,
+`price.from` and `price.to`, and the code of each filterable attribute with an option ID. A request part whose
+placeholder you don't bind is dropped. This class runs the storefront quick search and loads one page of products,
+in a module `Vendor_Module` in `app/code/Vendor/Module`.
+
+`Model/ProductSearch.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Catalog\Api\Data\ProductInterface;
+use Magento\Catalog\Model\Product\Visibility;
+use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+use Magento\Framework\Api\FilterBuilder;
+use Magento\Framework\Api\Search\SearchCriteriaBuilderFactory;
+use Magento\Search\Api\SearchInterface;
+
+class ProductSearch
+{
+    public function __construct(
+        private readonly SearchInterface $search,
+        private readonly SearchCriteriaBuilderFactory $searchCriteriaBuilderFactory,
+        private readonly FilterBuilder $filterBuilder,
+        private readonly CollectionFactory $productCollectionFactory
+    ) {
+    }
+
+    /**
+     * Run the storefront quick search and return one page of products in ranking order.
+     *
+     * @return array{total: int, products: ProductInterface[]}
+     */
+    public function search(string $text, int $page = 1, int $pageSize = 12): array
+    {
+        $builder = $this->searchCriteriaBuilderFactory->create();
+        $builder->addFilter($this->filterBuilder->setField('search_term')->setValue($text)->create());
+        $builder->addFilter(
+            $this->filterBuilder->setField('visibility')
+                ->setValue([Visibility::VISIBILITY_IN_SEARCH, Visibility::VISIBILITY_BOTH])
+                ->create()
+        );
+        // Without a sort order, the builder adds an empty one that OpenSearch rejects.
+        $builder->addSortOrder('relevance', 'DESC');
+        $builder->setPageSize($pageSize);
+        // The search API counts pages from 0.
+        $builder->setCurrentPage($page - 1);
+        $criteria = $builder->create();
+        $criteria->setRequestName('quick_search_container');
+
+        $result = $this->search->search($criteria);
+
+        $ids = [];
+        foreach ($result->getItems() as $document) {
+            $ids[] = (int)$document->getId();
+        }
+
+        return ['total' => $result->getTotalCount(), 'products' => $this->loadProducts($ids)];
+    }
+
+    /**
+     * @param int[] $ids
+     * @return ProductInterface[]
+     */
+    private function loadProducts(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $collection = $this->productCollectionFactory->create();
+        $collection->addIdFilter($ids)
+            ->addAttributeToSelect(['name', 'url_key'])
+            ->addPriceData()
+            ->addUrlRewrite();
+
+        $products = [];
+        foreach ($ids as $id) {
+            $product = $collection->getItemById($id);
+            if ($product !== null) {
+                $products[] = $product;
+            }
+        }
+
+        return $products;
+    }
+}
+```
+
+On the test store, `search('yellow', 1, 3)` returned a total of 9, the number that `/catalogsearch/result/?q=yellow`
+shows, and Simple Product 28, 29 and 31 with their prices and URLs. Page 2 returned Simple Product 35, 36 and 38.
+
+What the class has to get right:
+
+- **A new builder for every search.** `Magento\Framework\Api\Search\SearchCriteriaBuilder` is shared, and its
+  `create()` doesn't forget the filters: a second search through the same instance sent the `search_term` filter of
+  the first search as well. `SearchCriteriaBuilderFactory` gives a fresh builder.
+- **A sort order.** `relevance` sorts by score; any field of the index works, such as `name`, `price` or `position`.
+- **Pages from 0.** `Magento\Framework\Search\Search` starts at `currentPage * pageSize`, so page 1 of the storefront
+  is `setCurrentPage(0)`.
+- **The visibility filter.** The index holds the products that are visible in the catalog, in search or both. Without
+  the filter, quick search also returns products that are visible in the catalog only.
+- **Product data from the database.** A document carries only the product ID and the score. Load the products in one
+  collection and keep the order of the IDs.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, `SearchCriteriaBuilder::create()` adds an empty sort order when you haven't called
+> `addSortOrder()`, and the search fails with `Could not perform search query.` (TODO-ISSUE). `var/log/exception.log`
+> shows the OpenSearch error `No enum constant org.opensearch.search.sort.SortOrder.`. Always call `addSortOrder()`.
+
+The search runs against the index of the current store view: `Magento\Framework\Search\Search` binds the `scope`
+dimension to the ID of the current store.
+
+### REST
+
+`GET /V1/search` runs the same `SearchInterface::search()`. Its route in `Magento_Search/etc/webapi.xml` allows
+anonymous access (`<resource ref="anonymous"/>`), so it needs no token, and
+**Stores > Configuration > Services > Magento Web API > Web API Security** doesn't restrict it. With an admin token,
+the request returned the same products. The store code in the URL selects the store view:
+
+```bash
+curl -sG https://app.shop.test/rest/default/V1/search \
+  --data-urlencode 'searchCriteria[requestName]=quick_search_container' \
+  --data-urlencode 'searchCriteria[filterGroups][0][filters][0][field]=search_term' \
+  --data-urlencode 'searchCriteria[filterGroups][0][filters][0][value]=yellow' \
+  --data-urlencode 'searchCriteria[filterGroups][1][filters][0][field]=visibility' \
+  --data-urlencode 'searchCriteria[filterGroups][1][filters][0][value]=4' \
+  --data-urlencode 'searchCriteria[pageSize]=3'
+```
+
+The response, shortened, has the product IDs with their score, the buckets with `[value, count]` pairs and the total:
+
+```text
+{"items":[{"id":28,"custom_attributes":[{"attribute_code":"_score","value":11.508897}]},
+{"id":29,"custom_attributes":[...]},{"id":31,"custom_attributes":[...]}],
+"aggregations":{"buckets":[{"name":"category_bucket","values":[{"value":"2","metrics":[2,9]},
+{"value":"3","metrics":[3,3]},...]},{"name":"mycolor_bucket",...}],"bucket_names":[...]},
+"search_criteria":{...},"total_count":9}
+```
+
+| Parameter | Effect |
+|-----------|--------|
+| `searchCriteria[requestName]` | The search request. Without it, the call fails with `Request name not defined.` |
+| `searchCriteria[filterGroups][<n>][filters][0][field]` and `[value]` | Binds one placeholder, such as `search_term`, `category_ids`, `visibility` or an attribute code with an option ID. Use one filter group per placeholder. The value is a single string: `3,4` for `visibility` fails with `Could not perform search query.`, and an array is rejected. |
+| A filter on `price.from` or `price.to` | The bounds of the price range. |
+| A filter on `price_dynamic_algorithm` with the value `auto` | Adds `price_bucket` to the aggregations. |
+| `searchCriteria[pageSize]` and `searchCriteria[currentPage]` | The page size and the page, counted from 0. |
+| `searchCriteria[sortOrders][0][field]` and `[direction]` | The sort, such as `relevance`, `name` or `price` with `ASC` or `DESC`. Without it, the engine sorts by score. |
+
+[REST APIs](/docs/{{version}}/rest-apis) explains tokens and the other endpoints.
+
+### GraphQL
+
+The GraphQL `products` query runs the requests `graphql_product_search_with_aggregation` and
+`graphql_product_search`. Search for a text and ask for the fields that the engine provides:
+
+```bash
+curl -s https://app.shop.test/graphql -H 'Content-Type: application/json' -H 'Store: default' \
+  -d '{"query":"{ products(search: \"yellow\", pageSize: 2, sort: {relevance: DESC}) { total_count items { sku name } aggregations { attribute_code count options { label value count } } suggestions { search } } }"}'
+```
+
+The response, shortened:
+
+```text
+{"data":{"products":{"total_count":9,"items":[{"sku":"product_dynamic_49","name":"Simple Product 49"},
+{"sku":"product_dynamic_48","name":"Simple Product 48"}],"aggregations":[{"attribute_code":"price","count":4,...},
+{"attribute_code":"category_uid","count":13,...},{"attribute_code":"mycolor","count":1,...},
+{"attribute_code":"mysize","count":3,...}],"suggestions":[]}}}
+```
+
+- `total_count`, the order of `items` and `aggregations` come from the engine; the product fields come from the
+  database. The aggregations are the price ranges, the categories and the attributes that are filterable in search.
+- `sort: {relevance: DESC}` is the default when `search` is set. Equal scores are ordered by product ID in descending
+  order, so the first items differ from the search results page, which orders them in ascending order.
+- `suggestions` is filled when nothing matches: `products(search: "yelow")` returned `total_count` 0 and
+  `[{"search":"yellow"}]`.
+- The `Store` header selects the store view. A `filter` such as `{price: {from: "5"}}` or `{category_id: {eq: "3"}}`
+  becomes a filter in the search request.
+
+[GraphQL APIs](/docs/{{version}}/graphql-apis) explains the request format, headers and caching.
 
 ## Related pages
 
