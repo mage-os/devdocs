@@ -117,6 +117,40 @@ is needed. Indexers that share an index with a suspended one (`shared_index` in 
 
 Without cron, scheduled indexers never catch up, and indexes marked `invalid` stay invalid.
 
+## Core indexers
+
+A Mage-OS 4.1 installation has these indexers. Mage-OS adds none to the Magento Open Source set; `inventory` comes from
+the inventory modules. The table lists the tables each one builds and what the storefront shows while the index is
+stale, that is, until the changed rows are reindexed.
+
+| ID | Title | Builds | When the index is stale |
+|----|-------|--------|-------------------------|
+| `design_config_grid` | Design Config Grid | `design_config_grid_flat` | The grid under **Content > Design > Configuration** shows old values. The storefront reads the theme from the configuration, not from this table. |
+| `customer_grid` | Customer Grid | `customer_grid_flat` | The customer grid in the Admin misses new customers or shows old data. The storefront doesn't read it. |
+| `catalog_category_product` | Category Products | `catalog_category_product_index_store<store_id>` | Category pages list products in old categories and positions: the search index takes category IDs and positions from this table. |
+| `catalog_product_category` | Product Categories | The same tables (`shared_index="category_product"`) | As `catalog_category_product`. The two indexers watch the same assignments from the category and the product side. |
+| `catalogrule_rule` | Catalog Rule Product | `catalogrule_product`, `catalogrule_product_price`, `catalogrule_group_website` | Catalog price rules are missing from prices, or ended rules still apply. |
+| `catalogrule_product` | Catalog Product Rule | The same tables (`shared_index="catalogrule"`) | As `catalogrule_rule`, for changed products instead of changed rules. |
+| `catalog_product_attribute` | Product EAV | `catalog_product_index_eav`, `catalog_product_index_eav_decimal` | Nothing that the core storefront shows: layered navigation reads its options from the search engine. Extensions that filter products in MySQL read these tables. |
+| `inventory` | Inventory | `inventory_stock_<stock_id>` for every stock except the default stock, whose `inventory_stock_1` is a view on `cataloginventory_stock_status` | Products of additional stocks show an old salable status. |
+| `catalog_product_price` | Product Price | `catalog_product_index_price`, or one table per dimension such as `catalog_product_index_price_cg1` | Category pages and search results show old prices. A product without a row in the index disappears from them, because the product collection joins the index with an inner join. |
+| `cataloginventory_stock` | Stock | `cataloginventory_stock_status` | Product pages show the old stock status, and listings hide or show products by it. |
+| `catalogsearch_fulltext` | Catalog Search | The search index `<prefix>_product_<store_id>_v<n>` in OpenSearch, reached through the alias `<prefix>_product_<store_id>` | Search results and category pages, including the layered navigation, miss new products and show old names and attribute values. |
+| `catalog_product_flat` | Product Flat Data | `catalog_product_flat_<store_id>` | Only used with **Use Flat Catalog Product** enabled: product collections read old attribute values. |
+| `catalog_category_flat` | Category Flat Data | `catalog_category_flat_store_<store_id>` | Only used with **Use Flat Catalog Category** enabled: categories show old data. |
+
+`bin/magento indexer:info` lists only the first eleven. The plugins
+`Magento\Catalog\Model\Indexer\Product\Flat\Plugin\IndexerConfigData` and its category counterpart hide the flat
+indexers until you enable the flat catalog under **Stores > Configuration > Catalog > Catalog > Storefront**.
+`<prefix>` is the index prefix of the search engine configuration, `magento2` by default. A full rebuild of
+`catalogsearch_fulltext` writes a new `_v<n>` index and then moves the alias to it, so search keeps working while it
+runs.
+
+On the test store, the stale states were reproduced directly in the database: a product whose document was deleted from
+the search index disappeared from its category page, as did a product without a price index row, and a product with
+`stock_status = 0` in `cataloginventory_stock_status` showed "Out of stock" on its page although its source had stock.
+With `catalog_product_index_eav` emptied, the layered navigation was unchanged.
+
 ## Create a custom indexer
 
 A custom indexer has three parts: `etc/indexer.xml` declares it, `etc/mview.xml` declares the tables it watches in
