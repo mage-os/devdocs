@@ -57,6 +57,11 @@ sudo systemctl reload php8.4-fpm
 With `opcache.validate_timestamps = 0`, PHP keeps running the old code until PHP-FPM is reloaded, so reload it after
 every deployment.
 
+To check whether OPcache is large enough for your code and extensions, read `opcache_get_status(false)` in a request
+that PHP-FPM handles; the command line has its own OPcache. If `memory_usage.free_memory` is close to zero or
+`opcache_statistics.oom_restarts` grows, raise `opcache.memory_consumption`. If `opcache_statistics.num_cached_keys`
+reaches `max_cached_keys`, raise `opcache.max_accelerated_files`.
+
 ## Serve pages from Varnish
 
 The full page cache stores whole pages, so most visitors never reach PHP. The `full_page` cache type must be enabled
@@ -76,9 +81,53 @@ By default, the cache lives in `var/cache/` and `var/page_cache/`. In production
 page cache and sessions separate logical databases. Give each installation its own cache databases as well. In 4.0.0 and
 4.1.0, a flush clears the shared `cache:all_ids` index even when installations have different prefixes.
 
-The memory limit and eviction policy apply to the entire server. Use a separate instance for sessions if they need an
-independent memory limit or eviction policy. The commands, and the `redis` session handler that sessions in Valkey need
-in 4.0.0 and 4.1.0, are in [Connect the services](/docs/{{version}}/production-deployment#content-connect-the-services).
+The memory limit and eviction policy apply to the entire server, and the cache and the sessions need different ones.
+[Valkey memory and persistence](/docs/{{version}}/production-deployment#content-valkey-memory-and-persistence) has the
+settings for both. The commands, and the `redis` session handler that sessions in Valkey need in 4.0.0 and 4.1.0, are
+in [Connect the services](/docs/{{version}}/production-deployment#content-connect-the-services).
+
+### Compression
+
+Mage-OS compresses large cache entries and sessions before it stores them in Valkey. The settings are in
+`app/etc/env.php`:
+
+| Setting | Default | Effect |
+|---------|---------|--------|
+| `cache` > `frontend` > `default` > `backend_options` > `compress_data` | `1`, written by `setup:config:set --cache-backend` | Compresses cache entries. The page cache backend gets `0`. |
+| `compression_lib` in the same `backend_options` | `gzip` | `snappy`, `lzf`, `lz4` and `zstd` need the PHP extension of that name; without it, entries are stored uncompressed. |
+| `compression_threshold` in the same `backend_options` | `2048` | Entries up to this size in bytes stay uncompressed. |
+| `compression_level` in the same `backend_options` | `6` | 1 is fastest, 9 is smallest. |
+| `session` > `redis` > `compression_threshold` | `2048` | Sessions from this size in bytes are compressed; `0` turns it off. |
+| `session` > `redis` > `compression_library` | `gzip` | Also `lzf`, `lz4` and `snappy`, with the PHP extension of that name. |
+
+`setup:config:set --session-save=redis` writes the two session values. A cache entry is stored compressed only if the
+result is smaller. Compression saves Valkey memory and network traffic at the cost of CPU time on the web servers.
+
+### Session locking
+
+The `redis` session handler locks a visitor's session while a request runs, so that parallel requests of the same
+visitor, such as the Ajax requests a page sends while it loads, don't overwrite each other's changes. The other
+requests wait:
+
+| Setting in `session` > `redis` | Default | Effect |
+|--------------------------------|---------|--------|
+| `disable_locking` | `0` | `1` turns locking off. |
+| `break_after_frontend` | `5` | Seconds a storefront request waits before it takes over the lock. |
+| `break_after_adminhtml` | `30` | The same for the Admin. |
+| `max_concurrency` | `6` | Requests that may wait for one session; the next one fails with "Redis session exceeded concurrent connections". |
+
+`setup:config:set --session-save=redis` writes these values into `env.php`; change them with
+`--session-save-redis-disable-locking`, `--session-save-redis-break-after-frontend` and the other
+`--session-save-redis-*` options. With locking turned off, requests no longer wait, but the last request to finish
+writes its session data over the changes of the others, for example an item added to the cart in a parallel request.
+
+## Size the database and OpenSearch
+
+The database and OpenSearch start with defaults that are too small for a store: a 128 MB InnoDB buffer pool and a
+1 GB OpenSearch heap. [Server setup and configuration](/docs/{{version}}/server-setup-and-configuration) shows how to
+size the [InnoDB buffer pool](/docs/{{version}}/server-setup-and-configuration#content-innodb-buffer-pool) and the
+[JVM heap](/docs/{{version}}/server-setup-and-configuration#content-jvm-heap), and how to divide the memory between the
+services.
 
 ## Run indexers on schedule, with cron
 
@@ -171,6 +220,23 @@ Hyvä themes don't use RequireJS, so the merging and bundling settings don't app
 The bundled [Theme Optimization module](/docs/{{version}}/mage-os-module-theme-optimization) adds speculative loading,
 view transitions and the back/forward cache to the storefront.
 
+## Compress responses and use modern image formats
+
+`nginx.conf.sample` turns on gzip compression at level 6 for HTML, text, CSS, JavaScript, JSON, XML and SVG responses
+larger than 1,100 bytes. The compression rules in `pub/.htaccess` are commented out; with Apache, the `mod_deflate`
+configuration that Debian and Ubuntu ship compresses these types. Check a static file with:
+
+```bash
+curl -sI -H 'Accept-Encoding: gzip' https://shop.example.com/static/<path-to-a-css-file> | grep -i '^content-encoding'
+```
+
+The answer is `content-encoding: gzip`.
+
+Mage-OS 4.1 accepts WebP and AVIF for product images besides JPEG, PNG and GIF, and the image adapter resizes them.
+The resized copies keep the format of the uploaded file: Mage-OS doesn't convert a JPEG into WebP, so upload images in
+the format you want to serve. PHP's `gd` extension needs WebP and AVIF support; `php -r 'var_dump(gd_info());'` lists
+`WebP Support` and `AVIF Support`, both `true` with PHP 8.4 on Debian 13.
+
 ## Write fast custom code
 
 ### Cache expensive results
@@ -220,6 +286,43 @@ with the tag, and `bin/magento cache:flush` removes them too. [Cache management]
 shows how to declare your own cache type. Keep customer data out of cached pages and load it as a customer section
 instead; see [Private content and customer sections](/docs/{{version}}/private-content-on-luma).
 
+### Load collections, not models in a loop
+
+Loading one model per item costs at least one query per item, and a product loaded with
+`ProductRepositoryInterface::getById()` reads all of its attributes. The usual causes of slow custom code:
+
+- **Models in a loop:** instead of `getById()` for every ID, load the items in one collection, for products with
+  `Magento\Catalog\Model\ResourceModel\Product\CollectionFactory`, `addIdFilter()` and `addAttributeToSelect()` with
+  only the attributes you use. `addAttributeToSelect('*')` loads every attribute.
+- **Counting:** `getSize()` runs a `COUNT` query, while `count()` loads the whole collection first.
+- **Large sets:** process them in pages with `setPageSize()` and `setCurPage()`, or walk a query row by row with
+  `Magento\Framework\Model\ResourceModel\Iterator::walk()`, so that memory doesn't grow with the number of rows.
+- **Repeated work:** the product repository keeps loaded products only for the current request. Results that many
+  requests need belong in the cache, as shown above.
+
+[Log database queries](/docs/{{version}}/performance-testing#content-log-database-queries) shows how many queries a
+page runs, and the
+[built-in profiler](/docs/{{version}}/performance-testing#content-profile-requests-with-the-built-in-profiler) shows
+where the time goes.
+
+### Cache block output
+
+Mage-OS renders a block on every request unless the block has a cache lifetime. Only then does
+`Magento\Framework\View\Element\AbstractBlock` keep its HTML in the `block_html` cache. Set the lifetime in seconds as
+the `cache_lifetime` argument of the block in layout XML, for example
+`<argument name="cache_lifetime" xsi:type="number">3600</argument>`, or with `setData('cache_lifetime', 3600)` in the
+block's `_construct()` method.
+
+- **Cache key:** `getCacheKeyInfo()` returns what the key is built from. For a template block, these are the store
+  code, the template file and the base URL. Add everything else the HTML depends on, such as the customer group, the
+  currency or a product ID; otherwise visitors get the HTML rendered for someone else.
+- **Cache tags:** the entry carries the `block_html` tag and, if the block implements
+  `Magento\Framework\DataObject\IdentityInterface`, the tags from `getIdentities()`. Saving an entity cleans its tags,
+  so the block is rendered again. The same identities mark the full-page cache entries; see
+  [Invalidate full-page cache entries](/docs/{{version}}/cache-management#content-invalidate-full-page-cache-entries).
+- **Customer data:** never cache a block that shows data of the current customer. Load such data as a customer section
+  instead.
+
 ### Find slow queries
 
 `bin/magento dev:query-log:enable` logs every query, with its call stack, to `var/debug/db.log`: a single category page
@@ -231,14 +334,32 @@ bin/magento dev:query-log:enable --include-all-queries=false --query-time-thresh
 bin/magento dev:query-log:disable
 ```
 
-Check a slow query with `EXPLAIN`, which shows whether the database uses an index:
+Check a slow query with `EXPLAIN`, which shows how the database finds the rows. For example, for the
+`vendor_order_export` table of the next section:
 
 ```sql
-EXPLAIN SELECT so.entity_id, so.increment_id, so.grand_total
-FROM sales_order AS so
-INNER JOIN customer_entity AS ce ON ce.entity_id = so.customer_id
-WHERE ce.is_active = 1;
+EXPLAIN SELECT entity_id, order_id FROM vendor_order_export WHERE status = 'pending' ORDER BY order_id;
 ```
+
+On a test table with 100,000 rows, of which 1,000 were `pending`, MariaDB 11.8 answered before and after the index of
+the next section was added:
+
+| Column | Without the index | With the index |
+|--------|-------------------|----------------|
+| `type` | `ALL` | `ref` |
+| `possible_keys` | `NULL` | `VENDOR_ORDER_EXPORT_STATUS_ORDER_ID` |
+| `key` | `NULL` | `VENDOR_ORDER_EXPORT_STATUS_ORDER_ID` |
+| `rows` | `97636` | `1000` |
+| `Extra` | `Using where; Using filesort` | `Using where; Using index` |
+
+- `type` is how the table is read. `ALL` reads every row. `ref` looks up rows by an index value, `range` reads a range
+  of an index, `const` finds a single row by the primary key, and `index` reads a whole index.
+- `key` is the index the database uses; `NULL` means none. `possible_keys` lists the indexes it considered.
+- `rows` estimates how many rows the database reads. Compare it with the number of rows the query returns.
+- `Extra` adds details: `Using filesort` sorts the rows after reading them, `Using temporary` builds a temporary
+  table, for example for `GROUP BY`, and `Using index` answers the query from the index alone.
+
+MySQL 8.4 shows the same values and two more columns, `partitions` and `filtered`.
 
 ### Declare indexes in db_schema.xml
 

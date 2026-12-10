@@ -62,9 +62,8 @@ bin/magento indexer:reindex catalogsearch_fulltext
 Mage-OS 4.1 accepts `valkey` as a cache backend, with its own `--cache-backend-valkey-*` and `--page-cache-valkey-*`
 options. For a Redis server, use `redis` with the matching `--cache-backend-redis-*` and `--page-cache-redis-*`
 options. Use a separate database number for the cache, the page cache and the sessions. The numbers share the
-server's memory limit and eviction policy; see
-[Keep the cache and sessions in Valkey](/docs/{{version}}/performance-best-practices#content-keep-the-cache-and-sessions-in-valkey)
-for when sessions need their own instance:
+server's memory limit and eviction policy, so sessions belong in a second Valkey instance in production, as described
+under "Valkey memory and persistence" below:
 
 ```bash
 bin/magento setup:config:set -n \
@@ -103,6 +102,65 @@ Unlike the cache options, the session options are saved without a connection che
 > no `valkey` session handler, so sessions silently end up in PHP's default file storage instead of Valkey. Use
 > `--session-save=redis` with the Valkey host.
 
+### Valkey memory and persistence
+
+A Valkey server from the Debian 13 package has no memory limit (`maxmemory 0`), the eviction policy `noeviction`, RDB
+snapshots on and the append-only file off. The cache and the sessions need different settings:
+
+- **Cache:** Mage-OS 4.1 gives every cache entry an expiry, its lifetime or 7,200 seconds by default, but keeps its tag
+  index (`cache:all_ids` and one set per tag) in sets without one. With `volatile-lru`, Valkey evicts only keys that
+  expire, so it drops old cache entries and keeps the index. With `allkeys-lru`, it can evict index sets as well, and
+  `cache:clean` then misses the entries they listed. In a test with a full instance, a set without an expiry was
+  evicted under `allkeys-lru` and kept under `volatile-lru`. The cache can be rebuilt, so it needs no snapshots.
+- **Sessions:** an evicted session logs the customer out and empties the cart. Keep the sessions in a second instance
+  with `noeviction` and persistence. When that instance is full, Valkey rejects writes with "OOM command not allowed
+  when used memory > 'maxmemory'", so give it room.
+
+For the cache, add these lines to `/etc/valkey/valkey.conf` and restart Valkey with
+`sudo systemctl restart valkey-server`:
+
+```text
+maxmemory <cache-memory>
+maxmemory-policy volatile-lru
+save ""
+```
+
+For the sessions, create `/etc/valkey/valkey-sessions.conf` for a second instance on port 6380. It includes the main
+file and overrides what must differ; `save 3600 1 300 100 60 10000` restores Valkey's default snapshots, which the
+`save ""` of the main file would otherwise turn off, and `appendonly yes` adds the append-only file:
+
+```text
+include /etc/valkey/valkey.conf
+port 6380
+pidfile /run/valkey-sessions/valkey-server.pid
+logfile /var/log/valkey/valkey-server-sessions.log
+dbfilename dump-sessions.rdb
+save 3600 1 300 100 60 10000
+appendonly yes
+appenddirname appendonlydir-sessions
+maxmemory <session-memory>
+maxmemory-policy noeviction
+```
+
+The package's `valkey-server@.service` unit starts an instance for each `/etc/valkey/valkey-<name>.conf`:
+
+```bash
+sudo systemctl enable --now valkey-server@sessions
+valkey-cli -p 6380 CONFIG GET maxmemory-policy
+```
+
+The second command prints `maxmemory-policy` and `noeviction`. Then run the session command above with
+`--session-save-redis-port=6380`.
+
+Valkey has no default for `<cache-memory>` and `<session-memory>` that fits a store. Let the store run with normal
+traffic, read the peak, and set `maxmemory` above it:
+
+```bash
+valkey-cli -p 6379 INFO memory | grep -E '^(used_memory_peak_human|maxmemory_human|maxmemory_policy)'
+```
+
+Check it again after catalog imports and sales, when the cache and the number of sessions grow.
+
 ### Message queues: RabbitMQ
 
 ```bash
@@ -126,6 +184,41 @@ one with `bin/magento queue:consumers:start <consumer>` and set `cron_consumers_
 `env.php`.
 [Keep message queue consumers running](/docs/{{version}}/performance-best-practices#content-keep-message-queue-consumers-running)
 describes the settings.
+
+With systemd, one template unit runs every consumer. Create `/etc/systemd/system/mageos-consumer@.service`:
+
+```ini
+[Unit]
+Description=Mage-OS queue consumer %i
+After=network-online.target mariadb.service rabbitmq-server.service
+Wants=network-online.target
+
+[Service]
+User=shop
+Group=shop
+WorkingDirectory=/var/www/shop/current
+ExecStart=/usr/bin/php bin/magento queue:consumers:start %i --single-thread --max-messages=10000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+Check the file with `systemd-analyze verify`, then start one instance per consumer; the part after `@` is the consumer
+name from `bin/magento queue:consumers:list`:
+
+```bash
+sudo systemd-analyze verify /etc/systemd/system/mageos-consumer@product_action_attribute.update.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now mageos-consumer@product_action_attribute.update
+```
+
+The options are the ones cron passes. With `--max-messages`, a consumer exits after 10,000 messages, the limit cron
+uses, or at its next message after `bin/magento queue:consumers:restart`, `setup:upgrade` or a configuration save in
+the Admin; systemd then starts it again (`Restart=always`). `WorkingDirectory` follows the `current` symlink when the
+process starts, so a restarted consumer runs the new release. The deploy script below stops the consumers before a
+database upgrade and restarts them after the switch.
 
 ### Full page cache: Varnish
 
@@ -177,9 +270,60 @@ sudo systemctl restart varnish
 > unfilled `{{ ... }}` placeholders. The generated file contains `&#123;` in place of one `{`, which the `sed` command
 > repairs; `varnishd -C` then confirms that Varnish can compile the file before you restart it.
 
-In this example, Varnish listens on port 6081 and the web server serves Mage-OS on port 8080. Terminate TLS in front
-of Varnish, for example with nginx on port 443, and set the `X-Forwarded-Proto` header there. Mage-OS and the generated
-VCL read the header named in `web/secure/offloader_header` (default `X-Forwarded-Proto`) to recognize HTTPS requests.
+In this example, Varnish listens on port 6081 and the web server serves Mage-OS on port 8080.
+
+### TLS in front of Varnish
+
+Varnish doesn't speak HTTPS, so nginx terminates TLS on port 443 and passes the requests to Varnish on port 6081.
+Varnish passes what it can't answer from its cache to nginx on port 8080, which runs Mage-OS. Port 80 only redirects
+to HTTPS. With the release layout below, this replaces the server configuration from
+[Server setup and configuration](/docs/{{version}}/server-setup-and-configuration#content-nginx):
+
+```nginx
+upstream fastcgi_backend {
+    server unix:/run/php/php8.4-fpm.sock;
+}
+
+server {
+    listen 80;
+    server_name shop.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name shop.example.com;
+    ssl_certificate     /etc/ssl/certs/shop.example.com.pem;
+    ssl_certificate_key /etc/ssl/private/shop.example.com.key;
+
+    location / {
+        proxy_pass http://127.0.0.1:6081;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_read_timeout 600s;
+    }
+}
+
+server {
+    listen 127.0.0.1:8080;
+    server_name shop.example.com;
+    set $MAGE_ROOT /var/www/shop/current;
+    include /var/www/shop/current/nginx.conf.sample;
+}
+```
+
+- Mage-OS and the generated VCL read the header named in `web/secure/offloader_header` (default `X-Forwarded-Proto`)
+  to recognize HTTPS requests; without it, Mage-OS treats every request as plain HTTP. nginx replaces a header that
+  the client sends itself: in a test of this chain, a request with `X-Forwarded-Proto: http` still reached PHP with
+  `https`.
+- The generated VCL checks the backend by requesting `/health_check.php` every 5 seconds. `nginx.conf.sample` passes
+  that file to PHP, so the server on port 8080 needs no extra rule.
+- `proxy_read_timeout 600s` matches the `first_byte_timeout` of the generated VCL and the `fastcgi_read_timeout` of
+  `nginx.conf.sample`. nginx's default, 60 seconds, would end slow Admin requests earlier.
+- Debian's `varnish.service` listens on all addresses (`-a :6081`). Keep port 6081 closed to the outside, as in
+  [Firewall](/docs/{{version}}/server-setup-and-configuration#content-firewall), so that nobody can reach Varnish
+  without TLS.
 
 ### Cron
 
@@ -305,6 +449,16 @@ ln -sfn "$SHARED/pub/media" "$RELEASE/pub/media"
 ln -sfn "$SHARED/var" "$RELEASE/var"
 ```
 
+The script pauses cron and stops the queue consumers before a database upgrade, and dumps the database. Before the
+first run, create the backup directory, put the database credentials of the deploy user into `~/.my.cnf` (mode
+`600`), and allow the deploy user to run the `systemctl` commands of the script with sudo:
+
+```bash
+mkdir /var/www/shop/backups
+printf '[client]\nuser = magento\npassword = CHANGE_ME\n' > ~/.my.cnf
+chmod 600 ~/.my.cnf
+```
+
 The deploy script:
 
 ```bash
@@ -313,11 +467,15 @@ set -euo pipefail
 
 RELEASE=/var/www/shop/releases/20261128-1200
 CURRENT=/var/www/shop/current
+BACKUPS=/var/www/shop/backups
+CONSUMERS=(product_action_attribute.update media.storage.catalog.image.resize)
 
 cd "$RELEASE"
 exec 9>var/.deploy.lock
 flock -n 9 || { echo "Another deployment is running" >&2; exit 1; }
 maintenance_marker="var/.deploy-maintenance-${RELEASE##*/}"
+crontab_backup="var/.deploy-crontab-${RELEASE##*/}"
+db_backup="$BACKUPS/before-${RELEASE##*/}.sql.gz"
 
 status=0
 db_status=$(bin/magento setup:db:status) || status=$?
@@ -327,9 +485,25 @@ if grep -Fq 'Treating as upgrade required due to validation error.' <<<"$db_stat
 fi
 
 if [ "$status" -eq 2 ]; then
+    if [ ! -e "$crontab_backup" ] && crontab -l > "$crontab_backup.tmp"; then
+        mv "$crontab_backup.tmp" "$crontab_backup"
+        crontab -r
+    fi
+    rm -f "$crontab_backup.tmp"
+    while pgrep -u "$(id -u)" -f 'bin/magento cron:run' > /dev/null; do
+        sleep 10
+    done
+    for consumer in "${CONSUMERS[@]}"; do
+        sudo systemctl stop "mageos-consumer@$consumer"
+    done
     if [ ! -e var/.maintenance.flag ]; then
         touch "$maintenance_marker"
         bin/magento maintenance:enable
+    fi
+    if [ ! -e "$db_backup" ]; then
+        (umask 077; mariadb-dump --single-transaction --no-tablespaces --routines --triggers magento \
+            | gzip > "$db_backup.tmp")
+        mv "$db_backup.tmp" "$db_backup"
     fi
     bin/magento setup:upgrade --keep-generated --no-interaction
 elif [ "$status" -eq 0 ]; then
@@ -341,7 +515,15 @@ fi
 ln -sfn "$RELEASE" "$CURRENT.next"
 mv -T "$CURRENT.next" "$CURRENT"
 sudo systemctl reload php8.4-fpm
+for consumer in "${CONSUMERS[@]}"; do
+    sudo systemctl restart "mageos-consumer@$consumer"
+done
 bin/magento cache:flush
+
+if [ -e "$crontab_backup" ]; then
+    crontab "$crontab_backup"
+    rm "$crontab_backup"
+fi
 
 if [ -e "$maintenance_marker" ]; then
     bin/magento maintenance:disable
@@ -353,26 +535,32 @@ fi
   changed `db_schema.xml` files and for new schema or data patches. A new module without database changes keeps it at
   `0`. In 4.0.0 and 4.1.0 a validator that throws an exception also returns status `2`. The script checks the command's
   diagnostic and stops before enabling maintenance in that case. Any other nonzero status also stops the deploy.
+- `cron:run` doesn't check the maintenance flag, so cron would keep running jobs of the old code during the upgrade.
+  Before an upgrade, the script saves the deploy user's crontab, removes it, and waits until no `cron:run` process of
+  the user is left; a long indexer run makes it wait. It restores the crontab after the switch. In a test with a cron
+  job that ran 12 more seconds, the script waited for it before enabling maintenance mode.
+- `CONSUMERS` lists the consumers that run under the systemd unit from "Message queues: RabbitMQ" above. The script
+  stops them before the upgrade and restarts them after the switch, so they run the new release. Leave the list empty,
+  `CONSUMERS=()`, if cron starts the consumers: `setup:upgrade` stops those itself.
 - Only when an upgrade is needed, `maintenance:enable` shows visitors a 503 page (`--ip=<address>` lets you in to check
   the store); Varnish keeps serving the pages it has cached. `setup:upgrade --keep-generated` updates the schema and
   data and imports `config.php`. `--keep-generated` keeps `generated/` and `pub/static/` from the build. Without it,
   `setup:upgrade` empties both directories.
+- In maintenance mode, before `setup:upgrade`, `mariadb-dump` writes the database to the backup directory, readable
+  only by the deploy user. `--single-transaction` dumps the tables in one consistent snapshot without locking them,
+  and `--triggers` includes the indexer triggers. With MySQL, use `mysqldump` with the same options; without
+  `--no-tablespaces`, it fails for a user without the `PROCESS` privilege.
 - `--no-interaction` lets the configuration import run without asking, as described above.
-- If a command fails, fix the cause and rerun the same release. The marker in shared `var/` records that this
-  deployment enabled maintenance. A successful retry removes its flag even if the database upgrade already finished.
-  A store that was already in maintenance stays there. The shared lock serializes deployments from this script.
+- If a command fails, fix the cause and rerun the same release. The markers in shared `var/` record that this
+  deployment enabled maintenance and removed the crontab, and an existing dump isn't overwritten. A successful retry
+  removes the maintenance flag and restores the crontab even if the database upgrade already finished. A store that
+  was already in maintenance stays there. The shared lock serializes deployments from this script.
 - `ln` and `mv -T` replace the `current` symlink in one step, so the web server never sees a missing directory.
 - Reloading PHP-FPM clears OPcache. The production PHP settings that ship with Mage-OS
   (`vendor/mage-os/magento2-base/php-fpm.ini.dist`) turn off `opcache.validate_timestamps`, so PHP-FPM runs the old
   code until it's reloaded. The deploy user needs sudo rights for this command. The service name depends on the PHP
   version and the distribution.
 - `cache:flush` empties the cache storage and, when Varnish is the caching application, purges Varnish as well.
-- Back up the database before a deployment that runs `setup:upgrade`, for example with
-  `vendor/bin/n98-magerun2 db:dump`. The script can only roll back code.
-- Cron keeps running during maintenance mode: `cron:run` doesn't check the flag. `setup:upgrade` stops the consumers
-  that cron started; consumers that a process manager runs keep the old code until you restart them after the switch.
-  See the FAQ of
-  [Message queues](/docs/{{version}}/message-queues#content-why-does-my-consumer-still-run-the-old-code-after-a-deployment).
 - After the switch, `https://shop.example.com/health_check.php` answers 200 when the database and the cache storage
   respond, and 500 otherwise.
 - The order of the last steps matters. PHP-FPM is reloaded right after the switch, so no request runs the old code
@@ -382,6 +570,29 @@ fi
 To roll back a release that didn't change the database, run the script again with the previous release as `RELEASE`:
 `setup:db:status` returns `0`, so the script imports that release's `config.php`, switches back, reloads PHP-FPM and
 flushes the cache.
+
+### Roll back after a database change
+
+`setup:upgrade` can't be undone. MariaDB and MySQL commit schema changes immediately. Each data patch runs in its own
+transaction and is recorded in the `patch_list` table, and Mage-OS reverts data patches only when a module is
+uninstalled. The previous release expects the old database, so a rollback needs the dump:
+
+1. Enable maintenance mode: `bin/magento maintenance:enable`.
+2. Replace the database with the dump that the script wrote before the upgrade:
+
+   ```bash
+   mariadb -e 'DROP DATABASE magento; CREATE DATABASE magento;'
+   gunzip < /var/www/shop/backups/before-20261128-1200.sql.gz | mariadb magento
+   ```
+
+3. Run the deploy script with the previous release as `RELEASE`. `setup:db:status` returns `0` against the restored
+   database, so the script switches back without an upgrade.
+4. Disable maintenance mode: `bin/magento maintenance:disable`.
+
+Orders, customers and other changes saved after the dump are lost. When `setup:upgrade` fails halfway, the data
+patches that ran stay applied and the failing one is rolled back. You can fix the cause and run the script again:
+`setup:upgrade` compares the declared schema with the database and skips the patches in `patch_list`. Restore the dump
+only if you go back to the previous release.
 
 Deployment tools automate release directories, shared paths and the symlink switch; Deployer, for example, ships a
 Magento 2 recipe. Whichever tool you use, check that it runs these steps in this order and passes `--keep-generated`
@@ -425,6 +636,35 @@ The job has no database, so the committed `app/etc/config.php` must contain the 
 `COMPOSER_AUTH` is a repository secret with the content of your `auth.json`; you only need it for private package
 repositories, such as Hyvä's. To deploy the result of this job, upload the workspace as an artifact and unpack it into
 a new release directory.
+
+## Production checklist
+
+Check these points before a store goes live. Each links to the place with the details:
+
+- **Production mode:** `bin/magento deploy:mode:show` prints `production`; see "Production mode" above.
+- **HTTPS:** the storefront and the Admin use `https://` base URLs, HTTP redirects to HTTPS, and HSTS is on; see
+  [HTTPS](/docs/{{version}}/security-features#content-https).
+- **Admin:** the Admin path isn't `admin` and is reachable only from known addresses
+  ([Admin URL path](/docs/{{version}}/security-features#content-admin-url-path)), and two-factor authentication and
+  passkeys stay on
+  ([Admin two-factor authentication](/docs/{{version}}/security-features#content-admin-two-factor-authentication)).
+- **Content Security Policy:** after installation, the policy only reports violations. Switch the storefront and the
+  Admin to restrict mode once the reports are clean; see
+  [Report-only and restrict mode](/docs/{{version}}/content-security-policy#content-report-only-and-restrict-mode).
+- **Files:** the document root is `pub/`, other users can't read `app/etc/env.php`, and a request for it returns 404;
+  see
+  [File ownership and the document root](/docs/{{version}}/security-features#content-file-ownership-and-the-document-root).
+  To keep the code read-only for PHP, see
+  [File ownership and permissions](/docs/{{version}}/server-setup-and-configuration#content-file-ownership-and-permissions).
+- **Firewall:** only SSH, HTTP and HTTPS are reachable from outside; see
+  [Firewall](/docs/{{version}}/server-setup-and-configuration#content-firewall).
+- **Services:** the cache and the sessions are in Valkey with memory limits ("Valkey memory and persistence" above),
+  and Varnish is the caching application.
+- **Background work:** the crontab runs `current/bin/magento cron:run`, `bin/magento indexer:show-mode` shows "Update
+  by Schedule", and the queue consumers run.
+- **Backups:** the database, `pub/media/` and `app/etc/env.php`, which holds the encryption key.
+- **OPcache:** large enough for the code; see
+  [Use the PHP settings Mage-OS ships](/docs/{{version}}/performance-best-practices#content-use-the-php-settings-mage-os-ships).
 
 ## Related pages
 
