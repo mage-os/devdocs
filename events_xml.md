@@ -115,6 +115,46 @@ There is no `method` attribute: Mage-OS always calls `execute(Observer $observer
 doesn't implement the interface throws a `LogicException` in developer mode and is skipped with a log entry
 in the other modes.
 
+## List the observers of an event
+
+The n98-magerun2 that Mage-OS installs lists the observers of an event in one area. Pass the event name and the area
+(`global`, `frontend`, `adminhtml`, `crontab`, `webapi_rest`, `webapi_soap` or `graphql`):
+
+```bash
+vendor/bin/n98-magerun2 dev:module:observer:list customer_login global
+vendor/bin/n98-magerun2 dev:module:observer:list customer_login frontend
+```
+
+```text
++----------------+---------------+-------------------------------------------------------+
+| Event          | Observer name | Fires                                                 |
++----------------+---------------+-------------------------------------------------------+
+| customer_login | FlushFormKey  | Magento\PageCache\Observer\FlushFormKey::FlushFormKey |
++----------------+---------------+-------------------------------------------------------+
+
++----------------+--------------------+------------------------------------------------------------------------+
+| Event          | Observer name      | Fires                                                                  |
++----------------+--------------------+------------------------------------------------------------------------+
+| customer_login | customer_log_login | Magento\Customer\Observer\LogLastLoginAtObserver::customer_log_login   |
+| customer_login | catalog            | Magento\Catalog\Observer\Compare\BindCustomerLoginObserver::catalog    |
+| customer_login | loadCustomerQuote  | Magento\Checkout\Observer\LoadCustomerQuoteObserver::loadCustomerQuote |
+| customer_login | reports            | Magento\Reports\Observer\CustomerLoginObserver::reports                |
+| customer_login | wishlist           | Magento\Wishlist\Observer\CustomerLogin::wishlist                      |
++----------------+--------------------+------------------------------------------------------------------------+
+```
+
+The output is from Mage-OS 4.0.0 with n98-magerun2 10.1.0; Mage-OS 4.1.0 registers the same observers for this event.
+The command reads one file kind per call: `frontend` lists the observers from the `etc/frontend/events.xml` files only.
+On the storefront, the `global` observers run as well, so a customer login runs all six. The observer name is the one
+to repeat when you change or disable an observer. The "Fires" column appends the observer name to the class; Mage-OS
+always calls `execute()`. Pass both arguments: without the area, the command asks for one, and in a script it stops
+with a `TypeError`.
+
+> **Warning**
+> In n98-magerun2 10.2.0 and earlier, `dev:module:observer:list` also lists observers that are switched off with
+> `disabled="true"`, without marking them (TODO-ISSUE). Check the `events.xml` files of the modules that load later
+> before you rely on an entry.
+
 ## Disable a core observer
 
 Repeat the event and the observer name with `disabled="true"`. For example, `Magento_Customer` registers the
