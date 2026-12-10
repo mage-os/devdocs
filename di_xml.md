@@ -247,6 +247,62 @@ calls `create()`; see [Factories](/docs/{{version}}/dependency-injection-in-prac
 [Store secrets encrypted](/docs/{{version}}/best-practices-for-secure-development#content-store-secrets-encrypted)
 shows the `sensitive` case.
 
+## Errors of setup:di:compile
+
+`bin/magento setup:di:compile` reads the constructor of every class and the merged `di.xml` of every area, and stops at
+mistakes that developer mode only reports when the class is first created. The messages below come from test modules
+on Mage-OS 4.0.0; Mage-OS 4.1.0 doesn't change the compiler.
+
+A virtual type, or a class that doesn't exist, as the type of a constructor parameter:
+
+```text
+In ClassReader.php line 57:
+  Impossible to process constructor argument Parameter #0 [ <required> Vendor\Module\Logger\FeedLogger $logger ] of
+  Vendor\Module\Model\Feed class
+
+In GetParameterClassTrait.php line 41:
+  Class "Vendor\Module\Logger\FeedLogger" does not exist
+```
+
+Type the parameter with the class the virtual type is based on, or an interface of it, and pass the virtual type as an
+`object` argument, as the [example](#content-example) does with `FeedLogger`.
+
+A `<preference>` whose `type` doesn't exist, for example a typo in the class name. The compile fails even if no class
+requests the interface:
+
+```text
+In Reader.php line 103:
+  Preference declared for "Vendor\Module\Api\ItemRepositoryInterface" as "Vendor\Module\Model\ItemRepository", but
+  the latter does not exist.
+```
+
+A constructor that passes the wrong arguments to `parent::__construct()`, here `parent::__construct($data, $context)`
+in a block:
+
+```text
+Errors during compilation:
+    Vendor\Module\Block\Broken
+        Incompatible argument type: Required type: \Magento\Framework\View\Element\Template\Context. Actual type: array; File:
+/var/www/html/app/code/Vendor/Module/Block/Broken.php
+Total Errors Count: 1
+
+In Log.php line 92:
+  Error during compilation
+```
+
+Two mistakes pass the compile:
+
+- **A wrong `<argument>` name.** An argument whose `name` matches no constructor parameter is ignored. A parameter with
+  a default value keeps it, and `dev:di:info` shows that default instead of your value. A required parameter fails when
+  the class is created: `Missing required argument $fileName of Vendor\Module\Model\Exporter.` in developer mode, and
+  `TypeError: Vendor\Module\Model\Exporter::__construct(): Argument #1 ($fileName) must be of type string, null given`
+  on a compiled store.
+- **A circular dependency.** Two classes that require each other compile. Developer mode stops with
+  `Circular dependency: Vendor\Module\Model\CircularA depends on Vendor\Module\Model\CircularB and vice versa.`; a
+  compiled store on PHP 8.4 creates both as
+  [lazy objects](/docs/{{version}}/dependency-injection-in-practice#content-lazy-objects) without an error. Break the
+  cycle with a [proxy](/docs/{{version}}/dependency-injection-in-practice#content-proxies).
+
 ## Related pages
 
 - [Plugins](/docs/{{version}}/plugins)
