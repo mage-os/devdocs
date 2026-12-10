@@ -276,8 +276,8 @@ the masked cart ID as the variable `cartId`:
                firstname: "Jane"
                lastname: "Doe"
                street: ["Example Street 1"]
-               city: "Würzburg"
-               postcode: "97070"
+               city: "Berlin"
+               postcode: "10115"
                country_code: "DE"
                telephone: "0123456789"
              }

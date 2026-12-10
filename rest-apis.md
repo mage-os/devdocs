@@ -401,7 +401,7 @@ List the shipping methods for the destination:
 ```bash
 curl -s -X POST "$BASE/V1/guest-carts/$CART/estimate-shipping-methods" \
   -H "Content-Type: application/json" \
-  -d '{"address": {"country_id": "DE", "postcode": "97070"}}'
+  -d '{"address": {"country_id": "DE", "postcode": "10115"}}'
 ```
 
 ```json
@@ -416,12 +416,12 @@ curl -s -X POST "$BASE/V1/guest-carts/$CART/shipping-information" \
   -d '{
     "addressInformation": {
       "shipping_address": {
-        "firstname": "Jane", "lastname": "Doe", "street": ["Example Street 1"], "city": "Würzburg",
-        "postcode": "97070", "country_id": "DE", "telephone": "0123456789", "email": "jane.doe@example.com"
+        "firstname": "Jane", "lastname": "Doe", "street": ["Example Street 1"], "city": "Berlin",
+        "postcode": "10115", "country_id": "DE", "telephone": "0123456789", "email": "jane.doe@example.com"
       },
       "billing_address": {
-        "firstname": "Jane", "lastname": "Doe", "street": ["Example Street 1"], "city": "Würzburg",
-        "postcode": "97070", "country_id": "DE", "telephone": "0123456789", "email": "jane.doe@example.com"
+        "firstname": "Jane", "lastname": "Doe", "street": ["Example Street 1"], "city": "Berlin",
+        "postcode": "10115", "country_id": "DE", "telephone": "0123456789", "email": "jane.doe@example.com"
       },
       "shipping_carrier_code": "flatrate",
       "shipping_method_code": "flatrate"
