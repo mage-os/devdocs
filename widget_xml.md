@@ -159,7 +159,7 @@ on its type.
 | `text` | Text input | Optional `<value>`: the default value. |
 | `select` | Dropdown | `<options>` with `option` elements, or a `source_model` attribute with a class that has `toOptionArray()`, such as `Magento\Config\Model\Config\Source\Yesno`. |
 | `multiselect` | Multi-select | Like `select`. |
-| `block` | Custom renderer, for example an entity chooser | A required `<block class="...">` with an optional `<data>` that passes `item` elements to the renderer. Core example: `Magento\Cms\Block\Adminhtml\Block\Widget\Chooser` in the CMS Static Block widget. |
+| `block` | Custom renderer, for example an entity chooser | A required `<block class="...">` with an optional `<data>` that passes `item` elements to the renderer. Core example: `Magento\Cms\Block\Adminhtml\Block\Widget\Chooser` in the CMS Static Block widget. See [Chooser parameters](#content-chooser-parameters). |
 | `conditions` | Rule conditions | A required `class` attribute, for example `Magento\CatalogWidget\Block\Product\Widget\Conditions` in the Catalog Products List widget. |
 
 There is no boolean type. For a Yes/No field, use a `select` with the source model
@@ -215,6 +215,89 @@ passed to the block as `template`, which replaces the block's default `$_templat
 
 Use `Vendor_Module::` paths in option values. A path without a module prefix, like `widget/static_block/default.phtml`
 in `Magento_Cms`, is resolved relative to the module of the block class.
+
+## Chooser parameters
+
+A parameter of type `block` renders its form field with the class in `<block>`; the widget configuration keeps it as
+the parameter's `helper_block`. Core ships choosers that open a grid or tree and store the ID of what the merchant
+picks:
+
+| Chooser class (`<block class="...">`) | Picks | Stored value |
+|---------------------------------------|-------|--------------|
+| `Magento\Catalog\Block\Adminhtml\Product\Widget\Chooser` | Product | `product/<id>`, or `product/<id>/<category id>` when a category of the chooser's tree was selected first |
+| `Magento\Catalog\Block\Adminhtml\Category\Widget\Chooser` | Category | `category/<id>` |
+| `Magento\Cms\Block\Adminhtml\Block\Widget\Chooser` | CMS block | The block ID |
+| `Magento\Cms\Block\Adminhtml\Page\Widget\Chooser` | CMS page | The page ID |
+
+To let the merchant limit the FAQ widget to one product, add this parameter to `<parameters>` of the example. The
+`button` item of `<data>` sets the label of the button:
+
+```xml
+<parameter name="product_id" xsi:type="block" visible="true" sort_order="25">
+    <label translate="true">Product</label>
+    <description translate="true">Show only the questions about this product.</description>
+    <block class="Magento\Catalog\Block\Adminhtml\Product\Widget\Chooser">
+        <data>
+            <item name="button" xsi:type="array">
+                <item name="open" xsi:type="string" translate="true">Select Product...</item>
+            </item>
+        </data>
+    </block>
+</parameter>
+```
+
+The block turns the stored value into an ID:
+
+```php
+public function getProductId(): ?int
+{
+    $parts = explode('/', (string) $this->getData('product_id'));
+
+    return $parts[0] === 'product' && isset($parts[1]) ? (int) $parts[1] : null;
+}
+```
+
+In the widget form of the editor, **Select Product...** opened a product grid with a category tree. After a click on
+"Simple Product 2", the field showed the product name and the directive got `product_id="product/2"`. On the
+storefront, `getProductId()` returned 2. The directive keeps only the ID, so check that the product still exists
+before you use it.
+
+## Widgets in Page Builder content
+
+A CMS page or block edited with Page Builder takes a widget in three places. All three were tested with the FAQ widget
+of the example and the product chooser above, on Mage-OS 4.0.0 with Luma, and rendered the widget with its frontend
+template on the storefront:
+
+- **Text** element: the editor toolbar of the element has an **Insert Widget** button. It opens the **Insert Widget**
+  form and inserts the directive into the text. The stage shows the widget as a placeholder with the widget's label.
+- **HTML Code** element: **Insert Widget...** above the code field appends the directive to the code. The stage shows
+  the directive as text.
+- **CMS Widget** element of `MageOS_PageBuilderWidget`, which Mage-OS adds to Page Builder: the element has the widget
+  form in its settings and shows a preview of the widget on the stage. The preview needs `previewTemplates` in
+  `widget.xml`, under the schema of that module; see
+  [Declare the preview of your own widget](/docs/{{version}}/mage-os-module-page-builder-widget-and-template-import-export#content-declare-the-preview-of-your-own-widget).
+  For the example, with one preview template for both options:
+
+```xml
+<previewTemplates>
+    <previewTemplate name="Vendor_Module::widget/questions/list.phtml" xsi:type="string">Vendor_Module::widget-preview/questions.phtml</previewTemplate>
+    <previewTemplate name="Vendor_Module::widget/questions/accordion.phtml" xsi:type="string">Vendor_Module::widget-preview/questions.phtml</previewTemplate>
+</previewTemplates>
+```
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0 (`mage-os/module-page-builder-widget` 1.5.0), the CMS Widget element drops a widget that
+> has no preview template, in developer mode: the build request returns `null` for the directive, the stage shows
+> "Widget preview not available", and the page is saved with an empty element (TODO-ISSUE). Declare `previewTemplates`
+> as above, or use a Text or HTML Code element.
+
+A widget with `previewTemplates` only validates while `MageOS_PageBuilderWidget` is enabled, because the
+`Magento_Widget` schema doesn't know the element.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the CMS Widget element saves the first option of every `select` parameter that has a
+> `source_model` ([module-page-builder-widget#25](https://github.com/mage-os/module-page-builder-widget/issues/25)):
+> **Show Answers** set to "No" was saved as `show_answers="1"`. Use a Text or HTML Code element for such widgets.
 
 ## Related pages
 
