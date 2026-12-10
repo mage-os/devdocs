@@ -1,6 +1,6 @@
 ---
-description: Run the Jasmine tests for Luma and Admin JavaScript in Mage-OS 4 with Grunt, and write specs for your own RequireJS modules.
-keywords: Mage-OS, JavaScript testing, Jasmine, Grunt, grunt spec, RequireJS, Squire, Luma, Admin, dev/tests/js/jasmine
+description: Run the Jasmine tests for Luma and Admin JavaScript in Mage-OS 4 with Grunt, spec your modules, UI components and widgets, debug and run in CI.
+keywords: Mage-OS, JavaScript testing, Jasmine, Grunt, grunt spec, RequireJS, Squire, Luma, Admin, dev/tests/js/jasmine, UI component, jQuery widget, spy, Puppeteer, CI
 ---
 
 # JavaScript testing
@@ -76,9 +76,9 @@ Pass the theme name from `themes.js` to the `spec` task:
 npx grunt spec:luma
 ```
 
-The run covers all core specs for the theme's area plus your own: about 1,500 specs for Luma, which take a few minutes.
-Grunt lists every spec and writes JUnit reports to `var/log/js-unit`. To run a single spec file, pass its path with
-`--file`:
+The run covers all core specs for the theme's area plus your own: on the test store, 1,522 specs for Luma in about four
+minutes, and 1,301 Admin specs in less than a minute. Grunt lists every spec and writes JUnit reports to
+`var/log/js-unit`. To run a single spec file, pass its path with `--file`:
 
 ```bash
 npx grunt spec:luma --file=dev/tests/js/jasmine/tests/app/code/Vendor/Module/frontend/js/free-shipping-hint.test.js
@@ -90,8 +90,11 @@ npx grunt spec:luma --file=dev/tests/js/jasmine/tests/app/code/Vendor/Module/fro
 bin/magento setup:static-content:deploy -f --area adminhtml --theme Magento/backend en_US
 ```
 
-In Mage-OS 4.0.0 and 4.1.0, the Admin run reports two failures in the core `validate-admin-password` specs of
-`tests/lib/mage/validation.test.js`. They aren't caused by your code.
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the Admin run reports two failures in the core `validate-admin-password` specs of
+> `tests/lib/mage/validation.test.js` (TODO-ISSUE). The bundled module `Aligent_Pci4Compatibility` adds an Admin mixin
+> to `mage/validation` that replaces the rule with a fixed minimum of 12 characters, while the specs test the core rule,
+> which reads the minimum from the field. They aren't caused by your code.
 
 ## Write a spec for your module
 
@@ -171,6 +174,282 @@ define(['squire'], function (Squire) {
 
 Code that needs a real page, a session or the server is better covered by browser tests; see
 [Functional testing](/docs/{{version}}/functional-testing).
+
+## Spec a UI component
+
+UI components are RequireJS modules too, so a spec loads them through Squire the same way. This component keeps the
+missing amount in a tracked property, for a template to show. Save it as
+`app/code/Vendor/Module/view/frontend/web/js/view/free-shipping-hint.js`:
+
+```javascript
+define([
+    'uiComponent',
+    'Magento_Customer/js/customer-data'
+], function (Component, customerData) {
+    'use strict';
+
+    return Component.extend({
+        defaults: {
+            minimumAmount: 0,
+            remainingAmount: 0,
+            tracks: {
+                remainingAmount: true
+            }
+        },
+
+        initialize: function () {
+            this._super();
+
+            this.cart = customerData.get('cart');
+            this.cart.subscribe(this.update, this);
+            this.update(this.cart());
+
+            return this;
+        },
+
+        update: function (cart) {
+            var subtotal = Number(cart.subtotalAmount || 0);
+
+            this.remainingAmount = Math.max(0, Math.round((this.minimumAmount - subtotal) * 100) / 100);
+        }
+    });
+});
+```
+
+The spec mocks `customer-data` with a Knockout observable, so it can change the cart and check that the component
+follows. Save it as `dev/tests/js/jasmine/tests/app/code/Vendor/Module/frontend/js/view/free-shipping-hint.test.js`:
+
+```javascript
+/* eslint-disable max-nested-callbacks */
+define(['squire', 'ko'], function (Squire, ko) {
+    'use strict';
+
+    describe('Vendor_Module/js/view/free-shipping-hint', function () {
+        var cart = ko.observable(),
+            customerData = {
+                get: jasmine.createSpy('get').and.returnValue(cart)
+            },
+            injector,
+            Component;
+
+        beforeEach(function (done) {
+            cart({subtotalAmount: 20});
+            injector = new Squire();
+            injector.mock({'Magento_Customer/js/customer-data': customerData});
+            injector.require(
+                ['Vendor_Module/js/view/free-shipping-hint', 'knockoutjs/knockout-es5'],
+                function (Constructor) {
+                    Component = Constructor;
+                    done();
+                }
+            );
+        });
+
+        afterEach(function () {
+            injector.clean();
+            injector.remove();
+        });
+
+        it('reads the cart section and computes the remaining amount', function () {
+            var component = new Component({minimumAmount: 50});
+
+            expect(customerData.get).toHaveBeenCalledWith('cart');
+            expect(component.remainingAmount).toBe(30);
+        });
+
+        it('updates when the cart changes', function () {
+            var component;
+
+            spyOn(Component.prototype, 'update').and.callThrough();
+            component = new Component({minimumAmount: 50});
+            cart({subtotalAmount: 80});
+
+            expect(component.update).toHaveBeenCalledWith({subtotalAmount: 80});
+            expect(component.remainingAmount).toBe(0);
+        });
+    });
+});
+```
+
+- Load `knockoutjs/knockout-es5` together with the component. `tracks` needs it, and without it the constructor fails
+  with `Cannot read properties of undefined (reading 'isTracked')`. In the store, Magento_Ui loads it on every page.
+- `jasmine.createSpy('get').and.returnValue(cart)` is a spy that also returns a value, so the spec checks which section
+  the component reads.
+- `spyOn(Component.prototype, 'update')` comes before `new Component()`. The subscription keeps a reference to the
+  method it got in `initialize()`, so a spy set on the object afterwards is never called.
+- The spec creates a new Squire injector for every test and removes it afterwards. Reusing one after `remove()` fails
+  with `Cannot read properties of undefined (reading 'undef')`.
+
+## Spec a jQuery widget
+
+A jQuery widget works on a DOM element, so the spec creates one and removes it after each test. This widget loads the
+cart subtotal from a URL and shows the missing amount. Save it as
+`app/code/Vendor/Module/view/frontend/web/js/free-shipping-banner.js`:
+
+```javascript
+define([
+    'jquery',
+    'jquery-ui-modules/widget'
+], function ($) {
+    'use strict';
+
+    $.widget('vendor.freeShippingBanner', {
+        options: {
+            url: '',
+            minimumAmount: 0
+        },
+
+        _create: function () {
+            this.refresh();
+        },
+
+        refresh: function () {
+            return $.ajax({
+                url: this.options.url,
+                dataType: 'json'
+            }).done(function (cart) {
+                var remaining = Math.max(0, this.options.minimumAmount - Number(cart.subtotal || 0));
+
+                this.element.toggleClass('free-shipping-reached', remaining === 0)
+                    .text(remaining === 0 ? 'Free shipping' : 'Add ' + remaining.toFixed(2) + ' more');
+            }.bind(this));
+        }
+    });
+
+    return $.vendor.freeShippingBanner;
+});
+```
+
+The spec replaces `$.ajax` with a spy that returns a jQuery Deferred, so no request leaves the browser and each test
+decides when and with what the "server" answers. Save it as
+`dev/tests/js/jasmine/tests/app/code/Vendor/Module/frontend/js/free-shipping-banner.test.js`:
+
+```javascript
+/* eslint-disable max-nested-callbacks */
+define([
+    'jquery',
+    'Vendor_Module/js/free-shipping-banner'
+], function ($) {
+    'use strict';
+
+    describe('Vendor_Module/js/free-shipping-banner', function () {
+        var element;
+
+        beforeEach(function () {
+            element = $('<div></div>').appendTo('body');
+        });
+
+        afterEach(function () {
+            element.freeShippingBanner('destroy');
+            element.remove();
+        });
+
+        it('shows the missing amount from the server response', function () {
+            spyOn($, 'ajax').and.returnValue($.Deferred().resolve({subtotal: 20}).promise());
+
+            element.freeShippingBanner({url: '/vendor/cart/summary', minimumAmount: 50});
+
+            expect($.ajax).toHaveBeenCalledWith(jasmine.objectContaining({url: '/vendor/cart/summary'}));
+            expect(element.text()).toBe('Add 30.00 more');
+        });
+
+        it('marks the banner once the minimum is reached', function (done) {
+            var response = $.Deferred();
+
+            spyOn($, 'ajax').and.returnValue(response.promise());
+            element.freeShippingBanner({minimumAmount: 50});
+            expect(element.text()).toBe('');
+
+            element.freeShippingBanner('refresh').then(function () {
+                expect(element.hasClass('free-shipping-reached')).toBe(true);
+                expect(element.text()).toBe('Free shipping');
+                done();
+            });
+            setTimeout(function () {
+                response.resolve({subtotal: 80});
+            }, 10);
+        });
+    });
+});
+```
+
+- The first test resolves the Deferred before the widget asks, so the callbacks run at once and the test stays
+  synchronous.
+- The second test answers later. It takes Jasmine's `done` callback and calls it in a `then()` on the promise that
+  `refresh()` returns. Jasmine waits until `done` is called, by default for up to five seconds.
+- The coding standard's ESLint rules allow three nested callbacks, and specs need more. The core specs turn the rule off
+  with the comment in the first line, and so do these.
+- `jasmine.objectContaining()` checks only the options the test cares about.
+- `destroy` removes the widget, so the next test starts with a clean element.
+
+## Debug a spec in a browser
+
+A failing spec is easier to understand in a browser, with the developer tools open. Add this task to the project's
+`Gruntfile.js`, next to the `spec` task. It builds the spec runner page and serves it instead of running it headless:
+
+```javascript
+'spec-debug': function (theme) {
+    var runner = require('./dev/tests/js/jasmine/spec_runner');
+
+    runner.init(grunt, { theme: theme });
+
+    grunt.task.run(['jasmine:' + theme + ':build', 'connect:' + theme + ':keepalive']);
+},
+```
+
+Start it with the theme and, optionally, one spec file:
+
+```bash
+npx grunt spec-debug:luma --file=dev/tests/js/jasmine/tests/app/code/Vendor/Module/frontend/js/view/free-shipping-hint.test.js
+```
+
+```text
+Running "jasmine:luma:build" (jasmine) task
+
+Running "connect:luma:keepalive" (connect) task
+Waiting forever...
+Started connect web server on http://localhost:8000
+```
+
+Open `http://localhost:8000/_SpecRunner.html`. Jasmine shows the results on the page, and you can set breakpoints in
+the spec or in the module and reload. The server reads the specs from `dev/tests/js/jasmine/tests` on every request,
+but the module from `pub/static`, so deploy the static files again after you change the module. If Grunt runs in a
+container, publish port 8000. Stop the server with Ctrl+C.
+
+## Run the specs in CI
+
+The runner starts Chrome through Puppeteer with `--no-sandbox` and `--disable-setuid-sandbox`
+(`dev/tests/js/jasmine/spec_runner/tasks/jasmine.js`), so it also runs as root in a container. The container needs
+Node.js 20 or newer, because Grunt's dependencies in `package.json.sample` don't load on Node.js 18
+(`TypeError: (0 , I.tracingChannel) is not a function`), and the system libraries of Chrome. The PHP container of a
+Warden environment has both. For a separate container, this `Dockerfile` takes the Puppeteer image with the Chrome that
+`grunt-contrib-jasmine` expects and adds Node.js 22:
+
+```text
+FROM node:22-bookworm-slim AS node
+FROM ghcr.io/puppeteer/puppeteer:19.11.1
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+```
+
+Build it once, then run Grunt in it with the project mounted:
+
+```bash
+docker build -t jasmine-runner .
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e PUPPETEER_CACHE_DIR=/home/pptruser/.cache/puppeteer \
+    -v "$PWD":/var/www/html -w /var/www/html --entrypoint node jasmine-runner \
+    node_modules/grunt/bin/grunt spec:luma
+```
+
+`PUPPETEER_CACHE_DIR` points Puppeteer to the Chrome of the image, because `HOME` is changed so that the user of the
+host can write to it. Before the run, the job needs `npm ci` or `npm install`, the Jasmine workaround from
+[Set up Grunt](#content-set-up-grunt) and the deployed static files of the theme. To save downloads, cache
+`node_modules`, which then also keeps the Jasmine 5 copy, and Puppeteer's Chrome download in `~/.cache/puppeteer` if
+the job doesn't use the image above. The JUnit reports in `var/log/js-unit` can be published as test results.
+
+## Lint JavaScript
+
+The coding standard's ESLint rules check the same RequireJS and jQuery code. How to run them is on
+[Static testing](/docs/{{version}}/static-testing#content-eslint).
 
 ## Related pages
 
