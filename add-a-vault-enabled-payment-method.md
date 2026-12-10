@@ -209,11 +209,8 @@ that identifies the card, add it to the details.
 6. The facade sets the method of the order payment to the provider code, and `AfterPaymentSaveObserver` links the token
    to the order payment.
 
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a deleted or expired token still pays. `PaymentTokenAssigner` and the facade look the
-> token up by public hash and customer without checking `is_active` or `expires_at`, so a customer whose REST or GraphQL
-> request sends the public hash of one of their own deleted cards gets an order charged to it. Check the token in the
-> request builder of your vault commands, as the example below does.
+Before the request builder of your vault commands sends the gateway token to the provider, check that the token is
+active and hasn't expired, as the example below does.
 
 ## Where tokens show up
 
@@ -2015,14 +2012,12 @@ mutation {
 }
 ```
 
-The row stays with `is_active` and `is_visible` set to `0`. An order with the public hash of the deleted token now
-stops in `VaultDataBuilder`:
+The row stays with `is_active` and `is_visible` set to `0`. An order with the public hash of the deleted token stops in
+`VaultDataBuilder`:
 
 ```text
 Unable to place order: The stored card is no longer available. Choose another payment method.
 ```
-
-Without that check, the same order was placed and charged to the deleted token.
 
 ### What a real provider integration adds
 
@@ -2086,8 +2081,8 @@ unexpired token for the website of the order, and the provider has to register a
 ### Does deleting a stored card remove the token at the payment provider?
 
 No. The customer account and `deletePaymentToken` only set `is_active` and `is_visible` to `0`, and nothing calls the
-provider. Delete the token at the provider in your module, and check `is_active` before you charge a token, because
-the vault method doesn't.
+provider. Delete the token at the provider in your module, and check `is_active` and `expires_at` in your vault
+request builder before you charge a token.
 
 ### Why is an order paid with a stored card saved with the provider's payment method code?
 
