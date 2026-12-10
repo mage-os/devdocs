@@ -1,6 +1,6 @@
 ---
 description: Fix the errors people hit most when installing Mage-OS 4.1, from OpenSearch and database versions to permissions, memory and admin 2FA.
-keywords: Mage-OS, installation, troubleshooting, OpenSearch, database version, document root, file permissions, memory_limit, static content deploy, PHP extensions, two-factor authentication
+keywords: Mage-OS, installation, troubleshooting, composer create-project, repo.magento.com 401, OpenSearch, database version, Valkey, Redis, document root, redirect loop, mixed content, X-Forwarded-Proto, static files 404, file permissions, memory_limit, static content deploy, PHP extensions, admin path, admin password, two-factor authentication, cron
 ---
 
 # Troubleshooting installation issues
@@ -10,7 +10,8 @@ keywords: Mage-OS, installation, troubleshooting, OpenSearch, database version, 
 Each section starts with the error or symptom you see, then shows the fix. Before you start, compare your server
 with [System requirements](/docs/{{version}}/system-requirements) and
 [server setup](/docs/{{version}}/server-setup-and-configuration). The known issues of the `bin/magento install` wizard
-are listed in the [installation guide](/docs/{{version}}/installation-guide#content-known-issues).
+are listed in the [installation guide](/docs/{{version}}/installation-guide#content-known-issues). The messages on this
+page come from Mage-OS 4.0.0; Mage-OS 4.1.0 prints the same.
 
 ## OpenSearch connection fails
 
@@ -79,6 +80,49 @@ If the error is about the connection instead (`SQLSTATE[HY000] [2002]` or `[1045
 `--db-host`, `--db-name`, `--db-user` and `--db-password`. On an installed store, they are in the `db` section of
 `app/etc/env.php`.
 
+## Valkey or Redis isn't used
+
+`setup:install` and `setup:config:set` test the connection to the cache server and stop if it fails:
+
+```text
+Invalid valkey configuration. Could not connect to valkey server.
+
+In ConfigSetCommand.php line 153:
+  Parameter validation failed
+```
+
+With `--cache-backend=redis`, the first line reads "Invalid redis configuration. Could not connect to redis server."
+Check the host, port and password, and that the server accepts connections from the machine that runs PHP. The
+session options (`--session-save-redis-*`) aren't tested: a wrong host is saved without a message.
+
+On an installed store, nothing reports a failed connection. If Mage-OS can't reach the server, it keeps the cache in
+files under `var/cache/` and the sessions in PHP's own session directory, and the storefront keeps working. With
+several web servers, each one then has a cache and sessions of its own, and `bin/magento cache:flush` clears only the
+cache of the server it runs on.
+
+> **Warning**
+> In Mage-OS 4.0.0 and 4.1.0, the cache falls back to files without an error or a log entry when it can't reach
+> Valkey or Redis (TODO-ISSUE). Check the connection after every change to the cache configuration.
+
+While Valkey or Redis works, `var/cache/` stays empty. A directory in it that is named after the `id_prefix` of the
+cache in `app/etc/env.php`, such as `69d_/`, shows the fallback. To test the connection with the host and port from
+`app/etc/env.php`, run this on the machine that runs PHP. It uses PHP's `redis` extension:
+
+```bash
+php -r '$r = new Redis(); $r->connect($argv[1], 6379, 2.5); var_dump($r->ping());' valkey.example.com
+```
+
+It prints `bool(true)` if the server answers. Otherwise PHP stops with the reason:
+
+```text
+Fatal error: Uncaught RedisException: php_network_getaddresses: getaddrinfo for valkey.example.com failed: Name or service not known
+```
+
+Correct the `cache` and `session` sections of `app/etc/env.php`, for example with `bin/magento setup:config:set`, run
+`bin/magento cache:flush`, and delete the files the fallback left in `var/cache/`. Sessions also end up in files with
+`--session-save=valkey`, for another reason; see the warning under
+[Install with setup:install](/docs/{{version}}/installation-guide#content-install-with-setupinstall).
+
 ## Storefront returns 404 or 403
 
 The web server's document root points to the project root instead of `pub/`. Mage-OS 4.1 has no `index.php` in the
@@ -103,6 +147,33 @@ project root: the entry point is `pub/index.php`, and the browser loads static f
 
 - **Apache:** set `DocumentRoot /var/www/shop/pub` and allow `.htaccess` files there (`AllowOverride All`).
 
+## Redirect loop or mixed content behind a TLS proxy
+
+A load balancer, CDN or proxy ends HTTPS and passes the requests to the web server over HTTP. The browser reports too
+many redirects, or the pages load without CSS and JavaScript and the browser console reports mixed content.
+
+Mage-OS learns that the browser used HTTPS only from the header `X-Forwarded-Proto: https`, which the proxy must send.
+The setting `web/secure/offloader_header` holds the header name; the value must be `https`. Without the header, Mage-OS
+redirects every request to the same URL with HTTPS, and the proxy passes the next request on as HTTP again. A request to
+the web server that bypasses the proxy shows it:
+
+```bash
+curl -sI -H "Host: shop.example.com" http://127.0.0.1/customer/account/login/
+```
+
+```text
+HTTP/1.1 302 Found
+Location: https://shop.example.com/customer/account/login/
+```
+
+With `-H "X-Forwarded-Proto: https"` added, the same request returns `HTTP/1.1 200 OK`. If the unsecure base URL starts
+with `http://` and `web/secure/use_in_frontend` is `0`, a request without the header isn't redirected, but the page
+links its CSS and JavaScript with `http://` URLs, which the browser blocks on an HTTPS page.
+
+Configure the proxy to send `X-Forwarded-Proto: https` with every request, and set both base URLs to HTTPS as shown in
+[Set the store URL and locale](/docs/{{version}}/installation-guide#content-set-the-store-url-and-locale). Keep
+`web/secure/use_in_frontend` and `web/secure/use_in_adminhtml` at `1`, then run `bin/magento cache:flush`.
+
 ## Storefront loads without CSS in production mode
 
 In production mode, Mage-OS doesn't create missing static files when the browser requests them: the CSS and
@@ -113,6 +184,30 @@ bin/magento setup:static-content:deploy
 ```
 
 In developer and default mode, Mage-OS creates missing static files on the first request.
+
+## Static files under /static/version.../ return 404
+
+The browser's network tab shows 404 for the CSS and JavaScript files, such as
+`/static/version1796899797/frontend/Magento/luma/en_US/css/styles-m.css`, although the file exists in `pub/static/`
+without the `version<number>/` part. Mage-OS adds that part to the URLs, so that browsers load new files after a
+deployment, and the web server must remove it again. `nginx.conf.sample` does it with this rule in its
+`location /static/` block:
+
+```nginx
+location ~ ^/static/version\d*/ {
+    rewrite ^/static/version\d*/(.*)$ /static/$1 last;
+}
+```
+
+For Apache, the rule is in `pub/static/.htaccess` (`RewriteRule ^version.+?/(.+)$ $1 [L]`), which needs
+`AllowOverride All`. On the test store, a `location /static/` block without these rules returned 404 for the URL with
+`version<number>/` and 200 for the same file without it.
+
+In developer mode, `nginx.conf.sample` passes a file that doesn't exist to `pub/static.php`, which removes the version
+part and serves the file, so a missing version rule goes unnoticed. In production mode, `static.php` answers 404, and
+every CSS and JavaScript file fails. Use the `location /static/` block of `nginx.conf.sample` unchanged, as in
+[Storefront returns 404 or 403](#content-storefront-returns-404-or-403). `bin/magento config:set dev/static/sign 0`
+removes the version part from the URLs instead, but then browsers can keep using cached files after a deployment.
 
 ## Permission denied
 
@@ -196,6 +291,55 @@ bin/magento setup:static-content:deploy -f
 
 In production mode the command runs without `-f`.
 
+## composer create-project fails
+
+Create the project as shown in
+[Create the project](/docs/{{version}}/installation-guide#content-create-the-project). These are the messages of the
+common mistakes:
+
+```text
+Could not find package mage-os/project-community-edition with stability stable.
+```
+
+The option `--repository-url=https://repo.mage-os.org/` is missing. The project package isn't on Packagist, the
+repository Composer uses by default.
+
+```text
+Project directory "/var/www/shop" is not empty.
+```
+
+The target directory contains files. A `.git` directory counts too. Pass a directory that doesn't exist yet or is
+empty.
+
+```text
+Your requirements could not be resolved to an installable set of packages.
+  Problem 1
+    - Root composer.json requires mage-os/product-community-edition 4.1.0 -> satisfiable by mage-os/product-community-edition[4.1.0].
+    - mage-os/product-community-edition 4.1.0 requires php ~8.3.0||~8.4.0||~8.5.0 -> your php version (8.2.35) does not satisfy that requirement.
+```
+
+Composer runs with a PHP version that Mage-OS 4.1 doesn't support. It needs PHP 8.3, 8.4 or 8.5, and
+`composer --version` prints the PHP version Composer uses, such as `PHP version 8.4.27 (/usr/bin/php)`. The failed run
+leaves a `composer.json` in the target directory, so delete the directory before you run `create-project` again with a
+supported PHP version.
+
+## Composer gets HTTP 401 from repo.magento.com
+
+`composer require` of a Magento Marketplace extension stops with:
+
+```text
+Warning from repo.magento.com: You haven't provided your Magento authentication keys. For instructions, visit https://experienceleague.adobe.com/en/docs/commerce-operations/installation-guide/prerequisites/authentication-keys
+
+In AuthHelper.php line 231:
+  The 'https://repo.magento.com/packages.json' URL required authentication (HTTP 401).
+  You must be using the interactive console to authenticate
+```
+
+With wrong keys, the warning reads "Your Magento authentication keys are invalid." instead. Mage-OS itself needs no
+keys, but `repo.magento.com` does for every request. Store your Marketplace access keys for the project as shown in
+[Extensions from the Magento Marketplace](/docs/{{version}}/installation-guide#content-extensions-from-the-magento-marketplace),
+and limit the repository to the vendors you buy from with `only`.
+
 ## A PHP extension is missing
 
 `composer create-project` or `composer install` stops with a message such as:
@@ -218,6 +362,40 @@ composer check-platform-reqs --no-dev
 Each missing extension is marked `missing`. [Server setup](/docs/{{version}}/server-setup-and-configuration) lists the
 extensions Mage-OS 4.1 needs.
 
+## The Admin returns 404
+
+`https://shop.example.com/admin` shows the storefront's "404 Not Found" page. The Admin isn't at `/admin`: its path is
+set during the installation. `bin/magento install` asks for it, and `setup:install` without `--backend-frontname`
+generates one such as `admin_1x9qk2a`. Print it:
+
+```bash
+bin/magento info:adminuri
+```
+
+```text
+Admin URI: /backend
+```
+
+To change it, see
+[Admin path and other connections](/docs/{{version}}/basic-configuration#content-admin-path-and-other-connections).
+
+## The Admin rejects a password
+
+`bin/magento setup:install` and `bin/magento admin:user:create` accept a password of 7 characters or more with letters
+and digits. Shorter passwords fail with "Your password must be at least 7 characters.", passwords without a digit or a
+letter with "Your password must include both numeric and alphabetic characters." The Admin requires 12 characters:
+when it saves an admin user, for example a new user under **System > Permissions > All Users**, a shorter password
+fails with:
+
+```text
+Your password must be at least 12 characters.
+```
+
+The rule comes from `Aligent_Pci4Compatibility`, which Mage-OS installs for PCI DSS 4.0; see
+[Aligent_Pci4Compatibility](/docs/{{version}}/mage-os-bundled-third-party-modules#content-aligentpci4compatibility).
+A shorter password set on the command line keeps working, also when the Admin saves the user
+for another change; the rule applies whenever a password is set in the Admin.
+
 ## Admin login waits for a 2FA email that never arrives
 
 Two-factor authentication (`Magento_TwoFactorAuth`) is on by default. At the first admin login, Mage-OS shows "You need
@@ -236,6 +414,37 @@ options:
 > this fails with "Could not disable 2FA automatically"
 > ([mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)), and the command it suggests fails for
 > the reason above. Run the command above instead. Never turn 2FA off on a production store.
+
+## Changes don't reach the storefront or the Admin grids
+
+Without cron, Mage-OS doesn't run its scheduled work. A new installation sets every indexer to "Update by Schedule",
+so changed prices, stock and products don't reach the storefront, and a new customer doesn't appear under
+**Customers > All Customers**. `bin/magento indexer:status` shows the changes waiting:
+
+```text
++-----------------------+---------------+--------+-----------+---------------------+---------------------+
+| ID                    | Title         | Status | Update On | Schedule Status     | Schedule Updated    |
++-----------------------+---------------+--------+-----------+---------------------+---------------------+
+| customer_grid         | Customer Grid | Ready  | Schedule  | idle (1 in backlog) | 2026-12-10 11:22:44 |
+| catalog_product_price | Product Price | Ready  | Schedule  | idle (1 in backlog) | 2026-12-10 11:28:52 |
++-----------------------+---------------+--------+-----------+---------------------+---------------------+
+```
+
+On the test store, the category page kept the old price until the next `bin/magento cron:run`. Without cron, indexers
+that need a full reindex also stay invalid, and the Admin shows "One or more indexers are invalid. Make sure your
+Magento cron job is running." Exports under **System > Data Transfer > Export** wait in the message queue ("Make sure
+your cron job is running to export the file"), and emails that are queued, such as order emails with
+**Stores > Configuration > Sales > Sales Emails > General Settings > Asynchronous sending** turned on, aren't sent.
+
+Check the crontab as the file owner:
+
+```bash
+crontab -l
+```
+
+`no crontab for shop` means that cron isn't installed. Install it with `bin/magento cron:install`, as shown in
+[Set up cron](/docs/{{version}}/installation-guide#content-set-up-cron). The first `cron:run` processes the backlog.
+[Check what ran](/docs/{{version}}/cron-jobs#content-check-what-ran) shows how to see the jobs in `cron_schedule`.
 
 ## bin/magento fails with "Exception during console commands initialization"
 
