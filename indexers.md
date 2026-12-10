@@ -1,6 +1,6 @@
 ---
-description: Manage Mage-OS indexers with bin/magento (modes, reindex, status, reset) and build a custom indexer with indexer.xml, mview.xml and an action class.
-keywords: Mage-OS, indexers, indexer:reindex, indexer:set-mode, Update by Schedule, Update on Save, mview.xml, indexer.xml, changelog
+description: Run, build and debug Mage-OS indexers. Modes and commands, the core indexers, a custom indexer with a test, stuck indexers, missing triggers and tuning.
+keywords: Mage-OS, indexers, indexer:reindex, indexer:set-mode, indexer:reset, Update by Schedule, Update on Save, mview.xml, indexer.xml, changelog, indexer_state, mview_state, triggers, MAGE_INDEXER_THREADS_COUNT, use_application_lock, batch_size
 ---
 
 # Indexers
@@ -11,6 +11,10 @@ Indexers copy data from the tables where it is maintained (EAV attributes, price
 URL keys) into tables and search documents that the storefront can read fast. When the source data changes, the
 matching index has to be updated; until then the storefront shows the old data. **System > Tools > Index
 Management** in the Admin and the `bin/magento indexer:*` commands show and control all indexers.
+
+This page covers running the indexers, the core indexers, building and testing your own, and what to do when an index
+doesn't update. Everything on it was run on Mage-OS 4.0.0 in Warden (MariaDB 11.8, OpenSearch 3.4, Valkey cache, one
+store view, 1,200 products, Luma). Mage-OS 4.1.0 doesn't change the indexer code.
 
 ## Update on Save and Update by Schedule
 
@@ -119,7 +123,7 @@ stale, that is, until the changed rows are reindexed.
 | `customer_grid` | Customer Grid | `customer_grid_flat` | The customer grid in the Admin misses new customers or shows old data. The storefront doesn't read it. |
 | `catalog_category_product` | Category Products | `catalog_category_product_index_store<store_id>` | Category pages list products in old categories and positions: the search index takes category IDs and positions from this table. |
 | `catalog_product_category` | Product Categories | The same tables (`shared_index="category_product"`) | As `catalog_category_product`. The two indexers watch the same assignments from the category and the product side. |
-| `catalogrule_rule` | Catalog Rule Product | `catalogrule_product`, `catalogrule_product_price`, `catalogrule_group_website` | Catalog price rules are missing from prices, or ended rules still apply. |
+| `catalogrule_rule` | Catalog Rule Product | `catalogrule_product`, `catalogrule_product_price`, `catalogrule_group_website` | Prices don't include new or changed catalog price rules. |
 | `catalogrule_product` | Catalog Product Rule | The same tables (`shared_index="catalogrule"`) | As `catalogrule_rule`, for changed products instead of changed rules. |
 | `catalog_product_attribute` | Product EAV | `catalog_product_index_eav`, `catalog_product_index_eav_decimal` | Nothing that the core storefront shows: layered navigation reads its options from the search engine. Extensions that filter products in MySQL read these tables. |
 | `inventory` | Inventory | `inventory_stock_<stock_id>` for every stock except the default stock, whose `inventory_stock_1` is a view on `cataloginventory_stock_status` | Products of additional stocks show an old salable status. |
@@ -563,15 +567,15 @@ product_id  label
 111         Limited
 ```
 
-After `bin/magento indexer:set-mode schedule vendor_module_product_label`, the same call left the index unchanged and
-wrote the product ID to the changelog instead (`idle (1 in backlog)`).
+After `bin/magento indexer:set-mode schedule vendor_module_product_label`, a call for product 141 left the index
+unchanged and wrote the product ID to the changelog instead (`idle (1 in backlog)`).
 
 ### Read the index on the storefront
 
-The storefront reads an index table with a join, so the indexed values arrive with the products in one query. This
-observer adds the label to the product collection of category and search result pages. The event
-`catalog_block_product_list_collection` is dispatched by `Magento\Catalog\Block\Product\ListProduct` before the
-collection is loaded, in Luma and in Hyvä. `etc/frontend/events.xml`:
+Read an index table with a join, so the indexed values arrive with the products in one query. This observer adds the
+label to the product collection of category and search result pages. The event `catalog_block_product_list_collection`
+is dispatched by `Magento\Catalog\Block\Product\ListProduct` before the collection is loaded, in Luma and in Hyvä.
+`etc/frontend/events.xml`:
 
 ```xml
 <?xml version="1.0"?>
@@ -1043,4 +1047,33 @@ changelog update showed `idle (2 in backlog)` and the next run processed the bac
 - [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
 - [db_schema.xml](/docs/{{version}}/db_schema_xml)
 - [CLI commands](/docs/{{version}}/cli-commands)
+- [Integration testing](/docs/{{version}}/integration-testing)
 - [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine)
+
+## Frequently asked questions
+
+### Do I need a full reindex after switching an indexer to Update by Schedule?
+
+No. `bin/magento indexer:set-mode schedule` creates the changelog table and the triggers and keeps the status, so an
+indexer that was `Ready` stays `Ready`. The other direction is different: `indexer:set-mode realtime` drops the
+changelog and marks the indexer `invalid`, so it needs a full reindex.
+
+### Why does indexer:reindex say that an index is locked by another reindex process?
+
+The indexer's status in `indexer_state` is `working`, either because a reindex runs at this moment or because one was
+killed. Make sure that none runs, then run `bin/magento indexer:reset` with the indexer ID and reindex it. With
+`indexer/use_application_lock` enabled, Mage-OS treats the status of a killed process as `invalid` by itself.
+
+### Why don't changes show although the indexer runs on schedule and its backlog is 0?
+
+The triggers that record changes are probably missing, typically after importing a database dump made with
+`--skip-triggers`. `bin/magento setup:db-schema:upgrade` recreates them for every indexer in Update by Schedule mode;
+reindex these indexers afterwards, because the changes made in between are in no changelog.
+
+### Does the storefront see a half-built index during a full reindex?
+
+Not with an index built like the example on this page: it fills a replica table and swaps it in at the end. The search
+index works the same way, because a full rebuild of `catalogsearch_fulltext` writes a new index and moves the alias to
+it when it's complete.
+[Build a large index table safely](/docs/{{version}}/indexer_xml#content-build-a-large-index-table-safely) names the
+core indexers that use a replica table.
