@@ -376,7 +376,8 @@ Constructor Parameters:
 Run it for each interface in `di.xml`. If `Preference:` names the interface itself, the preference is missing or
 the cache is stale: code that asks for the interface then fails with
 `Cannot instantiate interface Vendor\Module\Api\Data\ItemSearchResultsInterface`. An area code after the class name,
-such as `webapi_rest`, shows the configuration of that area, including its `etc/<area>/di.xml` files.
+such as `webapi_rest`, shows the configuration of that area, including its `etc/<area>/di.xml` files. See
+[Inspect the configuration](/docs/{{version}}/dependency-injection-in-practice#content-inspect-the-configuration).
 
 ## Use a service contract
 
