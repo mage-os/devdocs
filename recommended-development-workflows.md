@@ -262,10 +262,12 @@ other packages to their vendor.
 
 Copy the production database without customer, order, quote, admin and log data. n98-magerun2 ships with Mage-OS. On the
 production or staging server, dump the database with the `@development` table group, which keeps the structure of those
-tables and leaves out their rows:
+tables and leaves out their rows. Add `importexport_importdata` and `magento_operation`: `@development` keeps them, and
+they can hold customer data and passwords from imports and bulk API requests, see
+[Import and export data](/docs/{{version}}/import-and-export-data):
 
 ```bash
-vendor/bin/n98-magerun2 db:dump --strip="@development" --compression=gzip var/dev.sql.gz
+vendor/bin/n98-magerun2 db:dump --strip="@development importexport_importdata magento_operation" --compression=gzip var/dev.sql.gz
 ```
 
 On your machine, import it, create an admin user, set the base URLs and rebuild the indexes:
