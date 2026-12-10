@@ -94,7 +94,8 @@ with a dynamic price take their price from their child products; read those thro
   `getDependencies()`.
 - Decide what happens to your data when the module is removed. `bin/magento module:uninstall` calls `revert()` of the
   data patches that implement `PatchRevertableInterface`; see
-  [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches#content-remove-an-attribute).
+  [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches#content-remove-an-attribute)
+  and [Remove an extension](/docs/{{version}}/create-and-package-an-extension#content-remove-an-extension).
 
 `etc/db_schema.xml`:
 

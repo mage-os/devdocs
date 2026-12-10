@@ -311,7 +311,7 @@ The importer needs only `sku`. A new product also needs `attribute_set_code`, `p
 | `url_key` | Generated from `name` when missing. |
 | `additional_attributes` | All other attributes as `code=value` pairs, separated by the multiple value separator. |
 | `qty`, `is_in_stock`, `out_of_stock_qty`, `allow_backorders`, `min_cart_qty`, `max_cart_qty`, `manage_stock` and their `use_config_*` columns | Stock settings, see [Stock and sources](#content-stock-and-sources). |
-| `related_skus`, `crosssell_skus`, `upsell_skus` and their `*_position` columns | Linked products by SKU. |
+| `related_skus`, `crosssell_skus`, `upsell_skus` and their `*_position` columns | Linked products by SKU. A custom link type needs its own columns; see [Add a custom product link type](/docs/{{version}}/add-a-custom-product-link-type#content-step-6-import-and-export-accessories). |
 
 ### A simple product with a store view row
 

@@ -126,8 +126,10 @@ always points to the current primary, for example a virtual IP address that move
 
 When Mage-OS can't connect to Valkey while it sets up the cache for a request, it doesn't fail: it uses a file cache in
 `var/cache/` for that request. In a test with the cache code of 4.0.0 and Valkey stopped, the `valkey` backend fell
-back to Symfony's file system adapter. The store keeps working during an outage, but each node then has its own cache,
-and cache cleans in that time don't reach Valkey. Run `bin/magento cache:flush` once Valkey is back.
+back to Symfony's file system adapter, and nothing was logged
+([mageos-magento2#522](https://github.com/mage-os/mageos-magento2/issues/522)). The store keeps working during an
+outage, but each node then has its own cache, and cache cleans in that time don't reach Valkey. Run
+`bin/magento cache:flush` once Valkey is back.
 
 ### Local copies of the cache (L2 cache)
 

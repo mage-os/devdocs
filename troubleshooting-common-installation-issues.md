@@ -102,7 +102,8 @@ cache of the server it runs on.
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, the cache falls back to files without an error or a log entry when it can't reach
-> Valkey or Redis (TODO-ISSUE). Check the connection after every change to the cache configuration.
+> Valkey or Redis ([mageos-magento2#522](https://github.com/mage-os/mageos-magento2/issues/522)). Check the connection
+> after every change to the cache configuration.
 
 While Valkey or Redis works, `var/cache/` stays empty. A directory in it that is named after the `id_prefix` of the
 cache in `app/etc/env.php`, such as `69d_/`, shows the fallback. To test the connection with the host and port from

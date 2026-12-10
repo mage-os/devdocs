@@ -92,7 +92,7 @@ bin/magento config:show general/locale/code --scope=stores --scope-code=default
 | `bin/magento module:status [Vendor_Module]` | Lists enabled and disabled modules, or the status of one module. |
 | `bin/magento module:enable Vendor_Module [...]` | Enables modules in `app/etc/config.php`. |
 | `bin/magento module:disable Vendor_Module [...]` | Disables modules. Fails if an enabled module depends on them, unless you add `--force`: `MageOS_PasskeyAuth` depends on `Magento_TwoFactorAuth`, so disable both in one command. |
-| `bin/magento module:uninstall Vendor_Module [--remove-data]` | Removes a module installed with Composer, and with `--remove-data` its data. |
+| `bin/magento module:uninstall Vendor_Module [--remove-data]` | Removes a module installed with Composer, and with `--remove-data` its data through its revertable data patches and `Setup/Uninstall.php`. With `-n` it doesn't ask for confirmation. See [Remove an extension](/docs/{{version}}/create-and-package-an-extension#content-remove-an-extension). |
 | `bin/magento module:uninstall --non-composer Vendor_Module` | For a module in `app/code/`: only reverts its data patches that implement `PatchRevertableInterface`. Disable the module and delete its directory yourself. |
 
 After `module:enable` or `module:disable`, run `bin/magento setup:upgrade`. Add `-c` (`--clear-static-content`)

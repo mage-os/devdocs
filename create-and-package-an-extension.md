@@ -511,8 +511,9 @@ class Uninstall implements UninstallInterface
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `module:uninstall --remove-data` runs `Setup/Uninstall.php` only for a module with a
 > `setup_version` in `etc/module.xml`, because it looks for uninstall classes through the `setup_module` table
-> (TODO-ISSUE). Without `setup_version`, it skips the class without a message, and "Removing data of Vendor_Example" is
-> missing from the output. Set `setup_version="1.0.0"` on the `<module>` element if you ship an uninstall class.
+> ([mageos-magento2#523](https://github.com/mage-os/mageos-magento2/issues/523)). Without `setup_version`, it skips
+> the class without a message, and "Removing data of Vendor_Example" is missing from the output. Set
+> `setup_version="1.0.0"` on the `<module>` element if you ship an uninstall class.
 
 A module in `app/code/` is removed with `module:uninstall --non-composer`, which only reverts the revertable data
 patches; see [CLI commands](/docs/{{version}}/cli-commands).

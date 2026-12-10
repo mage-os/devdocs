@@ -55,7 +55,9 @@ cd /var/www/shop
 
 Composer installs the latest release and prints it in the second line, for example
 `Installing mage-os/project-community-edition (4.1.0)`. To install a specific release, add it to the package name:
-`mage-os/project-community-edition=4.0.0`. The target directory must be empty or not exist yet.
+`mage-os/project-community-edition=4.0.0`. The target directory must be empty or not exist yet. If the command fails,
+see
+[composer create-project fails](/docs/{{version}}/troubleshooting-common-installation-issues#content-composer-create-project-fails).
 
 ### Extensions from the Magento Marketplace
 
