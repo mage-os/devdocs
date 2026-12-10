@@ -203,7 +203,7 @@ Child of `section` or of another `group`. Rendered as a collapsible fieldset. Ch
 | `clone_model`, `clone_fields` | Repeat the group's fields for each item that the clone model returns. |
 | `help_url`, `more_url`, `demo_link` | Links shown with the group. |
 | `hide_in_single_store_mode` | `1` hides the group in single-store mode. |
-| `attribute` | Extra data for the renderer (`type` attribute required). |
+| `attribute` | `<attribute type="expanded">1</attribute>` opens the group when the page loads. Other types are data for the group's `frontend_model`. |
 | `include` | Include another file. |
 
 ### field
@@ -216,7 +216,7 @@ Child of `group`. Child elements:
 | `source_model` | Class implementing `Magento\Framework\Data\OptionSourceInterface` that returns the options of `select` and `multiselect` fields. Core examples: `Magento\Config\Model\Config\Source\Yesno`, `Magento\Config\Model\Config\Source\Enabledisable`, `Magento\Config\Model\Config\Source\Email\Identity`. |
 | `options` | Inline options instead of a source model: `<options><option label="Accordion">accordion</option></options>`. |
 | `backend_model` | Class that processes the value on save and load, for example `Magento\Config\Model\Config\Backend\Encrypted` (encrypts), `Magento\Config\Model\Config\Backend\Serialized\ArraySerialized` (rows of a dynamic table), `Magento\Config\Model\Config\Backend\Image` and `Magento\Config\Model\Config\Backend\File` (uploads). |
-| `frontend_model` | Block class that renders the field, for example a dynamic table. |
+| `frontend_model` | Block class that renders the field, see [Custom field renderers](#content-custom-field-renderers). |
 | `frontend_class` | CSS class of the input. |
 | `validate` | Space-separated Admin form validation rules, for example `required-entry validate-digits validate-url`. |
 | `config_path` | Store the value under another path. Exactly three segments: `section/group/field`. |
@@ -225,10 +225,12 @@ Child of `group`. Child elements:
 | `if_module_enabled` | Show the field only if this module is enabled. |
 | `upload_dir` | Target directory of `image` and `file` uploads; attributes `config` and `scope_info`. |
 | `base_url` | Base URL of uploaded files; attributes `type` and `scope_info`. |
-| `button_url`, `button_label` | Target and label of a button field. |
+| `button_url`, `button_label` | Data for a `frontend_model` that renders a button. Mage-OS doesn't draw a button from them; the block reads them with `$element->getOriginalData()`, see [A button](#content-a-button). Core example: the Test Connection button of `Magento_OpenSearch` (`Magento\OpenSearch\Block\Adminhtml\System\Config\TestConnection`). |
 | `more_url`, `demo_url` | Links shown with the field. |
 | `hide_in_single_store_mode` | `1` hides the field in single-store mode. |
-| `source_service`, `attribute`, `requires` | Options from a service, extra renderer data and required fields. |
+| `source_service` | Allowed by the schema, but nothing in Mage-OS 4.1 reads it: the field gets no options. Use `source_model`. |
+| `attribute` | `<attribute type="<key>">value</attribute>`: data that a `frontend_model` reads with `$element->getOriginalData()['<key>']`. Each `type` once per field. `type="shared"` on a field with `config_path` adds the CSS classes `shared shared-<config path>`, which the PayPal settings use to keep fields of the same path in sync. |
+| `requires` | `<field id="..."/>` and `<group id="..."/>` children, with ids relative to the field's group. While one of them is empty, the Admin disables the field and sets it to `0`. The PayPal solutions use it to keep their Enable field off until the API credentials are filled in. |
 
 To validate a value on save, give the field a backend model that extends `Magento\Framework\App\Config\Value` and
 throw a `Magento\Framework\Exception\LocalizedException` from `beforeSave()`. The Admin shows the message and doesn't
@@ -309,6 +311,172 @@ and their known bugs. Values can also come from `CONFIG__DEFAULT__<PATH>` enviro
 `bin/magento app:config:dump` exports them to the files; see
 [Environment variables](/docs/{{version}}/basic-configuration#content-environment-variables) and
 [Which value wins](/docs/{{version}}/basic-configuration#content-which-value-wins).
+
+## Custom field renderers
+
+A field's `frontend_model` is a block that replaces the default input. Both renderers below were run on Mage-OS 4.0.0
+with the M137 Admin theme; Mage-OS 4.1.0 doesn't change `Magento_Config`.
+
+### Dynamic rows
+
+A table whose rows the admin user adds and deletes needs a renderer that extends
+`Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray` and the backend model
+`Magento\Config\Model\Config\Backend\Serialized\ArraySerialized`, which stores the rows as JSON. Core uses the same pair
+for the order cancellation reasons (`Magento\OrderCancellation\Block\Adminhtml\Form\Field\Reasons`). The field, in the
+`general` group of the [example](#content-example):
+
+```xml
+<field id="topics" translate="label comment" sortOrder="40" showInDefault="1" showInWebsite="1" showInStore="1">
+    <label>Topics</label>
+    <comment>The topics that questions can be filed under.</comment>
+    <frontend_model>Vendor\Module\Block\Adminhtml\Form\Field\Topics</frontend_model>
+    <backend_model>Magento\Config\Model\Config\Backend\Serialized\ArraySerialized</backend_model>
+</field>
+```
+
+The renderer declares the columns. `Block/Adminhtml/Form/Field/Topics.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Block\Adminhtml\Form\Field;
+
+use Magento\Config\Block\System\Config\Form\Field\FieldArray\AbstractFieldArray;
+
+class Topics extends AbstractFieldArray
+{
+    protected function _prepareToRender(): void
+    {
+        $this->addColumn('code', ['label' => __('Code'), 'class' => 'required-entry validate-code']);
+        $this->addColumn('label', ['label' => __('Label'), 'class' => 'required-entry']);
+        $this->_addAfter = false;
+        $this->_addButtonLabel = __('Add Topic');
+    }
+}
+```
+
+`addColumn()` takes `label`, `class` (CSS and validation classes of the input), `style`, `size` and `renderer`, a block
+instance that renders the cell, for example a select. `_addAfter = false` removes the "Add after" button of each row.
+
+The Admin shows a table with the columns Code, Label and Action (a delete button per row) and an **Add Topic** button
+below it. After two rows are saved, `core_config_data` holds one JSON value, keyed by row ids that the browser
+generates:
+
+```text
+path                       scope    scope_id  value
+vendor_faq/general/topics  default  0         {"_1796913639686_686":{"code":"shipping","label":"Shipping"},"_1796913639687_687":{"code":"returns","label":"Returns"}}
+```
+
+With every row deleted, the value is `[]`. `ScopeConfigInterface::getValue()` returns the JSON string; decode it with
+`Magento\Framework\Serialize\Serializer\Json`. `Model/TopicsConfig.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Framework\App\Config\ScopeConfigInterface;
+use Magento\Framework\Serialize\Serializer\Json;
+use Magento\Store\Model\ScopeInterface;
+
+class TopicsConfig
+{
+    private const XML_PATH_TOPICS = 'vendor_faq/general/topics';
+
+    public function __construct(
+        private readonly ScopeConfigInterface $scopeConfig,
+        private readonly Json $json
+    ) {
+    }
+
+    /**
+     * @return array<int, array{code: string, label: string}>
+     */
+    public function getTopics(?int $storeId = null): array
+    {
+        $value = (string) $this->scopeConfig->getValue(self::XML_PATH_TOPICS, ScopeInterface::SCOPE_STORE, $storeId);
+        if ($value === '') {
+            return [];
+        }
+
+        return array_values($this->json->unserialize($value));
+    }
+}
+```
+
+`getTopics()` returned `[['code' => 'shipping', 'label' => 'Shipping'], ['code' => 'returns', 'label' => 'Returns']]`.
+
+### A button
+
+A renderer that returns its own HTML instead of an input shows a button. The field below opens a URL in a new tab; its
+label and target come from `button_label` and `button_url`. The field saves no value. In the `api` group of the
+example:
+
+```xml
+<field id="docs" translate="label button_label" sortOrder="30" showInDefault="1">
+    <label>Documentation</label>
+    <button_label>Open the API documentation</button_label>
+    <button_url>https://search.example.com/docs</button_url>
+    <frontend_model>Vendor\Module\Block\Adminhtml\System\Config\LinkButton</frontend_model>
+</field>
+```
+
+`render()` removes the scope label and the inheritance checkboxes, which mean nothing for a button. `_getElementHtml()`
+reads the two values from the field's data. `Block/Adminhtml/System/Config/LinkButton.php`:
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Block\Adminhtml\System\Config;
+
+use Magento\Config\Block\System\Config\Form\Field;
+use Magento\Framework\Data\Form\Element\AbstractElement;
+
+class LinkButton extends Field
+{
+    /**
+     * @var string
+     */
+    protected $_template = 'Vendor_Module::system/config/link-button.phtml';
+
+    public function render(AbstractElement $element): string
+    {
+        $element = clone $element;
+        $element->unsScope()->unsCanUseWebsiteValue()->unsCanUseDefaultValue();
+
+        return parent::render($element);
+    }
+
+    protected function _getElementHtml(AbstractElement $element): string
+    {
+        $originalData = $element->getOriginalData();
+        $this->setData('button_label', __($originalData['button_label'] ?? ''));
+        $this->setData('button_url', $originalData['button_url'] ?? '');
+
+        return $this->_toHtml();
+    }
+}
+```
+
+The template, `view/adminhtml/templates/system/config/link-button.phtml`:
+
+```php
+<?php
+/** @var \Vendor\Module\Block\Adminhtml\System\Config\LinkButton $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<a class="action-default" href="<?= $escaper->escapeUrl($block->getData('button_url')) ?>" target="_blank"
+   rel="noopener"><?= $escaper->escapeHtml($block->getData('button_label')) ?></a>
+```
+
+For a button that calls an Admin controller with AJAX, start from the Test Connection button of `Magento_OpenSearch`,
+which passes an `ajax_url` to its template the same way.
 
 ## Related pages
 
