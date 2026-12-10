@@ -605,7 +605,7 @@ curl -s -X POST "https://example.com/graphql" \
 
 The response holds the product's SKU, its name in the store view and its type under `data.vendorProductSummary`. For
 a SKU that doesn't exist, `data.vendorProductSummary` is `null` and `errors` holds the message shown under
-[Errors](#content-errors).
+[Errors](/docs/{{version}}/graphql-apis#content-errors).
 
 ### Add a field to an existing type
 
