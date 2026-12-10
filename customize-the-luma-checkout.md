@@ -1316,6 +1316,7 @@ addresses and payment data, and so whether the plugin and the observers of this 
 - [Add a custom shipping carrier](/docs/{{version}}/add-custom-shipping-carrier)
 - [sales.xml](/docs/{{version}}/sales_xml)
 - [payment.xml](/docs/{{version}}/payment_xml)
+- [Add a vault-enabled payment method](/docs/{{version}}/add-a-vault-enabled-payment-method)
 - [Content Security Policy](/docs/{{version}}/content-security-policy)
 - [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack)
 

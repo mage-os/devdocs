@@ -88,3 +88,4 @@ Everything on this page was run on Mage-OS 4.0.0 in developer mode, with exports
 
 - [import.xml](/docs/{{version}}/import_xml)
 - [product_types.xml](/docs/{{version}}/product_types_xml)
+- [Import and export data](/docs/{{version}}/import-and-export-data)

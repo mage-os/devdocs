@@ -100,3 +100,4 @@ reads `import.xml`.
 - [export.xml](/docs/{{version}}/export_xml)
 - [product_types.xml](/docs/{{version}}/product_types_xml)
 - [indexer.xml](/docs/{{version}}/indexer_xml)
+- [Import and export data](/docs/{{version}}/import-and-export-data)

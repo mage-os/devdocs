@@ -171,3 +171,4 @@ A REST route in `etc/webapi.xml`:
 - [routes.xml](/docs/{{version}}/routes_xml)
 - [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
 - [Security features](/docs/{{version}}/security-features)
+- [Add a custom authorization provider](/docs/{{version}}/add-a-custom-authorization-provider)

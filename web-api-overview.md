@@ -46,6 +46,9 @@ Configuration > Services > Magento Web API > JWT Authentication** with **Admin U
 Expires In**, in minutes (`webapi/jwtauth/admin_expiration` and `webapi/jwtauth/customer_expiration`). The **OAuth >
 Access Token Expiration** settings don't apply to these tokens.
 
+To accept other credentials, such as access tokens of an external identity provider, see
+[Add a custom authorization provider](/docs/{{version}}/add-a-custom-authorization-provider).
+
 ### Admin tokens and two-factor authentication
 
 Without two-factor authentication, an admin token is one call. The response body is the token as a JSON string:
@@ -302,3 +305,7 @@ becomes asynchronous and how to follow a bulk.
 - [webapi.xml](/docs/{{version}}/webapi_xml) and [webapi_async.xml](/docs/{{version}}/webapi_async_xml): the route
   files.
 - [Service contracts](/docs/{{version}}/service-contracts): the interfaces behind REST and SOAP.
+- [Add a custom authorization provider](/docs/{{version}}/add-a-custom-authorization-provider): how callers are
+  identified and checked, and how to add your own credentials.
+- [Add a two-factor authentication provider](/docs/{{version}}/add-a-two-factor-authentication-provider): admin tokens
+  from a provider of your own.

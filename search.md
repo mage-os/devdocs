@@ -20,6 +20,8 @@ has `catalog/search/engine` set to `elasticsearch7` uses OpenSearch instead and 
 engine doesn't exist. Falling back to opensearch" in `var/log/system.log`. Use OpenSearch for new projects and
 when you upgrade.
 
+To plug in an engine of your own, see [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine).
+
 ## Connect to OpenSearch
 
 ### During installation
@@ -143,6 +145,7 @@ See [Indexers](/docs/{{version}}/indexers) for indexer modes and cron.
 ## Related pages
 
 - [Indexers](/docs/{{version}}/indexers)
+- [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine)
 - [Installation guide](/docs/{{version}}/installation-guide)
 - [Deploying to production](/docs/{{version}}/production-deployment)
 - [Cache management](/docs/{{version}}/cache-management)

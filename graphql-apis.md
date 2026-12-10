@@ -482,3 +482,5 @@ products.
 - [REST APIs](/docs/{{version}}/rest-apis)
 - [Scopes: websites, stores and store views](/docs/{{version}}/scopes-websites-stores-and-store-views): which store
   view a request runs in.
+- [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine): the `products` query goes through the
+  search engine.

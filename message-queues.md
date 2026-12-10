@@ -671,6 +671,8 @@ than **Stores > Configuration > Advanced > System > Bulk Actions > Days Saved in
 - [Performance best practices](/docs/{{version}}/performance-best-practices)
 - [Scalability options and recommendations](/docs/{{version}}/scalability-options-and-recommendations)
 - [Deploying to production](/docs/{{version}}/production-deployment)
+- [Add a server-side analytics provider](/docs/{{version}}/add-a-server-side-analytics-provider): a consumer that
+  sends order events to an analytics service
 
 ## Frequently asked questions
 

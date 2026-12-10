@@ -46,7 +46,8 @@ bin/magento security:tfa:providers
 ```
 
 Passkey comes from `MageOS_PasskeyAuth`; the others are part of Magento Open Source. Duo Security and Authy need an
-account with that service: they are offered only after you enter their API credentials.
+account with that service: they are offered only after you enter their API credentials. To add a provider of your
+own, see [Add a two-factor authentication provider](/docs/{{version}}/add-a-two-factor-authentication-provider).
 
 The settings are under **Stores > Configuration > Security > 2FA**, in the default scope:
 

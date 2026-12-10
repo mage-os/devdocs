@@ -121,3 +121,4 @@ Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.
 - [config.xml](/docs/{{version}}/config_xml)
 - [system.xml](/docs/{{version}}/system_xml)
 - [sales.xml](/docs/{{version}}/sales_xml)
+- [Add a vault-enabled payment method](/docs/{{version}}/add-a-vault-enabled-payment-method)

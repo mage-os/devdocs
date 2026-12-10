@@ -639,3 +639,5 @@ after plugin on `save()` that stores them.
 - [Service contracts](/docs/{{version}}/service-contracts): the interfaces behind the routes.
 - [GraphQL APIs](/docs/{{version}}/graphql-apis#content-add-your-own-query): expose the same data in GraphQL by calling
   the service contract from a resolver.
+- [Add a custom authorization provider](/docs/{{version}}/add-a-custom-authorization-provider): how REST, SOAP and
+  GraphQL find the caller and check the ACL.

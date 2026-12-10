@@ -266,3 +266,4 @@ page cache keeps the old output. Register the IDs with `Magento\Framework\Indexe
 - [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
 - [db_schema.xml](/docs/{{version}}/db_schema_xml)
 - [CLI commands](/docs/{{version}}/cli-commands)
+- [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine)

@@ -264,3 +264,5 @@ an observer does before you switch it off; this one tracks storefront visitors.
 - [Plugins](/docs/{{version}}/plugins)
 - [Cron jobs](/docs/{{version}}/cron-jobs)
 - [Logging](/docs/{{version}}/logging)
+- [Add a server-side analytics provider](/docs/{{version}}/add-a-server-side-analytics-provider): which order events
+  fire after the database commit

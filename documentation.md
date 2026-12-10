@@ -53,6 +53,7 @@
   - [Email templates](/docs/{{version}}/email-templates)
   - [Internationalization (i18n)](/docs/{{version}}/i18n)
   - [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)
+  - [Import and export data](/docs/{{version}}/import-and-export-data)
 - ## APIs
   - [Web API overview](/docs/{{version}}/web-api-overview)
   - [REST](/docs/{{version}}/rest-apis)
@@ -83,6 +84,11 @@
 - ## Tutorials & examples
   - [Add a custom shipping carrier](/docs/{{version}}/add-custom-shipping-carrier)
   - [Add a custom product link type](/docs/{{version}}/add-a-custom-product-link-type)
+  - [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine)
+  - [Add a two-factor authentication provider](/docs/{{version}}/add-a-two-factor-authentication-provider)
+  - [Add a custom authorization provider](/docs/{{version}}/add-a-custom-authorization-provider)
+  - [Add a vault-enabled payment method](/docs/{{version}}/add-a-vault-enabled-payment-method)
+  - [Add a server-side analytics provider](/docs/{{version}}/add-a-server-side-analytics-provider)
 - ## Mage-OS modules
   - [Overview](/docs/{{version}}/mage-os-modules)
   - [Returns (RMA)](/docs/{{version}}/mage-os-module-rma)

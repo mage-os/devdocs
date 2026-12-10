@@ -274,6 +274,8 @@ creation, registration and deletion. Admin: `mageos_passkey_credentials_index`, 
 `tfa_passkey_configure`. The provider is the virtual type `MageOS\PasskeyAuth\Model\Provider\Passkey`, added to
 `Magento\TwoFactorAuth\Api\ProviderPoolInterface` in `etc/di.xml`, with the engine
 `MageOS\PasskeyAuth\Model\AdminTfa\Engine` (code `passkey`).
+[Add a two-factor authentication provider](/docs/{{version}}/add-a-two-factor-authentication-provider) explains the
+provider pool and the sign-in flow it plugs into.
 
 ## Luma and Hyvä support
 
