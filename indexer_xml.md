@@ -192,7 +192,7 @@ On a Mage-OS 4.0.0 test store with Varnish, the pages of products 5 and 7 were c
 change of product 5 and a run of `indexer_update_all_views`, the next request for product 5 was a `MISS`, and product 7
 was still a `HIT`. A `processor->reindexList([6])` in Update on Save mode had the same effect for product 6, and
 `indexer:reindex` cleaned every product page through the tag `cat_p`. For changes outside an indexer, see
-[Invalidate full-page cache entries](/docs/{{version}}/cache-management#content-invalidate-full-page-cache-entries).
+[Purge pages by tag](/docs/{{version}}/cache-management#content-purge-pages-by-tag).
 
 ## Build a large index table safely
 

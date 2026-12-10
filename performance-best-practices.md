@@ -314,12 +314,14 @@ the `cache_lifetime` argument of the block in layout XML, for example
 block's `_construct()` method.
 
 - **Cache key:** `getCacheKeyInfo()` returns what the key is built from. For a template block, these are the store
-  code, the template file and the base URL. Add everything else the HTML depends on, such as the customer group, the
-  currency or a product ID; otherwise visitors get the HTML rendered for someone else.
+  code, the template file, the base URL and the template name; layout arguments aren't part of it. Add everything else
+  the HTML depends on, such as the customer group, the currency or a product ID; otherwise visitors get the HTML
+  rendered for someone else.
 - **Cache tags:** the entry carries the `block_html` tag and, if the block implements
-  `Magento\Framework\DataObject\IdentityInterface`, the tags from `getIdentities()`. Saving an entity cleans its tags,
-  so the block is rendered again. The same identities mark the full-page cache entries; see
-  [Invalidate full-page cache entries](/docs/{{version}}/cache-management#content-invalidate-full-page-cache-entries).
+  `Magento\Framework\DataObject\IdentityInterface`, the tags from `getIdentities()`. Saving a product, a category or
+  another model that sets `$_cacheTag` removes the entry; see
+  [Cache the HTML of a block](/docs/{{version}}/cache-management#content-cache-the-html-of-a-block). The same identities
+  mark the cached pages; see [Purge pages by tag](/docs/{{version}}/cache-management#content-purge-pages-by-tag).
 - **Customer data:** never cache a block that shows data of the current customer. Load such data as a customer section
   instead.
 

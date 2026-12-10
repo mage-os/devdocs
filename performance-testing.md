@@ -442,7 +442,9 @@ To generate the VCL, follow
 workarounds for the VCL generator in 4.0.0 and 4.1.0.
 
 Check which cache is active with `bin/magento config:show system/full_page_cache/caching_application` (`1` is the
-built-in cache, `2` is Varnish) and whether it's enabled with `bin/magento cache:status` (the `full_page` type).
+built-in cache, `2` is Varnish) and whether it's enabled with `bin/magento cache:status` (the `full_page` type). When
+a page stays a `MISS` or `UNCACHEABLE`,
+[Why a page isn't cached](/docs/{{version}}/cache-management#content-why-a-page-isnt-cached) lists the causes.
 
 If a page never becomes a `HIT`, look for a block with `cacheable="false"` in the layout of that page. One such block
 makes the whole page uncacheable.

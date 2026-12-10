@@ -135,6 +135,15 @@ class Notice extends Template implements BlockInterface
 Run `bin/magento setup:upgrade` for a new module, or `bin/magento cache:flush` after changing `widget.xml` of an
 enabled one. The widget then shows up in the widget list of the editor and of **Content > Elements > Widgets**.
 
+### Caching
+
+A widget is a block, so it is cached like one: its HTML only with a `cache_lifetime`, and as part of every cached page
+it appears on. A widget that shows entities should implement `IdentityInterface`, so saving them purges the pages; see
+[Cache the HTML of a block](/docs/{{version}}/cache-management#content-cache-the-html-of-a-block). The core **Catalog
+Products List** widget keeps its HTML for a day (`cache_lifetime` 86400) and returns the tags of the products it lists.
+[Example: newest products on the home page](/docs/{{version}}/layouts-blocks-and-templates#content-example-newest-products-on-the-home-page)
+shows how a list also picks up new products.
+
 ## Use a widget in CMS content
 
 The editor writes a directive like this one; you can also type it into the HTML of a CMS page or block:

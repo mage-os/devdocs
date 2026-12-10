@@ -767,10 +767,8 @@ main.DEBUG: cache_invalidate:  {"method":"GET","url":"http:/","invalidateInfo":{
 main.DEBUG: cache_invalidate:  {"method":"GET","url":"http:/","invalidateInfo":{"tags":["vendor_faq_3","vendor_faq"],"mode":"matchingAnyTag"}} []
 ```
 
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the bundled `Elgentos_VarnishExtended` module sends one purge request per tag, each
-> preceded by a request with an empty `X-Magento-Tags-Pattern` (TODO-ISSUE). The empty ones remove nothing, but a save
-> with many tags sends many requests to every Varnish server.
+With Varnish, the bundled `Elgentos_VarnishExtended` module sends one purge request per tag, so a save logs one line
+per tag.
 
 ### Why a page isn't cached
 

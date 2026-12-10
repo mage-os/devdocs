@@ -1063,7 +1063,7 @@ class Languages implements HttpGetActionInterface
 The second request was a `HIT`, and `bin/magento cache:clean full_page` removed it. Without the `X-Magento-Tags` header,
 Varnish also cached the response, but neither `cache:clean full_page` nor `cache:flush` removed it, because Mage-OS
 purges Varnish by tag. Cache only data that is the same for every visitor and store view of the URL.
-[Invalidate full-page cache entries](/docs/{{version}}/cache-management#content-invalidate-full-page-cache-entries)
+[Purge pages by tag](/docs/{{version}}/cache-management#content-purge-pages-by-tag)
 shows how to purge a tag from code, and
 [Check full page cache hits](/docs/{{version}}/performance-testing#content-check-full-page-cache-hits) how to find the
 block that makes a page uncacheable.
