@@ -118,6 +118,7 @@ Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.
 
 ## Related pages
 
+- [Add a payment provider](/docs/{{version}}/add-a-payment-provider)
 - [config.xml](/docs/{{version}}/config_xml)
 - [system.xml](/docs/{{version}}/system_xml)
 - [sales.xml](/docs/{{version}}/sales_xml)

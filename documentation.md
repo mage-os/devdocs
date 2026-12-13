@@ -89,6 +89,7 @@
   - [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine)
   - [Add a two-factor authentication provider](/docs/{{version}}/add-a-two-factor-authentication-provider)
   - [Add a custom authorization provider](/docs/{{version}}/add-a-custom-authorization-provider)
+  - [Add a payment provider](/docs/{{version}}/add-a-payment-provider)
   - [Add a vault-enabled payment method](/docs/{{version}}/add-a-vault-enabled-payment-method)
   - [Add a server-side analytics provider](/docs/{{version}}/add-a-server-side-analytics-provider)
 - ## Mage-OS modules

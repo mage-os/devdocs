@@ -2044,6 +2044,7 @@ tokens, GraphQL, REST and Admin order creation, doesn't depend on the theme.
 
 ## Related pages
 
+- [Add a payment provider](/docs/{{version}}/add-a-payment-provider)
 - [payment.xml](/docs/{{version}}/payment_xml): payment groups, card types and multishipping
 - [Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout): checkout layout, config providers and
   payment renderers
