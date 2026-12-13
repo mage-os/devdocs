@@ -27,6 +27,14 @@ If you can reproduce the issue on a plain Magento Open Source installation, it b
 
 This page follows the [Mage-OS security policy](https://github.com/mage-os/mageos-magento2/security/policy).
 
+### A bundled third-party package
+
+Check the installed package name, version and source repository in `composer.lock`. For a flaw in an
+[independent dependency](/docs/{{version}}/mage-os-bundled-third-party-modules), follow its maintainer's
+private reporting instructions, usually in `SECURITY.md` or the repository's **Security** tab. Include
+the affected Mage-OS version. If the problem is in how Mage-OS configures or calls the package, report that
+part to `security@mage-os.org`. If ownership is unclear, ask there privately before forwarding the details.
+
 ## What to include
 
 - The Mage-OS version you tested. `bin/magento --version` prints it with the Magento version it's based on, for example
@@ -34,6 +42,16 @@ This page follows the [Mage-OS security policy](https://github.com/mage-os/mageo
 - The affected module, file or URL, and the type of vulnerability.
 - Steps to reproduce, ideally with a proof of concept.
 - The impact: what an attacker can do, and what they need first, for example a customer account or admin access.
+
+## After you report
+
+Keep the report and any tracking number. Send corrections and additional reproductions in the same private
+thread. If you plan to publish a write-up, agree on a disclosure date with the people preparing the fix.
+Tell them how you want to be credited or that you prefer to remain anonymous.
+
+The published Mage-OS policy gives no acknowledgement deadline or fixed disclosure period and makes no
+promise of a CVE or public credit. Ask about these in the private thread. Check the published advisory for
+the affected versions, the fix and any assigned identifiers before telling users which release to install.
 
 ## How fixes are released
 

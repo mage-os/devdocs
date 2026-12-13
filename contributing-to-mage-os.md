@@ -111,6 +111,54 @@ The [contribution requirements](https://github.com/mage-os/mageos-magento2/blob/
   you changed.
 - Answer review questions. A pull request whose author doesn't respond within two weeks is closed.
 
+## Find the release that contains a change
+
+A merge into `main` puts the change in the development branch. To find the first published version that
+contains it, open the merged pull request and copy the commit ID that landed on the target branch. Run
+these commands in a clone of `mage-os/mageos-magento2`. For example,
+[the full page cache fix](https://github.com/mage-os/mageos-magento2/pull/410) landed as `d6be62a4be5`.
+
+```bash
+git fetch origin --tags
+git tag --contains d6be62a4be5 --sort=version:refname
+```
+
+```text
+4.1.0
+```
+
+The result lists tags containing that commit. A backport can have a different commit ID. Check the
+pull requests against the release branch, such as `release/4.x`, and the
+[release notes](https://mage-os.org/product/releases) before concluding that a fix is missing. For an
+urgent regression, give the maintainers a reproducer on the latest release and explain the impact on the
+pull request. Ask which branch to target before preparing a backport. The
+[release types](/docs/{{version}}/versions-and-updates#content-version-numbers) distinguish regular minor
+releases from urgent patch releases. A merge alone doesn't guarantee a particular version.
+
+The
+[upstream merge job](https://github.com/mage-os/mageos-magento2/blob/main/.github/workflows/merge-upstream-changes.yml)
+is scheduled daily. It merges the mirror's `2.4-develop` into Mage-OS `2.4-develop` and
+[opens a pull request on a conflict](https://github.com/mage-os/infrastructure/blob/main/.github/workflows/merge-upstream-changes.yml).
+This schedule tells you when the development branches are synchronized. Check the Magento Open Source
+base of a **released** Mage-OS version separately in [Versions and updates](/docs/{{version}}/versions-and-updates).
+
+## Get an extension into the Extension Directory
+
+The [Extension Directory](https://github.com/mage-os/directory#how-it-works) builds its catalog daily
+from the [PackageMaven](https://package-maven.com/) index. To check a missing module, work from its
+Composer name, such as `vendor/module`.
+
+1. [Publish the package on Packagist](/docs/{{version}}/create-and-package-an-extension#content-publish-a-public-package-on-packagist).
+   Check its package type, source repository and tagged versions.
+2. Look up the exact package on PackageMaven. A Packagist entry alone doesn't guarantee inclusion in
+   the index. If the package is missing there, check with PackageMaven first.
+3. After the next directory build, search the directory with filters cleared. If an indexed package is
+   missing, include both package links when [reporting the problem](https://github.com/mage-os/directory/issues).
+
+The files in `service/data/vendors/` in the directory repository supply vendor information, editorial
+selections and warnings. Changes to these files go through pull requests. Being listed in the directory
+doesn't install a package or make it part of the Mage-OS distribution.
+
 ## Test your change in a project
 
 To see a core change working in a shop, apply it as a patch to the installed package of a Mage-OS project. A Composer

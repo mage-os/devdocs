@@ -204,6 +204,10 @@ checkout, with their JavaScript files and settings. The template passes it to `M
 
 ## K
 
+**Key rotation** means adding a key for new writes while keeping existing keys available for reads.
+Re-encrypting stored values is a separate step. See
+[Encryption key management](/docs/{{version}}/encryption-key-management).
+
 **Knockout**: The JavaScript library that Luma's UI components use to bind data to HTML. Its templates are `.html` files
 in `view/<area>/web/template/`. Hyvä doesn't use it. See
 [UI components in Luma](/docs/{{version}}/ui-components#content-knockout-templates).
