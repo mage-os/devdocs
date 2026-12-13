@@ -11,6 +11,18 @@ Mage-OS serves GraphQL at `https://example.com/graphql`. GraphQL is built for st
 customer accounts. Back-office tasks such as managing products or orders go through [REST](/docs/{{version}}/rest-apis);
 the [Web API overview](/docs/{{version}}/web-api-overview) compares the APIs.
 
+## Browse the schema
+
+Open the [interactive GraphQL reference](/graphql/index.html) to search by query, mutation or type.
+Select [products](/graphql/index.html#Query.products) and follow `ProductAttributeFilterInput` to see
+the available filters. For [placeOrder](/graphql/index.html#Mutation.placeOrder), follow `PlaceOrderInput`
+to find the required `cart_id`. A type ending in `!` is non-null and square brackets denote a list.
+
+The reference uses a snapshot of a clean Mage-OS 4.1.0 installation. It includes deprecated fields and
+their replacements where specified. It sends no requests to your store. Extensions and product attributes
+can change the schema. Use [introspection](#content-query-limits) on your
+development installation to check the fields your storefront can use.
+
 ## Send a request
 
 Send a POST request with a JSON body that contains `query` and, optionally, `variables`. The
