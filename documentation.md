@@ -71,6 +71,7 @@
   - [Best practices for extension development](/docs/{{version}}/best-practices-for-extension-development)
 - ## Security
   - [Security features](/docs/{{version}}/security-features)
+  - [Encryption key management](/docs/{{version}}/encryption-key-management)
   - [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development)
   - [Reporting security issues](/docs/{{version}}/reporting-security-issues)
   - [Content Security Policy](/docs/{{version}}/content-security-policy)

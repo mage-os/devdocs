@@ -299,42 +299,13 @@ in `other_information/signature_text` is served as `/.well-known/security.txt.si
 
 ## Encryption key rotation
 
-The encryption key in `crypt/key` of `app/etc/env.php` encrypts stored secrets, such as passwords of payment and
-shipping integrations, and signs the Admin and customer API tokens. Rotate it when it may have leaked, for example
-after a copy of `env.php` was exposed. Mage-OS 4 has no Admin page for this; use the command line:
+Rotate the key if a copy of `app/etc/env.php` may have leaked. `bin/magento encryption:key:change` appends a key
+and invalidates existing Admin and customer API tokens. Re-encrypt stored values separately. Follow
+[Encryption key management](/docs/{{version}}/encryption-key-management) for backups, deployment and verification.
 
-```bash
-bin/magento encryption:key:change
-bin/magento encryption:data:re-encrypt
-```
-
-```text
-Encryption key has been updated successfully.
-Executing 'core_config_data' re-encryptor...
-Done successfully in 0:00:00.
-Executing 'sales_order_payment' re-encryptor...
-Done successfully in 0:00:00.
-```
-
-What happens:
-
-- `encryption:key:change` adds a random key to `crypt/key` and cleans the cache. To set the key yourself, pass a
-  32-character string with `--key`. The old key stays in the list, so existing values can still be decrypted. Each
-  encrypted value starts with the number of its key: `0:3:…` was written with the first key, `1:3:…` with the second.
-- `encryption:data:re-encrypt` encrypts the stored values again with the new key. `encryption:data:list-re-encryptors`
-  lists what it covers: every value in `core_config_data` that is encrypted as a whole (it starts with
-  `<number>:<number>:`), and `cc_number_enc` in `sales_order_payment`.
-  `MageOS_AiBase` adds the AI provider credentials it stores in `mageos_ai/services/configuration`. On the test store,
-  an encrypted setting changed from `0:3:` to `1:3:`.
-- Other encrypted data keeps the old key. The 2FA setup of the Admin users in `tfa_user_config`, passkeys included,
-  stayed at `0:3:`, and so do the encrypted columns of third-party modules that add no re-encryptor.
-- Admin and customer API tokens are signed with the newest key only. Every token issued before the change is rejected
-  with HTTP 401, so API clients must request new ones.
-
-Don't remove the old key from `crypt/key`. The number in front of a value is the position of its key in the list:
-with the first key removed, the new key becomes key 0, and on the test store the re-encrypted settings and the 2FA
-setup decrypted to empty values. Back up `app/etc/env.php` and the database before the change, and copy the new
-`env.php` to every server that runs the store.
+On the test store, `MageOS_AiBase` added a handler for credentials in `mageos_ai/services/configuration`.
+The Admin 2FA configuration in `tfa_user_config`, passkeys included, stayed on the old key. Keep every key in
+its original position so those values remain readable.
 
 ## API token lifetimes
 

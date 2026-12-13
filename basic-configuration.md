@@ -203,8 +203,8 @@ without its key, the encrypted values can't be read.
 
 `setup:config:set --key` replaces the key without keeping the old one. On the test store, a value encrypted before
 the change was decrypted as an empty string afterwards. To change the key of an installed store, use
-`bin/magento encryption:key:change`: it adds a new key, keeps the old one, and re-encrypts the encrypted configuration
-values. [Security features](/docs/{{version}}/security-features) describes it.
+`bin/magento encryption:key:change` to append a key, then `bin/magento encryption:data:re-encrypt` to rewrite the
+values covered by the registered handlers. See [Encryption key management](/docs/{{version}}/encryption-key-management).
 
 ### Settings without a command
 
@@ -510,5 +510,5 @@ the configuration cache, so set it for PHP-FPM, cron and the CLI alike and run `
 ### Can I change the encryption key with setup:config:set --key?
 
 Only on a new installation. On an installed store, `--key` replaces the key, and values encrypted with the old key
-can't be decrypted anymore. Use `bin/magento encryption:key:change`, which adds a new key, keeps the old one and
-re-encrypts the encrypted configuration values.
+can't be decrypted anymore. Use `bin/magento encryption:key:change`, then follow the steps to
+[re-encrypt stored data](/docs/{{version}}/encryption-key-management#content-re-encrypt-and-verify).
