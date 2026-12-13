@@ -125,6 +125,19 @@ app/design/frontend/<Vendor>/<theme>/Magento_Sales/email/order_new.html
 Edit the copy and clean the cache (`bin/magento cache:clean`). Keep the `<!--@subject @-->` and `<!--@vars @-->`
 blocks, and check the core file for changes when you upgrade Mage-OS.
 
+## Style an email
+
+Keep the header and footer directives from the example. Under **Content > Design > Configuration**, edit
+the store view and expand **Transactional Emails** to select the header, footer and logo. The logo used in
+email can differ from the storefront logo. Check the rendered URL and dimensions in a test message.
+
+In Blank and Luma, the header includes `email-inline.css` for rules applied to individual elements and
+`email.css` for rules that stay in a style block. See
+[Email and print styles](/docs/{{version}}/styling-luma-themes-with-less#content-email-and-print-styles).
+On Hyvä, `hyva-themes/magento2-email-module` enables Luma's email CSS processing. It comes with
+`hyva-themes/magento2-default-theme`. The storefront Tailwind build doesn't supply the CSS for email.
+See [Styling emails](https://docs.hyva.io/hyva-themes/building-your-theme/styling-emails.html).
+
 ## Edit templates in the Admin
 
 Admins can change an email without a deployment:
@@ -202,6 +215,54 @@ class ReminderSender
   so no translation markup ends up in it. Resume it in `finally`, even when sending fails.
 - `sendMessage()` sends at once, in the current request. If the transport fails, it logs the cause and throws
   `Magento\Framework\Exception\MailException` ("Transport error: Unable to send mail at this time.").
+
+## Send from a background process
+
+Pass the store view ID of the order or customer into `ReminderSender::send()`. A CLI command may have no
+area and a cron job runs in `crontab`. Inject `Magento\Framework\App\State` as `$state` and use the sender
+above as `$sender`.
+
+```php
+$state->emulateAreaCode(
+    \Magento\Framework\App\Area::AREA_FRONTEND,
+    fn () => $sender->send($email, $customerName, $itemName, $storeId)
+);
+```
+
+The template options select the store view for design and translation. Let the email template apply its own
+store emulation. Translate static phrases with `{{trans}}` so they use the target locale. On Mage-OS 4.1.0,
+adding `"Hello %name,","Hallo %name,"` to `i18n/de_DE.csv` rendered **Hallo Casey,** for the German store
+view and **Hello Casey,** for the English one in the same process. For text you must prepare separately, see
+[Internationalization](/docs/{{version}}/i18n#content-use-another-store-view-in-a-background-process).
+
+## Attach a file
+
+`TransportBuilder` has no `addAttachment()` method in Mage-OS 4.1.0. With the bundled mail implementation,
+assign the result of the chain ending at `getTransport()` to `$transport`. Before sending, wrap the existing
+body and the attachment in a Symfony MIME multipart message. Keep this code inside the sender's `try` block.
+
+```php
+$message = $transport->getMessage();
+if (!$message instanceof \Magento\Framework\Mail\EmailMessage) {
+    throw new \LogicException('The configured transport needs its own attachment adapter.');
+}
+$mail = $message->getSymfonyMessage();
+$attachment = new \Symfony\Component\Mime\Part\DataPart("sku,qty\nABC,1\n", 'items.csv', 'text/csv');
+$mail->setBody(new \Symfony\Component\Mime\Part\Multipart\MixedPart($mail->getBody(), $attachment));
+$transport->sendMessage();
+```
+
+This relies on the concrete message class. Keep it in one adapter and test it again if you change mail
+providers. Inspect the raw message for `multipart/mixed`, the original HTML and `items.csv`. Generate the
+attachment from data the recipient may see. Limit the size and keep the filename independent of user input.
+
+### Diagnose missing content and senders
+
+| Symptom | Check |
+|---|---|
+| `Email template is not defined.` | Compare the effective identifier with `etc/email_templates.xml`. For a numeric ID, check the selected Admin template still exists. Clean the configuration cache after changing XML. |
+| `Invalid sender data` | Check the identity code and its name and address under `trans_email/ident_<code>` for the target scope. A missing identity and an invalid email address can fail at different stages. |
+| A value is blank | Inspect the keys passed to `setTemplateVars()`. Pass a scalar or an array of the required fields. Strict mode can't call a getter to calculate a missing value. |
 
 ## Preview and test
 

@@ -206,6 +206,37 @@ exceptions it throws. The output of the crontab entry itself goes to `var/log/ma
 If nothing appears in `cron_schedule` at all, check `crontab -l` as the file owner and the cron setting in
 `app/etc/env.php`. If only your job is missing, check its group, flush the cache and check `var/log/cron.log`.
 
+## Stop scheduling one job
+
+Find its group and job name in `etc/crontab.xml`. If it has a `config_path`, start with the setting at that
+path. For a fixed schedule, override `crontab/<group>/jobs/<job-name>/schedule/cron_expr` with an empty value
+at default scope. There is no `disabled` attribute. See
+[Change or switch off a job](/docs/{{version}}/crontab_xml#content-change-or-switch-off-a-job-of-another-module)
+for both approaches.
+
+Flush the configuration cache and let the scheduler run. Use the query above with the job's code to check
+for new rows. A schedule change doesn't stop a process already running. Don't use a manual run of the job
+to check whether cron still schedules it.
+
+## Run cron on several servers
+
+Use one scheduler for a shared database. Install the system crontab on one node or use a scheduler that starts
+one instance of each command. When moving the role, stop new starts on the old node, let active jobs finish,
+then check `cron_schedule` on the new node.
+
+Mage-OS locks a group during schedule generation and cleanup. It takes a separate lock for the group and job
+code before running a job and checks that the row is still pending. If more than one node can run cron, check
+`lock/provider` in `app/etc/env.php`. A database lock requires the nodes to use the same lock namespace and
+database server. Local file locks on different hosts can't coordinate them. Keep jobs safe to retry even with
+a shared lock.
+
+## Test a job
+
+Call `CleanupItems::execute()` twice against the same fixture in an integration test. Check that the first
+run removes only the intended rows and that the second leaves the remaining rows unchanged. See
+[Test cron jobs and queue consumers](/docs/{{version}}/integration-testing#content-test-cron-jobs-and-queue-consumers).
+This tests the work itself. Also check the group, schedule and final status with `cron:run` and `cron_schedule`.
+
 ## Best practices
 
 - Keep each run short and safe to repeat. Process large amounts of data in batches, or publish messages to a
@@ -213,9 +244,7 @@ If nothing appears in `cron_schedule` at all, check `crontab -l` as the file own
 - Let exceptions that mean "this run failed" reach cron, so the run is marked `error`.
 - Validate a cron expression that the Admin can change: one invalid expression stops every job of its group. See
   [Let the Admin set the schedule](/docs/{{version}}/crontab_xml#content-let-the-admin-set-the-schedule).
-- To change or switch off a job of another module, set its expression in the configuration instead of copying the
-  job; see
-  [Change or switch off a job of another module](/docs/{{version}}/crontab_xml#content-change-or-switch-off-a-job-of-another-module).
+- Monitor the last successful run of each critical job. A working system crontab can still leave one job failing.
 
 ## Related pages
 

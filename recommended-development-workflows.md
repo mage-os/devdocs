@@ -370,7 +370,7 @@ Check these points in every review of Mage-OS code, besides what the change is m
   [db_schema_whitelist.json](/docs/{{version}}/db_schema_xml#content-dbschemawhitelistjson).
 - **Data changes in data patches.** See [Data patches](/docs/{{version}}/database-access-and-orm#content-data-patches).
 - **An ACL resource on every Admin controller.** `ADMIN_RESOURCE` is set and declared in `acl.xml`. See
-  [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml#content-controllers) and
+  [Admin pages](/docs/{{version}}/working-with-adminhtml#content-controllers) and
   [acl.xml](/docs/{{version}}/acl_xml).
 - **Escaped output.** Templates escape every value with `$escaper`. See
   [Escape all output](/docs/{{version}}/best-practices-for-secure-development#content-escape-all-output).

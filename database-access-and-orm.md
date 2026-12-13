@@ -186,6 +186,56 @@ foreach ($collection as $item) {
 > resource model (`$itemResource->load($item, $id)`, `save($item)`, `delete($item)`), and let other code use the
 > repository below.
 
+## What happens on a save or load
+
+For the flat table above, `AbstractDb::save()` starts a transaction. For a changed item, the following steps
+matter when you add validation or react to the write.
+
+1. The model validates the item and runs `beforeSave()`. The parent method dispatches `model_save_before`
+   and `vendor_module_item_save_before`.
+2. The resource model runs `_beforeSave()`, checks constraints and writes the row. The generated item ID is
+   now available on the model.
+3. The resource model runs `_afterSave()` and the model runs `afterSave()`. The
+   `vendor_module_item_save_after` event still runs inside the transaction.
+4. After the outermost commit, `afterCommitCallback()` dispatches `vendor_module_item_save_commit_after`.
+
+The prefix comes from `Item::$_eventPrefix`. The inherited `$_eventObject` is `object`, so an observer reads
+the item with `$observer->getEvent()->getData('object')`. A call to `save()` without changes can skip the
+write and its events. See [Events and observers](/docs/{{version}}/events#content-handle-repeated-saves).
+
+Loading a single item through `ItemResource::load()` calls the resource's `_afterLoad()` and the model's
+`afterLoad()`, which dispatches `vendor_module_item_load_after`. A collection loads rows together. Avoid
+putting a query per item in a load hook. If you override a public lifecycle method, preserve its parent call.
+
+## Read a large table in batches
+
+For a fixed result set, use `setPageSize(500)` and `setCurPage($page)` on a fresh collection per page,
+starting at 1. Sort by a unique key. If the work changes the filter, offset paging can skip rows. For example,
+after disabling the first 500 active items, the next 500 active items are now on page one.
+
+Instead, keep the last ID. The following code uses the same `CollectionFactory` as the repository below.
+A new collection for each batch lets PHP release the previous models.
+
+```php
+$lastId = 0;
+do {
+    $items = $this->collectionFactory->create()
+        ->addFieldToFilter('item_id', ['gt' => $lastId])
+        ->addFieldToFilter('is_active', 1)
+        ->setOrder('item_id', 'ASC')
+        ->setPageSize(500)
+        ->getItems();
+    foreach ($items as $item) {
+        // Process this item before advancing the cursor.
+        $lastId = $item->getItemId();
+    }
+} while ($items !== []);
+```
+
+If the job must finish even while new items arrive, capture the highest ID at the start and add a second
+condition `['lteq' => $highestId]`. For a resumable job, persist the cursor only after the batch succeeds.
+Measure memory and run time with representative data before adjusting the batch size.
+
 ## Repository
 
 The repository is the service contract of the entity: the only class other modules, controllers and web APIs
@@ -480,6 +530,25 @@ $connection->delete($table, ['item_id IN (?)' => [12, 13]]);
 > SQL skips everything the ORM does: model events, plugins on repositories, and cache invalidation. Write only
 > to your own tables this way. For core entities, use their repositories.
 
+For an export that only needs column values, use `query()` and `fetch()` on a bounded query. This example
+reads one batch. Repeat it with the updated `$lastId` until the batch is empty.
+
+```php
+$select = $connection->select()
+    ->from($table, ['item_id', 'sku'])
+    ->where('item_id > ?', $lastId)
+    ->order('item_id ASC')
+    ->limit(500);
+$statement = $connection->query($select);
+while ($row = $statement->fetch()) {
+    // Write the row to the export.
+    $lastId = (int) $row['item_id'];
+}
+```
+
+`fetch()` avoids building a PHP array of all the rows, but the driver can still buffer the result.
+The SQL limit bounds that buffer.
+
 ## Transactions
 
 Resource models already wrap each `save()` and `delete()` in a transaction. To make several writes succeed or
@@ -501,6 +570,22 @@ try {
 Transactions nest: the adapter counts `beginTransaction()` calls, and only the outermost `commit()` writes to the
 database. If an inner level calls `rollBack()`, the outermost `commit()` throws the exception "Rolled back
 transaction has not been completed correctly." instead of writing, so the outer level must roll back too.
+
+### Diagnose a failed write
+
+- **Duplicate key.** Saving a second item with the same SKU and store ID on Mage-OS 4.1.0 raised
+  `Magento\Framework\Exception\AlreadyExistsException` in the resource model. The repository above wraps it
+  in `CouldNotSaveException`. Inspect `getPrevious()` to distinguish it from other failures. Retrying the
+  same insert won't resolve the conflict.
+- **Deadlock.** Write rows in a consistent order and keep transactions short. If you catch
+  `Magento\Framework\DB\Adapter\DeadlockException`, roll back the transaction you opened and retry the
+  entire unit of work from fresh reads. Limit the attempts, add a short randomized delay and rethrow the last
+  failure. Keep effects such as sending email outside the retry loop.
+- **A removed column still exists.** Check the owning module's
+  [db_schema_whitelist.json](/docs/{{version}}/db_schema_xml#content-dbschemawhitelistjson).
+  The whitelist authorizes drops. A missing entry doesn't prevent adding a column. If the column was never
+  listed, generate the whitelist against the previous declaration on a development database without a prefix,
+  keep its entry when removing the declaration, and test the upgrade on a copy.
 
 ## Data patches
 
@@ -575,6 +660,6 @@ class AddDefaultItems implements DataPatchInterface
 - [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml)
 - [Service contracts](/docs/{{version}}/service-contracts)
 - [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint)
-- [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+- [Admin pages](/docs/{{version}}/working-with-adminhtml)
 - [Indexers](/docs/{{version}}/indexers)
 - [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms): a grid and form for an entity like this one

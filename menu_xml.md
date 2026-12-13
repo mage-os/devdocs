@@ -200,5 +200,5 @@ which item they belong to. Keep to three levels.
 - [acl.xml](/docs/{{version}}/acl_xml)
 - [routes.xml](/docs/{{version}}/routes_xml)
 - [system.xml](/docs/{{version}}/system_xml): settings pages appear under Stores > Configuration, not in `menu.xml`.
-- [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+- [Admin pages](/docs/{{version}}/working-with-adminhtml)
 - [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms): the grid and form a menu entry usually opens

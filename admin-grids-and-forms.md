@@ -430,7 +430,7 @@ shows in full.
 
 See [routes.xml](/docs/{{version}}/routes_xml), [acl.xml](/docs/{{version}}/acl_xml) and
 [menu.xml](/docs/{{version}}/menu_xml) for the attributes, and
-[Working with Adminhtml](/docs/{{version}}/working-with-adminhtml) for Admin controllers, form keys and secret URL keys.
+[Admin pages](/docs/{{version}}/working-with-adminhtml) for Admin controllers, form keys and secret URL keys.
 
 ## Controllers
 
@@ -1545,7 +1545,7 @@ In production mode, deploy as described in [Deploying to production](/docs/{{ver
 
 ## Related pages
 
-- [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+- [Admin pages](/docs/{{version}}/working-with-adminhtml)
 - [routes.xml](/docs/{{version}}/routes_xml)
 - [acl.xml](/docs/{{version}}/acl_xml)
 - [menu.xml](/docs/{{version}}/menu_xml)

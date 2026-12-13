@@ -39,7 +39,7 @@
   - [Module development](/docs/{{version}}/module-development)
   - [Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing)
   - [Database access & ORM](/docs/{{version}}/database-access-and-orm)
-  - [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+  - [Admin pages](/docs/{{version}}/working-with-adminhtml)
   - [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms)
   - [Cron jobs](/docs/{{version}}/cron-jobs)
   - [Message queues](/docs/{{version}}/message-queues)

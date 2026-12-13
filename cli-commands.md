@@ -244,9 +244,11 @@ bin/magento vendor:item:disable SHIRT-RED SHIRT-BLUE --dry-run
 ```
 
 ```text
-Would disable SHIRT-RED
 Would disable SHIRT-BLUE
+Would disable SHIRT-RED
 ```
+
+The repository determines the order of the results. It can differ from the order of the arguments.
 
 If none of the SKUs exists, the command prints "No items found." and exits with code 1.
 
@@ -258,6 +260,79 @@ If none of the SKUs exists, the command prints "No items found." and exits with 
 Don't call `State::setAreaCode()` in a constructor or in `configure()`. Both run for every `bin/magento` call, so the
 area is then set before any command starts, and a command that sets the area itself fails with "Area code is already
 set".
+
+## Prompts and progress
+
+In an interactive command, put questions for missing arguments in `interact()`. Symfony skips that method
+with `--no-interaction` (`-n`) and still validates required arguments. For a destructive action, require an
+explicit option for unattended runs. For example, declare `--force` with `InputOption::VALUE_NONE` and use
+this guard in `execute()` after reading `$dryRun` and before changing any items.
+
+```php
+$io = new \Symfony\Component\Console\Style\SymfonyStyle($input, $output);
+if (!$dryRun && !$input->getOption('force')) {
+    if (!$input->isInteractive() || !$io->confirm('Disable the selected items?', false)) {
+        return Command::FAILURE;
+    }
+}
+```
+
+For a long import, call `$io->progressStart(count($items))`, `$io->progressAdvance()` after each item and
+`$io->progressFinish()` at the end. Use `$output->isVerbose()` for per-item details (`-v`). Reserve `-vv`
+and `-vvv` for diagnostics. Keep progress off stdout if another program consumes that stream.
+
+## Test a command
+
+`CommandTester` runs a command without starting a second PHP process. This example belongs in a PHPUnit
+test method with the command's constructor dependencies supplied by the test. The repository returns an
+empty search result.
+
+```php
+$result = $this->createStub(\Magento\Framework\Api\SearchResultsInterface::class);
+$result->method('getItems')->willReturn([]);
+$repository = $this->createStub(\Vendor\Module\Api\ItemRepositoryInterface::class);
+$repository->method('getList')->willReturn($result);
+$builder = $this->createStub(\Magento\Framework\Api\SearchCriteriaBuilder::class);
+$builder->method('addFilter')->willReturnSelf();
+$builder->method('create')->willReturn($this->createStub(\Magento\Framework\Api\SearchCriteria::class));
+
+$command = new \Vendor\Module\Console\Command\DisableItemsCommand($repository, $builder);
+$tester = new \Symfony\Component\Console\Tester\CommandTester($command);
+$status = $tester->execute(['skus' => ['MISSING'], '--dry-run' => true], ['interactive' => false]);
+self::assertSame(1, $status);
+self::assertStringContainsString('No items found.', $tester->getDisplay());
+```
+
+To test a prompt, call `$tester->setInputs(['yes'])` before `execute()` and leave the input interactive.
+Also run `bin/magento help vendor:item:disable` in a test installation to catch registration errors.
+
+## Use the exit status in a deployment
+
+Capture a failure before running another command. The following Bash fragment stops the deployment if the
+database needs an upgrade or the check itself fails. It preserves the original exit status.
+
+```bash
+bin/magento setup:db:status --no-interaction || {
+    status=$?
+    printf 'Database check failed (%s)\n' "$status" >&2
+    exit "$status"
+}
+```
+
+For `setup:db:status`, 0 means the schema and data are current, 2 means an upgrade is required and 1 can
+indicate an installation problem. When piping output through `tee` in Bash, set `set -o pipefail` so a
+successful log write can't mask a failed command.
+
+## When commands disappear
+
+A broken constructor or missing DI argument in one command can stop the whole command list loading.
+In developer mode, run `bin/magento list -vvv` and read the first exception. In production the CLI can log
+`Failed to load core Magento commands` and continue with a partial list. Check `var/log/system.log` and the
+PHP error log even if the command you tried belongs to a different module.
+
+Trace the first failing class back to the `commands` array in `etc/di.xml`. Check its constructor, proxy types
+and parent constructor call. If even `cache:flush` is unavailable, restore the last working code and generated
+files together, then rebuild and retest the changed module on a development copy.
 
 ## Related pages
 

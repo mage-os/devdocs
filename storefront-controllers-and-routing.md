@@ -15,7 +15,7 @@ cache does with it.
 [How a request is handled](/docs/{{version}}/overview-of-the-architectural-components#content-how-a-request-is-handled)
 explains the way from `pub/index.php` through the routers to the action.
 [Module development](/docs/{{version}}/module-development) covers `registration.php`, `module.xml` and enabling a
-module. For Admin controllers, see [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml).
+module. For Admin controllers, see [Admin pages](/docs/{{version}}/working-with-adminhtml).
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with Luma, Varnish as the full page cache and
 Valkey. Mage-OS 4.1.0 doesn't change the routing, the request validation or the result classes.
@@ -1076,7 +1076,7 @@ block that makes a page uncacheable.
 - [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates)
 - [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development)
 - [Cache management](/docs/{{version}}/cache-management)
-- [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+- [Admin pages](/docs/{{version}}/working-with-adminhtml)
 
 ## Frequently asked questions
 

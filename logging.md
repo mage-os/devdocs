@@ -101,6 +101,19 @@ not in `var/log/`.
 When the storefront shows "There has been an error processing your request" with a report number, the details are
 in a file of that name in `var/report/`.
 
+### Keep error reports for a limited time
+
+A report is a separate file. Rotating `var/log/*.log` leaves `var/report/` untouched. Mage-OS 4.1.0 has no
+scheduled cleanup of these report files. Choose a retention period with the people who investigate incidents.
+For example, review the regular files older than 30 full days from the project root.
+
+```bash
+find var/report -maxdepth 1 -type f -mtime +30 -print
+```
+
+Apply the retention policy to each node and to archived copies. Keep the directory out of the web root and
+restrict access to the reports. Stack traces can contain personal data.
+
 ## Log levels
 
 The levels come from PSR-3. In production mode, `debug` messages are dropped unless debug logging is switched on:
@@ -193,6 +206,76 @@ Then use the class as the `type` of the handler virtual type in `etc/di.xml`:
     </arguments>
 </virtualType>
 ```
+
+## Write JSON and correlate messages
+
+Monolog processors add data to each record. Formatters decide how the handler writes it. To group messages
+from the same import, add a `UidProcessor` to the `arguments` of `ImportLogger` in the example above.
+
+```xml
+<argument name="processors" xsi:type="array">
+    <item name="uid" xsi:type="object">Monolog\Processor\UidProcessor</item>
+</argument>
+```
+
+The processor reuses one `extra.uid` until it is reset. In a long-running consumer that can cover several
+messages. For an existing request ID, pass a trusted identifier as `request_id` in the log context and carry
+it into the queue message if a worker needs it too.
+
+For one JSON object per line, use this handler as the `type` of `ImportHandler`. Keep the `fileName` argument
+in `di.xml`. The parent constructor sets a line formatter, so set the JSON formatter after the parent call.
+
+`Logger/JsonHandler.php`
+
+```php
+<?php
+
+declare(strict_types=1);
+
+namespace Vendor\Module\Logger;
+
+use Magento\Framework\Filesystem\DriverInterface;
+use Magento\Framework\Logger\Handler\Base;
+use Monolog\Formatter\JsonFormatter;
+
+class JsonHandler extends Base
+{
+    public function __construct(DriverInterface $filesystem, ?string $fileName = null)
+    {
+        parent::__construct($filesystem, null, $fileName);
+        $this->setFormatter(new JsonFormatter());
+    }
+}
+```
+
+After an import, inspect the last line with
+`tail -n 1 var/log/vendor_module_import.log | jq '{message, context, extra}'`.
+Look for the row counts under `context` and the identifier under `extra.uid`.
+
+To forward errors to a monitoring service, keep the file handler and add a second item to `handlers`.
+For example, use the service's Monolog handler with its threshold set to `Monolog\Level::Error` and
+bubbling enabled. Redact sensitive context before forwarding. For a service that can block requests,
+let a local collector forward the JSON file instead. Test the failure path with the service unavailable.
+
+## Test a log entry
+
+In a PHPUnit test of `ItemImporter`, pass a mock of `LoggerInterface`. An empty import should report zero rows.
+Check the message and context before formatting, so the test works with either handler.
+
+```php
+$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+$logger->expects(self::once())->method('info')
+    ->with('Item import finished', ['rows' => 0, 'imported' => 0]);
+$importer = new \Vendor\Module\Model\ItemImporter(
+    $this->createStub(\Vendor\Module\Api\ItemRepositoryInterface::class),
+    $this->createStub(\Vendor\Module\Api\Data\ItemInterfaceFactory::class),
+    $logger
+);
+self::assertSame(0, $importer->import([]));
+```
+
+Generate the factory before the unit test runs. See
+[Factories and other generated classes](/docs/{{version}}/unit-testing#content-factories-and-other-generated-classes).
 
 ## Don't log secrets or personal data
 

@@ -484,4 +484,4 @@ which passes an `ajax_url` to its template the same way.
 - [menu.xml](/docs/{{version}}/menu_xml)
 - [Basic configuration](/docs/{{version}}/basic-configuration)
 - [CLI commands](/docs/{{version}}/cli-commands)
-- [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml)
+- [Admin pages](/docs/{{version}}/working-with-adminhtml)

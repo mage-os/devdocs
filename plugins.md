@@ -271,6 +271,34 @@ Mage-OS runs:
 6. B: around, the code after `$proceed()`
 7. A: after
 
+### Plugins inherited from a parent or interface
+
+Mage-OS merges the declarations for the concrete class with those for its parents and interfaces. Give each
+plugin a distinct name if you want all of them to run. The same name on the concrete class can change an
+inherited declaration, including its `disabled` flag. A plugin on an interface affects every interceptable
+implementation. Use the concrete class to limit a change to that implementation and its children.
+
+On Mage-OS 4.1.0, three after plugins on one method ran in this order.
+
+| Declared on | `sortOrder` | Result after the plugin |
+|---|---:|---|
+| Parent class | 10 | `method parent` |
+| Concrete class | 20 | `method parent child` |
+| Interface | 30 | `method parent child api` |
+
+The method itself returned `method`. The interface plugin ran last because of its sort order. When debugging
+the chain, run `bin/magento dev:di:info` for the concrete class and check its generated interceptor.
+
+### Arguments passed by reference
+
+Avoid intercepting a method that writes its result into an argument, such as `rewrite(string &$value): void`.
+On Mage-OS 4.1.0 the generated interceptor kept the `&` in its signature but forwarded a copy of the arguments
+to the parent. With a before plugin that returned `null`, the method assigned a new string and the caller still
+saw the original one. Test the value in the caller as well as the method's return value.
+
+For your own API, return the value and use an after plugin. For a third-party API, look for a calling method
+that returns the result or passes an object that you can update through its public methods.
+
 ## Disable a plugin
 
 Repeat the type and the plugin name with `disabled="true"`, in the same area file as the original declaration.
@@ -347,6 +375,21 @@ therefore don't work for:
 - **Preference:** replaces a class or interface implementation for the whole application, and only one
   preference per type wins. Use it as a last resort, when you have to change protected logic that no plugin
   can reach, and expect to review it on every upgrade.
+
+## Test a plugin
+
+Call `beforeSubscribe()` directly in a unit test with a stub of `SubscriptionManagerInterface`, the email
+`' Foo@Example.com '` and store ID `1`. Assert that the result is `['foo@example.com', 1]`. For an around plugin,
+pass a callback that records its arguments and assert how often the plugin calls it.
+
+Then exercise the subject through the object manager in the relevant area. Only that test catches a wrong
+`di.xml` target, the wrong area or a stale interceptor. See
+[Test plugins and observers](/docs/{{version}}/integration-testing#content-test-plugins-and-observers).
+
+On a method called for every product in a list, one additional query per call becomes one query per product.
+Load shared data once for the list. Use an around plugin only when you need control over the rest of the chain.
+[Profile the request](/docs/{{version}}/performance-testing#content-profile-requests-with-the-built-in-profiler)
+with the same number of products before and after the change.
 
 ## Related pages
 

@@ -235,6 +235,41 @@ To replace the observer instead, keep the name and set your own `instance`. Eith
 (here `Magento_Customer`) to `<sequence>` in your `etc/module.xml`, so your file is merged after it. Check what
 an observer does before you switch it off; this one tracks storefront visitors.
 
+## Handle repeated saves
+
+An order can be saved several times in one request and again when it is invoiced or shipped. On Mage-OS 4.1.0,
+changing the customer note on one order and saving it twice through `OrderRepositoryInterface` fired
+`sales_order_save_after` twice and `sales_order_save_commit_after` twice. Moving to the commit event avoids
+acting on a rollback. It doesn't make a save event fire only once.
+
+For a checkout notification, consider
+[the checkout events](/docs/{{version}}/add-a-server-side-analytics-provider#content-observe-events-that-fire-after-the-commit).
+For an export that must run once per order, record a work item with a unique key on the order ID and export type.
+A second insert for the same key should leave the existing work item in place. Retry failed work with the same
+identifier at the receiving service. A flag on the observer can't protect against another PHP process.
+
+## Test an observer
+
+For `LogRegistration`, create a customer stub with an ID and a website ID. Wrap it in the same event object
+the event manager supplies. This is the body of a PHPUnit test method.
+
+```php
+$customer = $this->createStub(\Magento\Customer\Api\Data\CustomerInterface::class);
+$customer->method('getId')->willReturn(5);
+$customer->method('getWebsiteId')->willReturn(1);
+$logger = $this->createMock(\Psr\Log\LoggerInterface::class);
+$logger->expects(self::once())->method('info')->with('New storefront customer account 5 in website 1');
+
+$event = new \Magento\Framework\Event(['customer' => $customer]);
+$observer = new \Magento\Framework\Event\Observer(['event' => $event]);
+(new \Vendor\Module\Observer\LogRegistration($logger))->execute($observer);
+```
+
+This tests the PHP class. To cover `etc/frontend/events.xml`, run an integration test in the `frontend` area,
+trigger the registration and check its effect. See the
+[observer and queue test](/docs/{{version}}/integration-testing#content-test-cron-jobs-and-queue-consumers)
+for an example that exercises both the event and the registration.
+
 ## Pitfalls
 
 - **Never dispatch a core event yourself.** Core already dispatches `customer_register_success` once per

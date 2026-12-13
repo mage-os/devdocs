@@ -233,7 +233,7 @@ Never edit files in `vendor/`. Every change goes into your module, through one o
 | Insert data or create attributes once | A data patch | [Data patches](/docs/{{version}}/database-access-and-orm#content-data-patches), [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches) |
 | Add a setting to **Stores > Configuration** | `config.xml` and `system.xml` | [Add a configuration value](#content-add-a-configuration-value) |
 | Answer a storefront URL | A controller and `routes.xml` | [Add a storefront controller](#content-add-a-storefront-controller) |
-| Add an Admin page | An Admin route, controller and ACL resource | [Working with Adminhtml](/docs/{{version}}/working-with-adminhtml) |
+| Add an Admin page | An Admin route, controller and ACL resource | [Admin pages](/docs/{{version}}/working-with-adminhtml) |
 | Run a task on a schedule | A cron job | [Cron jobs](/docs/{{version}}/cron-jobs) |
 | Add a `bin/magento` command | A console command | [CLI commands](/docs/{{version}}/cli-commands) |
 | Test your code | PHPUnit tests | [Unit testing](/docs/{{version}}/unit-testing), [Integration testing](/docs/{{version}}/integration-testing) |
@@ -476,7 +476,7 @@ The response has the store view's message, not the default from `config.xml`. Th
   described in [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility).
 
 [routes.xml](/docs/{{version}}/routes_xml) covers Admin routes and adding controllers to an existing route.
-[Working with Adminhtml](/docs/{{version}}/working-with-adminhtml) covers Admin controllers.
+[Admin pages](/docs/{{version}}/working-with-adminhtml) covers Admin controllers.
 [Storefront controllers and routing](/docs/{{version}}/storefront-controllers-and-routing) covers all result types, POST
 requests and form keys, customer-only pages, URL rewrites, custom routers and the full page cache.
 

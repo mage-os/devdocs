@@ -3,7 +3,7 @@ description: Add Admin pages to Mage-OS. Admin routes, controllers with ADMIN_RE
 keywords: Mage-OS, adminhtml, Admin, admin route, admin controller, ADMIN_RESOURCE, acl.xml, menu.xml, system.xml, form key, UI components
 ---
 
-# Working with Adminhtml
+# Admin pages
 
 [TOC]
 
@@ -268,6 +268,59 @@ code reads it with `Magento\Framework\App\Config\ScopeConfigInterface`. See
 A request that fails the check never reaches `execute()`. It's redirected to the Admin startup page (the dashboard
 by default) without an error message. If the request has the parameter `isAjax=true`, it gets a JSON response
 instead, for example `{"error":true,"message":"Invalid Form Key. Please refresh the page."}`.
+
+## Render an Admin template
+
+The index controller above returns a page. For a short page with a store view selector, put the following
+layout in `view/adminhtml/layout/vendor_module_item_index.xml`. The handle starts with the route ID.
+The `adminhtml` area selects the layout directory. It only appears at the start of the handle when it is
+also the route ID, as in `adminhtml_system_config_edit`.
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="page.main.actions">
+            <block class="Magento\Backend\Block\Store\Switcher" name="vendor.items.switcher"
+                   template="Magento_Backend::store/switcher.phtml"/>
+        </referenceContainer>
+        <referenceContainer name="content">
+            <block class="Magento\Backend\Block\Template" name="vendor.items.intro"
+                   template="Vendor_Module::item/intro.phtml"/>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+`view/adminhtml/templates/item/intro.phtml`
+
+```php
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<p><?= $escaper->escapeHtml(__('Manage the items for the selected store view.')) ?></p>
+```
+
+Flush the cache and open **Catalog > Vendor Items > Manage Items**. You should see the text under the page
+title. In a multi-store installation, choose a store view, confirm the switch and check the `store`
+parameter in the new URL. Single-store mode hides the switcher.
+
+The switcher changes the URL. Your code must validate the selected store and apply it to the collection or
+configuration read. Decide what **All Store Views** means before adding a filter. For a settings page that also
+offers website scope, see `Magento_Config/view/adminhtml/layout/adminhtml_system_config_edit.xml`. It enables
+`switch_websites` and `switch_store_views`. For ordinary configuration fields, use `system.xml` so the Admin
+handles scope and inheritance for you.
+
+## Test the controller
+
+Extend `Magento\TestFramework\TestCase\AbstractBackendController` in the `adminhtml` area. For this controller
+set `$resource` to `Vendor_Module::items_view` and `$uri` to `backend/vendor_module/item/index` if the integration
+installation uses the default `backend` front name. The inherited tests check access with and without the
+permission. Keep the default denial status of 403. In a third test, dispatch the URI and assert that the body
+contains the text from `intro.phtml`. See
+[Test controllers](/docs/{{version}}/integration-testing#content-test-controllers) for the test class and setup.
 
 ## Grids and forms
 
