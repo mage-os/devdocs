@@ -84,6 +84,7 @@
   - [Deploying to production](/docs/{{version}}/production-deployment)
 - ## Tutorials & examples
   - [Add a custom shipping carrier](/docs/{{version}}/add-custom-shipping-carrier)
+  - [Add a custom product type](/docs/{{version}}/add-a-custom-product-type)
   - [Add a custom product link type](/docs/{{version}}/add-a-custom-product-link-type)
   - [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine)
   - [Add a two-factor authentication provider](/docs/{{version}}/add-a-two-factor-authentication-provider)

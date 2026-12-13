@@ -99,6 +99,7 @@ Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.
 
 ## Related pages
 
+- [Add a custom product type](/docs/{{version}}/add-a-custom-product-type)
 - [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)
 - [extension_attributes.xml](/docs/{{version}}/extension_attributes_xml)
 - [fieldset.xml](/docs/{{version}}/fieldset_xml)

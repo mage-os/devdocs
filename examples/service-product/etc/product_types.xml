@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Catalog:etc/product_types.xsd">
+    <type name="vendor_service" label="Service" modelInstance="Vendor\ServiceProduct\Model\Product\Type\Service"
+          isQty="true" canUseQtyDecimals="false" indexPriority="25" sortOrder="45">
+        <indexerModel instance="Vendor\ServiceProduct\Model\ResourceModel\Product\Indexer\Price\ServicePrice"/>
+        <customAttributes>
+            <attribute name="is_real_product" value="false"/>
+            <attribute name="refundable" value="true"/>
+        </customAttributes>
+    </type>
+    <composableTypes>
+        <type name="vendor_service"/>
+    </composableTypes>
+</config>

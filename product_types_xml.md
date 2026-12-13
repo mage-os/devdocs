@@ -124,6 +124,7 @@ Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.
 
 ## Related pages
 
+- [Add a custom product type](/docs/{{version}}/add-a-custom-product-type)
 - [sales.xml](/docs/{{version}}/sales_xml)
 - [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches)
 - [di.xml](/docs/{{version}}/di_xml)
