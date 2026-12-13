@@ -196,5 +196,20 @@ The arguments are the same as the attributes of the widget's `{{widget}}` direct
 ## Widgets in Luma and Hyvä
 
 A widget template is a regular template. Luma widget templates often initialize JavaScript with
-`data-mage-init`, which doesn't run on Hyvä; there the template needs Hyvä-compatible markup. See
-[Hyvä module compatibility](/docs/{{version}}/hyva-module-compatibility).
+`data-mage-init`, which doesn't run on Hyvä. Check the widget on a published page, including any buttons or
+other controls. A preview in the Admin uses a different theme.
+
+On Mage-OS 4.1.0 with a child of `Hyva/default` 1.5.7, a CMS page with a Page Builder text row and these
+widgets rendered without a compatibility module.
+
+| Widget | What to check on the page |
+|---|---|
+| CMS Static Block | The selected block's content appears. Any scripts inside it must also work on Hyvä. |
+| CMS Page Link | The link has the specified text and points to the selected page in the current store view. |
+| Catalog Products List | The standard grid template resolves to Hyvä's `Magento_CatalogWidget/templates/product/widget/content/grid.phtml`. The test grid showed the three requested products. |
+| [SEO FAQ List](/docs/{{version}}/mage-os-module-faq#content-show-a-group) | The questions expand with native `<details>` elements. The module's LESS styles need a Tailwind equivalent. |
+
+For a custom widget that depends on RequireJS, see
+[Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility). To make Tailwind classes in a widget
+template part of the build, register the module that contains the template. Classes typed directly into a CMS
+block live in the database, outside the template scan.

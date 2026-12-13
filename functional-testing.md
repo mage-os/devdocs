@@ -1,6 +1,6 @@
 ---
-description: Test Mage-OS 4 in the browser with MFTF (Selenium, debugging, suites, CI) and test REST and GraphQL APIs with the API-functional suite.
-keywords: Mage-OS, functional testing, MFTF, Magento Functional Testing Framework, Selenium, API-functional tests, GraphQL tests, REST tests, _webApiCall, serviceInfo, mftf doctor, suites, extends, skip
+description: Test Mage-OS 4 in the browser with MFTF and Selenium or Playwright on Hyvä, and test REST and GraphQL with the API-functional suite.
+keywords: Mage-OS, functional testing, MFTF, Magento Functional Testing Framework, Selenium, Playwright, Hyvä, API-functional tests, GraphQL tests, REST tests, _webApiCall, serviceInfo, mftf doctor, suites, extends, skip
 ---
 
 # Functional testing
@@ -16,8 +16,8 @@ them:
 - **API-functional tests** are PHPUnit tests that send REST, SOAP or GraphQL requests to the store. The framework lives
   in `dev/tests/api-functional`.
 
-Both run against an installed store and change its data. Use a dedicated test instance, never a store whose data you
-need.
+Both run against an installed store and change its data. Use a dedicated test instance. For a Hyvä storefront,
+you can also [test the cart with Playwright](#content-test-a-hyvä-storefront-with-playwright).
 
 ## Browser tests with MFTF
 
@@ -213,8 +213,8 @@ The selector lives in a section file, so a markup change means one edit instead 
 - `<group>` lets you run all tests of your module together.
 
 > **Note**
-> The core storefront sections and action groups are written for the Luma theme's markup. On a Hyvä storefront, write
-> your own sections and action groups for storefront steps. Hyvä doesn't change the Admin.
+> The core storefront sections and action groups expect Luma markup. On Hyvä, keep the setup and Admin steps and
+> replace the storefront selectors and actions, or [use Playwright](#content-test-a-hyvä-storefront-with-playwright).
 
 Admin tests run against the M137 Admin theme, which Mage-OS 4 selects by default. It overrides no Admin templates: it
 replaces the logo of the login page, adds the `<body>` class `m137-admin-theme` and moves the notification area into
@@ -379,6 +379,67 @@ after `vendor/bin/mftf build:project`, set the Admin settings and the 2FA secret
 [Prepare the store and Selenium](#content-prepare-the-store-and-selenium), run `vendor/bin/mftf doctor`, then run your
 group or suite. Keep the job to your own tests: the core MFTF tests take many hours. Publish
 `dev/tests/acceptance/tests/_output` as an artifact, so the screenshots of failed tests are kept.
+
+## Test a Hyvä storefront with Playwright
+
+This guest test adds one product and checks that the mini cart shows the right item. It exercises the cart request,
+the customer section update and the Alpine.js component together. It ran on Mage-OS 4.1.0 with Hyvä 1.5.7.
+
+Use an English store view with the mini cart enabled and **After Adding a Product Redirect to Shopping Cart** set
+to **No**. Pick an in-stock simple product with no required options or minimum quantity above one. Set
+`PRODUCT_URL` to its URL on the test store. The example uses a product from the
+[generated catalog](/docs/{{version}}/performance-testing#content-generate-a-realistic-catalog).
+
+Install [Playwright Test](https://playwright.dev/docs/intro) in its own directory, separate from the Grunt and
+Tailwind packages. Run these commands on the machine that can open the test URL and trusts its TLS certificate.
+
+```bash
+mkdir -p dev/tests/storefront
+cd dev/tests/storefront
+npm init -y
+npm install --save-dev @playwright/test
+npx playwright install chromium
+export PRODUCT_URL=https://app.shop.test/simple-product-1.html
+```
+
+Save this test in `dev/tests/storefront/cart.spec.js`.
+
+```javascript
+const { test, expect } = require('@playwright/test');
+
+test('a guest can add a product to the mini cart', async ({ page }) => {
+    await page.goto(process.env.PRODUCT_URL);
+    const name = await page.locator('main h1').first().innerText();
+    const toggle = page.getByRole('button', { name: /Toggle minicart/ });
+
+    await expect(toggle).toHaveAccessibleName(/Cart is empty/);
+    await page.getByRole('button', { name: 'Add to Cart', exact: true }).click();
+    await expect(toggle).toHaveAccessibleName(/1 item$/);
+    await toggle.click();
+
+    const cart = page.getByRole('dialog', { name: 'My Cart' });
+    await expect(cart).toBeVisible();
+    await expect(cart.getByRole('listitem')).toHaveCount(1);
+    await expect(cart.getByRole('listitem')).toContainText(name);
+});
+```
+
+From `dev/tests/storefront`, run the test.
+
+```bash
+npx playwright test cart.spec.js
+```
+
+Expect `1 passed`. Each test gets a fresh browser context with an empty cart. The guest quotes stay in the test
+database. The [assertions](https://playwright.dev/docs/test-assertions) wait for the UI to update, so the test
+works across the add-to-cart redirect without a fixed delay. Adapt the accessible names if your theme or locale
+changes them. For a failure, run again with `--debug` and inspect the cart request and the
+`customer/section/load` response in the browser.
+
+Commit the tests, `package.json` and `package-lock.json`. Leave `node_modules/`, `test-results/` and
+`playwright-report/` out of Git. In CI, use `npm ci`, install Chromium and its system dependencies with
+`npx playwright install --with-deps chromium`, set `PRODUCT_URL` and run `npx playwright test`. The same setup
+can [test an Alpine.js component](/docs/{{version}}/javascript-testing#content-test-an-alpinejs-component-on-hyvä).
 
 ## Web API tests
 

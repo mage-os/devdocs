@@ -15,13 +15,31 @@ beyond these basics.
 
 ## Requirements
 
-- **PHP**: Hyvä's system requirements list PHP 8.1 to 8.4. Mage-OS 4 also supports PHP 8.5, so check
-  [Hyvä's requirements](https://docs.hyva.io/hyva-themes/getting-started/index.html) before you combine the two.
-- **Node.js** on the machine that builds the theme CSS. The current default theme requires Node.js 22 or newer (see
-  `engines` in `web/tailwind/package.json` and the `.nvmrc` file next to it). Hyvä recommends building the CSS on a
-  development or build machine, not on the production server.
+The child theme and CSS build below were tested with Mage-OS 4.1.0, Hyvä Default Theme and `Hyva_Theme` 1.5.7,
+PHP 8.4 and Node.js 22. Check your installed versions with `composer show 'hyva-themes/*'`.
+
+- **PHP**. The versions common to [Mage-OS 4.1](/docs/{{version}}/system-requirements) and
+  [Hyvä's requirements](https://docs.hyva.io/hyva-themes/getting-started/index.html) are 8.3 and 8.4.
+  The [mini cart](/docs/{{version}}/functional-testing#content-test-a-hyvä-storefront-with-playwright) and
+  [delivery notice](/docs/{{version}}/javascript-testing#content-test-an-alpinejs-component-on-hyvä) tests also
+  passed on PHP 8.5.12 with both theme variants. Hyvä's published list doesn't yet include PHP 8.5.
+- **Node.js** on the machine that builds the CSS. Use 22 or newer for Hyvä 1.5.7, as required by the theme's
+  [package.json](https://github.com/hyva-themes/magento2-default-theme/blob/1.5.7/web/tailwind/package.json).
 - **A Hyvä Packagist key**, free from your account at [hyva.io](https://www.hyva.io/), unless you install from
   GitHub.
+
+## Choose the parent theme
+
+| Storefront policy | Parent | Composer package |
+|---|---|---|
+| Standard policy with `unsafe-eval` | `Hyva/default` | `hyva-themes/magento2-default-theme` |
+| Strict CSP now or planned | `Hyva/default-csp` | `hyva-themes/magento2-default-theme-csp` |
+
+Both use Tailwind and Alpine.js. When `script-src` disallows `unsafe-eval`, Hyvä loads Alpine's CSP build.
+The CSP theme's templates work with that build. Choose it before copying templates into your child theme and
+check the [storefront modules](/docs/{{version}}/choosing-a-frontend-stack#content-extension-compatibility)
+you plan to use. The installer below installs the regular theme. For the CSP variant, follow
+[Installing Hyvä CSP Default Theme](https://docs.hyva.io/hyva-themes/writing-code/csp/hyva-default-theme-csp-installation.html).
 
 ## Install Hyvä
 
@@ -56,17 +74,15 @@ a key, run the `composer config repositories.<name> git <url>` commands from the
 of the [default theme's README](https://github.com/hyva-themes/magento2-default-theme) instead (one Git repository
 per Hyvä package), then the same `composer require` and `setup:upgrade`.
 
+To reproduce the theme version used here, use `composer require hyva-themes/magento2-default-theme:1.5.7` in the
+install step. The exact constraint pins the theme. Commit `composer.lock` as well to keep the versions of the
+modules it pulls in. Review the constraint when you upgrade.
+
 `hyva-themes/magento2-default-theme` installs the `Hyva/default` theme and the modules it depends on. After
 `setup:upgrade`, these modules are enabled: `Hyva_Theme`, `Hyva_BaseLayoutReset`, `Hyva_CompatModuleFallback`,
 `Hyva_Email`, `Hyva_OrderCancellationWebapi`, `Hyva_MollieThemeBundle`, and the Mollie payment modules
 `Mollie_Payment` and `Mollie_HyvaCompatibility`, which `Hyva_Theme` requires through
 `hyva-themes/magento2-mollie-theme-bundle`.
-
-> **Note**
-> For a store that must run under a strict Content Security Policy, Hyvä also publishes a CSP-compatible variant:
-> `hyva-themes/magento2-default-theme-csp`, theme `Hyva/default-csp`. Its templates work with the Alpine.js CSP
-> build, which Hyvä loads whenever the storefront policy doesn't allow `unsafe-eval`. See
-> [Installing Hyvä CSP Default Theme](https://docs.hyva.io/hyva-themes/writing-code/csp/hyva-default-theme-csp-installation.html).
 
 ## After the installation
 
@@ -121,11 +137,12 @@ ComponentRegistrar::register(ComponentRegistrar::THEME, 'frontend/Vendor/theme',
 
 Use `Hyva/default-csp` as the parent if you installed the CSP-compatible variant.
 
-Copy the Tailwind build files of the parent theme into the child theme:
+Copy just the parent's Tailwind build directory. Use the matching package directory for the CSP variant.
+Images and scripts fall back to the parent. Copying them into the child would hide updates to those files.
 
 ```bash
 mkdir -p app/design/frontend/Vendor/theme/web
-cp -r vendor/hyva-themes/magento2-default-theme/web/* app/design/frontend/Vendor/theme/web/
+cp -r vendor/hyva-themes/magento2-default-theme/web/tailwind app/design/frontend/Vendor/theme/web/
 ```
 
 Tailwind only generates the classes it finds in the files it scans. The child theme's own templates and layout files
@@ -144,8 +161,8 @@ key of the copied file to this and keep the other keys, such as `tokens`:
 }
 ```
 
-For a `Hyva/default-csp` child theme, use `vendor/hyva-themes/magento2-default-theme-csp` as `src`. Modules with Hyvä
-templates are added to the build automatically; see
+For a `Hyva/default-csp` child theme, use `vendor/hyva-themes/magento2-default-theme-csp` as `src`. Only modules
+that register for the build are included automatically. For example, check `MageOS_PasskeyAuth` on
 [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build).
 
 Override templates and extend layouts the same way as in any Mage-OS theme, for example
@@ -172,6 +189,17 @@ To run npm without changing directories, pass the path with `--prefix`:
 ```bash
 npm --prefix app/design/frontend/Vendor/theme/web/tailwind run build
 ```
+
+### What to commit
+
+Commit the theme registration, templates, layouts, Tailwind sources, `hyva.config.json`, `package.json` and
+`package-lock.json`. Keep `auth.json` and `node_modules/` out of Git.
+
+If CI builds the theme, regenerate `app/etc/hyva-themes.json` with `bin/magento hyva:config:generate` after
+installing and enabling the modules. Make that file available to the Node.js build at the same project-relative
+path. `npm run build` regenerates `web/tailwind/generated/` and `web/css/styles.css`. Leave these outputs out of
+Git and include the stylesheet in the deployment artifact. If deployment uses only the checked-out files and
+has no CSS build, commit the built stylesheet and update it whenever the sources change.
 
 ## Apply the theme
 
@@ -200,6 +228,12 @@ bin/magento cache:clean config layout full_page
 
 In the Admin, the ID is in the hidden **ID** column of **Content > Design > Themes**.
 
+For one store view, use the
+[scoped commands](/docs/{{version}}/theme-development#content-register-apply-and-deploy-the-theme).
+To switch back, set the same scope to the ID of `Magento/luma` and flush the cache. Verify that the storefront
+loads `frontend/Magento/luma/` assets. Leave Hyvä installed while any other store view, child theme or module
+depends on it. See [Retire a storefront theme](/docs/{{version}}/theme-development#content-retire-a-storefront-theme).
+
 In developer mode the theme shows up right away. In production mode run `npm run build` and then
 `bin/magento setup:static-content:deploy`, which copies `web/css/styles.css` to `pub/static`;
 [Deploying to production](/docs/{{version}}/production-deployment#content-build) shows where the build fits.
@@ -225,7 +259,7 @@ the choices, such as `hyva-themes/magento2-luma-checkout`.
   `setup:upgrade` regenerate it. To regenerate it by hand, for example after `module:enable` or `module:disable`,
   run `bin/magento cache:clean` and then `bin/magento hyva:config:generate`.
 
-### Test against a strict CSP
+## Test against a strict CSP
 
 By default the storefront CSP only reports violations, and `script-src` allows `unsafe-inline` and `unsafe-eval`. To
 check your own Alpine.js code against a strict policy on a development instance, enforce the policy and remove both

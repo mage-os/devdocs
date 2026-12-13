@@ -121,8 +121,9 @@ settings, the REST and GraphQL endpoints and the events.
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `MageOS_PasskeyAuth` isn't registered for the Hyvä Tailwind build
-> ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)). On a Hyvä theme, register it
-> from a module of your own, as shown in [Hyvä module compatibility](/docs/{{version}}/hyva-module-compatibility).
+> ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)). Include the module
+> in the theme's
+> [Tailwind configuration](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build).
 
 ## PCI DSS 4.0 rules for Admin accounts
 

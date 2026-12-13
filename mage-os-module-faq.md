@@ -201,9 +201,10 @@ are `mageos_faq_faq_index`, `mageos_faq_faq_edit` and `pagebuilder_mageos_faq_fo
 
 The markup is plain `<details>` and `<summary>`, so the widget needs no theme code. Magento's LESS reset hides the
 browser triangle of `summary` on Luma and Blank, and the module's `_module.less` restores it for
-`.mageos-faq__question`. The Luma output above is from the test store. According to the module's README, Hyvä's Tailwind
-reset keeps the triangle without help, and the widget works in any theme. There is no Hyvä compatibility module in the
-package, and nothing here was run on a Hyvä theme.
+`.mageos-faq__question`. On Mage-OS 4.1.0 with a child of `Hyva/default` 1.5.7, the triangle was visible and
+the questions opened and closed without a compatibility module. Hyvä doesn't compile the module's LESS.
+Add any extra styling in the theme. See
+[Widgets in Luma and Hyvä](/docs/{{version}}/widgets#content-widgets-in-luma-and-hyvä).
 
 ## Turn it off or remove it
 

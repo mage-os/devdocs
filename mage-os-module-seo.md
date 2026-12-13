@@ -379,9 +379,9 @@ After you change `di.xml`, delete the generated code and flush the cache. See [P
 
 The module outputs three blocks in `head.additional` and `before.body.end` with plain PHP templates and inline
 `<script type="application/ld+json">` tags (with a CSP nonce when one exists). It adds no JavaScript, RequireJS or
-Knockout to the storefront, and the repository has no mention of Hyvä. It was verified on the Luma theme only. The Admin
-parts are UI components, which Hyvä doesn't change. It should work on a Hyvä theme that renders `head.additional`, but
-that wasn't tested. With `remove_theme_microdata` on (the default), the module removes the theme's `itemscope` and
+Knockout to the storefront. On Mage-OS 4.1.0 with Hyvä 1.5.7 and structured data enabled, the simple product
+page contained a `Product` entry in the JSON-LD. The Admin parts are UI components, which Hyvä doesn't change.
+With `remove_theme_microdata` on (the default), the module removes the theme's `itemscope` and
 `itemprop` product microdata from the rendered page, so the product page has one set of product data. The Luma product
 page of the test store had no `itemscope` or `itemprop` attribute left.
 

@@ -53,6 +53,29 @@ RequireJS loads all dependencies before it runs the callback; the order of the d
 load order between them. Mage-OS sets the RequireJS `baseUrl` to the static files of the current theme and locale,
 so don't set `baseUrl` yourself and don't load a second jQuery from a CDN.
 
+You can use ES2015 syntax such as `const` inside the factory function if your target browsers support it.
+RequireJS expects an AMD module here. Compile code with native `import` and `export` to AMD before shipping
+it. Static content deployment doesn't transpile JavaScript. Test the deployed, minified files as well.
+
+### Common dependencies
+
+Use the IDs in the first column in your `define()` array. The examples use the callback parameter names in
+the second column.
+
+| Module ID | Parameter | Use |
+|-----------|-----------|-----|
+| `mage/url` | `url` | `url.build('checkout/cart/')` prepends the store's base URL. |
+| `mage/storage` | `storage` | `storage.get(path)` builds the URL and returns a jQuery request. For a JSON endpoint, use `storage.post(path, JSON.stringify(data))`. |
+| `mage/translate` | `$t` | `$t('Close')` looks up the phrase in the dictionary built from `js-translation.json`. |
+| `Magento_Ui/js/modal/modal` | `modal` | `modal(options, $(element))` initializes the modal widget. Open it with `$(element).modal('openModal')`. |
+| `mage/cookies` | | Also require `jquery` as `$`. Read a cookie with `$.mage.cookies.get('form_key')`. |
+| `domReady!` | | Wait for the DOM before running the callback. |
+| `text!Magento_Ui/templates/modal/modal-popup.html` | `template` | Load the file contents as a string. |
+
+Put dependencies that you load only for their side effects last so that the parameters line up.
+See [JavaScript translations](/docs/{{version}}/i18n#content-javascript-translations) for how to get a phrase
+into the dictionary.
+
 ## Run a module on a page
 
 Mage-OS loads `mage/bootstrap` on every Luma page (it is a `deps` entry of `Magento_Theme`). It looks for
@@ -119,6 +142,18 @@ To read customer data in a module, use `Magento_Customer/js/customer-data`; see
 [Private content and customer sections](/docs/{{version}}/private-content-on-luma). To send data to a controller,
 with the form key, see
 [Call the endpoint from JavaScript](/docs/{{version}}/storefront-controllers-and-routing#content-call-the-endpoint-from-javascript).
+
+### Find the template that initialized a module
+
+1. In the browser's **Network** panel, open the document response and search for the module ID or its
+   `map` alias. Inspecting the live DOM can miss it. `mage/apply/main` removes `data-mage-init` and
+   `mage/apply/scripts` removes the initialization scripts as it processes them.
+2. Search the module's `view/frontend` directory and the active theme for the ID, alias or a distinctive
+   selector from the response. Check the layout XML for the block that renders the template.
+3. If several themes override the same template, enable
+   [template hints](/docs/{{version}}/getting-started-with-mage-os-development#content-debug)
+   on your development store to see which file rendered the block. To locate the JavaScript file itself,
+   run `require.toUrl('Vendor_Module/js/notice.js')` in the console.
 
 ### Inline scripts and CSP
 
@@ -216,6 +251,15 @@ production mode, run `bin/magento setup:static-content:deploy` after changes. In
 The same goes for your `.js` files. In developer mode, the files in `pub/static` are links to your source files, so a
 change shows after a reload with the browser cache disabled, and a new file is published on its first request. In
 production mode, run `bin/magento setup:static-content:deploy`.
+
+### Production settings
+
+`dev/js/minify_files` minifies JavaScript. `dev/js/merge_files` combines eligible script tags from the page
+head. RequireJS can still request individual modules. `dev/js/enable_js_bundling` groups modules into bundles
+that can include code the current page never uses. Compare the bytes transferred and the time to interaction
+on the same pages before and after each change. See
+[Optimize storefront assets](/docs/{{version}}/performance-best-practices#content-optimize-storefront-assets)
+for the deployment commands and a measured example.
 
 ## Mixins
 

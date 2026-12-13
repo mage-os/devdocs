@@ -1,6 +1,6 @@
 ---
-description: Run the Jasmine tests for Luma and Admin JavaScript in Mage-OS 4 with Grunt, spec your modules, UI components and widgets, debug and run in CI.
-keywords: Mage-OS, JavaScript testing, Jasmine, Grunt, grunt spec, RequireJS, Squire, Luma, Admin, dev/tests/js/jasmine, UI component, jQuery widget, spy, Puppeteer, CI
+description: Run Jasmine with Grunt for Luma and Admin JavaScript in Mage-OS 4. Test Hyvä Alpine.js components in the browser with Playwright.
+keywords: Mage-OS, JavaScript testing, Jasmine, Grunt, grunt spec, RequireJS, Squire, Luma, Admin, dev/tests/js/jasmine, UI component, jQuery widget, spy, Puppeteer, CI, Hyvä, Alpine.js, Playwright
 ---
 
 # JavaScript testing
@@ -11,9 +11,8 @@ Mage-OS ships a Jasmine test setup for the RequireJS modules of the Luma, Blank 
 and other scripts in `view/*/web/js`. Grunt runs the specs in a headless browser against the theme's deployed static
 files.
 
-> **Note**
-> Hyvä themes use Alpine.js instead of RequireJS and KnockoutJS, so this setup doesn't cover Hyvä storefront code. It
-> still covers JavaScript in the Admin.
+On a Hyvä store, use Jasmine for the Admin and
+[test storefront components in the browser](#content-test-an-alpinejs-component-on-hyvä).
 
 ## How the setup works
 
@@ -445,6 +444,54 @@ host can write to it. Before the run, the job needs `npm ci` or `npm install`, t
 [Set up Grunt](#content-set-up-grunt) and the deployed static files of the theme. To save downloads, cache
 `node_modules`, which then also keeps the Jasmine 5 copy, and Puppeteer's Chrome download in `~/.cache/puppeteer` if
 the job doesn't use the image above. The JUnit reports in `var/log/js-unit` can be published as test results.
+
+## Test an Alpine.js component on Hyvä
+
+The [delivery notice](/docs/{{version}}/hyva-alpine-components#content-write-a-component) registers its Alpine.js
+component in a product page template. Test the rendered page so the test also checks the layout handle, script
+registration and the store's Content Security Policy. A unit test of the `toggle()` method alone misses those steps.
+
+Install the example template and layout in an enabled module, flush the cache and follow the
+[Playwright setup](/docs/{{version}}/functional-testing#content-test-a-hyvä-storefront-with-playwright).
+Set `PRODUCT_URL` to an English product page that shows the button. Save the following test in
+`dev/tests/storefront/delivery.spec.js`.
+
+```javascript
+const { test, expect } = require('@playwright/test');
+
+test('delivery information opens and closes', async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    await page.goto(process.env.PRODUCT_URL);
+
+    const button = page.getByRole('button', { name: 'Delivery information' });
+    const details = page.getByText('Orders placed on weekdays before 2 pm ship the same day.');
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(details).toBeHidden();
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'true');
+    await expect(details).toBeVisible();
+
+    await button.click();
+    await expect(button).toHaveAttribute('aria-expanded', 'false');
+    await expect(details).toBeHidden();
+    expect(errors).toEqual([]);
+});
+```
+
+Run the test from `dev/tests/storefront`.
+
+```bash
+npx playwright test delivery.spec.js
+```
+
+Expect `1 passed`. Checking the initial `aria-expanded` value waits for Alpine to bind the button. A hidden-text
+assertion alone would also pass if the template were missing. If the button appears but the attribute never does,
+check the browser console for Alpine errors and blocked scripts. A CSP violation can appear there without raising
+a `pageerror`. Repeat the test on a
+[strict CSP store](/docs/{{version}}/hyva-getting-started#content-test-against-a-strict-csp)
+if you support both Alpine builds.
 
 ## Lint JavaScript
 

@@ -459,11 +459,16 @@ customer isn't authorized." The customer mutations and queries with a token were
   purchase" button appeared once the feature was on, and the form (items, quantity, condition, reason, preferred
   resolution) created `RMA-000000003`. The button is absent when `rma/general/enabled` is `0`. The Admin grid, the
   edit page and the configuration section loaded on the M137 Admin theme.
-- **Hyvä:** the module ships its own support, so no compatibility module is needed. The `hyva_*` layout files
+- **Hyvä:** the module ships its own templates. The `hyva_*` layout files
   (`hyva_rma_customer_create`, `hyva_rma_customer_history`, `hyva_rma_customer_view`, `hyva_rma_guest_create`,
   `hyva_sales_order_view`, `hyva_sales_guest_view`, `hyva_customer_account`) swap the templates for Alpine.js and
   Tailwind ones under `view/frontend/templates/hyva/`. An observer on `hyva_config_generate_before` registers the module
-  with Hyvä's Tailwind configuration. **Not tested**: there was no Hyvä theme on the test store.
+  with Hyvä's Tailwind configuration.
+- **Guest returns on Hyvä.** On Mage-OS 4.1.0 with RMA 2.6.1 and a child of `Hyva/default` 1.5.7, a guest
+  opened **Withdraw from purchase** and saw both items of an eligible order. With `Hyva/default-csp` 1.5.7
+  and a [strict CSP](/docs/{{version}}/hyva-getting-started#content-test-against-a-strict-csp), the same form
+  showed no items. The browser blocked the inline script in `hyva/guest/rma/create.phtml` and Alpine's CSP
+  build couldn't evaluate `rmaCreateForm()`. Check that the items appear before you enable returns on that theme.
 - The customer account pages (history, view, create as a logged-in customer) were not tested, because the fixture
   orders on the test store belong to guests.
 

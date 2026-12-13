@@ -187,7 +187,9 @@ Save it as `view/frontend/layout/cms_index_index.xml` in your module and declare
   Hyvä Default Theme 1.4 handles bfcache restores and includes view transitions itself. The speculation rules stay on
   Hyvä, and the prerender script dispatches the `reload-customer-section-data` event instead of using RequireJS. The
   bfcache header plugin still runs. The theme check looks for a theme code that starts with `Hyva/` in the theme chain.
-  Hyvä is not installed on the test store, so none of this was run.
+  On Mage-OS 4.1.0 with Hyvä 1.5.7 the product page included speculation rules and omitted the Luma handler.
+  The [Hyvä cart drawer](/docs/{{version}}/hyva-alpine-components#content-when-a-customer-goes-back) requests fresh
+  section data when the browser restores the page.
 
 ## Turn it off or remove it
 

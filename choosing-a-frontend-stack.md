@@ -19,9 +19,12 @@ don't cover.
 | | Luma | Hyvä |
 | --- | --- | --- |
 | Theme | `Magento/luma`, a child of `Magento/blank`, installed with Mage-OS | `Hyva/default` from `hyva-themes/magento2-default-theme`, plus the `Hyva_Theme` module |
-| CSS | LESS, compiled server-side by Mage-OS | Tailwind CSS 4 (Hyvä 1.4 and later), compiled with npm in the theme's `web/tailwind` directory |
+| CSS | LESS, compiled server-side by Mage-OS | [Tailwind CSS 4](https://docs.hyva.io/hyva-themes/working-with-tailwindcss/updating-to-tailwind-4.html) since Hyvä 1.4, compiled with npm in the theme's `web/tailwind` directory |
 | JavaScript | RequireJS, jQuery and jQuery UI widgets, KnockoutJS, UI components | Alpine.js 3, mostly inline in `.phtml` templates. No RequireJS, jQuery or KnockoutJS |
-| Build tools | `bin/magento` only | Node.js on the machine that builds the CSS (the current default theme requires Node.js 22 or newer) |
+| Build tools | `bin/magento` for server-side compilation | Node.js 22 or newer for [Hyvä 1.5.7](https://github.com/hyva-themes/magento2-default-theme/blob/1.5.7/web/tailwind/package.json) |
+
+To compare page load times and transfer sizes on the same catalog, see
+[Compare Luma and Hyvä](/docs/{{version}}/performance-testing#content-compare-luma-and-hyvä).
 
 Hyvä also publishes a variant for stores that must run under a strict Content Security Policy,
 `hyva-themes/magento2-default-theme-csp` with the theme `Hyva/default-csp`. Its Alpine.js components are written
@@ -47,7 +50,7 @@ questions are on the [Installation guide](/docs/{{version}}/installation-guide).
   with the rest of Mage-OS.
 - **The Hyvä theme** has been free and open source since November 10, 2025: the default theme is licensed under
   OSL-3.0 and AFL-3.0, the `Hyva_Theme` module under OSL-3.0. You install it from Hyvä's Packagist repository with a
-  free key from your account at [hyva.io](https://www.hyva.io/) (up to five keys per account), or from the GitHub
+  free key from your account at [hyva.io](https://www.hyva.io/), or from the GitHub
   repositories listed in the
   [default theme's README](https://github.com/hyva-themes/magento2-default-theme). The
   Packagist key also gives you the compatibility modules that Hyvä hosts.
@@ -64,23 +67,30 @@ affected. Before you choose Hyvä, check every storefront extension the project 
 [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility) for how to check and where to find
 existing compatibility modules.
 
-Mage-OS 4's own storefront modules ship this for Hyvä, according to their packages (Hyvä wasn't installed on the
-test store, so none of it was run):
+These checks used Mage-OS 4.1.0 and a child of `Hyva/default` 1.5.7. The guest return and sign-in pages were
+also checked on `Hyva/default-csp` 1.5.7 with
+[strict CSP](/docs/{{version}}/hyva-getting-started#content-test-against-a-strict-csp).
 
-| Module | Hyvä support in the package | Details |
-| --- | --- | --- |
-| `MageOS_RMA` | `hyva_*` layout files and Hyvä templates, registered for the Tailwind build | [Returns (RMA)](/docs/{{version}}/mage-os-module-rma) |
-| `MageOS_PasskeyAuth` | `hyva_*` layout files and Hyvä templates, not registered for the Tailwind build | [Passkey authentication](/docs/{{version}}/mage-os-module-passkey-auth) |
-| `MageOS_ThemeOptimization` | `default_hyva.xml`, which removes the parts that the Hyvä default theme does itself | [Theme optimization](/docs/{{version}}/mage-os-module-theme-optimization) |
-| `MageOS_Seo` | None needed: JSON-LD and meta tags, no JavaScript | [SEO](/docs/{{version}}/mage-os-module-seo) |
-| `MageOS_Faq` | No Hyvä files: a plain template with LESS styles | [FAQ](/docs/{{version}}/mage-os-module-faq) |
-| `Magento_InventoryStockVisualizer` | No Hyvä files. Its template starts a RequireJS component with `text/x-magento-init`, so it needs a compatibility module | - |
+| Module | What to check when switching from Luma |
+| --- | --- |
+| [`MageOS_RMA`](/docs/{{version}}/mage-os-module-rma#content-luma-and-hyvä-support) | The guest return form listed both eligible items on the regular theme. Under strict CSP it listed none. |
+| [`MageOS_PasskeyAuth`](/docs/{{version}}/mage-os-module-passkey-auth#content-luma-and-hyvä-support) | The sign-in button loaded on both themes. Include the module in the CSS build and test your sign-in flow. |
+| [`MageOS_ThemeOptimization`](/docs/{{version}}/mage-os-module-theme-optimization#content-luma-and-hyvä) | The product page kept the speculation rules. Hyvä handles the mini cart when a page is restored. |
+| [`MageOS_Seo`](/docs/{{version}}/mage-os-module-seo#content-luma-and-hyvä) | With structured data enabled, the product page contained product JSON-LD. Check for duplicate markup from other extensions. |
+| [`MageOS_Faq`](/docs/{{version}}/mage-os-module-faq#content-luma-and-hyvä) | The questions opened and closed. Add the styling in the theme because Hyvä doesn't compile the module's LESS. |
+| `Magento_InventoryStockVisualizer` | The enabled panel was absent on the simple product page. Its interactive modes use Knockout and `text/x-magento-init`. Plan a Hyvä implementation if you need them. |
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `MageOS_PasskeyAuth` doesn't register itself for the Tailwind build
 > ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)).
-> [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility) shows how to register it from your own
-> module.
+> [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility) shows how to include it in the theme.
+
+### Page Builder and widgets
+
+Publish a representative page before committing to a theme. Check the content on the storefront at mobile and
+desktop widths, including sliders, tabs and custom content types. The test page rendered a Page Builder text row,
+a static block, a page link, a product grid and an FAQ. See
+[Widgets in Luma and Hyvä](/docs/{{version}}/widgets#content-widgets-in-luma-and-hyvä).
 
 ## Checkout options with Hyvä
 
@@ -117,8 +127,8 @@ lists packages, Hyvä is installed. Which theme each scope uses is in `design/th
 vendor/bin/n98-magerun2 db:query "SELECT c.scope, c.scope_id, t.theme_path FROM core_config_data c JOIN theme t ON t.theme_id = c.value WHERE c.path = 'design/theme/theme_id'"
 ```
 
-A `theme_path` that starts with `Hyva/`, or a theme whose `<parent>` chain in `theme.xml` leads to `Hyva/default`, is
-a Hyvä theme. To switch a store view to the other stack, apply a theme of that stack to it, as described in
+A Hyvä theme has a `theme_path` starting with `Hyva/` or a `<parent>` chain leading to `Hyva/default` or
+`Hyva/default-csp`. To switch a store view to the other stack, apply a theme of that stack to it, as described in
 [Theme development](/docs/{{version}}/theme-development#content-register-apply-and-deploy-the-theme).
 
 ## Before you decide

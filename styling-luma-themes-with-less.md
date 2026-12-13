@@ -122,6 +122,62 @@ A stylesheet that should stay out of the two bundles, for example for one page t
 `<css src="css/custom.css"/>` in `<head>`, usually in `Magento_Theme/layout/default_head_blocks.xml`. See
 [Layout XML](/docs/{{version}}/layout_xml#content-head).
 
+## Fonts, icons and images
+
+Put `regular.woff2` and `regular.woff` in your theme's `web/fonts/store/`. Pass the path without the extension to
+`.lib-font-face()`. This example in `web/css/source/_extend.less` styles the
+[notice from the JavaScript example](/docs/{{version}}/javascript-in-luma-themes#content-data-mage-init).
+
+```less
+& when (@media-common = true) {
+    .lib-font-face(
+        @family-name: 'Store Sans',
+        @font-path: '@{baseDir}fonts/store/regular',
+        @font-weight: 400,
+        @font-display: swap
+    );
+
+    .vendor-notice {
+        font-family: 'Store Sans', sans-serif;
+        .lib-icon-font(@icon-info);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1rem;
+        margin-bottom: 2rem;
+        background: @color-gray95;
+
+        p {
+            margin: 0;
+            flex: 1;
+        }
+    }
+}
+```
+
+`.lib-icon-font(@icon-info)` puts the information icon from Luma's icon font before the text. Keep the text so
+the message still makes sense if the font fails to load. Find the icon names in
+`lib/web/css/source/lib/variables/_icons.less`.
+
+`@{baseDir}` expands to `../` in the compiled stylesheet. Use it for images too. For a file in
+`web/images/notice.svg`, write `background-image: url('@{baseDir}images/notice.svg');`.
+
+## Email and print styles
+
+Blank has separate entry files in `web/css/` for transactional emails. The default header template in
+`Magento_Email/view/frontend/email/header.html` loads both.
+
+- `{{inlinecss file="css/email-inline.css"}}` takes the rules compiled from `email-inline.less` and applies
+  them as `style` attributes to the elements in the email.
+- `{{css file="css/email.css"}}` puts the rules from `email.less` in a `<style>` block. Use it for media queries
+  and other rules that have to stay in a stylesheet.
+
+Add your email rules in `web/css/source/_email-extend.less`. Ordinary rules go into `email-inline.css`.
+Use the `.media-width()` and `.email-non-inline()` mixins for `email.css`. Check the HTML of a sent email.
+
+For printed storefront pages, Blank loads `css/print.css` with `media="print"`. It is compiled from
+`web/css/print.less`. Use the browser's print preview to check it.
+
 ## Styles in a module
 
 A module ships its Luma styles in `view/frontend/web/css/source/_module.less`, and styles for its widgets in
@@ -157,10 +213,28 @@ cache** checked). The stylesheet URL doesn't change, and the nginx configuration
 for a year. If a compilation error occurs, the stylesheet request returns the LESS error message instead of CSS,
 and `var/log/system.log` logs it.
 
+### Critical CSS, merging and minification
+
+With critical CSS enabled, Mage-OS inlines the theme's `web/css/critical.css` in the page head and defers the
+other stylesheets. Luma ships a file you can override. Supply the rules needed for the first screen yourself.
+Compiling LESS doesn't generate this file.
+
+```bash
+bin/magento config:set dev/css/use_css_critical_path 1
+bin/magento cache:flush
+```
+
+In the page source, look for a `<style>` tag with `data-type="criticalCss"`. Reload with a slow connection and
+check for shifts as the remaining styles load. `dev/css/merge_css_files` combines eligible stylesheets and
+`dev/css/minify_files` reduces their size. After changing production settings,
+[redeploy the static files](/docs/{{version}}/performance-best-practices#content-optimize-storefront-assets)
+and measure the page again.
+
 ## The Grunt workflow
 
 For day-to-day work, Grunt compiles faster and recompiles when you save a file. Mage-OS ships the setup as
-sample files in the project root.
+sample files in the project root. `package.json.sample` has no `engines` field. The commands below worked with
+Node.js 22 on Mage-OS 4.1.0. If your project already has any of these files, merge the samples into them.
 
 1. Copy the samples and install the Node.js packages:
 
@@ -205,7 +279,11 @@ sample files in the project root.
 | `grunt watch` | Watches the published LESS files and recompiles the changed theme. |
 | `grunt clean:<theme>` | Deletes the theme's files in `pub/static` and `var/view_preprocessed`. |
 
-`grunt exec` calls `php bin/magento`, so run Grunt where PHP and the Mage-OS database are reachable; in a
+Open the browser's developer tools and enable CSS source maps. Inspect a rule in the **Styles** panel and
+follow its source link to the original LESS file. Grunt writes `styles-m.css.map` and `styles-l.css.map`
+next to the compiled CSS.
+
+`grunt exec` calls `php bin/magento`, so run Grunt where PHP and the Mage-OS database are reachable. In a
 Docker setup that is usually the PHP container. Run `grunt exec:<theme>` again when you add or delete a LESS file:
 `watch` only sees files that were already published.
 

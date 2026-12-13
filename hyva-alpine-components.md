@@ -15,7 +15,9 @@ development store, follow
 [Test against a strict CSP](/docs/{{version}}/hyva-getting-started#content-test-against-a-strict-csp).
 
 The examples belong to a module `Vendor_Module` and use `hyva_*` layout handles, which Hyvä applies only on store
-views with a Hyvä theme. In a Hyvä theme, put the same templates in the theme instead.
+views with a Hyvä theme. In a Hyvä theme, put the same templates in the theme instead. The delivery notice and
+cart summary ran on Mage-OS 4.1.0 with Hyvä 1.5.7 and Alpine.js 3.14.3, both on a child of `Hyva/default` and on
+`Hyva/default-csp` with a strict policy.
 
 ## Write a component
 
@@ -26,19 +28,24 @@ views with a Hyvä theme. In a Hyvä theme, put the same templates in the theme 
 
 declare(strict_types=1);
 
+use Hyva\Theme\Model\ViewModelRegistry;
+use Hyva\Theme\ViewModel\HeroiconsOutline;
 use Hyva\Theme\ViewModel\HyvaCsp;
 use Magento\Framework\Escaper;
 use Magento\Framework\View\Element\Template;
 
 /** @var Template $block */
 /** @var Escaper $escaper */
+/** @var ViewModelRegistry $viewModels */
 /** @var HyvaCsp $hyvaCsp */
+$icons = $viewModels->require(HeroiconsOutline::class);
 ?>
 <div x-data="vendorDeliveryNotice" class="my-4">
     <button type="button" class="btn" @click="toggle" :aria-expanded="ariaExpanded">
+        <?= $icons->renderHtml('truck', 'mr-2', 20, 20, ['aria-hidden' => 'true']) ?>
         <?= $escaper->escapeHtml(__('Delivery information')) ?>
     </button>
-    <div x-show="open" class="mt-2">
+    <div x-cloak x-show="open" class="mt-2">
         <?= $escaper->escapeHtml(__('Orders placed on weekdays before 2 pm ship the same day.')) ?>
     </div>
 </div>
@@ -79,7 +86,9 @@ use Magento\Framework\View\Element\Template;
 ```
 
 The product page then shows a **Delivery information** button. A click shows the text below it and sets
-`aria-expanded` to `true`; a second click hides it again.
+`aria-expanded` to `true`. A second click hides it again. The truck icon is decorative, so the button's name comes
+from the translated text. `x-cloak` keeps the details hidden until Alpine takes over.
+[Test the button with Playwright](/docs/{{version}}/javascript-testing#content-test-an-alpinejs-component-on-hyvä).
 
 What makes this component CSP-compatible:
 
@@ -122,13 +131,52 @@ script static and is the only way to hand values to methods in the CSP build.
   `escapeJs()` there: it encodes for JavaScript strings, which is the wrong context.
 - Read the value on the component's root element with `this.$root.dataset.<name>`, or on the element whose directive
   called the method with `this.$el.dataset.<name>`. `data-item-id` becomes `dataset.itemId`.
-- Pass arrays and objects as JSON, escaped the same way, and parse them once in `init()`:
-  `this.items = JSON.parse(this.$root.dataset.items);`.
+- For an array or object, encode the whole value as JSON before escaping it for the HTML attribute.
 - Render translated phrases with `__()` into an attribute as well. `hyva.str()` replaces `%1`, `%2` and so on in
   JavaScript, like `__()` does in PHP.
 
 The cart summary in [Read customer section data](#content-read-customer-section-data) passes a translated phrase
 this way, in `data-message`.
+
+### Pass a list as JSON
+
+For example, render a list of delivery methods in `view/frontend/templates/delivery-options.phtml`. Add it to the
+product layout like the notice above. The example uses two fixed labels. In a shop, take the list from a view model
+and keep customer-specific rates out of cached HTML.
+
+```php
+<?php
+
+declare(strict_types=1);
+
+use Hyva\Theme\ViewModel\HyvaCsp;
+use Magento\Framework\Escaper;
+
+/** @var Escaper $escaper */
+/** @var HyvaCsp $hyvaCsp */
+$methods = [(string) __('Home delivery'), (string) __('Click & collect')];
+?>
+<ul x-data="vendorDeliveryOptions"
+    data-methods="<?= $escaper->escapeHtmlAttr(json_encode($methods, JSON_THROW_ON_ERROR)) ?>">
+    <template x-for="method in methods">
+        <li x-text="method"></li>
+    </template>
+</ul>
+<script>
+    window.addEventListener('alpine:init', () => {
+        Alpine.data('vendorDeliveryOptions', () => ({
+            methods: [],
+            init() {
+                this.methods = JSON.parse(this.$root.dataset.methods);
+            }
+        }));
+    }, { once: true });
+</script>
+<?php $hyvaCsp->registerInlineScript() ?>
+```
+
+Alpine calls `init()` once per component instance. The browser decodes the HTML entities when it reads the
+attribute, so the second item displays **Click & collect**. `x-text` treats the label as text.
 
 ## Use view models
 
@@ -185,9 +233,22 @@ declare a section. Hyvä loads it as customer section data, like Luma, but handl
   (`this.$store.privateContent.cart`), with `$store.privateContent.loaded` set to `true` once it has arrived. Use it
   for components that are initialized after the event.
 
-`view/frontend/templates/cart-summary.phtml` shows the current cart subtotal when the cart contains items. Add it with a
-`<block>` in a `hyva_*` layout file as in the first example, for example to the `page.top` container in
-`hyva_default.xml` to show it on every page:
+`view/frontend/layout/hyva_default.xml` adds the summary below the header on Hyvä pages that have the
+`page.top` container.
+
+```xml
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <body>
+        <referenceContainer name="page.top">
+            <block name="vendor.cart.summary" template="Vendor_Module::cart-summary.phtml"/>
+        </referenceContainer>
+    </body>
+</page>
+```
+
+`view/frontend/templates/cart-summary.phtml` shows the subtotal when the cart contains items.
 
 ```php
 <?php
@@ -252,6 +313,22 @@ with `window.addEventListener('private-content-loaded', handler)`; add `{once: t
 should run only for the first load. See
 [Working with sectionData](https://docs.hyva.io/hyva-themes/writing-code/working-with-sectiondata.html) for forcing a
 reload and declaring default section values.
+
+### When a customer goes back
+
+When the browser restores a page from the back/forward cache, it restores the Alpine components too. Their
+`init()` methods don't run again. In Hyvä 1.5.7 the cart drawer listens for `pageshow` with `event.persisted`,
+closes itself and dispatches `reload-customer-section-data`. The cart summary above listens for every
+`private-content-loaded` event so it can update again. If you remove the drawer, check who requests that refresh.
+The Theme Optimization module removes its Luma handler on Hyvä.
+
+Open **Delivery information** on one product, add a different product to the cart in the same tab and go back.
+With the built-in page cache, Chromium restored the open notice and the subtotal updated to include the new item.
+Hyvä can read the latest sections from browser storage without another request.
+
+Log `event.persisted` in a `pageshow` listener to distinguish a restore from a new page load. With the test store's
+[Varnish configuration](/docs/{{version}}/mage-os-module-theme-optimization#content-backforward-cache-and-varnish),
+the response included `Cache-Control: no-store`. Chromium reloaded the page and the notice started closed.
 
 ## Communicate between components
 
@@ -325,6 +402,45 @@ A click on **Size guide** shows the panel; **Close** or the Escape key hides it.
 - Hyvä's own components react to events too. For example, `window.dispatchEvent(new Event('toggle-cart'))` opens the
   mini cart. See [Hyvä JavaScript events](https://docs.hyva.io/hyva-themes/writing-code/hyva-javascript-events.html)
   for the list.
+
+### Share state and scripts
+
+An event reaches the components listening at that moment. For a setting that a later component must be able to
+read, register an [Alpine store](https://alpinejs.dev/globals/alpine-store) once in the same `alpine:init`
+listener as the components.
+
+```javascript
+Alpine.store('vendorGuide', { open: false });
+```
+
+In the size guide example, the button can set `this.$store.vendorGuide.open = true` in `openGuide()`. Bind the
+panel with `x-show="$store.vendorGuide.open"` and set the same property to `false` in `hide()`. This replaces
+the event listener and the panel's own `open` property. Keep Hyvä's `privateContent` store read-only. Section
+reloads replace its values.
+
+If several blocks need the same script, move its `<script>` and `registerInlineScript()` call to one template,
+such as `Vendor_Module::js/guide.phtml`. Add this argument under each block's `<arguments>` in the Hyvä layout.
+
+```xml
+<argument name="hyva_js_template_dependencies" xsi:type="array">
+    <item name="Vendor_Module::js/guide.phtml" xsi:type="boolean">true</item>
+</argument>
+```
+
+Hyvä [renders the script once](https://docs.hyva.io/hyva-themes/writing-code/rendering-javascript-once.html)
+when a block that requests it renders. Keep instance data on the individual elements.
+
+### Dialogs, validation and external scripts
+
+- For a modal dialog with focus handling, include `<update handle="hyva_modal"/>` in the page layout and use
+  `hyva.modal()` in the component. The size guide above is an inline panel.
+- For [form validation](https://docs.hyva.io/hyva-themes/writing-code/form-validation/javascript-form-validation.html),
+  include `<update handle="hyva_form_validation"/>`. See the CSP theme's
+  `Magento_Customer/templates/form/register.phtml` for a form that uses `hyva.formValidation`.
+- [Load an external script](https://docs.hyva.io/hyva-themes/writing-code/patterns/loading-external-javascript.html)
+  when the customer opens the feature that needs it. Reuse the same loading promise on repeated clicks and
+  initialize the feature after it resolves. For scripts needed on any interaction, Hyvä also dispatches
+  `init-external-scripts`. Check the external host against the store's [CSP](/docs/{{version}}/content-security-policy).
 
 ## Call the server
 

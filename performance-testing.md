@@ -226,21 +226,51 @@ URLs: the script above requests the same three pages again and again.
 
 ## Measure the storefront in the browser
 
-Server timings don't show what the browser does with the page. Lighthouse loads a page in Chrome and measures the Web
-Vitals that it can measure without users:
+Server timings don't show when the customer sees the main content or whether it moves during loading. Run
+Lighthouse in Chrome on a representative page. The default profile simulates a mobile phone on a slow network.
+Add `--preset=desktop` for a separate desktop run.
 
 ```bash
-npx lighthouse https://app.shop.test/category-1.html --only-categories=performance \
-    --chrome-flags="--headless=new" --output=json --output-path=./category.json
+for run in 1 2 3; do
+    npx lighthouse@12.8.2 https://app.shop.test/category-1.html --only-categories=performance \
+        --chrome-flags="--headless=new" --output=json --output-path="./luma-$run.json"
+done
 ```
 
-Without `--preset=desktop`, Lighthouse simulates a mobile phone with a slow network. Lighthouse 12.8 gave a Luma
-category page of the test store, in developer mode, a performance score of 91 with a Largest Contentful Paint of 3.4
-seconds and a Cumulative Layout Shift of 0.012; on the desktop preset, the home page scored 100. Measure in production
-mode with minified files, see
-[Optimize storefront assets](/docs/{{version}}/performance-best-practices#content-optimize-storefront-assets), and
-compare the same pages before and after a change. Field data of real visitors, such as the Chrome UX Report, is
-more reliable than single Lighthouse runs.
+### Compare Luma and Hyvä
+
+Deploy both themes and
+[switch the same store view](/docs/{{version}}/theme-development#content-register-apply-and-deploy-the-theme).
+After each switch, clear the page cache, open the category to warm it and check the theme in the stylesheet URL.
+Check the product count, images and filters as well. A missing widget can make a page faster for the wrong reason.
+Repeat the loop with `hyva-$run.json` as the output name. Keep the browser, device profile and cache settings fixed.
+
+Read the median of each metric across the three reports. The following command prints the Largest Contentful Paint
+(LCP) in milliseconds, Cumulative Layout Shift (CLS) and total transfer size in bytes for Luma. Repeat with
+`hyva-*.json`.
+
+```bash
+jq -s 'def median: sort | .[length / 2 | floor];
+    {lcp_ms: (map(.audits["largest-contentful-paint"].numericValue) | median),
+     cls: (map(.audits["cumulative-layout-shift"].numericValue) | median),
+     bytes: (map(.audits["total-byte-weight"].numericValue) | median)}' luma-*.json
+```
+
+These are mobile results for one generated category on Mage-OS 4.1.0 in production mode with compiled DI,
+deployed static files and a warm Varnish cache. Both themes showed 12 products with placeholder images. The store
+had JavaScript merging, bundling and built-in minification off.
+
+| Median of three runs | Magento/luma | Hyva/default 1.5.7 |
+|---|---:|---:|
+| LCP | 3.86 s | 1.58 s |
+| CLS | 0.012 | 0 |
+| Transferred | 860 KiB | 125 KiB |
+
+Use the numbers to investigate this page. In the Lighthouse resource summary, Luma requested 198 external scripts
+and Hyvä requested one. Hyvä puts much of its JavaScript in the HTML, so compare the document size as well as the
+script requests. Repeat with your own images, extensions and
+[production asset settings](/docs/{{version}}/performance-best-practices#content-optimize-storefront-assets).
+Use field data from real visits to assess Interaction to Next Paint. A page load alone has no user interactions.
 
 ## Profile requests with the built-in profiler
 

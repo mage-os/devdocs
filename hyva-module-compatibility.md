@@ -27,8 +27,8 @@ The storefront part of a module is Luma-only when it depends on something that H
 On a Hyvä page this shows up as JavaScript errors in the browser console, such as `require is not defined`, and as
 missing or unstyled output. Modules without storefront output, such as admin pages, cron jobs or APIs, need no changes.
 
-To find the Luma-only files of an installed module before you open a page, search its frontend directory. Every file
-the command prints needs a Hyvä replacement:
+To find potential dependencies in an installed module, search its frontend directory. Check which of the matching
+files the Hyvä layout actually uses. The module may already provide an alternative.
 
 ```bash
 grep -rlE "data-mage-init|x-magento-init|requirejs-config|uiComponent" vendor/<vendor>/<module>/view/frontend
@@ -36,8 +36,9 @@ grep -rlE "data-mage-init|x-magento-init|requirejs-config|uiComponent" vendor/<v
 
 ## Add Hyvä support to your own module
 
-If you maintain the module, ship Hyvä support in the module itself. One installation can then serve Luma and Hyvä
-store views side by side. Mage-OS 4's `MageOS_RMA` (`vendor/mage-os/module-rma`) is a complete example.
+If you maintain the module, you can ship Hyvä support in the module itself. One installation can then serve Luma
+and Hyvä store views side by side. For an example, see the layouts in `vendor/mage-os/module-rma` and the
+[limits of its guest return form under strict CSP](/docs/{{version}}/mage-os-module-rma#content-luma-and-hyvä-support).
 
 1. Keep the Luma layout files and templates as they are.
 2. For every layout handle that needs changes on Hyvä, add a layout file with the `hyva_` prefix, for example
@@ -61,15 +62,22 @@ store views side by side. Mage-OS 4's `MageOS_RMA` (`vendor/mage-os/module-rma`)
 ```
 
 PHP code that must know whether the current store view uses Hyvä can inject `Hyva\Theme\Service\CurrentTheme` and
-call `isHyva()`. That adds a dependency on the `Hyva_Theme` module, so prefer `hyva_*` layout handles where they are
-enough.
+call `isHyva()`. A store can have Hyvä installed while the current request uses Luma. Checking for the PHP class
+alone doesn't tell you which template to render.
+
+If the base package must install without Hyvä, keep its PHP classes and DI configuration independent of
+`Hyva_Theme`. A Composer `suggest` entry can tell users about the optional integration. It doesn't install the
+package or make a missing constructor dependency safe. Put PHP classes that inject `CurrentTheme` and the plugins
+that use them in a [separate package](#content-write-a-compatibility-module-for-another-module) that requires
+`hyva-themes/magento2-theme-module`. A Hyvä-only template selected by a `hyva_*` handle can stay in the base module.
 
 ## Add your templates to the Tailwind build
 
 A Hyvä theme's stylesheet only contains the Tailwind classes found in the files that the build scans. The build
 (`npm run build` or `npm run watch` in the theme's `web/tailwind` directory) runs `hyva-sources`, which reads the
 module list in `app/etc/hyva-themes.json` and writes the matching `@source` and `@import` rules to
-`web/tailwind/generated/hyva-source.css`.
+`web/tailwind/generated/hyva-source.css`. The paths and settings below were checked with Hyvä 1.5.7,
+`@hyva-themes/hyva-modules` 1.6.0 and Tailwind CSS 4.3.5.
 
 `app/etc/hyva-themes.json` is generated; don't edit it. `bin/magento setup:install` and `setup:upgrade` regenerate
 it, and `bin/magento hyva:config:generate` does so on demand (`--dump` prints it instead of writing it). It looks like
@@ -150,20 +158,34 @@ are relative to the file, so `view/frontend/tailwind/module.css` of a module loo
 Add `@import "./<file>.css";` lines below the `@source` rules for CSS files of the module; Tailwind 4 needs explicit
 relative paths there.
 
-After you add or change the registration, run `bin/magento setup:upgrade`, or `bin/magento cache:clean` followed by
-`bin/magento hyva:config:generate`, and rebuild the theme's CSS with `npm run build`. `hyva:config:generate` reads the
-cached configuration, so without `cache:clean` it can miss a new observer or keep a removed one. The same applies after
-`module:enable` and `module:disable`: they update `hyva-themes.json` before they clean the caches, so a module you
-just enabled can be missing from it until you run the two commands.
+On Hyvä 1.5.7, `module:disable Vendor_Module` left the test module in the generated list, and after regenerating
+the list, `module:enable Vendor_Module` left it out. Compare `app/etc/hyva-themes.json` with the output of
+`bin/magento hyva:config:generate --dump`. If the list is stale, clean the configuration cache before generating
+the file again. The generator reads the registered observers from the cached configuration.
 
-A theme can add a module that doesn't register itself with an `include` entry in `web/tailwind/hyva.config.json`, as
-[Getting started with Hyvä](/docs/{{version}}/hyva-getting-started#content-create-a-child-theme) does for the parent
-theme. It can leave a registered module out of its build with an `exclude` entry; add `"keepSource": true` to still
-scan its templates but skip its CSS:
+```bash
+bin/magento cache:clean
+bin/magento hyva:config:generate
+npm --prefix app/design/frontend/Vendor/theme/web/tailwind run build
+```
+
+Look in `web/tailwind/generated/hyva-source.css` for an `@import` of the module's `module.css` or an `@source`
+for its directory. Then check the compiled `web/css/styles.css` for a class used only in the new template.
+
+For a module that doesn't register itself, add its path to `tailwind.include` in the child theme's
+`web/tailwind/hyva.config.json`. Keep the
+[parent theme](/docs/{{version}}/hyva-getting-started#content-create-a-child-theme)
+and the other keys. For example, a child of `Hyva/default` can include the passkey module. In the same file,
+`exclude` removes a registered module from the build. With `keepSource` the build still scans its directory for
+classes but skips the CSS import.
 
 ```json
 {
     "tailwind": {
+        "include": [
+            { "src": "vendor/hyva-themes/magento2-default-theme" },
+            { "src": "vendor/mage-os/module-passkey-auth" }
+        ],
         "exclude": [
             { "src": "app/code/Vendor/Module", "keepSource": true }
         ]
@@ -180,8 +202,30 @@ compatibility module is `Vendor_ModuleHyva`. If converting the module isn't wort
 with a Luma theme through Hyvä's theme fallback, as described at the end of
 [Checkout options with Hyvä](/docs/{{version}}/choosing-a-frontend-stack#content-checkout-options-with-hyvä).
 
-Require `hyva-themes/magento2-compat-module-fallback` in the compatibility module's `composer.json`, and load the
-module after the original module and after `Hyva_CompatModuleFallback`. `etc/module.xml`:
+Package the compatibility module separately. This `composer.json` assumes that `vendor/module` 1.x is the
+original package. Use the versions you tested and register `Vendor_ModuleHyva` in `registration.php` as in
+[Create and package an extension](/docs/{{version}}/create-and-package-an-extension).
+
+```json
+{
+    "name": "vendor/module-hyva",
+    "description": "Hyvä templates for Vendor_Module",
+    "type": "magento2-module",
+    "license": "proprietary",
+    "require": {
+        "magento/framework": "^103.0",
+        "vendor/module": "^1.0",
+        "hyva-themes/magento2-theme-module": "^1.5.7",
+        "hyva-themes/magento2-compat-module-fallback": "^1.1.4"
+    },
+    "autoload": {
+        "files": ["registration.php"],
+        "psr-4": { "Vendor\\ModuleHyva\\": "" }
+    }
+}
+```
+
+Load the module after the original module and after `Hyva_CompatModuleFallback` in `etc/module.xml`.
 
 ```xml
 <?xml version="1.0"?>
@@ -260,11 +304,11 @@ and
   theme; see [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started).
 - Many extension vendors ship Hyvä support in the extension itself or as a separate package with `hyva` in its name.
   Check the vendor's documentation before you write your own.
-- Some of Mage-OS 4's own modules, such as `MageOS_RMA` and `MageOS_PasskeyAuth`, ship `hyva_*` layout files and
-  Hyvä templates in the module itself.
+- See [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack#content-extension-compatibility)
+  for the storefront checks on bundled modules, including guest returns under strict CSP.
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, `MageOS_PasskeyAuth` doesn't register itself for the Tailwind build
 > ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)), so its Tailwind classes reach
-> the theme's CSS only if the theme uses them elsewhere. Until it does, register it from a module of your own with a
-> `hyva_config_generate_before` observer like the one above that adds `vendor/mage-os/module-passkey-auth`.
+> the theme's CSS only if the build finds them elsewhere. Include the module in
+> [the theme's build configuration](#content-add-your-templates-to-the-tailwind-build).

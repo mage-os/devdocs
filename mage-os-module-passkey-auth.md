@@ -287,8 +287,11 @@ provider pool and the sign-in flow it plugs into.
 - **Admin:** the Passkey provider was tested on the M137 Admin theme with the same virtual authenticator, see the next
   section.
 - **Hyvä:** the module ships `hyva_` layout files and Alpine.js templates and scripts under
-  `view/frontend/templates/hyva/` and `view/frontend/web/js/hyva/`, so no compatibility module is needed. **Not
-  tested**: there was no Hyvä theme on the test store. A real device (phone, security key) was not tested either.
+  `view/frontend/templates/hyva/` and `view/frontend/web/js/hyva/`. On Mage-OS 4.1.0 with Hyvä 1.5.7, the
+  **Sign in with Passkey** button loaded on a child of `Hyva/default` and on `Hyva/default-csp` with strict CSP.
+  The check covered rendering and script initialization only. See
+  [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build)
+  for the Tailwind configuration. A real device (phone, security key) was not tested.
 
 ### Setting up the Admin provider
 

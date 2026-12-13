@@ -241,6 +241,22 @@ Mage-OS creates a resized image the first time a page requests it in the new siz
 of time, for example after a deployment, run `bin/magento catalog:images:resize`. The
 [view.xml reference](/docs/{{version}}/view_xml) describes every element.
 
+## Other files a theme can change
+
+These paths are relative to `app/design/frontend/Vendor/theme/`.
+
+| File in the theme | Effect |
+|---|---|
+| `Magento_Sales/email/order_new.html` | Replaces the file for a registered customer's order confirmation. Guest orders use `order_new_guest.html`. |
+| `i18n/de_DE.csv` | Translates phrases for the German locale, including phrases from modules and parent themes. |
+| `requirejs-config.js` | Adds a mapping or mixin to the merged RequireJS configuration on Luma. |
+| `Magento_Catalog/web/js/catalog-add-to-cart.js` | Replaces the whole `Magento_Catalog/js/catalog-add-to-cart` script on Luma. |
+
+For a small change to a JavaScript method, use a [mixin](/docs/{{version}}/javascript-in-luma-themes) so you still
+get updates to the original script. See
+[Email templates](/docs/{{version}}/email-templates#content-override-a-core-template-in-a-theme)
+and [Internationalization (i18n)](/docs/{{version}}/i18n#content-which-translation-wins) for the override rules.
+
 ## Styles and JavaScript
 
 Styling and JavaScript depend on the stack:
@@ -278,6 +294,21 @@ Styling and JavaScript depend on the stack:
    bin/magento config:set design/theme/theme_id <theme-id>
    ```
 
+   To change just one website or store view, use its code from `bin/magento store:website:list` or
+   `bin/magento store:list`. Here the website is `base` and the store view is `default`. Run only the pair for the
+   scope you want.
+
+   ```bash
+   bin/magento config:set --scope=websites --scope-code=base design/theme/theme_id <theme-id>
+   bin/magento config:show --scope=websites --scope-code=base design/theme/theme_id
+
+   bin/magento config:set --scope=stores --scope-code=default design/theme/theme_id <theme-id>
+   bin/magento config:show --scope=stores --scope-code=default design/theme/theme_id
+   ```
+
+   The second command should print the ID you set. An explicit store view value still wins after you change the
+   website. Check the store view's **Applied Theme** setting if it still shows the old theme.
+
 3. Clear the caches. Until you do, the full page cache keeps serving pages with the old theme:
 
    ```bash
@@ -308,3 +339,39 @@ bin/magento setup:static-content:deploy -f --area frontend --theme Vendor/theme 
 
 Pass the locales of all your store views as arguments. `--area` and `--theme` limit the deployment to your theme
 and its parent themes; add `--no-parent` to skip the parents when no store view uses them.
+
+## Retire a storefront theme
+
+Switch every scope that uses the theme to a replacement first. Check for child themes, scheduled design changes
+and widget instances tied to the old theme. A theme ID belongs to one database, so check the assignments on each
+installation. This query lists explicit assignments, including website values hidden by store view overrides.
+
+```sql
+SELECT c.scope, c.scope_id, c.value AS theme_id, t.theme_path
+FROM core_config_data AS c
+LEFT JOIN theme AS t ON t.theme_id = c.value
+WHERE c.path = 'design/theme/theme_id';
+```
+
+For a Composer theme, check which packages require it. Run the commands on a development copy with a backup.
+Composer takes the package name. The theme command takes the full theme path, including the area.
+
+```bash
+composer depends vendor/theme-frontend-theme
+bin/magento theme:uninstall frontend/Vendor/theme
+```
+
+On success, `theme:uninstall` deletes the `theme` row and runs Composer to remove the package. Check both the
+database and the Composer files. On Mage-OS 4.1.0, the command stopped at the dependency check even when
+`mage-os/project-community-edition` was the only package that required the theme. The
+[dependency checker](https://github.com/mage-os/mageos-magento2/blob/4.1.0/lib/internal/Magento/Framework/Composer/DependencyChecker.php#L87)
+ignores project names containing `magento/project-` and counts the Mage-OS project as a dependent.
+
+If only the root project requires the theme and you've removed all assignments and child themes, you can remove
+the package with `composer remove vendor/theme-frontend-theme` and run `bin/magento setup:upgrade`. This leaves a
+virtual theme row (`type = 1`) in the database. Review and deploy the changes to `composer.json` and `composer.lock`.
+
+For a theme kept directly in `app/design`, the command reports that it isn't an installed Composer package.
+After switching away from it, remove its directory from the project and run `bin/magento setup:upgrade`.
+Registration marks the missing physical theme as virtual in the `theme` table. It leaves the ID and any
+configuration that references it in place. Flush the caches and verify the replacement theme on each store view.

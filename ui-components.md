@@ -175,46 +175,62 @@ The `text` binding escapes its value. `html` inserts raw HTML, so never use it w
 
 ## imports, exports, links and listens
 
-Components exchange data through the registry. You declare the connections in `defaults` (or in `config` in
-`jsLayout`), using `<component name>:<property>`. In this component, `view/frontend/web/js/view/sidebar-toggle.js`,
-`vendorCart`, `vendorSidebar` and `vendorSearch` stand for other components on the same page:
+Components exchange data through the registry. A link names a component and one of its properties, separated by a
+colon. Declare the links in the component's `defaults` or in its `jsLayout` configuration.
+
+Try this in the browser console on a loaded Luma page. `uiLayout` creates two components in memory. The summary
+reads the item count from the cart, tells the cart when to show the summary and shares an editable note with it.
+Neither component needs a template for this test.
 
 ```javascript
-define([
-    'uiComponent'
-], function (Component) {
-    'use strict';
-
-    return Component.extend({
-        defaults: {
-            cartCount: 0,
-            isOpen: false,
-            query: '',
-            tracks: {
-                cartCount: true,
-                isOpen: true,
-                query: true
-            },
-            imports: {
-                cartCount: 'vendorCart:count'
-            },
-            exports: {
-                isOpen: 'vendorSidebar:visible'
-            },
-            links: {
-                query: 'vendorSearch:query'
-            },
-            listens: {
-                cartCount: 'onCartCountChange'
-            }
+require(['uiLayout', 'uiRegistry'], function (layout, registry) {
+    layout([
+        {
+            name: 'vendorCart',
+            component: 'uiElement',
+            count: 0,
+            showSummary: false,
+            note: '',
+            tracks: {count: true, showSummary: true, note: true}
         },
-
-        onCartCountChange: function (count) {
-            this.isOpen = count > 0;
+        {
+            name: 'vendorSummary',
+            component: 'uiElement',
+            count: 0,
+            visible: false,
+            note: '',
+            tracks: {count: true, visible: true, note: true},
+            imports: {count: 'vendorCart:count'},
+            exports: {visible: 'vendorCart:showSummary'},
+            links: {note: 'vendorCart:note'},
+            listens: {count: 'updateVisibility'},
+            updateVisibility: function (count) {
+                this.visible = count > 0;
+            }
         }
+    ]);
+
+    registry.get(['vendorCart', 'vendorSummary'], function (cart, summary) {
+        cart.count = 2;
+        summary.note = 'Gift';
+        console.log(summary.count, cart.showSummary, cart.note);
+        cart.count = 0;
+        cart.note = 'Card';
+        console.log(summary.count, cart.showSummary, summary.note);
     });
 });
 ```
+
+`registry.get` waits for both components. The first change to `cart.count` reaches `summary.count` through
+`imports`. The listener changes `visible`, which `exports` writes back to `cart.showSummary`. The two writes to
+`note` travel in opposite directions through `links`. The console prints both results.
+
+```text
+2 true Gift
+0 false Card
+```
+
+Reload the page before running the example again. The registry keeps the components by name until you leave the page.
 
 | Option | Effect |
 |--------|--------|
