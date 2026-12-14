@@ -1,5 +1,5 @@
 ---
-description: The features of Mage-OS 4.1, from the Magento Open Source 2.4.9 base to the modules Mage-OS adds, such as returns, passkeys and SEO, and the module behind each.
+description: The features of Mage-OS 4.2, from the Magento Open Source 2.4.9 base to the modules Mage-OS adds, such as returns, passkeys and SEO, and the module behind each.
 keywords: Mage-OS features, Magento Open Source, Page Builder, OpenSearch, Multi-Source Inventory, GraphQL, REST, RMA, passkeys, admin activity log
 ---
 
@@ -7,7 +7,7 @@ keywords: Mage-OS features, Magento Open Source, Page Builder, OpenSearch, Multi
 
 [TOC]
 
-Mage-OS 4.1 is built on Magento Open Source 2.4.9 and adds modules and tools from the Mage-OS community. This page
+Mage-OS 4.2 is built on Magento Open Source 2.4.9 and adds modules and tools from the Mage-OS community. This page
 lists both, with the module behind each feature, so you can find its code and configuration. Mage-OS leaves out the
 upstream modules that depend on Adobe services: Adobe IMS, Adobe Stock, Advanced Reporting (`Magento_Analytics`) and
 `Magento_Marketplace`. Adobe Commerce-only features, such as B2B, content staging, reward points, gift cards and
@@ -94,7 +94,7 @@ See [REST APIs](/docs/{{version}}/rest-apis), [GraphQL APIs](/docs/{{version}}/g
 
 ## What Mage-OS adds
 
-All of the following ship with Mage-OS 4.0. Features marked "off by default" are installed but stay inactive until you
+All of the following ship with Mage-OS 4.2. Features marked "off by default" are installed but stay inactive until you
 enable them in the configuration. The module links to the page with its settings, and the **Added in** column links to
 the release post that describes the feature. Each Mage-OS module has its own page under
 [Mage-OS modules](/docs/{{version}}/mage-os-modules), the bundled third-party modules are on
@@ -129,6 +129,7 @@ the release post that describes the feature. Each Mage-OS module has its own pag
 | Hints next to configuration fields whose value is overridden at website or store view scope | [`AvS_ScopeHint`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-avsscopehint) | [4.0][r40] |
 | Your own logo for the Admin and login screen | [`Element119_CustomAdminLogo`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-element119customadminlogo) | [3.0][r30] |
 | PCI DSS 4.0 defaults for admin passwords, sessions and inactive accounts | [`Aligent_Pci4Compatibility`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-aligentpci4compatibility) | [2.0][r20] |
+| Currency rates from the European Central Bank: **Stores > Configuration > General > Currency Setup > Scheduled Import Settings > Service**, no API key needed | `Magento_Directory` | [4.2][r42] |
 
 ### Developer and operations tools
 
@@ -138,6 +139,8 @@ the release post that describes the feature. Each Mage-OS module has its own pag
 | n98-magerun2, run as `vendor/bin/n98-magerun2` | [`n98/magerun2-dist`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-n98magerun2-dist) | [3.0][r30] |
 | Ignition error pages in developer mode | [`Swissup_Ignition`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-swissupignition) | [3.0][r30] |
 | Compiled interceptors, which make plugins faster. After you add, change or remove a plugin, `cache:flush` alone isn't enough; see [Plugins](/docs/{{version}}/plugins). | [`Creatuity_Interception`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-creatuityinterception) | [1.1][r11] |
+| Sessions in Valkey with `--session-save=valkey` and the `--session-save-valkey-*` options | `mage-os/framework` | [4.2][r42] |
+| **Local Domain** for the SMTP `EHLO` greeting (`system/smtp/local_domain`), see [Email templates](/docs/{{version}}/email-templates#content-mail-transport) | `Magento_Email` | [4.2][r42] |
 | Extended Varnish support and configuration | [`Elgentos_VarnishExtended`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-elgentosvarnishextended) | [3.0][r30] |
 
 To see every module installed in your store and whether it's enabled, run `bin/magento module:status`.
@@ -146,3 +149,4 @@ To see every module installed in your store and whether it's enabled, run `bin/m
 [r20]: https://mage-os.org/releases/2025-10-16-mage-os-2-0-innovation-takes-flight/
 [r30]: https://mage-os.org/releases/2026-05-18-mage-os-3-0-0-release/
 [r40]: https://mage-os.org/releases/2026-10-30-mage-os-4-0-0-release/
+[r42]: https://github.com/mage-os/mageos-magento2/releases/tag/4.2.0

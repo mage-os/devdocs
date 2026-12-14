@@ -1,5 +1,5 @@
 ---
-description: MageOS_Seo adds JSON-LD, Open Graph tags, robots meta, hreflang and an XML sitemap generator to Mage-OS 4.1.0. Settings, commands, tables and extension points.
+description: MageOS_Seo adds JSON-LD, Open Graph tags, robots meta, hreflang and an XML sitemap generator to Mage-OS 4.2.0. Settings, commands, tables and extension points.
 keywords: Mage-OS, MageOS_Seo, SEO, JSON-LD, structured data, robots meta, hreflang, sitemap, canonical, Open Graph, seo:rebuild
 ---
 
@@ -7,7 +7,7 @@ keywords: Mage-OS, MageOS_Seo, SEO, JSON-LD, structured data, robots meta, hrefl
 
 [TOC]
 
-`MageOS_Seo` (package `mage-os/module-seo`, version 2.2.1 in Mage-OS 4.0.0 and 4.1.0) writes the SEO data of a
+`MageOS_Seo` (package `mage-os/module-seo`, version 2.2.1 in Mage-OS 4.0.0 to 4.2.0) writes the SEO data of a
 storefront page: JSON-LD structured data, Open Graph and X (Twitter) card tags, robots meta, canonical links for CMS
 pages, hreflang links, and the XML sitemaps. It also owns the rebuild queue and the Organization record that
 [MageOS_Aeo](/docs/{{version}}/mage-os-module-aeo) and [MageOS_Faq](/docs/{{version}}/mage-os-module-faq) build on. The
@@ -417,7 +417,7 @@ and per-category overrides first (`mysqldump` of the four tables) if you want to
 
 - **Organization nodes are missing, not empty.** ([module-seo#64](https://github.com/mage-os/module-seo/issues/64)) The
   module's README says the Organization node renders with empty values until you fill in the Organization. On Mage-OS
-  4.0.0 and 4.1.0 the node and the WebSite node are not output at all until one Organization is saved.
+  4.0.0 to 4.2.0 the node and the WebSite node are not output at all until one Organization is saved.
 - **`config:show` doesn't list the module's defaults.** `bin/magento config:show
   mageos_seo_general/robots_meta/search_default` prints nothing while the value is only in `config.xml`. Read defaults
   from the Admin or from `config.xml`.

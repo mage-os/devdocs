@@ -133,7 +133,7 @@ value is saved in the Admin or with `config:set`.
 After you add or remove `backend_model`, run `bin/magento cache:flush`.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, one `bin/magento cache:clean config` keeps the old `backend_model`: it rebuilds the
+> In Mage-OS 4.0.0 to 4.2.0, one `bin/magento cache:clean config` keeps the old `backend_model`: it rebuilds the
 > configuration from the cached `config.xml` declarations before it cleans them, and saves that result
 > ([mageos-magento2#519](https://github.com/mage-os/mageos-magento2/issues/519)). Run `cache:flush`, or
 > `cache:clean config` twice. `setup:upgrade` isn't affected.
@@ -167,7 +167,7 @@ specific one. Use `<websites>` and `<stores>` only for values that must differ p
 module is installed; most modules only need `<default>`.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with test modules that set the same kinds of
-values. Mage-OS 4.1.0 doesn't change the code that reads `config.xml`.
+values. Mage-OS 4.1.0 and 4.2.0 don't change the code that reads `config.xml`.
 
 ## Related pages
 

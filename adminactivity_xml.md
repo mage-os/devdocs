@@ -18,7 +18,7 @@ that the XML alone doesn't provide:
 lists every element and what a second file can and can't change.
 
 Everything on this page was run on Mage-OS 4.0.0 with MageOS_AdminActivityLog 2.0.4, the version that Mage-OS 4.1.0
-also ships.
+and 4.2.0 also ship.
 
 ## Location and merging
 
@@ -130,7 +130,7 @@ Even the Admin sign-in page returned 500 once the `config` cache was cleaned. Re
 again brought it back.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a second `adminactivity.xml` can only add new `<module>` entries and replace the `label`
+> In Mage-OS 4.0.0 to 4.2.0, a second `adminactivity.xml` can only add new `<module>` entries and replace the `label`
 > and `config` of existing ones; any other addition makes every Admin page return HTTP 500
 > ([module-admin-activity-log#43](https://github.com/mage-os/module-admin-activity-log/issues/43)). Log your own
 > entities with a new `<module>`.

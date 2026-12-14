@@ -228,7 +228,7 @@ Child of `group`. Child elements:
 | `button_url`, `button_label` | Data for a `frontend_model` that renders a button. Mage-OS doesn't draw a button from them; the block reads them with `$element->getOriginalData()`, see [A button](#content-a-button). Core example: the Test Connection button of `Magento_OpenSearch` (`Magento\OpenSearch\Block\Adminhtml\System\Config\TestConnection`). |
 | `more_url`, `demo_url` | Links shown with the field. |
 | `hide_in_single_store_mode` | `1` hides the field in single-store mode. |
-| `source_service` | Allowed by the schema, but nothing in Mage-OS 4.1 reads it: the field gets no options. Use `source_model`. |
+| `source_service` | Allowed by the schema, but nothing in Mage-OS 4.2 reads it: the field gets no options. Use `source_model`. |
 | `attribute` | `<attribute type="<key>">value</attribute>`: data that a `frontend_model` reads with `$element->getOriginalData()['<key>']`. Each `type` once per field. `type="shared"` on a field with `config_path` adds the CSS classes `shared shared-<config path>`, which the PayPal settings use to keep fields of the same path in sync. |
 | `requires` | `<field id="..."/>` and `<group id="..."/>` children, with ids relative to the field's group. While one of them is empty, the Admin disables the field and sets it to `0`. The PayPal solutions use it to keep their Enable field off until the API credentials are filled in. |
 
@@ -315,7 +315,7 @@ and their known bugs. Values can also come from `CONFIG__DEFAULT__<PATH>` enviro
 ## Custom field renderers
 
 A field's `frontend_model` is a block that replaces the default input. Both renderers below were run on Mage-OS 4.0.0
-with the M137 Admin theme; Mage-OS 4.1.0 doesn't change `Magento_Config`.
+with the M137 Admin theme; Mage-OS 4.1.0 and 4.2.0 don't change `Magento_Config`.
 
 ### Dynamic rows
 

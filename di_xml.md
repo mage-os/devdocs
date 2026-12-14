@@ -251,7 +251,7 @@ shows the `sensitive` case.
 
 `bin/magento setup:di:compile` reads the constructor of every class and the merged `di.xml` of every area, and stops at
 mistakes that developer mode only reports when the class is first created. The messages below come from test modules
-on Mage-OS 4.0.0; Mage-OS 4.1.0 doesn't change the compiler.
+on Mage-OS 4.0.0; Mage-OS 4.1.0 and 4.2.0 don't change the compiler.
 
 A virtual type, or a class that doesn't exist, as the type of a constructor parameter:
 

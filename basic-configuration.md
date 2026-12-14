@@ -1,5 +1,5 @@
 ---
-description: How Mage-OS 4.1 reads env.php, config.php, the database and environment variables, which value wins, and which command sets each one.
+description: How Mage-OS 4.2 reads env.php, config.php, the database and environment variables, which value wins, and which command sets each one.
 keywords: Mage-OS, configuration, app/etc/env.php, app/etc/config.php, setup:config:set, config:set, config:show, lock-env, lock-config, app:config:dump, app:config:import, deploy mode, MAGE_MODE, environment variables, CONFIG__, encryption key, Admin path
 ---
 
@@ -10,7 +10,8 @@ keywords: Mage-OS, configuration, app/etc/env.php, app/etc/config.php, setup:con
 Mage-OS reads its configuration from two files in `app/etc`, the database and environment variables. This page shows
 what belongs where, which command writes each setting, and which value wins when the same setting is in several places.
 Everything on this page was run on Mage-OS 4.0.0 with Valkey, RabbitMQ and Varnish. Mage-OS 4.1.0 doesn't change the
-code it describes.
+code it describes. Mage-OS 4.2.0 fixes `--session-save=valkey` and `config:set` with a lock option for a list value,
+as the notes below say.
 
 ## Where the configuration lives
 
@@ -185,12 +186,12 @@ The new path works on the next request; the old one returns 404. The other optio
 `setup:config:set` commands for Valkey, the sessions, RabbitMQ and Varnish, and
 [Cache management](/docs/{{version}}/cache-management#content-cache-storage) explains the cache storage.
 
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `--session-save=valkey` stores sessions in files
-> ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis` with the
-> Valkey host, as in the `session` section above.
+> **Note**
+> Mage-OS 4.0.0 and 4.1.0 store sessions in files when you set `--session-save=valkey`
+> ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). On these releases, use
+> `--session-save=redis` with the Valkey host, as in the `session` section above.
 
-Mage-OS 4.0.0 and 4.1.0 read and write through the `default` database connection only. A `slave_connection` section
+Mage-OS 4.0.0 to 4.2.0 read and write through the `default` database connection only. A `slave_connection` section
 under `db` is ignored, even when its host can't be reached. To scale the database, see
 [Scalability options and recommendations](/docs/{{version}}/scalability-options-and-recommendations).
 
@@ -360,7 +361,7 @@ A value locked at the default scope is read-only for every website and store vie
 value, lock the value for that scope, with `--scope` and `--scope-code`.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the message always names `--lock-env`, also for a value locked with `--lock-config`
+> In Mage-OS 4.0.0 to 4.2.0, the message always names `--lock-env`, also for a value locked with `--lock-config`
 > ([mageos-magento2#498](https://github.com/mage-os/mageos-magento2/issues/498)). And for a website or store view whose
 > value is locked at the default scope, `config:set` without a lock option prints "Value was saved." but saves nothing
 > ([mageos-magento2#497](https://github.com/mage-os/mageos-magento2/issues/497)).
@@ -369,9 +370,10 @@ value, lock the value for that scope, with `--scope` and `--scope-code`.
 > In Mage-OS 4.0.0 and 4.1.0, don't lock `twofactorauth/general/force_providers` with `--lock-env` or
 > `--lock-config` ([mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)). The command writes
 > the providers as an array, and every following `bin/magento` command fails with "explode(): Argument #2 ($string)
-> must be of type string, array given"; the Admin returns HTTP 500. Run `config:set` without a lock option. To
-> repair, remove the entry from the file and flush the cache storage directly, for example with `FLUSHALL` in Valkey,
-> because `bin/magento cache:flush` fails as well.
+> must be of type string, array given"; the Admin returns HTTP 500. Mage-OS 4.2.0 writes the list as a comma-separated
+> string. On older releases, run `config:set` without a lock option. To repair, remove the entry from the file and
+> flush the cache storage directly, for example with `FLUSHALL` in Valkey, because `bin/magento cache:flush` fails as
+> well.
 
 ### Which value wins
 
@@ -470,7 +472,7 @@ as `__`, for example `MAGENTO_DC_INSTALL__DATE`. Mage-OS lowercases the name, so
 letters: `MAGENTO_DC_BACKEND__FRONTNAME` is ignored.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, neither mechanism reaches the database connection
+> In Mage-OS 4.0.0 to 4.2.0, neither mechanism reaches the database connection
 > ([mageos-magento2#450](https://github.com/mage-os/mageos-magento2/issues/450)). `#env(DB_HOST, "db")` stays a literal
 > host name, and every command fails with "getaddrinfo for #env(DB_HOST, "db") failed";
 > `MAGENTO_DC_DB__CONNECTION__DEFAULT__HOST` is ignored. Use `MAGENTO_DC__OVERRIDE` with the whole `db` section.

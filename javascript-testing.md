@@ -44,7 +44,7 @@ the specs use to mock dependencies. `npm install` also downloads, through Puppet
 specs.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `grunt spec` never finishes
+> In Mage-OS 4.0.0 to 4.2.0, `grunt spec` never finishes
 > ([mageos-magento2#444](https://github.com/mage-os/mageos-magento2/issues/444)). The first time it runs,
 > `grunt-contrib-jasmine` downloads the latest Jasmine release. Current releases ship a single `boot.js` instead of the
 > `boot0.js` and `boot1.js` that the Mage-OS spec runner loads, so the run stops after
@@ -90,7 +90,7 @@ bin/magento setup:static-content:deploy -f --area adminhtml --theme Magento/back
 ```
 
 > **Note**
-> In Mage-OS 4.0.0 and 4.1.0, the Admin run reports two failures in the core `validate-admin-password` specs of
+> In Mage-OS 4.0.0 to 4.2.0, the Admin run reports two failures in the core `validate-admin-password` specs of
 > `tests/lib/mage/validation.test.js`. The bundled module `Aligent_Pci4Compatibility` adds an Admin mixin
 > to `mage/validation` that replaces the rule with a fixed minimum of 12 characters, while the specs test the core rule,
 > which reads the minimum from the field. They aren't caused by your code.

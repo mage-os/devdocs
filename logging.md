@@ -103,7 +103,7 @@ in a file of that name in `var/report/`.
 
 ### Keep error reports for a limited time
 
-A report is a separate file. Rotating `var/log/*.log` leaves `var/report/` untouched. Mage-OS 4.1.0 has no
+A report is a separate file. Rotating `var/log/*.log` leaves `var/report/` untouched. Mage-OS 4.2.0 has no
 scheduled cleanup of these report files. Choose a retention period with the people who investigate incidents.
 For example, review the regular files older than 30 full days from the project root.
 

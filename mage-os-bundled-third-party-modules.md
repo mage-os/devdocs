@@ -1,5 +1,5 @@
 ---
-description: The third-party packages in Mage-OS 4.1.0 (interceptors, Varnish, Ignition, Mago and more), with each one's purpose, settings, commands and how to disable it.
+description: The third-party packages in Mage-OS 4.2.0 (interceptors, Varnish, Ignition, Mago and more), with each one's purpose, settings, commands and how to disable it.
 keywords: Mage-OS, bundled modules, Creatuity_Interception, VarnishExtended, Pci4Compatibility, Ignition, Mago, ScopeHint, CustomAdminLogo, magerun2
 ---
 
@@ -7,11 +7,13 @@ keywords: Mage-OS, bundled modules, Creatuity_Interception, VarnishExtended, Pci
 
 [TOC]
 
-Mage-OS 4.1.0 installs eight third-party packages next to its own modules. Seven are Magento modules, and all seven were
+Mage-OS 4.2.0 installs eight third-party packages next to its own modules. Seven are Magento modules, and all seven were
 enabled on a fresh installation (`bin/magento module:status <name>`). The eighth, `n98/magerun2-dist`, is a command line
 tool. Each section tells you what the package does, the settings and commands a developer needs, and how to turn it off.
 Everything below was run on a Mage-OS 4.0.0 developer-mode store with Luma. Mage-OS 4.1.0 ships the same versions,
-except `aligent/magento2-pci-4-compatibility` 1.4.3, which was checked on a store upgraded to 4.1.0. For the modules by
+except `aligent/magento2-pci-4-compatibility` 1.4.3, which was checked on a store upgraded to 4.1.0. Mage-OS 4.2.0
+updates `aligent/magento2-pci-4-compatibility` to 1.4.4, `avstudnitz/scopehint2` to 2.0.2 and
+`mago-assistant/magento2-mago` to 1.2.0; the sections below say what changes. For the modules by
 Mage-OS itself, see [Core features](/docs/{{version}}/core-features).
 
 | Package | Version | Module | Purpose |
@@ -21,7 +23,7 @@ Mage-OS itself, see [Core features](/docs/{{version}}/core-features).
 | `aligent/magento2-pci-4-compatibility` | 1.4.3 (1.4.2 in 4.0.0) | `Aligent_Pci4Compatibility` | PCI DSS 4.0 rules for Admin accounts |
 | `swissup/module-ignition` | 1.3.4 | `Swissup_Ignition` | Error page with stack trace |
 | `mago-assistant/magento2-mago` | 1.1.0 | `MagoAssistant_Mago` | AI assistant in the Admin |
-| `avstudnitz/scopehint2` | 2.0.0 | `AvS_ScopeHint` | Shows values set in narrower scopes |
+| `avstudnitz/scopehint2` | 2.0.2 (2.0.0 before 4.2.0) | `AvS_ScopeHint` | Shows values set in narrower scopes |
 | `element119/module-custom-admin-logo` | 2.0.0 | `Element119_CustomAdminLogo` | Custom Admin logos |
 | `n98/magerun2-dist` | 10.1.0 | none | `vendor/bin/n98-magerun2` |
 
@@ -31,7 +33,7 @@ module here with tables. The others need a `cache:flush` after the change.
 ## Creatuity_Interception
 
 **What it does.** It replaces the generator of interceptor classes, so the plugin calls are written into the interceptor
-code instead of being looked up at run time. It also adds the cache type `compiled_plugins`. Mage-OS 4.1.0 uses it by
+code instead of being looked up at run time. It also adds the cache type `compiled_plugins`. Mage-OS 4.2.0 uses it by
 default. After you add, change or remove a plugin, delete `generated/code/*` and `generated/metadata/*` and flush the
 cache. See [Plugins](/docs/{{version}}/plugins).
 
@@ -190,7 +192,10 @@ export the conversations first if you need them.
 each field. On the test store, with `general/store_information/name` set for the default store view, the field in
 **Stores > Configuration > General** got a badge and the text "1 × Website: base (1 override(s)) Default Store View
 default Scope Hint Test", and the field showed `Path: general/store_information/name`. Fields without an override got no
-badge. It also covers the product and category forms and the product grid.
+badge. It also covers the product and category forms and the product grid. Version 2.0.2, in Mage-OS 4.2.0, also
+detects values locked in `app/etc/config.php` or `app/etc/env.php` and values set by `CONFIG__` environment variables,
+which win over a row for the same scope in `core_config_data`, and shows HTML entities in product names correctly in
+the product grid.
 
 **Settings.** Under **Stores > Configuration > Advanced > Developer > Debug** (developer mode):
 
@@ -254,17 +259,18 @@ vendor/bin/n98-magerun2 sys:cron:list
 `config:env:set <key> <value>` writes to `app/etc/env.php`, also for keys that `config:set` refuses. This is how
 settings without a field in `system.xml`, such as the Content Security Policy ones, can be set.
 
-**Turn it off.** The tool runs only when invoked. Mage-OS 4.1.0 requires the Composer package.
+**Turn it off.** The tool runs only when invoked. Mage-OS 4.2.0 requires the Composer package.
 
 ## Known problems
 
-- **`aligent:pci4:disable-inactive-accounts` always fails.**
+- **`aligent:pci4:disable-inactive-accounts` always fails before version 1.4.4.**
   ([magento2-pci-4-compatibility#25](https://github.com/aligent/magento2-pci-4-compatibility/issues/25)) Every
   `writeln()` call in `Console/DisableInactiveAccounts.php` passes a `Phrase`, the one in the `catch` block too, and
   `OutputInterface::writeln()` rejects it with a `TypeError` under `strict_types`. In version 1.4.2 (Mage-OS 4.0.0) the
   `catch` block also read an undefined `$e` and printed "Undefined variable $e". Version 1.4.3 (Mage-OS 4.1.0) fixes the
   variable, but the command still stops with `Argument #1 ($messages) must be of type Traversable|array|string,
-  Magento\Framework\Phrase given`. The cron job isn't affected.
+  Magento\Framework\Phrase given`. The cron job isn't affected. Version 1.4.4 (Mage-OS 4.2.0) passes strings and fixes
+  the command.
 - **Elgentos `varnish:vcl:generate` needs every option.**
   ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)) See above.
 - **Disabling Mago drops its tables.** See above.

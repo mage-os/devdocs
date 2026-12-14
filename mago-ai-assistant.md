@@ -1,5 +1,5 @@
 ---
-description: How Mago, the AI assistant in Mage-OS 4.1.0, turns a question in the Admin chat panel into provider calls, tool calls and confirmed changes.
+description: How Mago, the AI assistant in Mage-OS 4.2.0, turns a question in the Admin chat panel into provider calls, tool calls and confirmed changes.
 keywords: Mage-OS, Mago, MagoAssistant_Mago, AI assistant, Admin chat, tool calling, confirmation, MageOS_AiBase, privacy
 ---
 
@@ -11,7 +11,8 @@ Mago is a chat panel in the Admin. An Admin user asks a question in plain langua
 week?") and gets an answer from the store's own data, or gives an instruction ("Set the free shipping threshold to 75")
 and confirms the change before it happens. Mago is the third-party module `MagoAssistant_Mago` from the package
 `mago-assistant/magento2-mago`, MIT licensed and developed at
-[github.com/mago-assistant/mago](https://github.com/mago-assistant/mago). Mage-OS 4.0.0 and 4.1.0 install version 1.1.0.
+[github.com/mago-assistant/mago](https://github.com/mago-assistant/mago). Mage-OS 4.2.0 installs version 1.2.0; 4.0.0
+and 4.1.0 install 1.1.0.
 
 This section has four pages:
 
@@ -61,7 +62,7 @@ Mago Assistant."
 ## Switch it on
 
 1. Add a provider under **Stores > Configuration > Mage-OS > AI Configuration**. The
-   [AI base page](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) describes the form. Mage-OS 4.1.0
+   [AI base page](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) describes the form. Mage-OS 4.2.0
    installs the bridges for OpenAI and Anthropic. Every other provider needs its bridge package first, for example
    `symfony/ai-lm-studio-platform` for a local LM Studio.
 

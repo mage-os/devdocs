@@ -7,7 +7,7 @@ keywords: Mage-OS, static testing, PHP_CodeSniffer, phpcs, phpcbf, Magento2 codi
 
 [TOC]
 
-Static analysis checks code without running it, so it's the cheapest test you can add to a pull request. A Mage-OS 4.1
+Static analysis checks code without running it, so it's the cheapest test you can add to a pull request. A Mage-OS 4.2
 project already installs the tools: the project's `require-dev` contains `mage-os/magento-coding-standard` (the Magento2
 standard for PHP_CodeSniffer), `phpstan/phpstan`, `phpmd/phpmd` and `friendsofphp/php-cs-fixer`, and the coding standard
 brings `rector/rector`. The configurations that the core uses ship in `dev/tests/static`.
@@ -55,7 +55,7 @@ then checks the listed directories:
 ```
 
 The Magento2 standard includes PHPCompatibility sniffs, but its configuration targets PHP 8.1 and 8.2
-(`testVersion` in its `ruleset.xml`). Mage-OS 4.1 supports PHP 8.3, 8.4 and 8.5. To check your code against these
+(`testVersion` in its `ruleset.xml`). Mage-OS 4.2 supports PHP 8.3, 8.4 and 8.5. To check your code against these
 versions, run the PHPCompatibility standard on its own:
 
 ```bash
@@ -190,7 +190,7 @@ vendor/bin/phpmd analyze app/code/Vendor/Module --format text \
     --ruleset dev/tests/static/testsuite/Magento/Test/Php/_files/phpmd/ruleset.xml
 ```
 
-Mage-OS 4.1 installs PHPMD 3, which uses the `analyze` command. The older form
+Mage-OS 4.2 installs PHPMD 3, which uses the `analyze` command. The older form
 `vendor/bin/phpmd <path> text <ruleset>` still works, but prints a deprecation notice.
 
 Each finding is one line with the file, the line and the rule. PHPMD prints a progress bar to stderr before them:
@@ -251,7 +251,7 @@ The JavaScript rules of the coding standard are an ESLint configuration in
 of `package.json.sample` that [JavaScript testing](/docs/{{version}}/javascript-testing#content-set-up-grunt) creates.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `npx grunt static` stops with `Invalid Options: - Unknown options: useEslintrc`, and
+> In Mage-OS 4.0.0 to 4.2.0, `npx grunt static` stops with `Invalid Options: - Unknown options: useEslintrc`, and
 > `package.json.sample` links the ESLint plugin from `vendor/magento/magento-coding-standard`, a directory that doesn't
 > exist in Mage-OS ([mageos-magento2#526](https://github.com/mage-os/mageos-magento2/issues/526)). Run ESLint
 > directly as shown below.

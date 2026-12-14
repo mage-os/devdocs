@@ -11,7 +11,7 @@ Two small Admin modules share this page. Neither has CLI commands, cron jobs or 
 has a storefront part, so Luma and Hyvä are not a factor. [Core features](/docs/{{version}}/core-features) lists the
 other modules Mage-OS adds.
 
-| Module | Package | Version in 4.0.0 and 4.1.0 | What it adds |
+| Module | Package | Version in 4.0.0 to 4.2.0 | What it adds |
 |--------|---------|----------------------------|--------------|
 | `MageOS_InventoryReservationsGrid` | `mage-os/module-inventory-reservations-grid` | 1.0.5 | An Admin grid of the rows in `inventory_reservation`, a button that removes balanced reservations, and an optional mass delete |
 | `MageOS_ExtensionDirectory` | `mage-os/module-extension-directory` | 1.1.0 | A page in the Admin that browses the Mage-OS Extension Directory, with the shop's installed modules and Magento version taken into account, and a dashboard tip |

@@ -22,13 +22,13 @@ release:
 | Patch        | `2.2.1` | Critical fixes that can't wait for the next minor release         | As needed                                     |
 
 Check the package's own `composer.json` before choosing a version constraint.
-For instance, `mage-os/framework` 4.1.0 declares that it replaces
+For instance, `mage-os/framework` 4.2.0 declares that it replaces
 `magento/framework` 103.0.9. An extension requiring `magento/framework` `^103.0`
 can use that version.
 
-Modules developed separately can have their own versions. In Mage-OS 4.1.0,
+Modules developed separately can have their own versions. In Mage-OS 4.2.0,
 [`mage-os/product-community-edition`](https://repo.mage-os.org/p2/mage-os/product-community-edition.json)
-requires `mage-os/module-rma` 2.6.1 and `mage-os/module-passkey-auth` 1.0.2.
+requires `mage-os/module-rma` 2.6.2 and `mage-os/module-passkey-auth` 1.0.2.
 Neither module declares a Magento replacement. Use
 `composer show --locked mage-os/module-rma` to check the version in your
 project.
@@ -39,6 +39,7 @@ should require.
 
 | Mage-OS | Released | Magento Open Source base | PHP |
 |---------|----------|--------------------------|-----|
+| 4.2.0 | 2026-12-14 | 2.4.9 | 8.3, 8.4, 8.5 |
 | 4.1.0 | 2026-12-01 | 2.4.9 | 8.3, 8.4, 8.5 |
 | 4.0.0 | 2026-10-30 | 2.4.9 | 8.3, 8.4, 8.5 |
 | 3.6.0 | 2026-10-14 | 2.4.9 | 8.3, 8.4, 8.5 |
@@ -104,7 +105,7 @@ bin/magento --version
 ```
 
 ```text
-Mage-OS CLI 4.1.0 (based on Magento 2.4.9)
+Mage-OS CLI 4.2.0 (based on Magento 2.4.9)
 ```
 
 The command prints the Mage-OS release and the Magento Open Source release it is based on.
@@ -120,6 +121,20 @@ The command prints the Mage-OS release and the Magento Open Source release it is
 - **Preview the Composer changes.** After the `require-commerce` step below, `composer update --dry-run` shows what
   would change and stops with a `Problem` section when an extension doesn't allow the new versions.
 - **Switch to OpenSearch** if the store uses another search engine, as described below.
+- **Upgrade to 4.2.0 or later.** Mage-OS 4.1.0 and older require `predis/predis` `^2.0`, and every 2.x release has a
+  security advisory. Composer 2.9 and later refuse such versions, so `composer update` to one of these releases stops
+  with "found predis/predis[v2.0.0, ..., v2.4.1] but these were not loaded, because they are affected by security
+  advisories" ([mageos-magento2#528](https://github.com/mage-os/mageos-magento2/issues/528)). Mage-OS 4.2.0 requires
+  `^3.8` and resolves without that error. To stay on an older release, ignore the two advisories in `composer.json`.
+  That is only reasonable when the PHP extension `redis` is installed, so predis is never loaded:
+
+  ```bash
+  composer config --json --merge policy.advisories.ignore-id \
+      '{"PKSA-f9j7-4qg7-xnh7": "predis unused: phpredis is installed",
+        "PKSA-b567-hr8h-6y87": "predis unused: phpredis is installed"}'
+  ```
+
+  Remove the entries after the upgrade to 4.2.0.
 
 ### Stores that don't use OpenSearch
 
@@ -142,12 +157,12 @@ bin/magento indexer:reindex catalogsearch_fulltext
 Projects created from the Mage-OS project template pin exact versions in `composer.json`: the product package, the
 plugins `mage-os/composer-root-update-plugin` and `mage-os/composer-dependency-version-audit-plugin`, and under
 `require-dev` `mage-os/magento-coding-standard` and `mage-os/magento2-functional-testing-framework`.
-`composer require-commerce`, a command of the root update plugin, sets all five to the new version. Replace `4.1.0`
+`composer require-commerce`, a command of the root update plugin, sets all five to the new version. Replace `4.2.0`
 with the version you're upgrading to:
 
 ```bash
 bin/magento maintenance:enable
-composer require-commerce mage-os/product-community-edition:4.1.0 --no-update
+composer require-commerce mage-os/product-community-edition:4.2.0 --no-update
 composer update
 bin/magento setup:upgrade
 bin/magento setup:di:compile
@@ -160,9 +175,11 @@ bin/magento maintenance:disable
 both on demand, so you can leave them out. To upgrade a production store without a long maintenance window, build the
 code before you switch, as described in [Deploying to production](/docs/{{version}}/production-deployment).
 
-This upgrade from 4.0.0 to 4.1.0 ran on a developer-mode test store with 1,200 products. Every command succeeded, and
-afterwards `bin/magento --version` printed `Mage-OS CLI 4.1.0 (based on Magento 2.4.9)`. Before `setup:upgrade` and
-`cache:flush` it still printed 4.0.0. Two shortcuts failed on that store:
+This upgrade from 4.1.0 to 4.2.0 ran on a developer-mode store with Valkey, RabbitMQ and OpenSearch. Every command
+succeeded: `composer update` updated 361 packages and installed or removed none, and afterwards `bin/magento --version`
+printed `Mage-OS CLI 4.2.0 (based on Magento 2.4.9)` and `bin/magento setup:db:status` printed
+`All modules are up to date.` The same upgrade from 4.0.0 to 4.1.0 ran on a store with 1,200 products. Before
+`setup:upgrade` and `cache:flush`, the version still printed the old release. Two shortcuts failed on that store:
 
 - `composer require mage-os/product-community-edition:4.1.0 --no-update` changes only the product line and prints an
   error recommending `require-commerce`. `composer update` then fails, because the product package requires the audit
@@ -206,7 +223,7 @@ and data patches of the newer release to the restored database again.
 
 ### Which Magento Open Source release is my Mage-OS release based on?
 
-`bin/magento --version` prints both, for example `Mage-OS CLI 4.1.0 (based on Magento 2.4.9)`. The release table above
+`bin/magento --version` prints both, for example `Mage-OS CLI 4.2.0 (based on Magento 2.4.9)`. The release table above
 lists the base of every release.
 
 ### Can I skip releases when I upgrade?
@@ -227,5 +244,6 @@ No. Mage-OS fixes only the latest release, including across major versions. Upgr
 ### What can a minor release change for my extensions?
 
 A minor release brings fixes and keeps the system requirements of its major release. 4.1.0, for example, has the same
-packages, PHP versions and Magento Open Source base as 4.0.0. Bundled modules can still change: in 4.1.0, RMA 2.6 gives
-its email sender a new constructor argument. Run your tests after every upgrade.
+packages, PHP versions and Magento Open Source base as 4.0.0. Bundled modules and libraries can still change: in 4.1.0,
+RMA 2.6 gives its email sender a new constructor argument, and 4.2.0 moves `predis/predis` from 2.4 to 3.8 and Mago
+from 1.1 to 1.2. Run your tests after every upgrade.

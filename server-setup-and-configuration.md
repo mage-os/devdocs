@@ -1,5 +1,5 @@
 ---
-description: Prepare a Linux server for Mage-OS 4.1 with PHP-FPM, MariaDB or MySQL, OpenSearch, nginx or Apache with HTTPS, mail, a firewall and file permissions.
+description: Prepare a Linux server for Mage-OS 4.2 with PHP-FPM, MariaDB or MySQL, OpenSearch, nginx or Apache with HTTPS, mail, a firewall and file permissions.
 keywords: Mage-OS, server setup, PHP-FPM, nginx, Apache, HTTPS, MariaDB, MySQL, OpenSearch, Debian, Ubuntu, firewall, file permissions
 ---
 
@@ -7,7 +7,7 @@ keywords: Mage-OS, server setup, PHP-FPM, nginx, Apache, HTTPS, MariaDB, MySQL, 
 
 [TOC]
 
-This page prepares a Linux server for Mage-OS 4.1: PHP-FPM, the database, OpenSearch, and a web server that passes PHP
+This page prepares a Linux server for Mage-OS 4.2: PHP-FPM, the database, OpenSearch, and a web server that passes PHP
 requests to PHP-FPM. The commands are for Debian and Ubuntu with PHP 8.4; adjust package names and paths for other
 distributions. The order is: prepare the server with this page, install Mage-OS into `/var/www/shop` with the
 [Installation guide](/docs/{{version}}/installation-guide), then connect Valkey, Varnish and RabbitMQ, set up cron and
@@ -25,7 +25,7 @@ The package versions, default settings and configuration samples on this page we
 - Recommended for production: Valkey or Redis and Varnish. RabbitMQ is optional.
 
 [System requirements](/docs/{{version}}/system-requirements) lists the PHP versions and extensions and the service
-versions Mage-OS 4.1 is tested with. The distributions ship these versions:
+versions Mage-OS 4.2 is tested with. The distributions ship these versions:
 
 | Package | Debian 13 | Ubuntu 24.04 |
 |---------|-----------|--------------|
@@ -58,7 +58,7 @@ Debian 13 and `750` on Ubuntu 24.04, so the web server, which runs as `www-data`
 
 ## PHP
 
-Mage-OS 4.1 needs these PHP extensions: `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `hash`, `iconv`, `intl`,
+Mage-OS 4.2 needs these PHP extensions: `bcmath`, `ctype`, `curl`, `dom`, `fileinfo`, `gd`, `hash`, `iconv`, `intl`,
 `mbstring`, `openssl`, `pdo_mysql`, `simplexml`, `soap`, `sockets`, `sodium`, `xsl`, `zip` and `zlib`. Debian 13 ships
 PHP 8.4:
 
@@ -88,7 +88,7 @@ composer check-platform-reqs --no-dev
 ```
 
 The `redis` and `igbinary` extensions are optional. Mage-OS uses them for the cache when they're loaded. The `gd`
-extension of Debian 13 reads and writes WebP and AVIF, the formats Mage-OS 4.1 accepts for product images besides JPEG,
+extension of Debian 13 reads and writes WebP and AVIF, the formats Mage-OS 4.2 accepts for product images besides JPEG,
 PNG and GIF.
 
 Mage-OS ships production PHP settings: `vendor/mage-os/magento2-base/php-fpm.ini.dist` for PHP-FPM and
@@ -208,7 +208,7 @@ setting with a warning that it's deprecated.
 
 ## OpenSearch
 
-Mage-OS 4.1 uses OpenSearch by default. Elasticsearch 8 still works but is deprecated, and Elasticsearch 7 is no longer
+Mage-OS 4.2 uses OpenSearch by default. Elasticsearch 8 still works but is deprecated, and Elasticsearch 7 is no longer
 supported. Install OpenSearch 3 from its APT repository:
 
 ```bash

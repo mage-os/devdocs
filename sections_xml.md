@@ -205,7 +205,7 @@ After your own POST request, dispatch the `reload-customer-section-data` event, 
 sources in `di.xml` are used by both.
 
 Everything on this page except the Hyvä section was run on Mage-OS 4.0.0 in developer mode with Luma. Mage-OS 4.1.0
-doesn't change `Magento_Customer` section data.
+and 4.2.0 don't change `Magento_Customer` section data.
 
 ## Related pages
 

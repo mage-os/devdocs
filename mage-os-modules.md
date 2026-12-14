@@ -1,5 +1,5 @@
 ---
-description: The 15 MageOS_ modules and the bundled third-party modules in Mage-OS 4.1.0, with what each one does and a link to its page.
+description: The 15 MageOS_ modules and the bundled third-party modules in Mage-OS 4.2.0, with what each one does and a link to its page.
 keywords: Mage-OS modules, MageOS_RMA, MageOS_PasskeyAuth, MageOS_Seo, MageOS_Aeo, MageOS_Faq, MageOS_ShoppingFeed, MageOS_AiBase, admin activity log, bundled modules
 ---
 
@@ -7,15 +7,16 @@ keywords: Mage-OS modules, MageOS_RMA, MageOS_PasskeyAuth, MageOS_Seo, MageOS_Ae
 
 [TOC]
 
-Mage-OS 4.1.0 adds 15 modules with the `MageOS_` prefix to Magento Open Source 2.4.9 and bundles a few third-party
+Mage-OS 4.2.0 adds 15 modules with the `MageOS_` prefix to Magento Open Source 2.4.9 and bundles a few third-party
 modules. Each `MageOS_` module lives in its own repository under [github.com/mage-os](https://github.com/mage-os) and is
 installed to `vendor/mage-os/module-<name>/`. The pages in this section describe what each module does, where its
 settings are, which commands, cron jobs and tables it has, how to extend it and how to turn it off. Every page was
 written from the module source and tested on a Mage-OS 4.0.0 store. Mage-OS 4.1.0 ships the same module versions, except
 that [RMA](/docs/{{version}}/mage-os-module-rma) and
 [Automatic Translation](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) are newer; their pages cover
-the changes. The M137 Admin theme has a small CSS fix in 4.1.0 (version 1.3.6). For storefront checks on Mage-OS
-4.1.0 with Hyvä 1.5.7, see
+the changes. The M137 Admin theme has a small CSS fix in 4.1.0 (version 1.3.6). Mage-OS 4.2.0 updates RMA to 2.6.2 and
+Automatic Translation to 2.4.3, with small Admin fixes, and leaves the other `MageOS_` modules unchanged. For storefront
+checks on Mage-OS 4.1.0 with Hyvä 1.5.7, see
 [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack#content-extension-compatibility).
 
 To list the modules of an installation, run:
@@ -60,7 +61,7 @@ bin/magento module:status | grep -E 'MageOS_|Creatuity_|Elgentos_|Aligent_|Swiss
 
 ## Bundled third-party modules
 
-Mage-OS 4.1.0 also installs `Creatuity_Interception`, `Elgentos_VarnishExtended`, `Aligent_Pci4Compatibility`,
+Mage-OS 4.2.0 also installs `Creatuity_Interception`, `Elgentos_VarnishExtended`, `Aligent_Pci4Compatibility`,
 `Swissup_Ignition`, `MagoAssistant_Mago`, `avstudnitz/scopehint2`, `element119/module-custom-admin-logo` and
 `n98/magerun2-dist`. [Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules) covers each
 one, and the AI assistant has a section of its own, starting with
@@ -68,7 +69,7 @@ one, and the AI assistant has a section of its own, starting with
 
 ## Things that apply to every module
 
-- **Keep the bundled packages installed.** The Mage-OS 4.1.0 product metapackage requires these modules directly
+- **Keep the bundled packages installed.** The Mage-OS 4.2.0 product metapackage requires these modules directly
   or through another package. To turn a module off, follow its page and use `bin/magento module:disable` after checking
   its dependents and data. Composer keeps the package in `vendor/`. To see which package requires it, run
   `composer why mage-os/module-rma`, substituting the package you want to check.

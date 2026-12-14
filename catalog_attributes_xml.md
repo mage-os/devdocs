@@ -29,7 +29,7 @@ The group names are fixed by the code that reads them:
 | `unassignable` | `Magento\Catalog\Model\Product\Attribute\AttributeSetUnassignValidator` and the attribute set editor | The attributes can't be removed from an attribute set. The validator refuses with "The system attribute can't be deleted." |
 | `catalog_product` | `Magento\Catalog\Helper\Product\Flat\Indexer` | The product flat table always includes the attributes. |
 | `catalog_category` | `Magento\Catalog\Model\ResourceModel\Category\Tree` | The attributes are loaded for the category tree. |
-| `used_in_autogeneration` | `Magento\Catalog\Helper\Product::getAttributesAllowedForAutogeneration()` | In Mage-OS 4.1, only the legacy block `Magento\Catalog\Block\Adminhtml\Product\Edit` calls it. |
+| `used_in_autogeneration` | `Magento\Catalog\Helper\Product::getAttributesAllowedForAutogeneration()` | In Mage-OS 4.2, only the legacy block `Magento\Catalog\Block\Adminhtml\Product\Edit` calls it. |
 
 A group name that no code reads has no effect. `Magento_SalesRule` adds the attributes used in cart price rule
 conditions to `quote_item` by itself, so they don't need an entry.
@@ -94,8 +94,8 @@ Has no content.
 |-----------|----------|-------------|
 | `name` | yes | Attribute code, such as `meta_title`. |
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 doesn't change the code that reads
-`catalog_attributes.xml`.
+Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 and 4.2.0 don't change the code that
+reads `catalog_attributes.xml`.
 
 ## Related pages
 

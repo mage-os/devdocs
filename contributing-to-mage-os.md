@@ -125,6 +125,7 @@ git tag --contains d6be62a4be5 --sort=version:refname
 
 ```text
 4.1.0
+4.2.0
 ```
 
 The result lists tags containing that commit. A backport can have a different commit ID. Check the
@@ -276,9 +277,8 @@ keywords: Mage-OS, comma, separated, keywords
 
 ```markdown
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `--session-save=valkey` stores sessions in files
-> ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis` with the
-> Valkey host.
+> In Mage-OS 4.0.0 to 4.2.0, `bin/magento install` loops forever without a terminal
+> ([mageos-magento2#493](https://github.com/mage-os/mageos-magento2/issues/493)). Use `setup:install` in scripts.
 ```
 
 A GitHub Action runs markdownlint on the Markdown files you change. Check its output on your pull request.
@@ -306,8 +306,8 @@ The pages follow these rules, so that a reader finds the same thing in the same 
   `app.shop.test` for a store on your machine, as Warden names it.
 - **Placeholders:** write a value the reader has to supply as `<name>` in lowercase, such as `<sku>` or
   `<packagist-key>`. Write a password in sample configuration as `CHANGE_ME`.
-- **Releases:** "Mage-OS 4.1" for the release line these docs describe, as in "Mage-OS 4.1 uses PHPUnit 12". The full
-  version for behavior that was tested on a release and for bugs, as in "In Mage-OS 4.0.0 and 4.1.0". "Mage-OS 4" for
+- **Releases:** "Mage-OS 4.2" for the release line these docs describe, as in "Mage-OS 4.2 uses PHPUnit 12". The full
+  version for behavior that was tested on a release and for bugs, as in "In Mage-OS 4.0.0 to 4.2.0". "Mage-OS 4" for
   what applies to every 4.x release.
 - **Admin** with a capital A is the back office, as in "in the Admin". It stays lowercase in "admin user",
   "admin token" and in code.

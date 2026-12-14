@@ -278,7 +278,7 @@ To rename a table, declare it completely under the new name, remove the old decl
 ```
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the rows are copied with `INSERT INTO vendor_module_entry SELECT * FROM
+> In Mage-OS 4.0.0 to 4.2.0, the rows are copied with `INSERT INTO vendor_module_entry SELECT * FROM
 > vendor_module_item`: columns are matched by position, not by name
 > ([mageos-magento2#442](https://github.com/mage-os/mageos-magento2/issues/442)). Declare the columns in the order that
 > `SHOW CREATE TABLE vendor_module_item` lists them (columns added by a later `setup:upgrade` come last). Otherwise the

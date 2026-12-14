@@ -1,5 +1,5 @@
 ---
-description: Add a tool to the Mago AI assistant from your own module in Mage-OS 4.1.0, from the scaffold command to a test in the chat.
+description: Add a tool to the Mago AI assistant from your own module in Mage-OS 4.2.0, from the scaffold command to a test in the chat.
 keywords: Mage-OS, Mago, ToolInterface, ToolRegistry, mago:tool:create, mago:tool:verify, PiiClass, custom skill, di.xml
 ---
 
@@ -86,9 +86,9 @@ Two things to fix by hand:
 
 - `etc/module.xml` lists only `MagoAssistant_Mago` in `<sequence>`. Add the modules your tool reads from, here
   `Magento_Newsletter`, and add them to `require` in `composer.json`.
-- The generated `composer.json` requires `mago-assistant/magento2-mago` in version `^2.0`. Mage-OS 4.0.0 and 4.1.0
-  install 1.1.0, so change it to `^1.1` before you install the module with Composer. In `app/code` the file is not
-  evaluated.
+- The generated `composer.json` requires the release line of the installed Mago, `^1.2` on Mage-OS 4.2.0. Mago 1.1.0,
+  in Mage-OS 4.0.0 and 4.1.0, writes `^2.0` instead, so change it to `^1.1` there before you install the module with
+  Composer. In `app/code` the file is not evaluated.
 
 ## 3. Write the class
 

@@ -12,15 +12,15 @@ integration, a customer or a guest. Authorization decides whether that caller ma
 access control list (ACL). The two are separate, so a module can add a new way to authenticate, such as access tokens
 from an identity provider, and map the caller to a type that Mage-OS already knows. The ACL then works unchanged.
 
-This page explains how REST, SOAP and GraphQL identify the caller and check the ACL in Mage-OS 4.1, and where a module
+This page explains how REST, SOAP and GraphQL identify the caller and check the ACL in Mage-OS 4.2, and where a module
 plugs in. It then builds `Vendor_IdpToken`, which accepts RS256-signed access tokens of an external identity provider
 for integrations, and restricts them by scope with a plugin on the web API authorization. For the built-in tokens and
 how to get them, see [Authentication](/docs/{{version}}/web-api-overview#content-authentication). For declaring ACL
 resources, see [acl.xml](/docs/{{version}}/acl_xml).
 
-Every sample on this page was run on Mage-OS 4.0.0 in developer mode; Mage-OS 4.1.0 doesn't change the code involved.
-`Magento_TwoFactorAuth` was disabled on the test store, so `POST /V1/integration/admin/token` returned admin tokens
-directly; with two-factor authentication, see
+Every sample on this page was run on Mage-OS 4.0.0 in developer mode; Mage-OS 4.1.0 and 4.2.0 don't change the code
+involved. `Magento_TwoFactorAuth` was disabled on the test store, so `POST /V1/integration/admin/token` returned admin
+tokens directly; with two-factor authentication, see
 [Admin tokens through the web API](/docs/{{version}}/add-a-two-factor-authentication-provider#content-admin-tokens-through-the-web-api).
 The web APIs don't depend on the storefront theme, so Luma and Hyvä behave the same.
 

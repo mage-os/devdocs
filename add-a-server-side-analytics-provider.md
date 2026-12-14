@@ -32,7 +32,7 @@ described from Google's documentation. Hyvä wasn't tested.
 | `Magento_Analytics` and the `*Analytics` modules that depend on it | No | Advanced Reporting, an Adobe service. Mage-OS doesn't install these packages. |
 
 None of them sends anything from the server. `bin/magento module:status` lists the first four as enabled on a
-Mage-OS 4.1 store, and `composer.lock` contains `mage-os/module-google-gtag`, `mage-os/module-google-analytics`,
+Mage-OS 4.2 store, and `composer.lock` contains `mage-os/module-google-gtag`, `mage-os/module-google-analytics`,
 `mage-os/module-google-adwords` and `mage-os/module-admin-analytics`, but no `mage-os/module-analytics`. See
 [What Mage-OS does not install](/docs/{{version}}/migrate-magento-open-source-to-mage-os#content-what-mage-os-does-not-install).
 

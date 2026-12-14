@@ -13,7 +13,7 @@ access. Every feature on top of it, from the catalog to the checkout, is a modul
 theme too: it changes core behavior through configuration files instead of edits to `vendor/`, so it survives
 updates. This page shows how the parts work together.
 [Component types](/docs/{{version}}/component-types) describes the files of each component type. The examples were run
-on Mage-OS 4.0.0; Mage-OS 4.1.0 doesn't change the code they use.
+on Mage-OS 4.0.0; Mage-OS 4.1.0 and 4.2.0 don't change the code they use.
 
 ## Modules and components
 

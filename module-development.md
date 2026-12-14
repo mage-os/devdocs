@@ -153,7 +153,7 @@ Magento_GoogleOptimizer: Magento_GoogleOptimizer->Magento_GoogleGtag
 Vendor_Module: Vendor_Module->Magento_GoogleGtag
 ```
 
-In Mage-OS 4.0.0 and 4.1.0, `module:enable` doesn't check the `require` of the module you enable, because it only reads
+In Mage-OS 4.0.0 to 4.2.0, `module:enable` doesn't check the `require` of the module you enable, because it only reads
 the `composer.json` files of modules that are already enabled
 ([#492](https://github.com/mage-os/mageos-magento2/issues/492)). Enable the modules that yours requires first.
 

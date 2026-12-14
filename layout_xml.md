@@ -292,7 +292,7 @@ Prefer `arguments`: they work for every block and keep the logic out of XML.
 Child of `page` (and allowed in page layouts). Contains `title`, `css`, `script`, `link`, `font`, `meta`, `remove` and
 `attribute`. `Magento\Framework\View\Page\Config\Renderer` copies every attribute of `css`, `script` and `link`
 except `src`, `src_type`, `order` and `ie_condition` into the HTML tag as it is, so the attribute does what HTML makes
-of it. The table says what came out on Mage-OS 4.0.0 with Luma; Mage-OS 4.1.0 doesn't change the code.
+of it. The table says what came out on Mage-OS 4.0.0 with Luma; Mage-OS 4.1.0 and 4.2.0 don't change the code.
 
 | Element | Attributes and their effect |
 |---------|-----------------------------|
@@ -317,7 +317,7 @@ Three attributes are read by Mage-OS instead of being written:
   don't load the asset, so the attribute only hides an asset.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, three head elements don't render what they declare
+> In Mage-OS 4.0.0 to 4.2.0, three head elements don't render what they declare
 > ([mageos-magento2#531](https://github.com/mage-os/mageos-magento2/issues/531)): `<script type="module">` is written
 > as `<script type="text/javascript" type="module">`, so the browser runs it as a classic script; a `link` to a `.svg`
 > file of a theme or module, such as an SVG favicon, becomes a font preload without your `rel` and `type`; and every
@@ -336,7 +336,8 @@ Renders a UI component declared in `view/<area>/ui_component/<name>.xml`, for ex
 ## Admin pages
 
 Admin layout files go into `view/adminhtml/layout/`. The points below come from the layout files of `Magento_Backend`
-and `Magento_Theme` and a test page on Mage-OS 4.0.0 with the M137 Admin theme; Mage-OS 4.1.0 doesn't change them.
+and `Magento_Theme` and a test page on Mage-OS 4.0.0 with the M137 Admin theme; Mage-OS 4.1.0 and 4.2.0 don't change
+them.
 
 - **Handles.** An Admin page loads `default` and the full action name `<route id>_<controller>_<action>` of its Admin
   route, for example `adminhtml_dashboard_index` (route `adminhtml` of `Magento_Backend`). The test page for the Admin

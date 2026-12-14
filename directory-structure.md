@@ -7,7 +7,7 @@ keywords: Mage-OS, directory structure, project root, app/etc, env.php, config.p
 
 [TOC]
 
-This page describes the project root that `composer create-project` installs for Mage-OS 4.1, what each directory
+This page describes the project root that `composer create-project` installs for Mage-OS 4.2, what each directory
 holds, who writes to it and whether it belongs in version control. For the files inside a module, theme or language
 pack, see [Component types](/docs/{{version}}/component-types).
 

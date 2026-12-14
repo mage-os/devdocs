@@ -160,7 +160,7 @@ order in **Sales > Orders > Create New Order**. Core lists `simple`, `virtual`, 
 after the type was added here.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode with Luma. Mage-OS 4.1.0 changes files under
-`Sales/*`, but not `sales.xml` or the collector framework.
+`Sales/*`, but not `sales.xml` or the collector framework. Mage-OS 4.2.0 changes neither.
 
 ## Related pages
 

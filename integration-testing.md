@@ -43,7 +43,7 @@ Copy the template and edit the copy:
 cp dev/tests/integration/etc/install-config-mysql.php.dist dev/tests/integration/etc/install-config-mysql.php
 ```
 
-Every key is an option of `bin/magento setup:install`. The Mage-OS 4.1 template contains the database, search engine,
+Every key is an option of `bin/magento setup:install`. The Mage-OS 4.2 template contains the database, search engine,
 admin and RabbitMQ settings:
 
 ```php
@@ -423,7 +423,7 @@ observers of an event by name, and a test that triggers the event checks the obs
 ### Plugins and compiled interceptors
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a plugin or an extension attribute that you add after the test instance was installed
+> In Mage-OS 4.0.0 to 4.2.0, a plugin or an extension attribute that you add after the test instance was installed
 > isn't picked up, even with `TESTS_CLEANUP` enabled. The cleanup keeps the test instance's generated code
 > ([mageos-magento2#525](https://github.com/mage-os/mageos-magento2/issues/525)), and the compiled interceptors of
 > `creatuity/magento2-interceptors` keep their plugin lists in the project's `generated/metadata/staticcache`, which

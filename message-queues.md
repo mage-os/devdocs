@@ -15,7 +15,8 @@ Every element of the four queue files is described in [Message queue XML](/docs/
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode with RabbitMQ 4.2, with the database connection,
 and with ActiveMQ Artemis 2.44.0 for STOMP. Mage-OS 4.1.0 doesn't change the message queue, asynchronous operations or
-web API code.
+web API code. Mage-OS 4.2.0 fixes two bugs of the consumer and the queue locks, described in
+[When a handler fails](#content-when-a-handler-fails) and in the known issues.
 
 ```text
 app/code/Vendor/Notify/
@@ -344,7 +345,7 @@ stop; `setup:upgrade` and saving configuration in the Admin do the same. A consu
 exits when it receives its next message and puts that message back into the queue.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a consumer started without `--max-messages` ignores the signal and keeps running the old
+> In Mage-OS 4.0.0 to 4.2.0, a consumer started without `--max-messages` ignores the signal and keeps running the old
 > code ([mageos-magento2#503](https://github.com/mage-os/mageos-magento2/issues/503)). Restart such a process yourself
 > after every deployment, for example through your process manager.
 
@@ -463,8 +464,8 @@ published, handled and rejected messages like on the two other connections.
 
 ## When a handler fails
 
-If the handler throws an exception, the consumer logs it in `var/log/system.log`, rejects the message and goes on with
-the next one:
+If the handler throws an exception, or from Mage-OS 4.2.0 a PHP error such as a `TypeError`, the consumer logs it in
+`var/log/system.log`, rejects the message and goes on with the next one:
 
 ```text
 [2026-12-09T14:37:25.629028+00:00] main.CRITICAL: Message has been rejected: External system unavailable [] []
@@ -481,8 +482,9 @@ if it must be retried.
 > `TypeError`, ends the consumer process. On RabbitMQ, the message goes back into the queue, but the next consumer
 > acknowledges it without calling the handler, because the message's row in `queue_lock` is still there; the message
 > is lost without a log entry. On the database connection, it stays in status `3` until `mysqlmq_clean_messages` retries
-> it a day later. Convert errors into exceptions in your handler, for example with `catch (\Error $e)` and
-> `throw new \RuntimeException($e->getMessage(), 0, $e)`.
+> it a day later. On these releases, convert errors into exceptions in your handler, for example with
+> `catch (\Error $e)` and `throw new \RuntimeException($e->getMessage(), 0, $e)`. Mage-OS 4.2.0 catches every
+> `\Throwable`.
 
 To find messages that wait or failed:
 
@@ -501,7 +503,7 @@ every minute. For each consumer, it:
    consumer's connection isn't configured.
 2. Checks for a message before starting the consumer. Set
    `onlySpawnWhenMessageAvailable="0"` in `queue_consumer.xml` to skip this
-   check. In Mage-OS 4.1.0, `"false"` still enables it. If you omit the
+   check. In Mage-OS 4.1.0 and 4.2.0, `"false"` still enables it. If you omit the
    attribute, cron uses `queue` > `only_spawn_when_message_available` in
    `env.php` (default `true`).
    `Magento\MessageQueue\Model\CheckIsAvailableMessagesInQueue` counts messages
@@ -603,7 +605,7 @@ from the asynchronous schema.
 describes the endpoints from the client's side.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, bulk routes with a path parameter, such as `PUT /rest/all/async/bulk/V1/products/bySku`,
+> In Mage-OS 4.0.0 to 4.2.0, bulk routes with a path parameter, such as `PUT /rest/all/async/bulk/V1/products/bySku`,
 > reject every request with HTTP 400 and `Request body must be an array`
 > ([mageos-magento2#443](https://github.com/mage-os/mageos-magento2/issues/443)). Send those requests one by one to
 > the asynchronous route, for example `PUT /rest/all/async/V1/products/<sku>`.

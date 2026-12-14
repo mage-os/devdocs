@@ -14,7 +14,7 @@ Management** in the Admin and the `bin/magento indexer:*` commands show and cont
 
 This page covers running the indexers, the core indexers, building and testing your own, and what to do when an index
 doesn't update. Everything on it was run on Mage-OS 4.0.0 in Warden (MariaDB 11.8, OpenSearch 3.4, Valkey cache, one
-store view, 1,200 products, Luma). Mage-OS 4.1.0 doesn't change the indexer code.
+store view, 1,200 products, Luma). Mage-OS 4.1.0 and 4.2.0 don't change the indexer code.
 
 ## Update on Save and Update by Schedule
 
@@ -113,7 +113,7 @@ Without cron, scheduled indexers never catch up, and indexes marked `invalid` st
 
 ## Core indexers
 
-A Mage-OS 4.1 installation has these indexers. Mage-OS adds none to the Magento Open Source set; `inventory` comes from
+A Mage-OS 4.2 installation has these indexers. Mage-OS adds none to the Magento Open Source set; `inventory` comes from
 the inventory modules. The table lists the tables each one builds and what the storefront shows while the index is
 stale, that is, until the changed rows are reindexed.
 
@@ -959,7 +959,7 @@ All other indexers ignore the variable, and a store with one store view gains no
 the test store, with the price index split by customer group, the command above forked four child processes.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a reindex with `MAGE_INDEXER_THREADS_COUNT` above 1 fails with "Fail in child process"
+> In Mage-OS 4.0.0 to 4.2.0, a reindex with `MAGE_INDEXER_THREADS_COUNT` above 1 fails with "Fail in child process"
 > when the cache uses Redis or Valkey, because the child processes share the parent's cache connection
 > ([mageos-magento2#516](https://github.com/mage-os/mageos-magento2/issues/516)). Leave the variable unset on such
 > stores. A failed run can leave the indexer in `Processing`; reset it as described in

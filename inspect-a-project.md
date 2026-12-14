@@ -15,7 +15,7 @@ assistant should follow before it changes anything. Give it to your assistant to
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, in a Warden environment with Valkey, OpenSearch,
 RabbitMQ, Varnish and Luma. The project had a module in `app/code`, an extension in a Composer path repository and a
-child theme of Luma. Mage-OS 4.1.0 doesn't change the code involved.
+child theme of Luma. Mage-OS 4.1.0 and 4.2.0 don't change the code involved.
 
 ## Run the commands in a container
 
@@ -221,7 +221,7 @@ opensearch
 |-------------|-------------------|-------------------|
 | `cache.frontend.default.backend` | Storage of the cache types: `valkey`, `redis` or another backend | Files in `var/cache/` |
 | `cache.frontend.page_cache.backend` | Storage of the built-in full-page cache | Files in `var/page_cache/` |
-| `session.save` | Session storage: `files`, `db`, `redis` (also for a Valkey server) or `valkey`. In Mage-OS 4.0.0 and 4.1.0, `valkey` stores the sessions in files ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)) | `files` |
+| `session.save` | Session storage: `files`, `db`, `redis` (also for a Valkey server) or `valkey`. Before Mage-OS 4.2.0, `valkey` stores the sessions in files ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)) | `files` |
 | `queue.default_connection`, `queue.amqp`, `queue.stomp` | Message broker | Queues in the database when neither `amqp` nor `stomp` is set |
 | `lock.provider` | Where locks are kept | `db` |
 | `catalog/search/engine` | Search engine, `opensearch` or `elasticsearch8` | |
@@ -370,7 +370,7 @@ file:
   Don't run `setup:di:compile` in developer mode.
 - **Keep secrets out of the output.** Don't print `app/etc/env.php`, `sys:info`, `db:info` or `config:env:show`
   without a key, and don't use `config:store:get --decrypt`. Write passwords in examples as `CHANGE_ME`.
-- **Use `setup:install`, not `bin/magento install`.** In Mage-OS 4.0.0 and 4.1.0, the interactive installer loops
+- **Use `setup:install`, not `bin/magento install`.** In Mage-OS 4.0.0 to 4.2.0, the interactive installer loops
   forever without a terminal ([mageos-magento2#493](https://github.com/mage-os/mageos-magento2/issues/493)).
 
 On a store in production mode, don't run these commands:

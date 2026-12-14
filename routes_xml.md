@@ -233,7 +233,7 @@ app/code/Vendor/Other/etc/frontend/routes.xml:5:        <route id="other_faq" fr
 ```
 
 Two lines with different route ids are a collision. This was tested on Mage-OS 4.0.0 in developer and default mode;
-Mage-OS 4.1.0 doesn't change the routing code.
+Mage-OS 4.1.0 and 4.2.0 don't change the routing code.
 
 ## Other routers
 

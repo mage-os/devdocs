@@ -118,7 +118,7 @@ A `host` value is written to the header as it is: a host with scheme (`https://c
 (`*.example.com`) or a scheme (`data:`). Write the hosts with `https://` unless the service also needs plain HTTP.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode with Luma and a Luma child theme. Mage-OS 4.1.0
-doesn't change `Magento_Csp`.
+and 4.2.0 don't change `Magento_Csp`.
 
 ## Related pages
 

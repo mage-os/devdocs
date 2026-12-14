@@ -107,7 +107,7 @@ Code reads image ids only from `images` elements with `module="Magento_Catalog"`
 `Magento\Catalog\Block\Product\View\Gallery`. `catalog:images:resize` creates every id of that module. An `images`
 element with another `module` has no effect. Luma and Blank define the same ids, some with other sizes; Page Builder and
 Swatches add ids in their module `view.xml`, and the Admin theme `Magento/backend` has its own. The ids that core code
-requests in Mage-OS 4.1:
+requests in Mage-OS 4.2:
 
 | Image id | `type` | Used in |
 |----------|--------|---------|
@@ -139,7 +139,7 @@ requests in Mage-OS 4.1:
 Luma and Blank also define `product_page_main_image`, `product_page_main_image_default`, `product_page_more_views`,
 `review_page_product_image`, `customer_account_my_tags_tag_view`, `gift_messages_checkout_small_image`,
 `product_stock_alert_email_product_image` and `shared_wishlist_email`, Luma also `category_page_grid-1`, and Page
-Builder `pagebuilder_page_grid`, `pagebuilder_page_list` and `pagebuilder_product_image_admin`. No code in Mage-OS 4.1
+Builder `pagebuilder_page_grid`, `pagebuilder_page_list` and `pagebuilder_product_image_admin`. No code in Mage-OS 4.2
 requests them, so changing them has no effect on any page, but `catalog:images:resize` still creates their files.
 To add an id for your own code, see [Image ids of a module](#content-image-ids-of-a-module).
 

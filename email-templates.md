@@ -237,7 +237,7 @@ view and **Hello Casey,** for the English one in the same process. For text you 
 
 ## Attach a file
 
-`TransportBuilder` has no `addAttachment()` method in Mage-OS 4.1.0. With the bundled mail implementation,
+`TransportBuilder` has no `addAttachment()` method in Mage-OS 4.2.0. With the bundled mail implementation,
 assign the result of the chain ending at `getTransport()` to `$transport`. Before sending, wrap the existing
 body and the attachment in a Symfony MIME multipart message. Keep this code inside the sender's `try` block.
 
@@ -307,6 +307,11 @@ Mage-OS sends mail with Symfony Mailer (`Magento\Email\Model\Transport`). **Stor
 System > Mail Sending Settings** (`system/smtp/*`) chooses the **Transport**: `sendmail` (the default, through PHP's
 `sendmail_path`) or `smtp` with **Host**, **Port**, **Username**, **Password**, **Auth** and **SSL**. Outside Warden,
 point the SMTP settings to a mail catcher to test without sending real email.
+
+From Mage-OS 4.2.0, **Local Domain** (`system/smtp/local_domain`) sets the domain name or IP address that Mage-OS sends
+in the SMTP `EHLO` greeting. Left empty, Mage-OS sends `[127.0.0.1]`, which some relays, such as Google's SMTP relay,
+reject. Like the host and port, the value can be set per environment with
+`bin/magento config:set --lock-env system/smtp/local_domain shop.example.com`.
 
 With **Stores > Configuration > Sales > Sales Emails > General Settings > Asynchronous sending**
 (`sales_email/general/async_sending`), order, invoice, shipment and credit memo emails aren't sent when the document is

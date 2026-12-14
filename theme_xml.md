@@ -11,7 +11,7 @@ keywords: Mage-OS, theme.xml, theme title, parent theme, preview image, theme ta
 and points to a preview image. How to create a theme around it is in
 [Theme development](/docs/{{version}}/theme-development); this page lists the elements and what Mage-OS does with them.
 
-Everything on this page was run on Mage-OS 4.0.0. Mage-OS 4.1.0 doesn't change the code involved.
+Everything on this page was run on Mage-OS 4.0.0. Mage-OS 4.1.0 and 4.2.0 don't change the code involved.
 
 ## Location and schema
 

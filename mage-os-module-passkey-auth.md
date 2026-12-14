@@ -1,5 +1,5 @@
 ---
-description: MageOS_PasskeyAuth in Mage-OS 4.1.0 adds passkey sign-in for customers and a Passkey provider for Admin two-factor login, with settings, CLI, events and APIs.
+description: MageOS_PasskeyAuth in Mage-OS 4.2.0 adds passkey sign-in for customers and a Passkey provider for Admin two-factor login, with settings, CLI, events and APIs.
 keywords: Mage-OS, MageOS_PasskeyAuth, passkey, WebAuthn, FIDO2, two-factor authentication, 2FA, customer login, security:tfa:passkey:reset-all
 ---
 
@@ -7,7 +7,7 @@ keywords: Mage-OS, MageOS_PasskeyAuth, passkey, WebAuthn, FIDO2, two-factor auth
 
 [TOC]
 
-`MageOS_PasskeyAuth` (package `mage-os/module-passkey-auth`, version 1.0.2 in Mage-OS 4.0.0 and 4.1.0) does two separate
+`MageOS_PasskeyAuth` (package `mage-os/module-passkey-auth`, version 1.0.2 in Mage-OS 4.0.0 to 4.2.0) does two separate
 things with WebAuthn passkeys, built on `web-auth/webauthn-lib`:
 
 - **Customers** sign in to the storefront without a password. They register passkeys on a "My Passkeys" page, sign in
@@ -62,7 +62,8 @@ bin/magento config:set twofactorauth/general/force_providers passkey
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, don't add `--lock-env` or `--lock-config` to this command: it writes an array to
 > `app/etc/env.php` or `app/etc/config.php` and breaks the CLI and the Admin
-> ([mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)).
+> ([mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)). Mage-OS 4.2.0 writes the list as a
+> comma-separated string.
 
 ### Admin menu and ACL
 

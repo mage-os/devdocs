@@ -82,7 +82,7 @@ A format in the **Export File Format** list. Core declares `csv`.
 | `model` | no | Writer class, needed for the format to work, extending `Magento\ImportExport\Model\Export\Adapter\AbstractAdapter`. |
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with exports started from PHP through
-`Magento\ImportExport\Model\Export`. Mage-OS 4.1.0 doesn't change the code that reads `export.xml`.
+`Magento\ImportExport\Model\Export`. Mage-OS 4.1.0 and 4.2.0 don't change the code that reads `export.xml`.
 
 ## Related pages
 

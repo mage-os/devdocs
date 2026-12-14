@@ -298,7 +298,7 @@ Mage-OS ships `Magento_WebapiAsync`, which queues write requests instead of runn
 - Only `POST`, `PUT` and `DELETE` routes are available; `GET` is not.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, bulk routes with a parameter, such as `PUT /rest/all/async/bulk/V1/products/bySku`,
+> In Mage-OS 4.0.0 to 4.2.0, bulk routes with a parameter, such as `PUT /rest/all/async/bulk/V1/products/bySku`,
 > reject every request with HTTP 400 and `Request body must be an array`
 > ([mageos-magento2#443](https://github.com/mage-os/mageos-magento2/issues/443)). Send those changes one by one to the
 > asynchronous endpoint instead, for example `PUT /rest/all/async/V1/products/<sku>`.

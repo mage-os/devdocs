@@ -9,7 +9,7 @@ keywords: Mage-OS, validation.xml, validator, Magento\Framework\Validator\Factor
 
 `etc/validation.xml` declares validators for entities: named rules, each a list of constraint classes, and groups
 that combine rules. Code asks `Magento\Framework\Validator\Factory::createValidator('<entity>', '<group>')` for the
-validator of a group and runs it. In Mage-OS 4.1, core uses it for customers and customer addresses: their resource
+validator of a group and runs it. In Mage-OS 4.2, core uses it for customers and customer addresses: their resource
 models validate the group `save` before they save, so a module can add its own checks to every save through the
 customer repository, which the storefront, the Admin and the REST API use. `Magento\Framework\Validator\Config`
 reads the files.
@@ -145,7 +145,7 @@ A `group` contains one `uses` element with `use` elements. The `rule` attribute 
 entity.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with customers saved through
-`CustomerRepositoryInterface`. Mage-OS 4.1.0 doesn't change the validator framework.
+`CustomerRepositoryInterface`. Mage-OS 4.1.0 and 4.2.0 don't change the validator framework.
 
 ## Related pages
 

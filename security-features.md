@@ -1,5 +1,5 @@
 ---
-description: Admin 2FA, passkeys, PCI rules, audit log, reCAPTCHA, security.txt, key rotation, API tokens, HTTPS and sessions in Mage-OS 4.1, with settings and commands.
+description: Admin 2FA, passkeys, PCI rules, audit log, reCAPTCHA, security.txt, key rotation, API tokens, HTTPS and sessions in Mage-OS 4.2, with settings and commands.
 keywords: Mage-OS security, two-factor authentication, security:tfa:reset, passkeys, Aligent_Pci4Compatibility, admin activity log, reCAPTCHA, security.txt, encryption:key:change, encryption:data:re-encrypt, JWT token lifetime, HSTS, admin path, session fixation, Argon2id, file uploads
 ---
 
@@ -7,13 +7,13 @@ keywords: Mage-OS security, two-factor authentication, security:tfa:reset, passk
 
 [TOC]
 
-This page lists the security features of Mage-OS 4.1 with their settings and the commands that manage them. The rules
+This page lists the security features of Mage-OS 4.2 with their settings and the commands that manage them. The rules
 for your own module code (form keys, escaping, ACL, SQL, request input, CSP and encrypted settings) are on
 [Best practices for secure development](/docs/{{version}}/best-practices-for-secure-development).
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 changes one of these features, the
 Admin session ID at sign-in (see [Admin sessions](#content-admin-sessions)), and updates `Aligent_Pci4Compatibility`
-from 1.4.2 to 1.4.3.
+from 1.4.2 to 1.4.3. Mage-OS 4.2.0 fixes `config:set --lock-env` for the list of forced 2FA providers.
 
 | Feature | Module | After installation |
 |---------|--------|--------------------|
@@ -85,7 +85,8 @@ Provider Google Authenticator has been reset for user admin
 > `app/etc/env.php` as an array, and the Admin and the `bin/magento` commands fail with "Type Error occurred when
 > creating object: Magento\TwoFactorAuth\Model\Provider\Engine\DuoSecurity". To recover, remove the entry from
 > `env.php` and clear the cache storage directly, because `bin/magento cache:flush` fails too: `rm -rf var/cache/*` for
-> the file cache, or `FLUSHDB` on the cache database of Valkey or Redis.
+> the file cache, or `FLUSHDB` on the cache database of Valkey or Redis. Mage-OS 4.2.0 writes the value as a
+> comma-separated string.
 
 With 2FA on, `POST /V1/integration/admin/token` doesn't return a token. It answers "Please use the 2fa
 provider-specific endpoints to obtain a token." Send the current code to the endpoint of the provider instead, for
@@ -120,7 +121,7 @@ Passkeys work only over HTTPS. [MageOS_PasskeyAuth](/docs/{{version}}/mage-os-mo
 settings, the REST and GraphQL endpoints and the events.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `MageOS_PasskeyAuth` isn't registered for the Hyvä Tailwind build
+> In Mage-OS 4.0.0 to 4.2.0, `MageOS_PasskeyAuth` isn't registered for the Hyvä Tailwind build
 > ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)). Include the module
 > in the theme's
 > [Tailwind configuration](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build).
@@ -143,10 +144,11 @@ shorter password, and `bin/magento config:set admin/security/session_lifetime 36
 the limits yourself. The module is described in detail in
 [Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules#content-aligentpci4compatibility).
 
-> **Warning**
+> **Note**
 > In Mage-OS 4.0.0 and 4.1.0, `bin/magento aligent:pci4:disable-inactive-accounts` stops with an error
-> ([aligent/magento2-pci-4-compatibility#25](https://github.com/aligent/magento2-pci-4-compatibility/issues/25)). Let
-> the cron job disable inactive accounts.
+> ([aligent/magento2-pci-4-compatibility#25](https://github.com/aligent/magento2-pci-4-compatibility/issues/25)). On
+> these releases, let the cron job disable inactive accounts. Version 1.4.4 of the module, in Mage-OS 4.2.0, fixes the
+> command.
 
 ## Passwords and lockouts
 
@@ -399,7 +401,7 @@ Also allow the Admin path only from known IP addresses in your web server config
 - **New session ID at sign-in:** Mage-OS gives the session a new ID when an Admin user signs in, so an ID that an
   attacker planted before the sign-in (session fixation) isn't signed in. In Mage-OS 4.0.0 the user was already in the
   session data when the ID changed, so the old ID stayed signed in as well: a request with the cookie from before the
-  sign-in opened the dashboard. Mage-OS 4.1.0 stores the user only under the new ID
+  sign-in opened the dashboard. Mage-OS 4.1.0 and later store the user only under the new ID
   ([mageos-magento2#426](https://github.com/mage-os/mageos-magento2/pull/426)); with that change, the old cookie got
   the sign-in page. Customer sessions already worked this way: the old ID was signed out.
 - **Secret keys in URLs:** **Add Secret Key to URLs** (`admin/security/use_form_key`, on by default) adds a key to every

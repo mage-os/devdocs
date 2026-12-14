@@ -1,5 +1,5 @@
 ---
-description: Run Mage-OS 4.1 on several web nodes behind a load balancer, with shared sessions, cache and media, Varnish, cron, queue workers, OpenSearch and the database.
+description: Run Mage-OS 4.2 on several web nodes behind a load balancer, with shared sessions, cache and media, Varnish, cron, queue workers, OpenSearch and the database.
 keywords: Mage-OS, scalability, load balancer, nginx, web nodes, Valkey, Redis, sessions, remote storage, S3, Varnish, cron, RabbitMQ, OpenSearch, database, CDN
 ---
 
@@ -117,7 +117,7 @@ numbers, not only their own prefixes; see the `cache:flush` notes in
 
 ### High availability for Valkey
 
-The cache connects to exactly one host and port: Mage-OS 4.1 has no Sentinel or cluster options for it. The `redis`
+The cache connects to exactly one host and port: Mage-OS 4.2 has no Sentinel or cluster options for it. The `redis`
 session handler supports Valkey Sentinel with `--session-save-redis-sentinel-servers` (a comma-separated list of
 Sentinel addresses), `--session-save-redis-sentinel-master` (the name of the primary), and
 `--session-save-redis-sentinel-verify-master` and `--session-save-redis-sentinel-connect-retries`. Neither the cache
@@ -140,7 +140,7 @@ default), and checks a hash in the shared cache to detect when the local copy is
 `backend_options` of the cache frontend in `env.php`; no `setup:config:set` option writes them.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, every cache backend name of older releases silently selects a file cache in `var/cache/`
+> In Mage-OS 4.0.0 to 4.2.0, every cache backend name of older releases silently selects a file cache in `var/cache/`
 > on each node: `Cm_Cache_Backend_Redis`, `Magento\Framework\Cache\Backend\Redis`, `...\Valkey` and
 > `...\RemoteSynchronizedCache`, with or without a leading backslash
 > ([mageos-magento2#522](https://github.com/mage-os/mageos-magento2/issues/522)). The first `setup:upgrade` to 4.x
@@ -228,7 +228,7 @@ bin/magento setup:config:set -n --http-cache-hosts=10.0.0.30:6081,10.0.0.31:6081
 
 Copy `var/default.vcl` to every Varnish server and check it with `varnishd -C -f <file>` before you load it.
 
-The command above includes the workarounds that the VCL generator needs in 4.0.0 and 4.1.0; see
+The command above includes the workarounds that the VCL generator needs in 4.0.0 to 4.2.0; see
 [Full page cache: Varnish](/docs/{{version}}/production-deployment#content-full-page-cache-varnish).
 
 Mage-OS sends every purge to each server in the list. If one doesn't answer, the others are still purged and

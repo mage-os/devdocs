@@ -12,7 +12,7 @@ blocks render `.phtml` templates, and view models give templates their data. Thi
 themes; the last section of this page says what differs.
 
 The examples on this page were run on Mage-OS 4.0.0 in developer mode, with Luma and Varnish as the full page cache.
-Mage-OS 4.1.0 doesn't change the layout, block and page cache code they use.
+Mage-OS 4.1.0 and 4.2.0 don't change the layout, block and page cache code they use.
 
 ## Layout files and handles
 

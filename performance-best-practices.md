@@ -1,5 +1,5 @@
 ---
-description: Make a Mage-OS 4.1 store fast with production mode, OPcache, Varnish, Valkey, scheduled indexers, queue consumers, image resizing and asset settings.
+description: Make a Mage-OS 4.2 store fast with production mode, OPcache, Varnish, Valkey, scheduled indexers, queue consumers, image resizing and asset settings.
 keywords: Mage-OS, performance, production mode, OPcache, Varnish, full page cache, Valkey, Redis, indexers, message queue consumers, catalog:images:resize, minification
 ---
 
@@ -78,8 +78,8 @@ page that contains it uncacheable, so never use it in layouts that load on many 
 ## Keep the cache and sessions in Valkey
 
 By default, the cache lives in `var/cache/` and `var/page_cache/`. In production, use Valkey (or Redis). Give the cache,
-page cache and sessions separate logical databases. Give each installation its own cache databases as well. In 4.0.0 and
-4.1.0, a flush clears the shared `cache:all_ids` index even when installations have different prefixes.
+page cache and sessions separate logical databases. Give each installation its own cache databases as well. In 4.0.0 to
+4.2.0, a flush clears the shared `cache:all_ids` index even when installations have different prefixes.
 
 The memory limit and eviction policy apply to the entire server, and the cache and the sessions need different ones.
 [Valkey memory and persistence](/docs/{{version}}/production-deployment#content-valkey-memory-and-persistence) has the
@@ -232,7 +232,7 @@ curl -sI -H 'Accept-Encoding: gzip' https://shop.example.com/static/<path-to-a-c
 
 The answer is `content-encoding: gzip`.
 
-Mage-OS 4.1 accepts WebP and AVIF for product images besides JPEG, PNG and GIF, and the image adapter resizes them.
+Mage-OS 4.2 accepts WebP and AVIF for product images besides JPEG, PNG and GIF, and the image adapter resizes them.
 The resized copies keep the format of the uploaded file: Mage-OS doesn't convert a JPEG into WebP, so upload images in
 the format you want to serve. PHP's `gd` extension needs WebP and AVIF support; `php -r 'var_dump(gd_info());'` lists
 `WebP Support` and `AVIF Support`, both `true` with PHP 8.4 on Debian 13.

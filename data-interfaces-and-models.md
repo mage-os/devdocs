@@ -21,7 +21,7 @@ loads many models at once. This page builds all four for the `vendor_module_item
 
 The repository that other code uses to load and save items is described in
 [Service contracts](/docs/{{version}}/service-contracts). Everything on this page was run on Mage-OS 4.0.0; Mage-OS
-4.1.0 doesn't change the code it uses.
+4.1.0 and 4.2.0 don't change the code it uses.
 
 ## Data interface
 

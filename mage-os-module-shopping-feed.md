@@ -1,5 +1,5 @@
 ---
-description: MageOS_ShoppingFeed builds product feeds for Google, Meta, Pinterest, TikTok and others in Mage-OS 4.1.0. Settings, commands, cron, tables, events and removal.
+description: MageOS_ShoppingFeed builds product feeds for Google, Meta, Pinterest, TikTok and others in Mage-OS 4.2.0. Settings, commands, cron, tables, events and removal.
 keywords: Mage-OS, MageOS_ShoppingFeed, shopping feed, Google Shopping, Meta catalog, product feed, mage-os:shopping-feed:generate, microdata
 ---
 
@@ -7,7 +7,7 @@ keywords: Mage-OS, MageOS_ShoppingFeed, shopping feed, Google Shopping, Meta cat
 
 [TOC]
 
-`MageOS_ShoppingFeed` (package `mage-os/module-shopping-feed`, version 1.2.5 in Mage-OS 4.0.0 and 4.1.0) turns the
+`MageOS_ShoppingFeed` (package `mage-os/module-shopping-feed`, version 1.2.5 in Mage-OS 4.0.0 to 4.2.0) turns the
 catalog into product feed files for shopping channels. A merchant defines each feed in the Admin: its columns, filters,
 category taxonomy, schedule and optional FTP or SFTP delivery. Cron or a command writes the file to
 `pub/media/mageos-shopping-feed`. The code comes from Rocket Web's shopping feed modules. The module's repository is
@@ -247,5 +247,5 @@ grid.
   [mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml#content-known-problems).
 - **Not tested:** uploads (FTP and SFTP), the other presets, Google Local Inventory with MSI, promotions, the Google Ads
   event, Hyvä, the Admin Run Now button and the cron jobs under a real cron.
-- The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets. Mage-OS 4.0.0 and 4.1.0 aren't in
+- The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets. Mage-OS 4.0.0 to 4.2.0 aren't in
   that list, but the commands above ran on 4.0.0.

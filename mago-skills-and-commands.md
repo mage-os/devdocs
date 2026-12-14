@@ -1,5 +1,5 @@
 ---
-description: The tools Mago 1.1.0 ships with in Mage-OS 4.1.0, with their actions and ACL resources, the slash commands, the answer widgets and the documentation search.
+description: The tools Mago 1.1.0 ships with in Mage-OS 4.2.0, with their actions and ACL resources, the slash commands, the answer widgets and the documentation search.
 keywords: Mage-OS, Mago, skills, tools, slash commands, answer widgets, docs_search, order_manager, config_writer, page_form
 ---
 
@@ -10,7 +10,9 @@ keywords: Mage-OS, Mago, skills, tools, slash commands, answer widgets, docs_sea
 This page lists what Mago can do without any extra module. [Mago AI assistant](/docs/{{version}}/mago-ai-assistant)
 explains how a tool call runs, and [Build a tool](/docs/{{version}}/mago-build-a-tool) shows how to add your own. The
 lists were read from a running Mage-OS 4.0.0 store with Mago 1.1.0, through the tool registry. Mage-OS 4.1.0 ships the
-same Mago version.
+same Mago version. Mage-OS 4.2.0 ships Mago 1.2.0, which adds tools and skills that aren't listed here yet, among them
+dead stock, category data, layered navigation and product links; see the
+[Mago releases](https://github.com/mago-assistant/mago/releases).
 
 ## Built-in tools
 

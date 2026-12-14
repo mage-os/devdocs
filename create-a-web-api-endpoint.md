@@ -11,7 +11,7 @@ In Mage-OS you don't write controllers for REST or SOAP. You define a service co
 one of its methods in `etc/webapi.xml`, and protect it with an ACL resource. Mage-OS converts JSON to method arguments
 and return values back to JSON. This page builds a module `Vendor_Module` with endpoints that read, search and change
 a short product summary, routes for guests and customers, and a test. Then it adds a field to the existing order API.
-Everything on this page was run on Mage-OS 4.0.0; Mage-OS 4.1.0 doesn't change the code it uses.
+Everything on this page was run on Mage-OS 4.0.0; Mage-OS 4.1.0 and 4.2.0 don't change the code it uses.
 
 ```text
 app/code/Vendor/Module/
@@ -968,7 +968,7 @@ curl -s -X PUT "https://example.com/rest/all/async/V1/vendor-module/product-summ
   asynchronous routes.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, bulk routes with a parameter, such as
+> In Mage-OS 4.0.0 to 4.2.0, bulk routes with a parameter, such as
 > `PUT /rest/all/async/bulk/V1/vendor-module/product-summaries/bySku`, reject every request with HTTP 400 and
 > `Request body must be an array` ([mageos-magento2#443](https://github.com/mage-os/mageos-magento2/issues/443)). Send
 > those changes one by one to the asynchronous route instead.

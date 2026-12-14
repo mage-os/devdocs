@@ -135,7 +135,7 @@ Contains `label`, `description`, `parameters` and `containers`, each at most onc
 | `class` | yes, after merging | Block class; must implement `Magento\Widget\Block\BlockInterface`. It becomes the `type` of the directive. |
 | `is_email_compatible` | no | `true` makes the widget available in the editor of newsletter templates and the newsletter queue. |
 | `placeholder_image` | no | Image the editor shows in place of the widget, as `Vendor_Module::images/file.png`. |
-| `ttl` | no | Integer. Don't set it: core sets it on some widgets, but the widget configuration reader of Mage-OS 4.1 ignores it. |
+| `ttl` | no | Integer. Don't set it: core sets it on some widgets, but the widget configuration reader of Mage-OS 4.2 ignores it. |
 
 `label` (name in the widget type list) and `description` (text below it) are required after merging. Both take
 `translate="true"`.
@@ -286,7 +286,7 @@ template on the storefront:
 ```
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0 (`mage-os/module-page-builder-widget` 1.5.0), the CMS Widget element drops a widget that
+> In Mage-OS 4.0.0 to 4.2.0 (`mage-os/module-page-builder-widget` 1.5.0), the CMS Widget element drops a widget that
 > has no preview template, in developer mode: the build request returns `null` for the directive, the stage shows
 > "Widget preview not available", and the page is saved with an empty element
 > ([module-page-builder-widget#23](https://github.com/mage-os/module-page-builder-widget/issues/23)). In default and
@@ -297,7 +297,7 @@ A widget with `previewTemplates` only validates while `MageOS_PageBuilderWidget`
 `Magento_Widget` schema doesn't know the element.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the CMS Widget element saves the first option of every `select` parameter that has a
+> In Mage-OS 4.0.0 to 4.2.0, the CMS Widget element saves the first option of every `select` parameter that has a
 > `source_model` ([module-page-builder-widget#25](https://github.com/mage-os/module-page-builder-widget/issues/25)):
 > **Show Answers** set to "No" was saved as `show_answers="1"`. Use a Text or HTML Code element for such widgets.
 

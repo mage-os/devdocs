@@ -16,7 +16,7 @@ This page explains how the engine is chosen, every DI pool an engine has to regi
 documents flow through it. It then builds `Vendor_SearchEngine`, a small engine with the code `vendor_search` that
 indexes into its own database tables and answers quick search, category pages and GraphQL from them.
 
-Every sample on this page was run on Mage-OS 4.0.0 in developer mode with Luma; Mage-OS 4.1.0 doesn't change the
+Every sample on this page was run on Mage-OS 4.0.0 in developer mode with Luma; Mage-OS 4.1.0 and 4.2.0 don't change the
 search code involved. Hyvä wasn't tested.
 
 ## How Mage-OS picks the engine
@@ -84,7 +84,7 @@ OpenSearch and Elasticsearch 8. An engine listed in `engineList` turns on that c
 plugins and observers, so register there only if your engine speaks the OpenSearch protocol.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `Magento\CatalogSearch\Model\Search\ItemCollectionProvider::getCollection()` returns
+> In Mage-OS 4.0.0 to 4.2.0, `Magento\CatalogSearch\Model\Search\ItemCollectionProvider::getCollection()` returns
 > the `default` factory itself instead of a collection when the current engine has no entry, so the advanced search
 > form and results fail with "Return value must be of type Magento\Framework\Data\Collection"
 > ([mageos-magento2#513](https://github.com/mage-os/mageos-magento2/issues/513)). Register your engine in its
@@ -197,7 +197,7 @@ the parents of changed children: right after the save in **Update on Save** mode
 `indexer_update_all_views` cron job in **Update by Schedule** mode. [Indexers](/docs/{{version}}/indexers) explains
 the modes. Handlers that also implement `StackedActionsIndexerInterface`, as the OpenSearch handler does, can collect
 the delete and the save of a batch into one request. `Fulltext` also receives an `IndexSwitcherInterface`, whose
-proxy has a `handlers` pool, but Mage-OS 4.1 never calls it.
+proxy has a `handlers` pool, but Mage-OS 4.2 never calls it.
 
 The documents come from `Magento\CatalogSearch\Model\Indexer\Fulltext\Action\Full::rebuildStoreIndex()` and its data
 provider. It selects the products of the store's website that are enabled and whose visibility is in the engine's

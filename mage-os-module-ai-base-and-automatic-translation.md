@@ -7,14 +7,14 @@ keywords: Mage-OS, MageOS_AiBase, MageOS_AutomaticTranslation, AI, OpenAI, Anthr
 
 [TOC]
 
-Mage-OS 4.1.0 ships two AI modules that have no code in common:
+Mage-OS 4.2.0 ships two AI modules that have no code in common:
 
-- `MageOS_AiBase` (`mage-os/module-ai-base`, version 1.1.0 in Mage-OS 4.0.0 and 4.1.0) is infrastructure. It stores the
+- `MageOS_AiBase` (`mage-os/module-ai-base`, version 1.1.0 in Mage-OS 4.0.0 to 4.2.0) is infrastructure. It stores the
   credentials of AI providers, gives other modules one PHP client for all of them, and records how many tokens each
   module uses.
-- `MageOS_AutomaticTranslation` (`mage-os/module-automatic-translation`, version 2.4.2 in Mage-OS 4.1.0 and 2.4.0 in
-  4.0.0) translates products, categories and CMS content. It has its own engine settings (DeepL, OpenAI, Google Gemini)
-  and does not use `MageOS_AiBase` in 4.0.0 or 4.1.0:
+- `MageOS_AutomaticTranslation` (`mage-os/module-automatic-translation`, version 2.4.3 in Mage-OS 4.2.0, 2.4.2 in
+  4.1.0 and 2.4.0 in 4.0.0) translates products, categories and CMS content. It has its own engine settings (DeepL,
+  OpenAI, Google Gemini) and does not use `MageOS_AiBase` in 4.0.0 to 4.2.0:
   nothing in its source refers to it, and its API keys are not shared with it.
 
 Both modules only add Admin screens, CLI commands and cron jobs. They don't change the storefront.
@@ -138,7 +138,7 @@ Until you save an expression, the jobs have no schedule and never run (checked: 
 `cron_schedule`).
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the two translation cron expression fields accept any text
+> In Mage-OS 4.0.0 to 4.2.0, the two translation cron expression fields accept any text
 > ([module-automatic-translation#84](https://github.com/mage-os/module-automatic-translation/issues/84)). A value such
 > as `every hour` is saved, and from then on every schedule generation of the job's group fails, so the job is never
 > scheduled again. Enter five space-separated fields, such as `0 * * * *`.
@@ -557,7 +557,7 @@ Both commands worked with the other module enabled, because the modules are inde
   ([module-automatic-translation#81](https://github.com/mage-os/module-automatic-translation/issues/81)) The **AI
   Integration** section uses `Magento_Backend::ai_integration`, which no `acl.xml` in the installation declares (checked
   by walking the ACL resource tree). A role that does not have access to all resources has no checkbox for that section
-  in the role editor. Version 2.4.3 fixes it, but Mage-OS 4.1.0 ships 2.4.2.
+  in the role editor. Version 2.4.3, in Mage-OS 4.2.0, declares the resource. Mage-OS 4.1.0 ships 2.4.2.
 - **Two settings pages for AI.** AI Base (`Mage-OS` tab) and Automatic Translation (`Services` tab) keep separate
   credentials. A provider configured in one is not visible in the other.
 - **Unverified here.** No real provider was called, so DeepL, OpenAI and Gemini translation, the model lists, Test
