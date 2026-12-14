@@ -253,15 +253,23 @@ authenticator and was run only through the storefront here.
 GraphQL (`etc/schema.graphqls`): the query `customerPasskeys` and the mutations `createPasskeyRegistrationOptions`,
 `verifyPasskeyRegistration`, `createPasskeyAuthenticationOptions`, `verifyPasskeyAuthentication` (returns
 `customer_token`), `renameCustomerPasskey` and `deleteCustomerPasskey`. The options come back as a string in
-`options_json`. These two calls ran on the test store:
+`options_json`. Send each anonymous operation in a separate request.
+
+For an unknown email, the first request returned options with a decoy
+credential.
 
 ```graphql
 mutation { createPasskeyAuthenticationOptions(email: "nobody@example.com") { options_json } }
+```
+
+The second request lists the signed-in customer's passkeys. Without a customer
+token, it returned "The current customer isn't authorized."
+
+```graphql
 query { customerPasskeys { id name } }
 ```
 
-The first returned options with a decoy credential for the unknown email. The second, without a customer token,
-returned "The current customer isn't authorized." See [GraphQL APIs](/docs/{{version}}/graphql-apis) and
+See [GraphQL APIs](/docs/{{version}}/graphql-apis) and
 [REST APIs](/docs/{{version}}/rest-apis).
 
 ### Layout handles and Admin provider

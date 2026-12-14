@@ -222,9 +222,12 @@ No `bin/magento` command writes `cron_consumers_runner` and `x-frame-options`. A
 ```
 
 - `cron_run` set to `false` stops `bin/magento cron:run` from starting the queue consumers, for example when a process
-  manager runs them. When it's `true` (the default), `max_messages` (default 10000) is the number of messages after
-  which a consumer exits, and `consumers` limits cron to the listed consumers; `bin/magento queue:consumers:list` shows
-  their names.
+  manager runs them. When it's `true` (the default), `consumers` limits cron to
+  the listed consumers. Run `bin/magento queue:consumers:list` for their names.
+  `max_messages` sets the default message limit (10000). With `0`, cron starts
+  consumers without a limit. See
+  [Cron and consumers](/docs/{{version}}/message-queues#content-cron-and-consumers)
+  for per-consumer overrides.
 - `x-frame-options` sets the header of the storefront, `SAMEORIGIN` by default. The Admin always sends `SAMEORIGIN`.
 
 The bundled magerun2 writes these keys as well, for example

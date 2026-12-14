@@ -76,10 +76,10 @@ Only `composer.json`, `registration.php` and `etc/module.xml` are required. The 
 
 ### Require magento/* package names
 
-Mage-OS packages declare that they replace the Magento Open Source package with the same code. In Mage-OS 4.1.0,
-`vendor/mage-os/module-catalog/composer.json` contains `"replace": {"magento/module-catalog": "104.0.9"}`, and
-`mage-os/framework` replaces `magento/framework` 103.0.9. Composer accepts a replacing package wherever the replaced one
-is required, so:
+Composer checks your version constraint against the version in the Mage-OS
+package's `replace` entry. In Mage-OS 4.1.0, `mage-os/module-catalog` replaces
+`magento/module-catalog` 104.0.9 and `mage-os/framework` replaces
+`magento/framework` 103.0.9.
 
 - Require `magento/*` names with ranges such as `^103.0` or `^104.0`. The extension then installs on Mage-OS and on
   Magento Open Source.

@@ -21,9 +21,17 @@ release:
 | Minor        | `3.6.0` | Security patches and compatibility updates                       | After each upstream security release          |
 | Patch        | `2.2.1` | Critical fixes that can't wait for the next minor release         | As needed                                     |
 
-Every `mage-os/*` package carries the release number: `mage-os/framework` 4.1.0 belongs to Mage-OS 4.1.0. Each package
-replaces its `magento/*` counterpart at one fixed version, `magento/framework` 103.0.9 in this case, so an extension
-that requires `magento/*` packages installs on Mage-OS.
+Check the package's own `composer.json` before choosing a version constraint.
+For instance, `mage-os/framework` 4.1.0 declares that it replaces
+`magento/framework` 103.0.9. An extension requiring `magento/framework` `^103.0`
+can use that version.
+
+Modules developed separately can have their own versions. In Mage-OS 4.1.0,
+[`mage-os/product-community-edition`](https://repo.mage-os.org/p2/mage-os/product-community-edition.json)
+requires `mage-os/module-rma` 2.6.1 and `mage-os/module-passkey-auth` 1.0.2.
+Neither module declares a Magento replacement. Use
+`composer show --locked mage-os/module-rma` to check the version in your
+project.
 [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os) explains what an extension
 should require.
 

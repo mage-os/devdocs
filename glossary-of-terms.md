@@ -323,8 +323,9 @@ in the `queue` section of `app/etc/env.php`. See [Message queues](/docs/{{versio
 **Redis**: See **Valkey**. Mage-OS works with both.
 
 **replace**: The section of a package's `composer.json` that declares that the package contains the code of other
-packages. Every `mage-os/*` package replaces the `magento/*` package with the same code at one fixed version, so
-extensions that require `magento/*` packages install on Mage-OS. See
+packages. For example, `mage-os/module-catalog` 4.1.0 replaces
+`magento/module-catalog` 104.0.9. Check the entry for each dependency. A module
+such as `mage-os/module-rma` has no such entry. See
 [Create and package an extension](/docs/{{version}}/create-and-package-an-extension#content-require-magento-package-names).
 
 **Repository**: A service that loads, saves, deletes and searches entities, such as

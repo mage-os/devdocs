@@ -48,9 +48,12 @@ group, which is declared in [cron_groups.xml](/docs/{{version}}/cron_groups_xml)
 
 The cleanup job runs daily at 03:15. The export job takes its expression from the configuration value
 `vendor_module/feed/cron_expression` and falls back to `<schedule>` (hourly) while that value is empty.
-Expressions are evaluated in the timezone of the default scope (**Stores > Configuration > General > General >
-Locale Options > Timezone**); `cron_schedule` stores the times in UTC. With the timezone `Europe/Berlin`,
-`15 3 * * *` runs at 03:15 Berlin time, and `cron_schedule` shows 02:15 in winter and 01:15 in summer.
+Cron evaluates the expression in the timezone of the default store view. A
+**Timezone** setting on the default website overrides the default scope
+(**Stores > Configuration > General > General > Locale Options**).
+`cron_schedule` stores times in UTC. With UTC at default scope and
+`Europe/Berlin` on the default website, `15 3 * * *` matches 02:15 UTC in
+January and 01:15 UTC in July.
 
 The job class of the cleanup job. `ItemCleaner` stands for your own class:
 
@@ -300,8 +303,11 @@ Validate the value. An invalid expression doesn't only break this job: whenever 
 the group (every `schedule_generate_every` minutes, and after a cache flush), it stops with
 `Invalid cron expression: every hour` before it runs any job of the group, and the jobs declared after this one in the
 group are never scheduled ([mageos-magento2#530](https://github.com/mage-os/mageos-magento2/issues/530)). Core has no
-backend model for a cron expression field; this one uses the parser of `Magento\Cron\Model\Schedule` and rejects what
-the scheduler can't read. `Model/Config/Backend/CronExpression.php`:
+backend model for a cron expression field. The example below uses
+`Magento\Cron\Model\Schedule` to check each entry in a comma-separated list. The
+matcher stops at the first match, so testing `0,*/x` as a single field against
+minute zero would hide the invalid step. Put the class in
+`Model/Config/Backend/CronExpression.php`.
 
 ```php
 <?php
@@ -347,7 +353,9 @@ class CronExpression extends Value
                 }
                 $schedule = $this->scheduleFactory->create();
                 foreach ($parts as $part) {
-                    $schedule->matchCronExpression($part, 0);
+                    foreach (explode(',', $part) as $entry) {
+                        $schedule->matchCronExpression($entry, 0);
+                    }
                 }
             } catch (CronException $e) {
                 throw new LocalizedException(
@@ -362,10 +370,11 @@ class CronExpression extends Value
 }
 ```
 
-Saving `*/x * * * *` shows `"*/x * * * *" is not a valid cron expression: Invalid cron expression, expecting numeric
-modulus: */x` in the Admin and keeps the old value; `bin/magento config:set` runs the same check. The check covers the
-syntax, not the ranges: `61 * * * *` passes and never matches. Saving `*/30 * * * *` stores it in `core_config_data`,
-and the job follows it from the next `cron:run`:
+Both `*/x * * * *` and `0,*/x * * * *` raise a validation error before the value
+is saved. `bin/magento config:set` runs the same check. The example checks
+syntax only, so `61 * * * *` passes and never matches. Saving `*/30 * * * *`
+stores it in `core_config_data`, and the job follows it from the next
+`cron:run`.
 
 ```text
 path                                scope    scope_id  value
