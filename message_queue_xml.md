@@ -257,21 +257,25 @@ The root element `config` contains `consumer` elements.
 | `handler` | no | `Vendor\Module\Class::method` that receives each message. Default: the handlers of the topic in `communication.xml`. |
 | `connection` | no | Connection of the queue. Default: the default connection. |
 | `consumerInstance` | no | Consumer class. Default: `Magento\Framework\MessageQueue\Consumer`. `Magento_AsynchronousOperations` uses `Magento\AsynchronousOperations\Model\MassConsumer` for bulk operations. |
-| `maxMessages` | no | Number of messages after which the consumer exits when cron starts it. Default: `cron_consumers_runner` > `max_messages` in `env.php` (10000). A larger value is used, but logged as a warning. `queue:consumers:start` ignores it and takes `--max-messages`. |
-| `maxIdleTime` | no | Seconds without a message after which the consumer exits. Only with a message limit (`--max-messages`, or started by cron). |
+| `maxMessages` | no | Overrides a positive `cron_consumers_runner` > `max_messages` in `env.php` (default 10000). Cron logs a warning if the override is higher. With `max_messages` set to `0`, cron omits the limit even if this attribute is set. For manual starts, pass `--max-messages` on the command line. |
+| `maxIdleTime` | no | Seconds without a message after which the consumer exits. Only when the command includes a message limit. |
 | `sleep` | no | Seconds between two checks for new messages. Default: 1. Only with a message limit, and only for the `db` and `stomp` connections: `amqp` delivers messages without polling. |
-| `onlySpawnWhenMessageAvailable` | no | `true`: cron starts the consumer only when its queue has messages. Default: `queue` > `only_spawn_when_message_available` in `env.php`, which is `true` if not set. |
+| `onlySpawnWhenMessageAvailable` | no | Use `"1"` to start only when the queue has messages or `"0"` to skip the check. The [Mage-OS 4.1.0 XML converter](https://github.com/mage-os/mageos-magento2/blob/4.1.0/lib/internal/Magento/Framework/MessageQueue/Consumer/Config/Xml/Converter.php#L77-L78) reads both `"true"` and `"false"` as true. Omit the attribute to use `queue` > `only_spawn_when_message_available` in `env.php` (default `true`). |
 
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, a consumer on the `amqp` connection ignores `maxIdleTime` and waits for messages until it
 > has handled its message limit or is stopped
 > ([mageos-magento2#520](https://github.com/mage-os/mageos-magento2/issues/520)). A test consumer with
-> `maxIdleTime="5"` still waited after 30 seconds; the same consumer on the `db` connection exited after 6 seconds. If
-> RabbitMQ consumers must exit when their queue is empty, set `consumers_wait_for_messages` to `0`.
+> `maxIdleTime="5"` still waited after 30 seconds; the same consumer on the `db`
+> connection exited after 6 seconds. To exit when the queue is empty, use a
+> positive `--max-messages` limit and set `consumers_wait_for_messages` to `0`.
 
-Without a message limit (`queue:consumers:start` without `--max-messages`), every consumer ignores `maxIdleTime` and
-`sleep`. Whether a consumer on RabbitMQ waits for new messages at all is set by `queue` > `consumers_wait_for_messages`
-in `env.php` (`1` by default; `0` exits when the queue is empty).
+With a message limit, `queue` > `consumers_wait_for_messages` in `env.php`
+controls how long a RabbitMQ consumer waits for the next message. The default
+`1` waits indefinitely. With `0` the consumer exits after about one second
+without a message. Without `--max-messages`, the standard consumer subscribes
+directly to the queue and ignores `consumers_wait_for_messages`, `maxIdleTime`
+and `sleep`.
 
 `bin/magento cron:run` starts the consumers through the job `consumers_runner`. Which consumers it starts and how
 many messages each one handles is set in `cron_consumers_runner` in `env.php`, see

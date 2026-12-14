@@ -299,11 +299,16 @@ Stop cron from starting consumers by setting `cron_run` to `false` in the `cron_
 ],
 ```
 
-Cron starts consumers with a `--max-messages` limit. With `--consumers-wait-for-messages=0`
-(`queue/consumers_wait_for_messages` in `env.php`), such a consumer exits as soon as its queue is empty, and cron starts
-it again a minute later. Under a process manager, keep the default, `1`: otherwise a consumer started with
-`--max-messages` exits whenever its queue is empty, and the process manager restarts it over and over. A consumer
-without `--max-messages` doesn't pick up a deployment by itself; restart it as part of every deployment.
+Cron normally passes `--max-messages=10000`. With
+`--consumers-wait-for-messages=0` (`queue/consumers_wait_for_messages` in
+`env.php`), a consumer with a limit exits when the queue is empty. By default
+cron starts it again only when a later run finds messages waiting.
+
+Under a process manager, keep `consumers_wait_for_messages` at `1` for consumers
+with a message limit so the manager doesn't restart them over and over on an
+empty queue. A standard consumer without `--max-messages` ignores this setting
+and keeps running the old code across deployments. Restart it on every
+deployment.
 [Message queues](/docs/{{version}}/message-queues#content-cron-and-consumers) explains which consumers cron starts.
 
 ## Run OpenSearch as a cluster

@@ -499,10 +499,15 @@ every minute. For each consumer, it:
 
 1. Skips the consumer if `cron_consumers_runner` > `consumers` in `env.php` lists other consumers, or if the
    consumer's connection isn't configured.
-2. Checks the queue for a message (`Magento\MessageQueue\Model\CheckIsAvailableMessagesInQueue`), unless
-   `onlySpawnWhenMessageAvailable` of the consumer or `queue` > `only_spawn_when_message_available` in `env.php` is
-   `false`. For the database it counts the messages; on RabbitMQ it fetches one and puts it back; on STOMP it reads one.
-3. Skips the consumer if a process of it already runs, which it knows from the lock that `--single-thread` takes.
+2. Checks for a message before starting the consumer. Set
+   `onlySpawnWhenMessageAvailable="0"` in `queue_consumer.xml` to skip this
+   check. In Mage-OS 4.1.0, `"false"` still enables it. If you omit the
+   attribute, cron uses `queue` > `only_spawn_when_message_available` in
+   `env.php` (default `true`).
+   `Magento\MessageQueue\Model\CheckIsAvailableMessagesInQueue` counts messages
+   in the database, fetches and requeues one on RabbitMQ or reads one on STOMP.
+3. Checks the lock for the consumer, or a separate lock per process with
+   `multiple_processes`. Cron skips a process whose lock is held.
 4. Starts the consumer in the background:
 
 ```text
@@ -510,8 +515,12 @@ every minute. For each consumer, it:
 ```
 
 On the test store, one run of the `consumers` group started two consumers out of 26: the two whose queues had
-messages. The `--max-messages` value is `maxMessages` from `queue_consumer.xml`, otherwise `cron_consumers_runner` >
-`max_messages` (10,000). Cron never passes `--area-code`; a handler that needs an area must emulate it with
+messages. By default cron passes `--max-messages=10000`. A consumer's
+`maxMessages` in `queue_consumer.xml` overrides a positive
+`cron_consumers_runner` > `max_messages` in `env.php`. If you set `max_messages`
+to `0`, cron omits `--max-messages` even for a consumer with its own limit. The
+standard consumer then runs until stopped. Cron never passes `--area-code`. A
+handler that needs an area must emulate it with
 `Magento\Framework\App\State::emulateAreaCode()`.
 
 `cron_run`, `max_messages`, `consumers` and `multiple_processes` in `cron_consumers_runner` change this behaviour, see
@@ -688,8 +697,8 @@ recoverable errors in the handler and publish the message again yourself.
 ### Why does my consumer still run the old code after a deployment?
 
 Consumers load the code and configuration once, when they start. `bin/magento queue:consumers:restart` and
-`setup:upgrade` stop only consumers that were started with `--max-messages`, as cron starts them. Restart consumers
-that a process manager runs without `--max-messages` as part of every deployment.
+`setup:upgrade` stop only consumers started with `--max-messages`. Restart
+consumers without this option on every deployment.
 
 ### Why does my message never reach the consumer?
 

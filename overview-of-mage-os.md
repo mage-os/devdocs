@@ -29,10 +29,13 @@ as the upstream modules that Mage-OS doesn't install.
 
 - PHP namespaces and module names stay the same (`Magento\Catalog\...`, `Magento_Catalog`), and the CLI is still
   `bin/magento`.
-- Packages are published as `mage-os/*` on `https://repo.mage-os.org/`. Each package declares in its `composer.json`
-  that it replaces its `magento/*` counterpart. For example, `mage-os/module-catalog` 4.1.0 replaces
-  `magento/module-catalog` 104.0.9, so an extension that requires `magento/module-catalog` installs as usual. In your
-  own extensions, require the `magento/*` package names, not `mage-os/*`, so they install on both products.
+- [The Mage-OS repository](https://repo.mage-os.org/) publishes packages under
+  `mage-os/*`. For shared code, check the `replace` entry in the package's
+  `composer.json`. For example, `mage-os/module-catalog` 4.1.0 replaces
+  `magento/module-catalog` 104.0.9. An extension that requires
+  `magento/module-catalog` `^104.0` can install on both products. Modules added
+  by Mage-OS can have
+  [their own versions](/docs/{{version}}/versions-and-updates#content-version-numbers).
 - Modules that Mage-OS adds use the `MageOS_` prefix, for example `MageOS_RMA`. Name your own modules after your
   vendor, for example `Vendor_Module`.
 - Extensions that need Adobe Commerce-only modules don't work on Mage-OS, just as they don't work on Magento Open

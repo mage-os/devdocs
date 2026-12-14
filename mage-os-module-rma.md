@@ -25,13 +25,20 @@ have to be uploaded again.
   tables exist and the default statuses, reasons, resolution types and item conditions are in the database.
 - The feature itself is off: `rma/general/enabled` is `0`. While it is off, the storefront shows no "Withdraw from
   purchase" button. The Admin menu, the CLI commands and the REST API stay available.
-- An order can have a return only if the feature is on for its website, its status is one of the allowed order statuses
-  (default `complete`), and at least one item still has a returnable quantity. Virtual and downloadable products and the
-  child items of configurable and bundle products are never returnable. Cancelled quantities and quantities already
-  requested in other RMAs are subtracted.
-- The return period counts from the shipment date. Unshipped quantity is always returnable, shipped quantity only if the
-  shipment is not older than `rma/general/return_period` days. `0` means no limit. Items whose period has expired show
-  greyed out with the text "Return period expired on ...".
+- On the storefront, the feature must be on for the order's website, the order
+  status must be allowed (default `complete`) and at least one item must have
+  returnable quantity. The
+  [REST API can bypass these checks](https://github.com/mage-os/module-rma/issues/71).
+  Virtual and downloadable products and the child items of configurable and
+  bundle products are excluded. Cancelled quantities and quantities already
+  requested in other RMAs reduce the quantity available.
+- The return period starts at shipment. Unshipped units have no deadline, but a
+  refund before shipment reduces their available quantity. For example, if one
+  of two units shipped and the other was refunded before shipment, only the
+  shipped unit can still qualify. This holds even with
+  `rma/general/return_period` set to `0` (no time limit). With a positive limit,
+  shipped units expire after that many days. Expired items appear greyed out
+  with the text "Return period expired on ...".
 
 Default data after `setup:upgrade`:
 

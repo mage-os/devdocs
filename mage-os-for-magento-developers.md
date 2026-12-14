@@ -20,9 +20,11 @@ project runs, and rules for AI assistants.
 
 - PHP namespaces and module names (`Magento\Catalog`, `Magento_Catalog`), `bin/magento`, `app/code`, `di.xml`, layout
   XML, `db_schema.xml` and the web APIs work as in Magento 2.4.9.
-- Every `mage-os/*` package replaces its `magento/*` counterpart, so a package that requires `magento/framework` or
-  `magento/module-catalog` installs without changes. Require the `magento/*` names in your own extensions too: a
-  requirement on `mage-os/*` doesn't resolve on Magento Open Source.
+- For shared code, require the `magento/*` package with a constraint that
+  includes the version Mage-OS replaces. For example, `mage-os/framework` 4.1.0
+  satisfies `magento/framework` `^103.0` through its `replace` entry for
+  103.0.9. [Modules added by Mage-OS](/docs/{{version}}/mage-os-modules) can
+  have their own package versions.
 
 ## Install and requirements
 
@@ -124,9 +126,12 @@ project runs, and rules for AI assistants.
 
 ## Known issues in 4.0.0 and 4.1.0
 
-These are bugs in Mage-OS 4.0.0 and 4.1.0. The docs use the workarounds; remove them from your own code when the issue
-is fixed. All issues are on [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/issues) unless the link
-says otherwise. #435 and #440 were fixed on `main` after 4.1.0 was released, so the fixes ship with the next release.
+Keep each workaround until your installed version includes the fix. For example,
+the fixes for #435, #440 and #441 landed on `main` after the 4.1.0 tag. All
+issues are on
+[mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/issues)
+unless the link says otherwise.
+
 n98-magerun2#2232 and #2233 are fixed for the next n98-magerun2 release. Mage-OS requires `n98/magerun2-dist` `^10.0`,
 so `composer update n98/magerun2-dist` installs that release once it's out.
 
@@ -137,7 +142,7 @@ so `composer update n98/magerun2-dist` installs that release once it's out.
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The installer offers Elasticsearch 7, and its option to disable 2FA fails | Choose OpenSearch. Disable both 2FA modules as shown above. |
 | [#439](https://github.com/mage-os/mageos-magento2/issues/439) | `varnish:vcl:generate` fails or writes a VCL that Varnish rejects | See [Deploying to production](/docs/{{version}}/production-deployment). |
 | [#440](https://github.com/mage-os/mageos-magento2/issues/440) | `setup:performance:generate-fixtures` stops at "Generating admin users" | Set `<admin_users>0</admin_users>` in a copy of the profile. See [Performance testing](/docs/{{version}}/performance-testing). Fixed after 4.1.0. |
-| [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` (or `--lock-config`) writes an array to `env.php` (or `config.php`) and breaks `bin/magento` and the Admin | Run `config:set` without a lock option. |
+| [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` (or `--lock-config`) writes an array to `env.php` (or `config.php`) and breaks `bin/magento` and the Admin | Run `config:set` without a lock option. [Fixed on `main`](https://github.com/mage-os/mageos-magento2/pull/467) after 4.1.0. |
 | [#442](https://github.com/mage-os/mageos-magento2/issues/442) | `migrateDataFromAnotherTable` copies columns by position, and the old table is dropped | Declare the columns in the order of the old table. See [db_schema.xml](/docs/{{version}}/db_schema_xml). |
 | [#443](https://github.com/mage-os/mageos-magento2/issues/443) | Async bulk routes with a path parameter return 400 | Send the changes one by one to the async endpoint. See [Asynchronous and bulk routes](/docs/{{version}}/create-a-web-api-endpoint#content-asynchronous-and-bulk-routes). |
 | [#444](https://github.com/mage-os/mageos-magento2/issues/444) | `grunt spec` hangs | Install jasmine-core 5. See [JavaScript testing](/docs/{{version}}/javascript-testing). |
@@ -164,7 +169,7 @@ so `composer update n98/magerun2-dist` installs that release once it's out.
 | [#517](https://github.com/mage-os/mageos-magento2/issues/517) | GraphQL argument defaults of `false`, `0`, `""`, `"0"` or an enum value never reach the resolver | Set these defaults in the resolver. See [schema.graphqls](/docs/{{version}}/schema_graphqls#content-arguments-and-default-values). |
 | [#518](https://github.com/mage-os/mageos-magento2/issues/518) | `setup:upgrade` doesn't remove the triggers of a table removed from `mview.xml`, and inserts into it fail once the indexer is set to realtime | Switch the indexer to realtime before you remove the table. See [mview.xml](/docs/{{version}}/mview_xml#content-triggers). |
 | [#519](https://github.com/mage-os/mageos-magento2/issues/519) | One `cache:clean config` keeps the old `backend_model` of a `config.xml` path | Run `cache:flush`. See [config.xml](/docs/{{version}}/config_xml#content-backendmodel). |
-| [#520](https://github.com/mage-os/mageos-magento2/issues/520) | Consumers on the `amqp` connection ignore `maxIdleTime` | Set `consumers_wait_for_messages` to `0`. See [Message queue XML](/docs/{{version}}/message_queue_xml#content-consumer). |
+| [#520](https://github.com/mage-os/mageos-magento2/issues/520) | Consumers on the `amqp` connection ignore `maxIdleTime` | Use a positive `--max-messages` limit and set `consumers_wait_for_messages` to `0`. See [Message queue XML](/docs/{{version}}/message_queue_xml#content-consumer). |
 | [magento2#41867](https://github.com/magento/magento2/issues/41867) | After a module order change, `setup:upgrade --keep-generated` leaves `config.xml` values merged in the old order | Run `cache:clean config` after it. See [module.xml](/docs/{{version}}/module_xml#content-what-the-order-changes). |
 | [#521](https://github.com/mage-os/mageos-magento2/issues/521) | `GET /V1/products` sorted by `price` through a store view leaves out disabled and out-of-stock products and lowers `total_count` | Sort by price through `/rest/all/V1/products`. See [REST APIs](/docs/{{version}}/rest-apis). |
 | [#522](https://github.com/mage-os/mageos-magento2/issues/522) | Cache backend class names of older releases in `env.php`, such as `Cm_Cache_Backend_Redis`, and an unreachable Valkey or Redis silently cache to `var/cache/` | Use `redis`, `valkey` or `symfony_l2`. See [Scalability options and recommendations](/docs/{{version}}/scalability-options-and-recommendations#content-local-copies-of-the-cache-l2-cache). |

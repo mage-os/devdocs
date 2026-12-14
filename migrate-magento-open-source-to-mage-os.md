@@ -7,11 +7,13 @@ keywords: migrate Magento to Mage-OS, Magento Open Source, Mage-OS 4.1.0, compos
 
 [TOC]
 
-Mage-OS 4.1.0 is Magento Open Source 2.4.9 plus community fixes, extra modules and changed defaults, and every
-`mage-os/*` package replaces its `magento/*` counterpart. A Magento Open Source project therefore moves to Mage-OS by
-changing its Composer requirements and running `setup:upgrade`. Your own modules, your database and your `env.php` stay
-as they are. This page lists what to check first, the exact commands, what changes afterwards, how to go back, and which
-packages an extension or theme should require so that it installs on both.
+Mage-OS 4.1.0 is Magento Open Source 2.4.9 plus community fixes, extra modules
+and changed defaults. Composer can satisfy requirements on shared Magento
+packages through the `replace` entries of Mage-OS packages. To migrate, change
+the project's Composer requirements and run `setup:upgrade` against the existing
+database. Keep your modules and `env.php`. This page covers the prerequisites,
+the migration commands, verification, rollback and the dependencies to declare
+in extensions and themes that support both products.
 
 ## What was tested
 
@@ -38,9 +40,10 @@ only the core packages and four bundled modules have newer versions. The command
 
 ## Which Mage-OS release matches which Magento release
 
-Each Mage-OS package replaces the `magento/*` package at one fixed version. `mage-os/framework` 4.1.0 replaces
-`magento/framework` 103.0.9, and that is the framework of Magento 2.4.9. Comparing the replaced versions of every
-package with the Magento product packages gives this table:
+For packages shared with Magento Open Source, check which version the Mage-OS
+package replaces. For example, `mage-os/framework` 4.1.0 replaces
+`magento/framework` 103.0.9, the framework of Magento 2.4.9. Comparing these
+versions with the Magento product packages gives the following mapping.
 
 | Magento Open Source | Mage-OS releases |
 |---------------------|------------------|
@@ -455,14 +458,18 @@ on every web node and resume the paused writers.
 
 ## What an extension or theme should require
 
-Every `mage-os/*` package replaces its `magento/*` counterpart, and `repo.mage-os.org` also publishes 396 `magento/*`
-alias metapackages (type `metapackage`) that require the Mage-OS package. The alias `magento/framework` 103.0.9 requires
-`mage-os/framework` 4.1.0. So a requirement on a `magento/*` package resolves on a Mage-OS project, except for the
-packages in [the next section](#content-packages-mage-os-does-not-install). A requirement on a `mage-os/*` package
-doesn't resolve on a Magento project.
+Look at the `replace` section of the package you use. For example,
+`mage-os/framework` 4.1.0 replaces `magento/framework` 103.0.9. The
+[alias metapackage](https://repo.mage-os.org/p2/magento/framework.json)
+`magento/framework` 103.0.9 on `repo.mage-os.org` also requires
+`mage-os/framework` 4.1.0. Modules added by Mage-OS can have
+[their own versions](/docs/{{version}}/versions-and-updates#content-version-numbers)
+and no Magento counterpart. Also check
+[which upstream packages Mage-OS leaves out](#content-packages-mage-os-does-not-install).
 
 Throwaway modules and a theme were required against a real Mage-OS 4.0.0 project and against the Magento 2.4.9 project.
-Mage-OS 4.1.0 replaces the same `magento/*` versions, so the results hold for it too:
+The framework, catalog and Luma replacements are the same in Mage-OS 4.1.0. The
+product metapackage changed as described below the table.
 
 | Extension requires | Mage-OS 4.0.0 project | Magento 2.4.9 project |
 |--------------------|-----------------------|-----------------------|
