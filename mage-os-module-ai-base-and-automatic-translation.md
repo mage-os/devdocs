@@ -46,8 +46,11 @@ provider buttons. AI Base 1.1.0 requires Symfony AI `^0.15`. When upgrading to M
   `skip_translation` and `last_translation_date` and is not translated again until the flag is cleared or the
   retranslation period has passed.
 - **Select attributes.** A second job translates the option labels of the chosen select and multiselect attributes.
-- **Categories, CMS pages and blocks.** They are translated only from a **Translate** button in the Admin. Magento has
-  no language versions of CMS content, so translating a CMS page or block overwrites its text. Duplicate it first.
+- **Categories, CMS pages and blocks.** On 4.2.0 use **Translate** on the
+  category form. On CMS pages and blocks, duplicate the content first.
+  **Generate translations** opens a language and field selector.
+  **Save & Translate** overwrites the selected fields on the current
+  record. It does not create another language version.
 - **Engines.** DeepL, OpenAI and Google Gemini. You can add an engine (see below).
 
 ### Automatic Translation 2.4.4
@@ -133,6 +136,13 @@ Fields per provider, from the provider classes: OpenAI, Anthropic, Google Gemini
 key and a model. Azure OpenAI adds an endpoint. Ollama, LM Studio and OpenAI-compatible take a base URL. OpenCode Zen
 and OpenCode Custom have their own URL, credential and model fields. **Test Connection** and the model refresh button
 appear on a saved row. Changing a row's base URL or endpoint clears its saved key, so enter the key again.
+
+To check a local Ollama installation, install `symfony/ai-ollama-platform`
+and use a base URL reachable from the PHP process. On 4.2.0 with bridge
+0.15.0, **Test Connection** returned `OK` and **Refresh Models** listed
+11 locally installed models. With the services value locked in
+`app/etc/env.php`, the model field was disabled. The two checks still
+worked on the saved row.
 
 The Cleanup Cron Schedule is validated: `bin/magento config:set mageos_ai/usage/cron_expr "not a cron"` is refused with
 `The cleanup cron schedule "not a cron" is not a cron expression Magento can read`.
@@ -562,13 +572,25 @@ can receive a part of a long text.
   `<preference>` or wrap it with a plugin.
 - **Events and web API.** Neither module dispatches events or declares web API routes.
 
-Admin forms: the **Translate** buttons are blocks (`Block\Adminhtml\Product\TranslateButton` and its category and CMS
-counterparts) on the product, category, CMS page and CMS block forms. Pressing one saves the form with a
-`translate=true` request parameter, and a `beforeExecute` plugin on the save controller
-(`Magento\Catalog\Controller\Adminhtml\Product\Save`, `Category\Save`, `Magento\Cms\Controller\Adminhtml\Page\Save` and
-`Block\Save`) translates the posted data first. Form modifiers named `translation-stores` on the product and category
-form pools add the store view selection. On the product form of the store-view scope the **Translate** button was
-present. In the **All Store Views** scope only the `Skip translation` and `Last translation date` fields show.
+### What the Admin buttons save
+
+On 4.2.0, the category and product buttons use **Translate**. The CMS
+page and block buttons use **Generate translations**. The save plugins
+look for `translate=true`. The CMS dialog also submits
+`translationLanguage` and `translationFields`. The save controller receives
+the translated values before it writes the record.
+
+The test used a custom `TranslatorInterface` implementation calling a
+local Ollama model through AI Base. The bundled translation engines
+still use their own settings. Selecting only **Title** and `de_DE` on a
+CMS page and a block saved German titles on those same records.
+**Translate** on a category in the German store view saved the localized
+category name.
+
+On the product form in a store view, **Translate** was available. In
+**All Store Views**, only the **Skip translation** and **Last translation
+date** fields were visible. Form modifiers named `translation-stores`
+add store selection to the product and category forms.
 
 ## Luma and Hyvä
 
@@ -605,7 +627,5 @@ Both commands worked with the other module enabled, because the modules are inde
   in the role editor. Version 2.4.3, in Mage-OS 4.2.0, declares the resource. Mage-OS 4.1.0 ships 2.4.2.
 - **Two settings pages for AI.** AI Base (`Mage-OS` tab) and Automatic Translation (`Services` tab) keep separate
   credentials. A provider configured in one is not visible in the other.
-- **Unverified here.** No real provider was called, so DeepL, OpenAI and Gemini translation, the model lists, Test
-  Connection against a real API, and the **Translate** buttons for categories, CMS pages and blocks were not run. The
-  README of AiBase says services pinned in `app/etc/env.php` or `config.php` make the Admin form read-only. That was not
-  tested either.
+- **Provider coverage.** The live check used local Ollama. DeepL,
+  OpenAI and Gemini were not contacted.

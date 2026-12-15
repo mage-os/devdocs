@@ -130,6 +130,17 @@ scope switcher.
 - **CMS page:** the fieldset **Search Engine Optimization** gains **Robots Meta** and **Hreflang Translation Group**
   (from `cms_page_form.xml`; not opened in the browser during this check).
 
+### Check hreflang across store views
+
+Open the same product in two active store views and inspect the
+`<link rel="alternate">` elements in each page's source. On Mage-OS
+4.2.0, two views of one website used locales `en_US` and `de_DE` with
+store codes in the URLs. Both product pages linked to the English and
+German URLs with `en-US` and `de-DE`. With language-only links enabled,
+`en` and `de` appeared too. Selecting the first view for `x-default`
+added a fifth link. A CMS page available in both views had the same
+five codes.
+
 ## CLI commands, cron jobs, queue and tables
 
 ### Commands
@@ -421,5 +432,4 @@ and per-category overrides first (`mysqldump` of the four tables) if you want to
 - **`config:show` doesn't list the module's defaults.** `bin/magento config:show
   mageos_seo_general/robots_meta/search_default` prints nothing while the value is only in `config.xml`. Read defaults
   from the Admin or from `config.xml`.
-- **Hreflang wasn't tested.** The test store has one store view, so no hreflang links were produced.
 - **Variant URLs, the 16 product schema templates, the logo upload and MSI availability** weren't exercised.

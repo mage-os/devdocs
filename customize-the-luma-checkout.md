@@ -1373,8 +1373,14 @@ describes the choices:
   frontend parts of this page don't apply. Its fields, steps and payment and shipping integrations are described in
   the [Hyvä Checkout documentation](https://docs.hyva.io/hyva-checkout/).
 
-The package names come from Hyvä's public repositories; this page wasn't run with Hyvä. How Hyvä Checkout saves
-addresses and payment data, and so whether the plugin and the observers of this page run there, wasn't checked.
+On Mage-OS 4.2.0 with Hyvä Default 1.5.7, Luma Checkout 1.1.7 and Theme
+Fallback 1.0.4, the cart used Hyvä. At checkout the Delivery step showed
+the dispatch date in the store's locale and the selected shipping method.
+**Next** opened payment and a test order reached the Hyvä success page.
+
+This check covers the Luma fallback. Hyvä Checkout's address and payment
+flows, including whether they invoke these plugins and observers, remain
+untested.
 
 ## Related pages
 

@@ -89,10 +89,21 @@ category page in the test) sent `Cache-Control: max-age=0, must-revalidate, no-c
 `Cache-Control: max-age=0, must-revalidate, no-cache, no-store` with it off. Pages that are not cacheable, such as
 `/customer/account/login/`, kept `no-store`.
 
-The Warden environment of the test store uses Varnish (`caching_application` is `2`). Behind it the browser received
-`cache-control: no-store, no-cache, must-revalidate, max-age=0` from the first request, with the module on. The README
-of the module says that with Varnish you must edit `vcl_deliver` to send `no-cache, must-revalidate, max-age=0` for
-public responses instead of the `no-store` header, and gives snippets for Fastly. This was not tested.
+With Varnish (`caching_application` set to `2`), check the active VCL.
+On Mage-OS 4.2.0 and Varnish 7.7, the Elgentos template sent
+`must-revalidate, max-age=60` with its bfcache option on and added
+`no-store` with it off. See [the VCL generation steps](/docs/{{version}}/mage-os-bundled-third-party-modules).
+
+To require revalidation on every visit, set the following header inside
+**only the public response branch** of `vcl_deliver` and reload the VCL.
+
+```vcl
+set resp.http.Cache-Control = "no-cache, must-revalidate, max-age=0";
+```
+
+The home page returned this header on both a cache miss and a hit.
+The login page stayed uncacheable with `no-store`. Check both responses
+before rollout. The Fastly snippets in the module README were not tested.
 
 ## Extend it
 
@@ -211,7 +222,7 @@ kept working with the module disabled. Enabling the module and running `setup:up
 
 ## Known problems
 
-- With Varnish in front, bfcache needs VCL changes that this module does not make. Without them the browser gets
-  `no-store` and does not keep the page.
+- With Varnish in front, this module cannot change the headers sent by
+  Varnish. Check the public and private responses separately.
 - Prerendering runs page JavaScript before the visit. Analytics and tag manager scripts can count visits that never
   happen. The field comment in the Admin warns about this.

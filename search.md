@@ -14,9 +14,11 @@ what fails when the engine is [unreachable](#content-opensearch-is-unreachable).
 [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine) explains how Mage-OS picks the engine and
 how search requests and documents flow through it.
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode with Luma and OpenSearch 3.4.0. Mage-OS 4.1.0
-doesn't change the search code. Mage-OS 4.2.0 changes only how the OpenSearch client sends the user name and password;
-see [Secured clusters](#content-secured-clusters). Hyvä wasn't tested.
+The original examples ran on Mage-OS 4.0.0 in developer mode with Luma
+and OpenSearch 3.4.0. Mage-OS 4.1.0 leaves the search code unchanged.
+The section on secured clusters covers the OpenSearch client change
+in 4.2.0. A storefront check on 4.2.0 with Hyvä Default 1.5.7 and
+OpenSearch 3.4 returned a page of products after reindexing.
 
 ## Search engines
 
@@ -90,9 +92,15 @@ bin/magento indexer:reindex catalogsearch_fulltext
 ```
 
 `setup:install` takes the same values as `--opensearch-host=https://search.example.com`, `--opensearch-enable-auth=1`,
-`--opensearch-username` and `--opensearch-password`. These commands were run against OpenSearch 3.10.1 with the
-security plugin and its demo certificates, in a second container next to the test store; the `setup:install` options
-weren't run.
+`--opensearch-username` and `--opensearch-password`.
+
+A fresh Mage-OS 4.2.0 installation used all eight options in the table
+against OpenSearch 3.10.1 with the security plugin enabled.
+The PHP container trusted the cluster CA and the host
+name matched the certificate. An unauthenticated request returned HTTP
+401. Installation succeeded with basic authentication, the configured
+timeout was 21 seconds and `indexer:reindex catalogsearch_fulltext`
+created an index with the requested prefix.
 
 - **The password** is a plain text field, stored unencrypted in `core_config_data` unless you set it with
   `--lock-env`, which writes it to `app/etc/env.php`. A value there overrides the database.

@@ -17,27 +17,29 @@ in extensions and themes that support both products.
 
 ## What was tested
 
-The procedure was run on two Magento Open Source stores with Composer 2.11.1 and PHP 8.4.27, and the checks below are
-from those runs:
+The commands below target Mage-OS 4.2.0. The full migration and a
+snapshot restore ran on a Magento Open Source 2.4.9 store installed from
+`repo.magento.com`. It used PHP 8.4.27, Composer 2.11.1, MariaDB 11.8,
+OpenSearch 3.4, file caches and file sessions. The `small.xml` performance
+profile supplied 1,200 products, 32 categories, 200 customers and 80 orders.
 
-- Magento Open Source 2.4.9 with Redis for the cache, the page cache and sessions, and OpenSearch 3.4. It was migrated
-  twice from the same state. The first run produced the numbers in the tables. Before the second run, a module in
-  `app/code` and a module from a Composer path repository were added. Both were still enabled afterwards, and the steps
-  on this page are the ones of that second run.
-- Magento Open Source 2.4.8-p5 with file cache and file sessions, and OpenSearch 3.4.
+The check included `setup:upgrade`, reindexing, storefront and GraphQL
+search, the Admin login page and a guest order with flat rate shipping
+and Check / Money order. The restore used a second, empty database so
+the post-migration order stayed available for comparison.
 
-Both stores had MariaDB 11.8 and the sample data of the `small.xml` performance profile: 1200 products, 32 categories,
-200 customers and 80 orders. The Magento packages came from `https://mirror.mage-os.org/`, a mirror of the Magento
-package repository that needs no Adobe keys. The commands were not run against `repo.magento.com`. Not tried: stores
-older than 2.4.8, PHP 8.2, a Hyvä theme, Varnish, RabbitMQ, multiple websites, and a full production-mode deployment
-(only `setup:di:compile` ran, on the first 2.4.9 run).
+Two earlier migrations to Mage-OS 4.0.0 used the same profile and the
+[Magento package mirror](https://mirror.mage-os.org/).
 
-Both runs migrated to Mage-OS 4.0.0. For 4.1.0, the Composer steps were repeated as dry runs on a fresh 2.4.9 and a
-fresh 2.4.8-p5 project: the 2.4.8-p5 project stopped with the same `symfony/finder` conflict, and both printed the same
-numbers of installs, updates and removals as below. Mage-OS 4.1.0 installs the same packages and modules as 4.0.0;
-only the core packages and four bundled modules have newer versions. For 4.2.0, the Composer steps were repeated as a
-dry run on a fresh 2.4.9 project, see [Preview the change](#content-2-preview-the-change). The commands on this page
-use 4.2.0. The `setup:upgrade` and the checks after it weren't repeated with 4.1.0 or 4.2.0.
+- Magento Open Source 2.4.9 used Redis for caches and sessions. A second
+  run included a local module and a Composer path repository. Both modules
+  stayed enabled. The first run also included `setup:di:compile`.
+- Magento Open Source 2.4.8-p5 used file caches and file sessions.
+
+The 4.1.0 checks stopped at Composer dry runs. The 2.4.8-p5 project hit
+the same `symfony/finder` conflict described below. The tests did not
+cover a full production deployment, multiple websites, Hyvä, Varnish,
+RabbitMQ, PHP 8.2 or releases older than 2.4.8.
 
 ## Which Mage-OS release matches which Magento release
 
@@ -262,10 +264,12 @@ composer update --with-all-dependencies --dry-run
 ```
 
 ```text
-Lock file operations: 429 installs, 3 updates, 412 removals
+Lock file operations: 429 installs, 4 updates, 412 removals
 ```
 
-That was a fresh 2.4.9 project and Mage-OS 4.2.0. With 4.0.0 and 4.1.0, the 2.4.9 store printed
+The dry run and the actual update from 2.4.9 to 4.2.0 agreed. Counts
+depend on the lock file and the available package versions. An earlier
+dry run had three updates. With 4.0.0 and 4.1.0, the 2.4.9 store printed
 `428 installs, 2 updates, 412 removals`, and the 2.4.8-p5 store `438 installs, 47 updates, 419 removals`. The removals
 are the `magento/*` packages, which `mage-os/*` replaces, and the packages from the table above. If an extension needs a
 package that Mage-OS doesn't have, the dry run stops here with a `Problem` section. See
@@ -366,18 +370,21 @@ For a production store, then run `bin/magento setup:di:compile` (9 seconds on th
 
 ## Check the result
 
-Compare against the baseline. These are the numbers from the 2.4.9 store, migrated to 4.0.0. With 4.2.0, the version
-reads `Mage-OS CLI 4.2.0 (based on Magento 2.4.9)`, and you can expect one more patch, because Automatic Translation
-2.4.1 and later add the data patch `DeleteLegacyConfigPaths`:
+Compare against the baseline before placing a test order. These numbers
+come from the Magento Open Source 2.4.9 to Mage-OS 4.2.0 migration.
+Automatic Translation's `DeleteLegacyConfigPaths` patch accounts for
+the extra patch compared with the earlier 4.0.0 run.
 
 | Check | Before | After |
 |-------|--------|-------|
-| `bin/magento --version` | `Magento CLI 2.4.9` | `Mage-OS CLI 4.0.0 (based on Magento 2.4.9)` |
+| CLI version | Magento 2.4.9 | Mage-OS 4.2.0 (based on Magento 2.4.9) |
 | Modules in `config.php` | 366 | 342, none disabled |
-| Installed Composer packages | 622, of which 397 `magento/*` | 638, of which 0 `magento/*` and 371 `mage-os/*` |
+| Installed Composer packages | 622 | 639 |
+| Installed `magento/*` packages | 397 | 0 |
+| Installed `mage-os/*` packages | 0 | 371 |
 | Cache types | 15 | 16, `compiled_plugins` disabled until you enable it |
 | Indexers | 14 | 11 |
-| `setup_module` rows / patches | 8 / 188 | 9 / 210 |
+| `setup_module` rows / patches | 8 / 188 | 9 / 211 |
 | Products, categories, customers, orders, URL rewrites | 1200, 32, 200, 80, 1234 | unchanged |
 | Search engine | `opensearch` | `opensearch`, same host and index prefix |
 
@@ -396,14 +403,14 @@ What these numbers mean:
 - **Modules.** `bin/magento module:status` lists 342 enabled modules and
   none disabled. The 47 removed modules are gone from `config.php` and the
   23 new ones are enabled. The 2.4.8-p5 store went from 365 to 342 modules.
-  On the second run of the 2.4.9 store, the two custom modules were still
+  On the earlier migration to 4.0.0 with two custom modules, both stayed
   enabled and the count was 344.
 - **Indexers.** The three feeds of the removed commerce services are gone: `sales_order_data_exporter`,
   `sales_order_status_data_exporter` and `store_data_exporter`.
 - **`env.php`.** `setup:upgrade` doesn't touch it. Database, Redis cache, page cache and session settings stay, and so
   does the search configuration in the database. Only `cache:enable compiled_plugins` adds a line.
-- **Search.** `indexer:reindex` created a new index with the same prefix (`migtest_product_1_v3` became
-  `migtest_product_1_v4`), and the storefront search found 816 products as before.
+- **Search.** `indexer:reindex` created a new index with the original
+  prefix. GraphQL found 816 products before and after the migration.
 - **Leftovers.** `setup_module` keeps the rows of the removed modules, and 26 tables of the removed modules stay in the
   database, for example `adobe_stock_asset`, `braintree_transaction_details`, `data_exporter_uuid`,
   `payment_services_store_data_production_submitted_hash` and `sales_data_exporter_orders`. They did no harm in the
@@ -466,7 +473,13 @@ Choose the procedure you rehearsed while all writers are paused.
 
   After a successful import, point the restored project’s database connection at that database. Keep the migrated
   database available until you have validated the switch. On the test store, the restored database contained the
-  original 8 `setup_module` rows and 188 patches, and `bin/magento setup:db:status` reported all modules up to date.
+  original 8 `setup_module` rows and 188 patches. After restoring the
+  2.4.9 code and switching to the restored database, `setup:db:status`
+  reported all modules up to date. All 14 indexers were ready. Checksums
+  of the rows in `catalog_product_entity`, `catalog_category_entity`,
+  `customer_entity`, `sales_order` and `url_rewrite` matched the originals.
+  The restored store had 80 orders. The migrated store had 81, including
+  the test order. A snapshot alone cannot recover that last order.
 
 Verify the database connection, baseline row counts and storefront, Admin and search checks with the old code.
 Only after those checks pass and any subsequent writes have been reconciled, run `bin/magento maintenance:disable`

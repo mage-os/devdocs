@@ -103,6 +103,22 @@ It wrote `pub/media/mageos-shopping-feed/mageos_shopping_feed_1.txt` (4 MB) and,
 store served the feed at `https://<host>/media/mageos-shopping-feed/mageos_shopping_feed_1.txt` with HTTP 200. Don't put
 data in a feed that must not be public.
 
+Check **Number of products listed** and the skip messages, even when the
+test command ends with `Done!`. With one simple product on 4.2.0, Generic,
+Google Shopping, Pinterest and Google Local Inventory each listed one
+row. The inventory test used the default MSI source. Meta and TikTok
+skipped the product without a brand. Microsoft reported missing
+identifiers. OpenAI reported a missing brand and missing GTIN or MPN.
+Check **Columns Map**. Set `identifier_exists` to false only for products
+without assigned identifiers. Test a representative SKU before scheduling
+the full feed.
+
+For **Uploads**, check the remote file as well as the connection. In an
+isolated test, the FTP and SFTP uploaders transferred the generated
+Google Shopping file with the same SHA-256 checksum as the source.
+Use SFTP with a verified host key fingerprint for credentials and data
+that must be protected in transit.
+
 ### Cron
 
 `etc/crontab.xml` defines the group `mageos_shopping_feed`:
@@ -114,6 +130,12 @@ data in a feed that must not be public.
 
 The group settings in `cron_groups.xml` use a separate process. With **Cron Enabled** at `0`, schedule and process stay
 idle, and you run the two commands from your own crontab.
+
+**Run Now** adds the feed to the queue. Check the process job and the
+feed log before handing out the URL. On 4.2.0, running
+`bin/magento cron:run --group=mageos_shopping_feed` with both jobs due
+processed 816 products and wrote 1,184 rows without skips. The process
+can finish after the CLI command returns.
 
 ### Database tables
 
@@ -206,7 +228,7 @@ Google Ads event. The module's README states these, and they weren't all run her
 | Luma | Microdata, configurable and custom option deep links, `view_item` events |
 | Hyvä | Microdata and deep links. The Google Ads event needs RequireJS and isn't provided. |
 
-The feed files don't depend on a theme. The test store runs Luma, and only microdata was exercised there:
+The feed files don't depend on a theme. The following checks used Luma.
 
 - With `mageos_shopping_feed/google/microdata_enabled` at `1` and the feed marked **Use for microdata**, the product
   page had **no** `itemprop` or `itemscope` attribute
@@ -216,6 +238,12 @@ The feed files don't depend on a theme. The test store runs Luma, and only micro
   and that included the microdata of this module.
 - With `remove_theme_microdata` at `0`, the page had 10 microdata attributes, against 8 from the Luma template alone
   with the Shopping Feed setting off.
+
+On Hyvä Default 1.5.7, a Google Shopping feed assigned to that store
+view with **Use for microdata** enabled also rendered the product and
+offer markup with removal off. Check `priceCurrency` in the offer. An
+empty feed currency left it blank. Setting the feed currency to `USD`
+populated it on the next uncached request.
 
 To use the Google microdata of this module, set `remove_theme_microdata` to `0` (and accept two sets of product data on
 the page), or leave the Shopping Feed microdata off and rely on the JSON-LD of MageOS_Seo.
@@ -245,7 +273,7 @@ grid.
 - **Boolean attributes in your own feed file.** `allow_output_limit="false"` and `filter="false"` are read as true
   ([module-shopping-feed#39](https://github.com/mage-os/module-shopping-feed/issues/39)); see
   [mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml#content-known-problems).
-- **Not tested:** uploads (FTP and SFTP), the other presets, Google Local Inventory with MSI, promotions, the Google Ads
-  event, Hyvä, the Admin Run Now button and the cron jobs under a real cron.
+- **Not tested:** promotions, configurable deep links, the Google Ads
+  event and acceptance of feed files by the external platforms.
 - The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets. Mage-OS 4.0.0 to 4.2.0 aren't in
-  that list, but the commands above ran on 4.0.0.
+  that list. The commands above ran on 4.0.0 and 4.2.0.

@@ -50,6 +50,10 @@ An identifier outside the allowed characters is refused, in the form and in code
 repository threw `CouldNotSaveException`: "The FAQ group identifier can only contain lowercase letters, digits, - and _,
 up to 128 characters."
 
+To update several rows, select them in the grid and choose **Actions**.
+**Disable**, **Enable** and **Delete** each changed the selected test
+entry on 4.2.0. The grid reported how many entries it changed.
+
 ### Show a group
 
 Place the widget **SEO FAQ List** (`mageos_faq_list`) in a CMS page or block, with the group and an optional heading:
@@ -77,11 +81,22 @@ and, at the end of the body, one JSON-LD script with the same questions:
 ```
 
 The Page Builder element **FAQ** stores the same directive in a `<div data-content-type="mageos_faq">`. It is available
-when `Magento_PageBuilder` is enabled. It wasn't opened in the browser during this check. The CSS classes are
+when `Magento_PageBuilder` is enabled. In Page Builder, drag **FAQ** from
+**Add Content** into a row. Open **Edit**, choose **FAQ Group**, optionally
+set a heading and save. On 4.2.0 the stage showed **Group: shipping**.
+Check the actual answers on the storefront. The CSS classes are
 `mageos-faq`, `mageos-faq__heading`, `__item`, `__question` and `__answer`.
 
-Don't put the widget inside a block that caches its own HTML (a `cache_lifetime` or a `ttl`). Such a block shows old
-questions and produces no JSON-LD, according to the module's README. This wasn't tested.
+Keep the widget outside any parent block that caches its own HTML.
+With a parent `cache_lifetime` of 900, the second request reused the
+answers without registering the group for JSON-LD. Saving a new answer
+left the old text in the parent block.
+
+The built-in full page cache works differently. A shared group on two
+store views showed the global question and each view's own question.
+After warming both pages, saving the shared answer through the repository
+made the next request a cache miss on each view. Both the HTML and the
+`FAQPage` JSON-LD showed the new answer. The next requests were hits.
 
 ## CLI commands, cron jobs and tables
 
@@ -234,4 +249,3 @@ disabling the module.
   `Api\Data\FaqInterfaceFactory::create()` fails with "Cannot instantiate interface MageOS\Faq\Api\Data\FaqInterface".
   Use `MageOS\Faq\Model\FaqFactory`.
 - **Disabling the module drops the table.** See above.
-- **Not tested:** the Page Builder element, the block cache behaviour, the grid mass actions, several store views.

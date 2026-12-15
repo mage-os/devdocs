@@ -194,8 +194,16 @@ installed on the test store.
   `bin/magento config:set` fails with the same message from then on, so it cannot repair the value. Delete the row
   `admin/system_admin_design/active_theme` from `core_config_data` (or edit `config.php`), then flush the cache. The
   Admin form only offers installed themes, so this happens through the CLI, a database import from another environment,
-  or a removed theme package. The default value in the module's `config.xml` is the M137 path, so a store that has the
-  module but not the theme package is expected to fail the same way. That case was not run.
+  or a leftover configuration row after removing a theme package.
+
+  **Missing M137 package.** On Mage-OS 4.2.0 with the switcher enabled,
+  its default setting and no `mage-os/theme-adminhtml-m137` package,
+  the Admin returned HTTP 500. The report said `Required parameter
+  'theme_dir' was not passed`. The CLI could not save a replacement
+  theme either. Restoring the package from the original lock file and
+  flushing the cache brought the Admin login back. Check the installed
+  packages as well as the configuration row.
+
 - **The setting works only at the default scope.** This is by design, but a `config:set --scope=websites` value is
   ignored.
 - **Static files in production mode.** In production mode a newly selected theme may need

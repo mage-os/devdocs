@@ -17,7 +17,11 @@ documents flow through it. It then builds `Vendor_SearchEngine`, a small engine 
 indexes into its own database tables and answers quick search, category pages and GraphQL from them.
 
 Every sample on this page was run on Mage-OS 4.0.0 in developer mode with Luma; Mage-OS 4.1.0 and 4.2.0 don't change the
-search code involved. Hyvä wasn't tested.
+search code involved. On Mage-OS 4.2.0 with Hyvä Default 1.5.7, the same
+engine returned one result for `Simple Product 143` and showed products on
+a category page. Test punctuation in real SKUs too. The adapter splits
+`product_dynamic_143` into three words, so that search missed the same
+product in both the storefront and GraphQL on MariaDB 11.8.
 
 ## How Mage-OS picks the engine
 
@@ -191,7 +195,12 @@ also calls the handler's `isAvailable()` and throws `Indexer handler is not avai
 | `deleteIndex($dimensions, \Traversable $documents)` | For each batch of changed products, with their IDs. Deleted and disabled products and products that are no longer visible get no new document in the following `saveIndex()`, so they disappear from the index. |
 | `isAvailable($dimensions)` | When the handler is created, and before each batch of changed products. A batch is skipped while it returns `false`. |
 
-`$dimensions['scope']->getValue()` is the store ID. A full reindex runs on `indexer:reindex` and, for an invalid
+Read the store ID from the dimension named `scope`. A full reindex keys
+the array by name, but the `store_add` observer passes `cleanIndex()` a
+numerically indexed array. Looking up `$dimensions['scope']` directly
+failed when adding a store view on Mage-OS 4.2.0.
+
+A full reindex runs on `indexer:reindex` and, for an invalid
 index, in the `indexer_reindex_all_invalid` cron job. Changed products are indexed in batches of 1,000, including
 the parents of changed children: right after the save in **Update on Save** mode, or by the
 `indexer_update_all_views` cron job in **Update by Schedule** mode. [Indexers](/docs/{{version}}/indexers) explains
@@ -629,7 +638,14 @@ class IndexerHandler implements IndexerInterface
 
     private function getStoreId(array $dimensions): int
     {
-        return (int)$dimensions[StoreDimensionProvider::DIMENSION_NAME]->getValue();
+        $scope = StoreDimensionProvider::DIMENSION_NAME;
+        foreach ($dimensions as $dimension) {
+            if ($dimension->getName() === $scope) {
+                return (int)$dimension->getValue();
+            }
+        }
+
+        throw new \InvalidArgumentException('Missing store dimension.');
     }
 
     private function delete(array $where): void
@@ -1019,5 +1035,8 @@ engine had no adapter and every storefront search failed.
 
 Not for searching and indexing: with OpenSearch stopped, the example engine served quick search and category pages,
 reindexed, and `setup:upgrade` completed, because the validator runs only for the current engine. Keep
-`Magento_Elasticsearch` enabled, though: the example reuses its collection types. Disabling `Magento_OpenSearch`
-wasn't tested.
+`Magento_Elasticsearch` enabled because the example reuses its collection
+types. On Mage-OS 4.2.0, after selecting `vendor_search`,
+`bin/magento module:disable Magento_OpenSearch` succeeded without `--force`.
+Reindexing built 816 documents per store view and the Hyvä search and
+category pages worked. Re-enable the module before switching back.

@@ -275,11 +275,24 @@ the model.
   per order within the minutes set in `mago/tools/customer_notification_interval`, default 60. This was read from the
   source.
 
-## Not tested
+## Check a provider against known store data
 
-- A real provider. Answer quality, the choice of tools by a real model, real token counts and costs were not measured.
-- More than one website or store view, where Mago asks which scope a change is for.
-- Voice input, the add-on feed and the form access tool `page_form`.
+On Mage-OS 4.2.0 with Mago 1.2.0, the test store had two websites and
+three store views. `StoreScopeContext` included that layout in the
+prompt. A local Ollama model (`ministral-3:14b`) did not reliably name
+the configured views. Check the target scope in the Admin before
+approving a change.
+
+For a read-only check, ask for a product count and compare it with a
+known catalog. At a 4,096-token context size the test model returned
+unrelated suggestions. With a 16,384-token context and an explicit
+request to use `product_data`, the usage log recorded that skill and
+the reply matched all 1,200 products. Both the prompt and context
+size changed. This check does not establish a minimum context size.
+
+For the other checks, see [form actions and widgets](/docs/{{version}}/mago-skills-and-commands)
+and [voice input and add-ons](/docs/{{version}}/mago-configuration-and-permissions).
+Hosted provider costs and live speech recognition were not tested.
 
 The module's own documentation is in `vendor/mago-assistant/magento2-mago/docs/`. Start with
 `skills-architecture.md`.

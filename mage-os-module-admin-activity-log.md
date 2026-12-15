@@ -242,7 +242,9 @@ Not applicable in the usual sense: the module has no storefront output. Everythi
 `adminactivity_activity_index` and `adminactivity_login_index`, the UI components `admin_activity_listing` and
 `login_activity_listing`, and two templates for the grid and the detail view). Hyvä changes the storefront only, so
 the module works the same with Luma and Hyvä stores. The grids and the configuration section loaded and worked on the
-M137 Admin theme. They were not checked on the stock Magento Admin theme.
+M137 Admin theme. On Mage-OS 4.2.0 with `Magento/backend` selected, both
+grids loaded, **Login Log** listed the successful sign-in and the
+**Admin Activity Logs** settings were present under **Advanced > Admin**.
 
 ## How to turn it off or remove it
 

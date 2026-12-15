@@ -88,7 +88,30 @@ appeared in `/llms.txt` under "Frequently asked questions:" and in `/llms-full.t
 The feeds go to `var/mageos_aeo/store_<id>/` as `llms.txt`, `llms-full.txt` and `llms.jsonl`. A storage directory
 outside `var/` is accepted only below a root that is declared in `app/etc/env.php` under `mageos_aeo` >
 `feed_storage_roots`. Use it for several web servers that share a mount. The module's `docs/feeds.md` describes this and
-Magento's remote storage (S3), which wasn't tested here.
+Magento's remote storage (S3).
+
+With the `aws-s3` driver, `storage_dir` is relative to the storage root.
+Check the object keys after switching drivers. On 4.2.0 a local path of
+`/tmp/rt-shared/aeo` became `docs/tmp/rt-shared/aeo/store_1/` in a test
+bucket with prefix `docs`. Regenerating wrote all three files for both
+views. Reading them back in chunks returned the expected byte counts.
+This used a local S3 emulator with path-style addressing. Check bucket
+permissions and connectivity separately on AWS.
+
+### Check the output of each store view
+
+On 4.2.0, an absolute `storage_dir` under an approved root outside the
+installation produced `store_1/` and `store_2/`. Both had all three
+files. With store codes in URLs, `/default/llms.txt` and
+`/german/llms.txt` each listed the shared FAQ and the question for that
+view. A policy page assigned only to the first view appeared there with
+its title and meta description. The other view omitted it. The same
+checks passed for `llms-full.txt`.
+
+To check recovery, the test moved both `llms.txt` files aside and ran
+a due `mageos_aeo_regenerate_feeds` job through `cron:run --group=default`.
+The job finished with status `success` and recreated both files.
+The test scheduled the job immediately, without waiting for 02:30.
 
 ## CLI commands, cron jobs and tables
 
@@ -250,5 +273,3 @@ feature, remove the generated files in `var/mageos_aeo/` after disabling it.
 - **503 before the first build.** A document that was just switched on answers 503 until the queue consumer or
   `seo:rebuild` has written it.
 - **Stale files with the module disabled.** The generated files aren't removed when you disable the module.
-- **Not tested:** feed storage outside `var/`, remote storage (S3), multi-store output, the `policy_pages` setting and
-  the nightly cron job.

@@ -86,7 +86,10 @@ Notes on single fields:
 - **Allow reindexing** is off because a full reindex can load the server for a long time. With it off, `/index reindex`
   still shows its confirmation card, and after **Allow** the tool fails with "Reindexing is disabled. Enable it in
   Stores > Configuration > Mago Assistant > Tools > Allow reindexing." With it on, the reindex is queued and needs a
-  running `async.operations.all` consumer. The queued path was not run.
+  running `async.operations.all` consumer. Check the operation result as
+  well as the queue response. On 4.2.0 the consumer rejected a queued
+  request while the assistant was disabled. With the assistant enabled
+  it completed `catalog_category_product` and the indexer was ready.
 - **Source repository** is the Mage-OS mirror of Adobe's Commerce Admin documentation by default.
 - **Payload Retention** and **Conversation History Retention** accept `0` for "keep forever".
 
@@ -214,15 +217,26 @@ debug-mode conversation about an order, the debug log did not contain the custom
 |------------|------|
 | Your AI provider | On every chat message that is not a slash command. |
 | `api.github.com` and `raw.githubusercontent.com` | Only with documentation grounding on, when the index is built. |
-| `askmago.com` | Only with **Show new add-ons** on, to fetch `addons.json`. Read from the source, not run. |
-| The browser vendor's speech service | Only with **Voice Input** on, from the Admin user's browser. Not run. |
+| `askmago.com` | With **Show new add-ons** on, to fetch `addons.json`. |
+| Browser speech service | With **Voice Input** on and user consent. |
+
+On Mago 1.2.0, the add-on feed client returned ten entries. Chromium
+with a simulated speech recognizer showed the consent card before
+starting recognition. The transcript filled the input and was not
+sent automatically. No microphone or external speech service was used.
 
 ## REST API
 
 The routes need an **Admin user** token. With two-factor authentication enabled, use the authentication endpoint for
 the Admin user’s configured provider (for Google Authenticator, `POST /V1/tfa/provider/google/authenticate`).
 On installations with the two-factor module disabled, `POST /V1/integration/admin/token` issues the token.
-According to the source, integration tokens are refused. Resources without a module name belong to `MagoAssistant_Mago`.
+Resources without a module name belong to `MagoAssistant_Mago`.
+
+Use an Admin token for chat. On Mago 1.2.0, OAuth-signed requests with
+an integration granted `assistant_read` returned HTTP 200 on both
+`GET /V1/mago/conversations` and `POST /V1/mago/chat`. The decoded body
+reported `This endpoint requires an admin user token.` Check for an error
+in the body before using the response.
 
 ```text
 Route                                           ACL resource
@@ -306,5 +320,3 @@ its payload and kept its token count. The schedule itself was not waited for.
 
 - **The Version field shows `v0.0.0`.** See above.
 - **`/help` shows HTML entities.** In the panel, the command list printed `/cache clean &lt;type&gt; [type...]`.
-- **Not tested:** a real provider, integration tokens on the REST routes, the queued reindex, the add-on feed and
-  voice input.

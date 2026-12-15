@@ -19,7 +19,8 @@ message queue.
 
 Every sample on this page was run on Mage-OS 4.0.0 in developer mode with Luma and RabbitMQ; Mage-OS 4.1.0 doesn't
 change the code involved. The example sent its events to a local capture endpoint, never to Google; the GA4 side is
-described from Google's documentation. Hyvä wasn't tested.
+described from Google's documentation. The capture and queue were also
+checked on Mage-OS 4.2.0 with Hyvä's Luma checkout fallback.
 
 ## What Mage-OS ships
 
@@ -433,8 +434,11 @@ an order created in the Admin. `etc/webapi_rest/events.xml` covers the Luma chec
 storefront controller, such as multishipping) have the same content. [events.xml](/docs/{{version}}/events_xml) lists
 the area files.
 
-The capture doesn't depend on the theme: it needs only the `_ga` cookie in the request that places the order. It
-wasn't tested with Hyvä or Hyvä Checkout.
+Check the request that places the order. With Hyvä Default 1.5.7 and
+Luma Checkout 1.1.7, the REST checkout sent a test `_ga` cookie. The order
+stored the last two components as `vendor_analytics_client_id`, recorded
+consent and queued one `vendor_server_analytics.event` message. No GA4
+credentials were needed to check the queue. Hyvä Checkout was not tested.
 
 ### Configuration
 

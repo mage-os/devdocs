@@ -21,7 +21,8 @@ This page creates one attribute of each kind in a module called `Vendor_Module`:
 | `AddCategoryAttribute` | `catalog_category` | `vendor_promo_text` (text, per store view). |
 | `AddCustomerAttribute` | `customer` | `vendor_loyalty_id` (text, in the account forms and the customer grid). |
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 and 4.2.0 don't change the code this
+The original examples ran on Mage-OS 4.0.0 in developer mode.
+Mage-OS 4.1.0 and 4.2.0 don't change the code this
 page covers.
 
 ## Module skeleton
@@ -464,10 +465,16 @@ Options for customers (`customer_eav_attribute`): `visible`, `system`, `position
 `validate_rules`, `data` (a data model for the forms), and the four grid flags `is_used_in_grid`, `is_visible_in_grid`,
 `is_filterable_in_grid` and `is_searchable_in_grid`. Customer attributes have no store view scope.
 
-The samples on this page ran these options: `type`, `input`, `label`, `required`, `user_defined`, `source`, `backend`,
-`frontend`, `global`, `searchable`, `filterable`, `comparable`, `visible_on_front`, `used_in_product_listing`, the grid
-flags, `sort_order`, `group` and `option`, and for customers `visible`, `system`, `position` and the grid flags. The
-other options are mapped to the columns shown, from the property mapper classes, but weren't run.
+To verify a patch, read the saved attribute row and its entity-specific
+row by `attribute_id`. A Mage-OS 4.2.0 test compared 20 product settings
+and eight customer settings after `addAttribute()`. For example, `table`
+was stored in `backend_table`, `used_for_promo_rules` in
+`is_used_for_promo_rules` and `data` in `data_model`. A product position
+of 17 appeared in `catalog_eav_attribute.position`. A customer position
+of 31 appeared in `customer_eav_attribute.sort_order`.
+
+This verifies the option mapping. Test the form, index or storefront
+behavior of each option your extension relies on separately.
 
 ## Scope
 

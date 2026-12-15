@@ -34,6 +34,9 @@ MageOS_PageBuilderTemplateImportExport : Module is enabled
   `view/adminhtml/pagebuilder/content_type/widget.xml`. On a fresh store the Page Builder menu offers Row, Columns,
   Tabs, Text, Heading, Buttons, Divider, HTML Code, Image, Video, Banner, Slider, Map, Block, CMS Widget, FAQ and
   Products.
+- In Page Builder, drag **CMS Widget** from **Add Content** into a row.
+  Open **Edit** on the dropped element and select **Widget Type**.
+  This opened the widget form on Mage-OS 4.2.0.
 - Two admin controllers serve it. `pagebuilderwidget/contenttype_widget/metadata` returns the list of available widgets,
   and `pagebuilderwidget/contenttype_widget/build` (POST) returns the widget directive and the preview HTML for a widget
   type and its parameters. Both check the ACL resource `Magento_Widget::widget_instance`.
@@ -112,6 +115,14 @@ Cron job: `mageos_update_remote_templates_informations` (group `default`, `0 0 *
 `MageOS\PageBuilderTemplateImportExport\Cron\UpdateRemoteTemplateList`). Running the class by hand with no Dropbox
 credentials finished without an error.
 
+On 4.2.0 a local stand-in for Dropbox supplied a folder, a preview and
+an archive. The cron class populated the remote list and the remote
+import action created a Page Builder template. With a saved cursor, the
+cron class and a signed test webhook both advanced it. With a missing
+cursor on an existing list the webhook still returned `success: true`,
+but the application log recorded a sync error. Check the log and the
+cursor as well as the response.
+
 Tables (declarative schema): `remote_pagebuilder_template` (the remote list: template id, storage id, name, file path,
 preview, last update) and `remote_pagebuilder_template_cursor` (the last Dropbox cursor per storage). Templates
 themselves are stored by Page Builder in its own `pagebuilder_template` table. The Widget module has no tables.
@@ -138,7 +149,11 @@ Checked in the Admin (the routes were requested with an admin session):
 - Export of a template with a preview image returned HTTP 200 as `application/octet-stream`.
 - An upload of the exported zip to the import route returned `"file":"t.zip"` and an empty `external_urls` list (the
   list of external URLs the template links to, which the import scan reports). An upload of a `.txt` file returned
-  `Disallowed file type.` The second step of the import dialog (the confirmation) was not run.
+  `Disallowed file type.`
+- In **Import Template**, selecting a valid zip imported it immediately.
+  The **Import complete** dialog appeared after the template was saved.
+  **OK** dismisses the notice and reloads the grid. Review the archive
+  before upload. The dialog offers no opportunity to cancel the import.
 - The grid rows offered **Delete** and **Export**.
 
 ## Extend it
@@ -326,7 +341,9 @@ zip created a template named `[Imported] With preview`.
 
 - **Remote templates.** `RemoteTemplateRepositoryInterface`, `RemoteCursorRepositoryInterface`,
   `RemoteStorageManagementInterface` and `DropboxInterface` are bound by `<preference>` in `di.xml`, so another storage
-  backend can replace the Dropbox service. This was read from `di.xml`, not run.
+  backend can supply the remote list. The remote import and webhook
+  controllers also inject the concrete `Service\Dropbox` class. The test
+  replaced that dependency as well.
 - **Grid.** The remote template grid (`pagebuilder_remotetemplate_grid`) uses the event prefix
   `pagebuilder_remotetemplate_grid_collection`.
 - **Layout and UI.** `pagebuilder_template_index` and `adminhtml_system_config_edit` (layout handles), and the UI
@@ -338,8 +355,12 @@ zip created a template named `[Imported] With preview`.
 Both modules only add Admin code (`view/adminhtml`), plus the webhook route of the template module. The storefront
 output of a widget comes from Magento's widget directive and your template, so a widget renders in whatever theme the
 page uses. Pages built from imported templates use the Page Builder markup of the template, and its look on the
-storefront depends on the theme's Page Builder styles. Luma was used for all checks. Hyvä is not installed on the test
-store, so the Page Builder stage under a Hyvä store, and Hyvä rendering of imported templates, were not tested.
+storefront depends on the theme's Page Builder styles.
+
+On 4.2.0, a template imported through the Admin
+contained a text block and a FAQ directive. A CMS page using its content
+rendered both elements on Luma and Hyvä Default 1.5.7. Each view showed
+its own questions in the HTML and `FAQPage` JSON-LD.
 
 ## Turn it off or remove it
 
@@ -396,6 +417,5 @@ Findings from a test of both:
   Yes/No parameter was saved as `1`.
 - **README mistakes.** The `previewJs` example in the Widget README ends with `</previewJS>`, which is not well-formed
   XML.
-- **Not tested.** Dropbox (webhook, token generation, remote import, the sync cron job with credentials), the second
-  step of the Admin import dialog and drag and drop of a widget from the menu. The widget form of the Page Builder stage
-  was tested for [widget.xml](/docs/{{version}}/widget_xml#content-widgets-in-page-builder-content).
+- **Dropbox.** The local test covered the handlers. It did not use a
+  Dropbox account, generate a refresh token or receive a live webhook.

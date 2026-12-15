@@ -314,10 +314,9 @@ provider pool and the sign-in flow it plugs into.
 4. On later sign-ins, the password step is followed by the passkey prompt. In the test the `last_used_at` and
    `sign_count` of the registration were updated.
 
-The test store doesn't deliver mail. For step 2 the link was generated with
-`Magento\TwoFactorAuth\Api\UserConfigTokenManagerInterface::issueFor($userId)` and
-`Magento\TwoFactorAuth\Model\Config\UserNotifier::getPersonalRequestConfigUrl()` in a script. On a store with working
-mail the user clicks the link in the email.
+On Mage-OS 4.2.0 the setup email arrived in Mailpit even with `passkey`
+as the only provider. Opening the link and registering a virtual
+authenticator in Chromium led to the dashboard.
 
 ## How to turn it off or remove it
 
@@ -349,6 +348,10 @@ mail the user clicks the link in the email.
 - **`security:tfa:passkey:reset-all --no-interaction` does nothing.** The confirmation defaults to "no". Use `--force`.
 - **Rate limits, from the code:** options requests are limited to 10 per 60 seconds, failed sign-ins to 5 per 900
   seconds (`Model\RateLimiter`). They were not tested.
-- **Not verified:** the notification emails (the test store doesn't deliver mail), revoking a passkey signing the
-  customer out of other sessions, and sign-in with a hardware key.
+- **Customer notifications.** With change notifications enabled,
+  Mailpit captured the addition and removal emails on Mage-OS 4.2.0.
+  The Admin revocation service expired both open customer sessions.
+  Check the first request after revocation as well as the email.
+- **Physical devices.** These tests used a virtual authenticator.
+  Sign-in with a hardware key remains untested.
 

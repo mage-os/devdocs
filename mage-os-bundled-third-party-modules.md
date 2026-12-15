@@ -95,7 +95,24 @@ bin/magento varnish:vcl:generate --backend-host=nginx --backend-port=80 --access
   --output-file=var/varnish6.vcl
 ```
 
-On the test store this wrote 271 lines and exited with 0. Without the options, the command fails:
+A successful export does not guarantee a loadable file. With 2.0.7 on
+Mage-OS 4.2.0 the command exited with 0 but Varnish 7.7 rejected an encoded
+opening brace. Inspect the file and correct that output before loading it.
+
+```bash
+grep -nF '&#123;' var/varnish6.vcl
+sed -i 's/&#123;/{/g' var/varnish6.vcl
+```
+
+Follow [Production deployment](/docs/{{version}}/production-deployment) to
+validate and activate the file. To turn off bfcache, set
+`system/full_page_cache/varnish/enable_bfcache` to `0` and regenerate.
+Passing only `--enable-bfcache=0` left it on when the saved setting was `1`.
+With the corrected VCL, the home page went from a miss to a hit and the
+login page stayed uncacheable. The public response gained `no-store` with
+the setting off.
+
+Without the options, the command fails:
 
 ```bash
 bin/magento varnish:vcl:generate
@@ -109,7 +126,7 @@ explode(): Argument #2 ($string) must be of type string, null given
 TypeError for `$gracePeriod` in `VCLGenerator::__construct()`. Always pass `--backend-host`, `--backend-port`,
 `--access-list` and `--grace-period` ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)). The
 Production deployment page of this documentation has the full procedure. The Varnish tests of the module are `.vtc`
-files in `tests/varnish`, which run in Docker with `make test`. They weren't run here.
+files in `tests/varnish`. All 40 passed on Varnish 7.7.
 
 **Turn it off.** `bin/magento module:disable Elgentos_VarnishExtended` and `cache:flush`. The core command then ran
 without the options of this module and wrote 258 lines of VCL from Magento's own template. The settings above stop
@@ -126,7 +143,11 @@ applying.
 | Lockout | Failures limited to 1 to 10, lock time at least 30 minutes | `admin/security/lockout_failures`, `admin/security/lockout_threshold` |
 | Inactive accounts | An account with no login for 90 days (or none and created more than 90 days ago) is disabled | Cron job `aligent_disable_inactive_accounts`, group `default`, `30 1 * * *` |
 
-The module also shows a session expiry warning dialog in the Admin and adds the route `pci4` for the session extension.
+The Admin dialog appeared 60 seconds before expiry on a store with an
+85-second session lifetime. **Extend Session** posted to
+`pci4/session/extendsession`, returned HTTP 200 and restarted the timer.
+Leaving the next warning open until expiry changed the action to
+**Go to Login**.
 The limits apply when the Admin saves **Stores > Configuration > Advanced > Admin > Security**, and the 12 characters
 when the Admin form checks a password. They don't apply to other ways of setting the values. On the test store:
 
@@ -275,5 +296,5 @@ settings without a field in `system.xml`, such as the Content Security Policy on
   ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)) See above.
 - **Disabling Mago drops its tables.** See above.
 - **`config:set` can't set the Element119 logo fields.** See above.
-- **Not tested:** the session expiry dialog, flareapp.io reporting, and the VCL on a real Varnish. The Mago chat was
-  run against a scripted provider, see [Mago AI assistant](/docs/{{version}}/mago-ai-assistant).
+- **Not tested:** flareapp.io reporting. The [Mago guide](/docs/{{version}}/mago-ai-assistant)
+  covers both scripted responses and a local Ollama model.

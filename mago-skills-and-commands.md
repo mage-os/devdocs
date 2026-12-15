@@ -81,8 +81,13 @@ offers `reindex` and `reindex_all` to the model only when **Allow reindexing** i
 
 `page_form` reads the Admin form that is open in the browser and can put new values into its fields. It does not save:
 the Admin user reviews the fields and clicks **Save**. According to the tool's description, customer, customer address,
-order and Admin user forms are excluded. `page_form` was not run for this page. The module documents it in
-`docs/form-access.md`.
+order and Admin user forms are excluded. See `docs/form-access.md` in the module.
+
+On Mago 1.2.0, passing a CMS page form to the form actions returned the
+title field from `describe_form` and its unsaved text from `read_fields`.
+For `write_fields`, pass the current `form_namespace`, `entity_id` and
+`store_id` with `changes`. A missing target failed the check. A matching
+target returned a `form_write` directive and left the saved title intact.
 
 ### Magento resources
 
@@ -144,7 +149,8 @@ marked as `read` or `writes`. Commands are run by Mago itself. The read commands
 | `/cache status` | A table of all cache types and whether they are enabled. |
 | `/cache clean <type> [type...]` | A confirmation card for `cache_manager` with `flush_type`. After **Allow** the type was cleaned. |
 | `/cache flush` | No flush. Mago answered that flushing everything is rarely needed and asked which cache to clean. |
-| `/index status` | A table of the indexers with status and mode. According to `/help`, `/index list` shows id and mode. It was not run. |
+| `/index status` | A table of the indexers with status and mode. |
+| `/index list` | ID, title and mode for each indexer. |
 | `/index reindex [indexer_id...]` | A confirmation card. After **Allow** the tool failed with "Reindexing is disabled", because **Allow reindexing** was off. |
 
 - A write command gets the same confirmation card as a write the model proposes. After **Allow**, Mago runs the tool
@@ -156,7 +162,12 @@ marked as `read` or `writes`. Commands are run by Mago itself. The read commands
   the provider.
 - Your module can add commands: implement `MagoAssistant\Mago\Api\Command\CommandInterface` and add the class to the
   `commands` argument of `MagoAssistant\Mago\Service\Command\CommandRegistry` in `di.xml`.
-  `Service\Command\CacheCommand` is the example to copy. This was read from the source.
+  Use `Service\Command\CacheCommand` as a starting point. Each entry
+  in `getSubcommands()` needs `args`, `description` and `readOnly`. Use an
+  empty string for `args` if the subcommand takes none. Omitting that key
+  broke Admin page rendering on the 4.2.0 test store. Registering a
+  read-only `/delivery estimate` command returned its text through
+  `CommandRunner` without a provider call.
 
 ## Answer widgets
 
@@ -178,7 +189,12 @@ to the model: `stat`, `stats`, `sparkline`, `meter`, `ring`, `composition`, `ran
 According to the module's documentation, an invalid block is shown as a code block.
 
 Set **Answer Widgets**, `mago/chat/answer_widgets`, to `0` and the model is no longer told about them. A module can
-register a widget type of its own. The module documents that in `docs/widgets.md`. It was not tried here.
+register a widget type of its own. Follow `docs/widgets.md` in the module.
+Check that the JavaScript mixin is present in `view/adminhtml/web/js/`.
+On the 4.2.0 installation the packaged example had the RequireJS mapping
+but lacked the mixin file. Adding the builder from the guide made
+`MagoUI.types.includes('stockAlert')` return `true` in the Admin.
+`MagoUI.renderJson()` then returned HTML containing the test SKU.
 
 ## Documentation search
 
@@ -204,17 +220,26 @@ Indexed 592 docs (sha 393cc4d73a).
 - A search returns up to `mago/docs/top_k` pages, default 5, with id, title, description, URL and a snippet. For "How
   do I set up a cart price rule?" the first result was "Create a cart price rule" with its URL on GitHub. The model
   then reads a page with the action `get_doc`.
-- The cron job `mago_docs_sync` repeats the index on the schedule in `mago/docs/cron_expr`. According to the source,
-  it compares the Git tree SHA first and skips the download when nothing changed, which `--force` overrides. The
-  scheduled run was not waited for.
+- The cron job `mago_docs_sync` uses `mago/docs/cron_expr`. It checks the
+  Git tree SHA before downloading the pages. `--force` bypasses this
+  check for the CLI command.
 
-To ground Mago on your own documentation, point **Source repository** at a public GitHub repository with Markdown
-files. This was not tried.
+### Use a different documentation repository
+
+Put Markdown files under `help/` in a public GitHub repository. The
+source reads paths starting with `help/` and ending in `.md`. The indexer
+also skips `help/_includes/` and files named `TOC.md`. A repository with
+Markdown files only at the root returned `Fetched 0 files`. The sync
+keeps the existing corpus in that case.
+
+Test the repository with `bin/magento mago:docs:index --force`. For
+scheduled runs check the `mago_docs` cron group and the `mago_docs_sync`
+row in `cron_schedule`. On 4.2.0 a due job indexed 638 pages from
+`AdobeDocs/commerce-admin.en`. A second run with the same tree took
+one second and left the row count unchanged.
 
 ## Known problems
 
 - **`/cache flush` does not flush.** The module's README lists it as "Flush all caches". In 1.1.0 it answers with a
   question, as described above.
 - **`/help` shows HTML entities** in the row for `/cache clean`.
-- **Not tested:** `page_form`, a module-defined command or widget, a custom documentation source and the scheduled
-  documentation sync.

@@ -233,7 +233,9 @@ keeps it in the Magento cache for one hour and serves it from `mageos_directory/
 nothing outside the store, so Proxy is the choice for networks or privacy rules that block the directory host. In Proxy
 mode the response had status 200, `Content-Type: application/json`, `Cache-Control: max-age=0, no-store, private` and an
 `X-MageOS-Directory-Data-As-Of` header with the time of the fetch. When a refresh fails, the cached copy is served with
-`X-MageOS-Directory-Stale: 1`, and without any cached copy the route answers 503 (read from the code).
+`X-MageOS-Directory-Stale: 1`. On 4.2.0 the proxy controller returned the
+same cached body and HTTP 200 after a simulated upstream outage. With
+no usable cache entry, the same request returned 503.
 
 The module also whitelists `directory.mage-os.org` in the Content Security Policy for `connect-src` and `frame-src`
 (`etc/csp_whitelist.xml`). The frame is for the detail view of a module, which opens the directory site in a modal.
@@ -250,6 +252,12 @@ The module also whitelists `directory.mage-os.org` in the Content Security Polic
 
 Roles other than the full-access role need the `MageOS_ExtensionDirectory::directory` resource to see the page. The
 dashboard tip appears only for a user who is allowed everything (`Magento_Backend::all`).
+
+A dashboard-only role received HTTP 403 for both the page and the proxy
+feed on 4.2.0. With access, searching for `Varnish` showed an update from
+the installed Elgentos 2.0.7 to 2.2.0 in the directory snapshot. Clicking
+a module title opened its directory page in the modal. Even in Proxy
+mode, opening a detail page requires access to the directory host.
 
 ### How to extend it
 
@@ -327,6 +335,4 @@ validate against the framework schemas and the PHP file passes `php -l`.
 
 - The module's own text says that outside developer mode the Admin shows no Composer commands. That is the default
   (`developer`). Setting `always` shows the command in production too.
-- Not tested: the stale-feed behaviour, the detail modal, the update badges against a real outdated package, and a
-  role without the `MageOS_ExtensionDirectory::directory` resource.
 

@@ -194,10 +194,14 @@ printed `Mage-OS CLI 4.2.0 (based on Magento 2.4.9)` and `bin/magento setup:db:s
   because the root update plugin and the two `require-dev` packages are root requirements of their own. Run the full
   `composer update`. It also updates the other packages within their constraints, which is why you test it first.
 
-For a major upgrade, the Composer part was checked on a new 3.6.0 project, up to a dry run. `require-commerce` set the
-five pins to 4.1.0 and also added `inchoo/magento-bricklayer`, which the 4.x project template has in `require-dev`.
-`composer update --dry-run` then resolved with 37 installs, 362 updates and 2 removals. `setup:upgrade` wasn't run on
-that project.
+A separate test upgraded a fresh 3.6.0 store directly to 4.1.0 on PHP 8.4
+with MariaDB 11.8, OpenSearch 3.4 and file sessions. `require-commerce`
+updated all five pins and added `inchoo/magento-bricklayer`. Composer
+reported 37 installs, 362 updates and two removals. After `setup:upgrade`
+and `cache:flush`, the CLI reported 4.1.0, `setup:db:status` reported
+`All modules are up to date.` and all indexers rebuilt successfully.
+This historical test used the two project-specific Predis exceptions
+above. The 4.2.0 target resolves without those exceptions.
 
 `require-commerce` rewrites `composer.json` with four-space indentation. Apart from that it changes only the versions
 and what the project template of the new release changed.
@@ -234,8 +238,9 @@ lists the base of every release.
 
 ### Can I skip releases when I upgrade?
 
-Yes. `require-commerce` takes the target release, and Composer moves every package straight to it. In a dry run, a new
-3.6.0 project resolved directly to 4.1.0. Check the system requirements of the target release first.
+Yes. `require-commerce` takes the target release. A fresh 3.6.0 store
+upgraded directly to 4.1.0, including the database changes. Check the
+system requirements of the target release first.
 
 ### Why does composer update fail after composer require mage-os/product-community-edition?
 

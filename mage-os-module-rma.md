@@ -257,7 +257,7 @@ Things to know, from `RMARepository`, `RmaSubmitService` and `Service\Email\Send
   committed. The customer and guest forms, the GraphQL mutations and, since 2.6.0, code that uses
   `RmaManagementInterface` call it, and the module sends the new-RMA emails from it. The Admin form
   (`Controller\Adminhtml\Rma\Save`), the REST API and a direct `RMARepositoryInterface::save()` don't call it, so an RMA
-  created there sends no new-RMA email (read from the code, not run).
+  created there does not trigger those notifications.
 - The module itself observes `rma_commit_after` (`MageOS\RMA\Observer\SendNewRmaEmails`) and
   `rma_status_change_after` (`SendStatusChangeEmail`).
 - `$rma->getData('is_new')` is set after the save and tells you whether the RMA was just created.
@@ -491,8 +491,31 @@ mutation {
 ```
 
 `guestReturn(order_number, email, rma_id)` returned the RMA, and `customerReturns` without a token returned "The current
-customer isn't authorized." The customer mutations and queries with a token were not tested. See
-[GraphQL APIs](/docs/{{version}}/graphql-apis) and [REST APIs](/docs/{{version}}/rest-apis).
+customer isn't authorized."
+
+### Create a return as a signed-in customer
+
+Send the [customer token](/docs/{{version}}/web-api-overview#content-customer-tokens)
+in the `Authorization: Bearer` header. Use the order entity ID and
+order item ID from an eligible order. The guest form takes an order
+number instead. Replace the lookup IDs with the values from your store.
+
+```graphql
+mutation {
+  createCustomerReturn(input: {
+    order_id: 82, reason_id: 2, resolution_type_id: 2,
+    items: [{order_item_id: 162, qty_requested: 1, condition_id: 3}]
+  }) {
+    return { rma_id increment_id status { code } items { qty_requested } }
+  }
+}
+```
+
+On Mage-OS 4.2.0 with RMA 2.6.2 this returned `new_request` for one of
+two shipped units. Use the returned `rma_id` for `customerReturn`,
+`addReturnComment` and `returnComments`. The new comment appeared in
+the query and in the customer's account. `customerReturns` listed one
+return for the buyer and none for a second test customer.
 
 ## Luma and Hyvä support
 
@@ -510,7 +533,11 @@ customer isn't authorized." The customer mutations and queries with a token were
   and a [strict CSP](/docs/{{version}}/hyva-getting-started#content-test-against-a-strict-csp), the same form
   showed no items. The browser blocked the inline script in `hyva/guest/rma/create.phtml` and Alpine's CSP
   build couldn't evaluate `rmaCreateForm()`. Check that the items appear before you enable returns on that theme.
-- **Customer returns on Luma.** We tested the unreleased change on Mage-OS
+- **Signed-in customer on Luma.** On 4.2.0, the buyer opened **Withdrawals
+  and Returns**, viewed the return created through GraphQL and submitted
+  the remaining unit through **Withdraw from purchase**. The form limited
+  the quantity to one and opened the second return after submission.
+- **Unreleased attachment cleanup on Luma.** We tested it on Mage-OS
   4.2.0 with local storage. A signed-in customer submitted three files with
   a limit of two. Both saved files still downloaded after the cron job removed
   an expired upload from an unsent comment. A fresh upload from the same
@@ -544,11 +571,16 @@ customer isn't authorized." The customer mutations and queries with a token were
 - **No new-RMA email for RMAs created in the Admin or through REST.**
   ([module-rma#70](https://github.com/mage-os/module-rma/issues/70)) Only
   `RmaSubmitService::createRma()` dispatches `rma_commit_after`, which triggers the emails. The README says the Admin
-  form sends notification emails. This is from reading the code, the email itself was not tested.
+  form sends notification emails. On 4.2.0 with RMA 2.6.2, the Admin save
+  action and REST each created a return and an item on a completed
+  order. Both returns appeared in the grid. Neither sent a new-return
+  message to the customer or the shop.
 - **The REST API doesn't check eligibility.** ([module-rma#71](https://github.com/mage-os/module-rma/issues/71))
   `POST /V1/rma` accepted an RMA for an order with status `pending`, and `POST /V1/rma/:rmaId/items` accepted
   `qty_requested` 99 for a line with quantity 1.
 - **Still open in 2.6.1.** The four issues above were reproduced on 2.6.1 as well.
-- **Email delivery was not verified.** The test store sends mail through `sendmail`, and no mail was captured. The
-  customer email path logged no error when a guest created an RMA.
+- **Check the recipients.** With `rma/email/admin_notify_email` set,
+  Mailpit captured new-return notifications for both the buyer and the
+  configured shop address for the signed-in GraphQL and storefront
+  submissions on the same store.
 

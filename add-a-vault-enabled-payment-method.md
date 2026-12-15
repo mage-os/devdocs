@@ -22,7 +22,8 @@ Building a payment method itself is only covered as far as the vault needs it;
 checkout renderer of a simple method.
 
 Every sample on this page was run on Mage-OS 4.0.0 in developer mode with Luma. Mage-OS 4.1.0 and 4.2.0 change none of
-the vault, payment, quote, checkout and Instant Purchase code involved. Hyvä wasn't tested.
+the vault, payment, quote, checkout and Instant Purchase code involved.
+The Hyvä check used Mage-OS 4.2.0.
 
 ## How the vault works
 
@@ -2046,9 +2047,15 @@ The checkout renderers on this page are Knockout components of the Luma checkout
 the checkout runs as the Luma checkout through the theme fallback, as described in
 [Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout#content-the-checkout-on-hyvä). Hyvä
 Checkout, a separate product, integrates payment methods with Magewire; the frontend files of this page don't apply
-there. Neither setup was tested, and whether a Hyvä theme shows the **Stored Payment Methods** page with the renderer
-of this page and the **Instant Purchase** button wasn't checked. Everything on the server, from the commands to the
-tokens, GraphQL, REST and Admin order creation, doesn't depend on the theme.
+there.
+
+On Mage-OS 4.2.0 with Hyvä Default 1.5.7 and Luma Checkout 1.1.7, selecting
+**Card (Vendor)** and **Save for later use** placed an order and saved the
+test card. **Stored Payment Methods** showed the card ending in 1111 in
+both themes. For the same customer with default addresses, Luma showed
+**Instant Purchase** and placed an order with the stored card. The Hyvä
+product page had no Instant Purchase button. Hyvä Checkout itself was
+not tested.
 
 ## Related pages
 
