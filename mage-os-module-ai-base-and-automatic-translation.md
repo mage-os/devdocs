@@ -50,6 +50,35 @@ provider buttons. AI Base 1.1.0 requires Symfony AI `^0.15`. When upgrading to M
   no language versions of CMS content, so translating a CMS page or block overwrites its text. Duplicate it first.
 - **Engines.** DeepL, OpenAI and Google Gemini. You can add an engine (see below).
 
+### Automatic Translation 2.4.4
+
+Mage-OS 4.2.0 ships with Automatic Translation 2.4.3.
+[Version 2.4.4](https://github.com/mage-os/module-automatic-translation/releases/tag/2.4.4)
+was released separately. Check which version your project uses with
+`composer show --locked mage-os/module-automatic-translation`.
+
+- **Product retries.** If a translation fails, the job finishes the other
+  products and store views before reporting the failure to the CLI or cron.
+  The job saves the translated text, `last_translation_date` and
+  `skip_translation` in one transaction per product and store view. A failed
+  save rolls back all three, so the product stays eligible for retry.
+  Check `var/log/translate-product.log` for the SKU, store view and attribute.
+  Fix the cause and run `bin/magento mage-os:translate:products` again or
+  wait for the next scheduled run.
+- **DeepL.** The product job fetches the supported languages once and
+  chooses the target language for each store view. If DeepL rejects a
+  regional code as deprecated, the job retries once with the base language.
+- **Gallery image alt text.** The job translates all nonblank labels for a
+  product before writing any of them. A failed or empty translation leaves
+  the labels unchanged. Existing images keep their store view position and
+  visibility. New store view labels inherit both from the default scope.
+  Gallery writes are separate from the product text transaction.
+- **Page Builder.** In Text, Heading and HTML Code blocks, translating the
+  link text in `<a href="/Sale">Sale</a>` leaves `/Sale` unchanged. The
+  module preserves attributes, scripts, styles and HTML Code encoding.
+  The Admin still translates widget fields such as `title` and preserves
+  the widget type.
+
 ## Is it active after installation?
 
 Both modules were enabled on the fresh 4.1.0 store and after the upgrade to 4.2.0.
