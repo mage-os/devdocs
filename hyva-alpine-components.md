@@ -326,6 +326,13 @@ Open **Delivery information** on one product, add a different product to the car
 With the built-in page cache, Chromium restored the open notice and the subtotal updated to include the new item.
 Hyvä can read the latest sections from browser storage without another request.
 
+```text diagram=history-restore
+Open Delivery information → add another product on a different page → Back
+  pageshow
+  ├─ persisted = true   → restored page → notice still open, subtotal refreshes
+  └─ persisted = false  → fresh load    → notice starts closed
+```
+
 Log `event.persisted` in a `pageshow` listener to distinguish a restore from a new page load. With the test store's
 [Varnish configuration](/docs/{{version}}/mage-os-module-theme-optimization#content-backforward-cache-and-varnish),
 the response included `Cache-Control: no-store`. Chromium reloaded the page and the notice started closed.

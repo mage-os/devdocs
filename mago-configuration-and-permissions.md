@@ -262,9 +262,12 @@ The response body is a JSON string with JSON inside, so decode it twice. Decoded
 Things that differ from the panel:
 
 - **A write returns `pending_confirmation: true`** and the proposed `tool_calls`. Confirm it with
-  `POST /V1/mago/confirm/<message_id>`. An action that cannot be undone needs `{"acknowledged": true}` in the body,
-  otherwise it is refused as described under
+  `POST /V1/mago/confirm/<message_id>`. For an irreversible action or one marked with a caution, review the impact
+  and send `"acknowledged": true` in the body. See
   [Changes need a confirmation](/docs/{{version}}/mago-ai-assistant#content-changes-need-a-confirmation).
+- **Selecting actions.** In Mago 1.2.0, if several calls need confirmation, send the IDs of the ones you approve,
+  for example `{"toolCallIds":["call_1"]}`. Use IDs from the proposal. An omitted or empty selection or an unknown
+  ID leaves the proposal pending. After a valid selection Mago skips the other calls.
 - **A refused confirmation comes back with HTTP 200** and an `error` key, for example "This action has already been
   handled. Nothing was run again."
 - **The content holds the real values**, not tokens. It can contain text a customer wrote, such as a review. Show it as

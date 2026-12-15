@@ -471,6 +471,13 @@ tag, or the tags of the entries it shows plus a tag that changes when a new entr
 [Example: newest products on the home page](/docs/{{version}}/layouts-blocks-and-templates#content-example-newest-products-on-the-home-page)
 shows that case for products.
 
+```text diagram=cache-tags
+Save FAQ 2
+  vendor_faq   → FAQ list on home page → MISS on next request
+  vendor_faq_2 → FAQ 2 detail page     → MISS on next request
+  vendor_faq_3 → FAQ 3 alone           → still cached
+```
+
 If you change entities without saving models, for example with direct SQL during an import, purge the tags yourself.
 `Magento\Framework\Indexer\CacheContext` turns entity ids into the same tags; the event purges the page cache, and
 `clean()` removes the block HTML. `Model/FaqCacheInvalidator.php`:

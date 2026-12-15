@@ -83,6 +83,12 @@ the default in the module's `etc/config.xml`. The first one that exists wins. Va
 `app/etc/env.php` and `app/etc/config.php` come before the database at every scope (see
 [Environment variables](#content-environment-variables-and-locked-values)).
 
+```text diagram=config-scopes
+Shop hierarchy     base → main_website_store → docs_fr
+Configuration      docs_fr → base → default → etc/config.xml
+                   Stop at the first defined value.
+```
+
 `bin/magento config:set` takes `--scope` (`default`, `websites` or `stores`) and `--scope-code` (the code, not the ID):
 
 ```bash

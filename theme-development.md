@@ -137,6 +137,13 @@ first, then each parent, then the module:
 The first match wins, so a file in your theme replaces the parent's or module's file with the same path. Layout
 files are the exception: they are merged (see below).
 
+```text diagram=theme-fallback
+list.phtml   Child → parent themes → module    Stop at the first match
+default.xml  Module → parent → child           Merge the updates in order
+             Luma moves copyright to before.body.end
+             The child moves it back into footer
+```
+
 ## Override templates and layouts
 
 ### Templates

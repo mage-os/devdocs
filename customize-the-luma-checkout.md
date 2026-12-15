@@ -262,6 +262,17 @@ store or the quote, for example to add a field only when a setting is on.
 The field **Delivery instructions** goes into the shipping address form, travels with the address to the server, is
 stored on the quote address and is copied to the order address.
 
+```text diagram=delivery-note
+Delivery instructions  “Leave the parcel at the back door”
+           ↓
+REST  →  extensionAttributes.vendor_delivery_note
+           ↓
+Plugin  →  quote_address.vendor_delivery_note
+           ↓
+           ├─ fieldset.xml alone  →  empty order field
+           └─ submit observer     →  sales_order_address.vendor_delivery_note
+```
+
 ### The field
 
 `Block/Checkout/DeliveryNoteProcessor.php` adds the field to `shipping-address-fieldset`:

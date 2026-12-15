@@ -193,6 +193,14 @@ that identifies the card, add it to the details.
 
 ## How a stored token pays
 
+```text diagram=vault-payment
+Checkout           Mage-OS                                      Provider
+Public hash   →    Look up by hash and quote customer
+                   Load the token for the order payment
+                   Send the gateway token                  →    Authorize or charge
+                   Link the saved order payment to the token
+```
+
 1. The client sends the code of the vault method and the public hash in `additional_data`. The Luma renderer for
    stored cards does this in `getData()`; REST clients send the same; GraphQL clients use the input of the payment
    method, see [GraphQL](#content-graphql).

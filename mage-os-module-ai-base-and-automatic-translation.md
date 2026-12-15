@@ -65,6 +65,17 @@ was released separately. Check which version your project uses with
   Check `var/log/translate-product.log` for the SKU, store view and attribute.
   Fix the cause and run `bin/magento mage-os:translate:products` again or
   wait for the next scheduled run.
+
+```text diagram=translation-retry
+Automatic Translation 2.4.4     German       French
+Shirt                            saved        saved
+Mug                              rolled back  saved
+Box                              saved        saved
+
+Mug in German  →  text, last_translation_date and skip_translation roll back
+Next run       →  retry that product and store view  →  save “Tasse”
+```
+
 - **DeepL.** The product job fetches the supported languages once and
   chooses the target language for each store view. If DeepL rejects a
   regional code as deprecated, the job retries once with the base language.

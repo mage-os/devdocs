@@ -27,6 +27,16 @@ The storefront part of a module is Luma-only when it depends on something that H
 On a Hyvä page this shows up as JavaScript errors in the browser console, such as `require is not defined`, and as
 missing or unstyled output. Modules without storefront output, such as admin pages, cron jobs or APIs, need no changes.
 
+```text diagram=hyva-compatibility
+Does the module render on a Hyvä page?
+  No  → No storefront change
+  Yes → Does it depend on Luma assets?
+          No  → Check the existing output
+          Yes → Do you maintain the module?
+                  Yes → Ship a Hyvä view with the module
+                  No  → Use a compatibility module
+```
+
 To find potential dependencies in an installed module, search its frontend directory. Check which of the matching
 files the Hyvä layout actually uses. The module may already provide an alternative.
 

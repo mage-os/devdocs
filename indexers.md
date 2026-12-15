@@ -25,6 +25,13 @@ Each indexer runs in one of two modes:
 | Update on Save | `realtime` | The code that saves the data updates the index in the same request. |
 | Update by Schedule | `schedule` | Database triggers write the IDs of changed rows into a changelog table. A cron job processes the changelog every minute. |
 
+```text diagram=index-timing
+On save       save → update index → return
+By schedule   save → trigger records IDs → return
+                              ↓
+                       cron reads changelog → update index
+```
+
 Use Update by Schedule in production. Saves in the Admin stay fast, and imports don't update the index row by
 row. When `bin/magento setup:upgrade` registers a new indexer, it starts in Update by Schedule mode. This is new
 since Mage-OS 1.1.0 (Magento Open Source 2.4.8): before, new indexers started in Update on Save. Indexers that already

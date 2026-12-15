@@ -23,6 +23,13 @@ directive, into one header:
 3. Policies that templates add while they render, through `$secureRenderer`.
 4. Policies that a controller adds if it implements `Magento\Csp\Api\CspAwareActionInterface`.
 
+```text diagram=policy-sources
+Configuration ──┐
+Whitelists ─────┤
+Templates ──────┼→ Merge each directive → Report-only or enforced response header
+Controllers ────┘
+```
+
 The mode decides the header name: `Content-Security-Policy-Report-Only` or `Content-Security-Policy`. Look at what
 a page sends:
 

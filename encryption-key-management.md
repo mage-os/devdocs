@@ -26,6 +26,13 @@ uses the last one for writes. For reads it looks up the key by its position, sta
 | Append a second key | `0:3:…` | `1:3:…` |
 | Re-encrypt both settings | `1:3:…` | `1:3:…` |
 
+```text diagram=key-rotation
+After appending key 1              After re-encryption
+Existing setting  0:3:… → key 0    Existing setting  1:3:… → key 1
+New setting       1:3:… → key 1    New setting       1:3:… → key 1
+Key positions     [0] [1]          Key positions     [0] [1]
+```
+
 The first number is the key position. The second identifies the cipher. Both settings remain readable
 immediately after the rotation because both keys are present.
 

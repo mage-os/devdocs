@@ -327,6 +327,9 @@ The pages follow these rules, so that a reader finds the same thing in the same 
   lives, and other files relative to the project root, such as `app/etc/env.php`.
 - **Code blocks:** use `bash` for commands and `text` for output, directory trees and other plain text. Show the output
   in its own block after the command.
+- **Diagrams.** A text fence with `diagram=plugin-order` after the language uses the matching illustration on the
+  website. Keep the text inside the fence readable on its own for GitHub and the Markdown export. The
+  [website README](https://github.com/mage-os/devdocs-website#guide-diagrams) explains how to add a diagram.
 - **PHP samples:** a class file starts with `<?php`, a blank line and `declare(strict_types=1);`. A template starts
   with `<?php` and its `@var` docblock.
 - **Example names:** the example module is `Vendor_Module` with the namespace `Vendor\Module`, and its tables, routes
@@ -368,18 +371,11 @@ The sidebar is built from `documentation.md`. Add your page under the section it
 
 A page that isn't listed there is still published at its URL, but it doesn't appear in the sidebar.
 
-### The review banner
+### Check your changes
 
-Many pages were first written with the help of AI. Every page shows a "Community Note" banner that says so and that
-the page is pending human review, unless its front matter contains:
-
-```yaml
-communityNote: false
-```
-
-A page counts as reviewed once a pull request that adds `communityNote: false` is merged. Add it only after you've
-checked every statement and run every code sample on the page against the current Mage-OS release, and say so in the
-pull request description. New pages don't set it, so they show the banner until someone reviews them.
+Check the steps and run the code samples you add or change against the current
+Mage-OS release. In the pull request description, say what you tested and which
+version you used.
 
 To preview a page exactly as the site renders it, run the website locally as described in
 [mage-os/devdocs-website](https://github.com/mage-os/devdocs-website).

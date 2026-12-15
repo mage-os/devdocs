@@ -194,7 +194,10 @@ under [Which value wins](/docs/{{version}}/basic-configuration#content-which-val
 
 ## How a request is handled
 
-```text
+```text diagram=request-paths
+Varnish hit → response without PHP
+Built-in cache hit → response from PHP before routing
+Cache miss or uncached request
 pub/index.php
  └─ Bootstrap::run(Http)
      ├─ Http::launch()

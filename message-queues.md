@@ -46,6 +46,14 @@ app/code/Vendor/Notify/
 
 ## How a message travels
 
+```text diagram=message-route
+Publish vendor_notify.notification    communication.xml + queue_publisher.xml
+    ↓
+Exchange magento → queue vendor_notify.notification    queue_topology.xml
+    ↓
+Consumer → NotifierInterface::send()    queue_consumer.xml
+```
+
 | Step | Declared in | In the example |
 |------|-------------|----------------|
 | Code publishes a message to a topic | `communication.xml` (topic and data type), `queue_publisher.xml` (connection) | `vendor_notify.notification` |
