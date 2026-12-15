@@ -147,7 +147,7 @@ changelog columns. No core `mview.xml` uses them.
 - After you add a `table`, `setup:upgrade` created its triggers for an indexer in "Update by Schedule" mode.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, neither `setup:upgrade` nor `indexer:set-mode realtime` removes the triggers of a table
+> In Mage-OS 4.0.0 to 4.2.0, neither `setup:upgrade` nor `indexer:set-mode realtime` removes the triggers of a table
 > that was removed from `mview.xml` ([mageos-magento2#518](https://github.com/mage-os/mageos-magento2/issues/518)). In
 > realtime mode the changelog table is gone, so every insert into the table then fails with
 > `Table 'magento.vendor_faq_product_cl' doesn't exist`. Remove a subscription in the order below.
@@ -170,8 +170,8 @@ The same applies to a whole module: after `module:disable` or removing a module 
 changelog table stayed, and the triggers kept writing to the changelog. Switch its indexers to realtime before you
 disable or remove it.
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode with MariaDB. Mage-OS 4.1.0 doesn't change the
-`Mview` framework.
+Everything on this page was run on Mage-OS 4.0.0 in developer mode with MariaDB. Mage-OS 4.1.0 and 4.2.0 don't change
+the `Mview` framework.
 
 ## Related pages
 

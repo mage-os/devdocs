@@ -16,9 +16,9 @@ On a project you don't know yet, start with
 [Inspect a project before you change it](/docs/{{version}}/inspect-a-project).
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, in a Warden environment with Varnish, Valkey, Luma
-and a Hyvä child theme. Mage-OS 4.1.0 doesn't change the code involved. With Warden, run `bin/magento`, `composer` and
-`vendor/bin/*` in the PHP container, for example `warden env exec -T php-fpm bin/magento cache:flush`, and `npm` on the
-machine that has Node.js.
+and a Hyvä child theme. Mage-OS 4.1.0 and 4.2.0 don't change the code involved. With Warden, run `bin/magento`,
+`composer` and `vendor/bin/*` in the PHP container, for example `warden env exec -T php-fpm bin/magento cache:flush`,
+and `npm` on the machine that has Node.js.
 
 ## What to run after a change
 
@@ -106,7 +106,7 @@ Add what `.gitignore.sample` misses: it ignores `node_modules/` only in the proj
 `web/tailwind/` directory, and it doesn't cover folders that extensions create in `pub/media/`.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `.gitignore.sample` doesn't ignore the `env.php` backups that `bin/magento install` writes
+> In Mage-OS 4.0.0 to 4.2.0, `.gitignore.sample` doesn't ignore the `env.php` backups that `bin/magento install` writes
 > ([mageos-magento2#496](https://github.com/mage-os/mageos-magento2/issues/496)). Add `/app/etc/env.php.backup.*` to
 > `.gitignore`.
 
@@ -182,7 +182,7 @@ constraints and the ways to install it from Git or a private repository are in
 
 Change core or third-party behavior with a plugin, an observer, layout XML or a theme. When a bug can only be fixed in
 the package itself, apply a patch with Composer, never an edit in `vendor/`: the next `composer install` overwrites
-edits. The example backports a one-line fix that was merged into Mage-OS after 4.1.0
+edits. The example backports a one-line fix that ships with Mage-OS 4.2.0 to a 4.0.0 or 4.1.0 store
 ([mageos-magento2#475](https://github.com/mage-os/mageos-magento2/pull/475)).
 
 Install the plugin `cweagans/composer-patches`:

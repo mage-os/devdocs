@@ -54,8 +54,8 @@ Has no content.
 | `id` | yes | Layout handle of the page: `<route id>_<controller>_<action>`, see [Layout XML](/docs/{{version}}/layout_xml). Must be a valid XML ID, so it can't start with a digit. |
 | `label` | yes | Name shown in the Admin. Mage-OS translates it. |
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 doesn't change the code that reads
-`page_types.xml`.
+Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 and 4.2.0 don't change the code that
+reads `page_types.xml`.
 
 ## Related pages
 

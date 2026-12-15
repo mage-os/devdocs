@@ -90,7 +90,7 @@ an array of objects in the request to this route, used instead of the default li
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode with RabbitMQ, except the effect of
 `input-array-size-limit`: a product request with 60 `custom_attributes` passed an alias route with the limit 50, also
-with input limits enabled, so the limit couldn't be shown with that request. Mage-OS 4.1.0 doesn't change
+with input limits enabled, so the limit couldn't be shown with that request. Mage-OS 4.1.0 and 4.2.0 don't change
 `Magento_WebapiAsync`.
 
 ## Related pages

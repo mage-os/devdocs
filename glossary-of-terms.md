@@ -238,7 +238,7 @@ Mage-OS ships both.
 `mage-os/theme-adminhtml-m137`, a child of `Magento/backend`. `MageOS_ThemeAdminhtmlSwitcher` selects the Admin theme.
 See [Admin theme switcher and the M137 Admin theme](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher).
 
-**Mage-OS**: A community distribution of Magento Open Source. Mage-OS 4.1 is based on Magento Open Source 2.4.9. Its
+**Mage-OS**: A community distribution of Magento Open Source. Mage-OS 4.2 is based on Magento Open Source 2.4.9. Its
 packages are named `mage-os/*`, while PHP namespaces (`Magento\...`) and the `bin/magento` CLI are unchanged.
 
 **Message queue**: Runs work asynchronously: publishers send messages to topics, and consumers process them, started
@@ -323,7 +323,7 @@ in the `queue` section of `app/etc/env.php`. See [Message queues](/docs/{{versio
 **Redis**: See **Valkey**. Mage-OS works with both.
 
 **replace**: The section of a package's `composer.json` that declares that the package contains the code of other
-packages. For example, `mage-os/module-catalog` 4.1.0 replaces
+packages. For example, `mage-os/module-catalog` 4.2.0 replaces
 `magento/module-catalog` 104.0.9. Check the entry for each dependency. A module
 such as `mage-os/module-rma` has no such entry. See
 [Create and package an extension](/docs/{{version}}/create-and-package-an-extension#content-require-magento-package-names).

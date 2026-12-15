@@ -10,7 +10,7 @@ keywords: Mage-OS installation, install Mage-OS, composer create-project, repo.m
 This page installs Mage-OS 4 on a server or a development machine: create a database, create the project with
 Composer, install it, then set up file permissions and cron, check the result and sign in to the Admin. The last
 sections set up the same store locally with [Warden](https://warden.dev/). The commands were run on Mage-OS 4.0.0 and
-4.1.0.
+4.1.0, and the Composer and configuration steps again on 4.2.0.
 
 To move an existing Magento Open Source project to Mage-OS instead, see
 [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os).
@@ -54,9 +54,11 @@ cd /var/www/shop
 ```
 
 Composer installs the latest release and prints it in the second line, for example
-`Installing mage-os/project-community-edition (4.1.0)`. To install a specific release, add it to the package name:
-`mage-os/project-community-edition=4.0.0`. The target directory must be empty or not exist yet. If the command fails,
-see
+`Installing mage-os/project-community-edition (4.2.0)`. To install a specific release, add it to the package name:
+`mage-os/project-community-edition=4.0.0`. With Composer 2.9 and later, releases before 4.2.0 need the `predis/predis`
+advisories ignored, as described in
+[Versions and updates](/docs/{{version}}/versions-and-updates#content-before-you-upgrade). The target directory must
+be empty or not exist yet. If the command fails, see
 [composer create-project fails](/docs/{{version}}/troubleshooting-common-installation-issues#content-composer-create-project-fails).
 
 ### Extensions from the Magento Marketplace
@@ -119,7 +121,7 @@ If you cancel or the installation fails, the wizard saves your answers without t
 `var/.mageos-install-config.json`. The next `bin/magento install` offers to resume. Add `-vvv` to see the
 `setup:install` command it runs.
 
-Known issues of the wizard in Mage-OS 4.0.0 and 4.1.0:
+Known issues of the wizard in Mage-OS 4.0.0 to 4.2.0:
 
 - **Hyvä** ([mage-os/mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)): the wizard writes the
   Hyvä project key as the Composer user name in `auth.json`, so `composer require hyva-themes/magento2-default-theme`
@@ -195,11 +197,11 @@ What the options do:
 | `--backend-frontname` | The Admin path. Without it, `setup:install` generates a random one. |
 | `--admin-*` | The first Admin user. Without these options, no Admin user is created; add one later with `bin/magento admin:user:create`. |
 
-> **Warning**
-> Don't use `--session-save=valkey`. In Mage-OS 4.0.0 and 4.1.0, it ignores the `--session-save-valkey-*` options and
-> stores sessions in PHP's file storage instead of Valkey
-> ([mage-os/mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis`
-> with the Valkey host, as above.
+> **Note**
+> From Mage-OS 4.2.0, `--session-save=valkey` with the `--session-save-valkey-*` options stores sessions in Valkey as
+> well. Mage-OS 4.0.0 and 4.1.0 ignore these options and store sessions in PHP's file storage instead
+> ([mage-os/mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)); use `--session-save=redis`
+> with the Valkey host there, as above.
 
 For a Redis server, use `--cache-backend=redis` with `--cache-backend-redis-server`, `--cache-backend-redis-port` and
 `--cache-backend-redis-db`, and `--page-cache=redis` with the matching `--page-cache-redis-*` options. To use RabbitMQ
@@ -283,7 +285,7 @@ The output shows the Mage-OS release and the Magento release it's based on, that
 Admin path:
 
 ```text
-Mage-OS CLI 4.1.0 (based on Magento 2.4.9)
+Mage-OS CLI 4.2.0 (based on Magento 2.4.9)
 ...
 All modules are up to date.
 
@@ -318,7 +320,8 @@ The next sign-in asks for the code from the app.
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, don't add `--lock-env` or `--lock-config` to the first `config:set`: it writes an array
 > to `app/etc/env.php` or `app/etc/config.php` and breaks `bin/magento` and the Admin
-> ([mage-os/mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)).
+> ([mage-os/mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)). Mage-OS 4.2.0 writes the
+> list as a comma-separated string.
 
 ### Turn off 2FA on a development machine
 
@@ -363,7 +366,7 @@ mkdir -p ~/Projects/shop && cd ~/Projects/shop
 warden env-init shop magento2
 ```
 
-`warden env-init` writes a `.env` file. Its defaults match the requirements of Mage-OS 4.0.0 and 4.1.0:
+`warden env-init` writes a `.env` file. Its defaults match the requirements of Mage-OS 4.0.0 to 4.2.0:
 `PHP_VERSION=8.4`, `MYSQL_DISTRIBUTION=mariadb` with `MYSQL_DISTRIBUTION_VERSION=11.4`, `OPENSEARCH_VERSION=3.3`,
 `RABBITMQ_VERSION=4.1` and `VARNISH_VERSION=7.7`. To use Valkey instead of Redis, change these lines in `.env`:
 
@@ -461,15 +464,13 @@ database, use `warden db connect -e "SELECT ..."`; for Xdebug, Warden starts a s
 
 ## Known issues
 
-These bugs affect the installation in Mage-OS 4.0.0 and 4.1.0. The list of all known issues is on
+These bugs affect the installation in Mage-OS 4.0.0 to 4.2.0. The list of all known issues is on
 [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).
 
 | Issue | What happens | Workaround |
 |-------|--------------|------------|
-| [#435](https://github.com/mage-os/mageos-magento2/issues/435) | `--session-save=valkey` stores sessions in files | Use `--session-save=redis` with the Valkey host. |
 | [#436](https://github.com/mage-os/mageos-magento2/issues/436) | The wizard's Hyvä step writes the project key as the Composer user name | Choose Luma and install Hyvä afterwards. |
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The wizard offers Elasticsearch 7, and its step that turns off 2FA fails | Choose OpenSearch. Disable both 2FA modules yourself. |
-| [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` (or `--lock-config`) breaks `bin/magento` | Run `config:set` without a lock option. |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. |
 | [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run it in a terminal. Use `setup:install` in scripts. |
 | [#494](https://github.com/mage-os/mageos-magento2/issues/494) | The wizard says the theme was installed when its installation failed | Check the theme under **Content > Design > Configuration**. |
@@ -506,9 +507,9 @@ The base URL isn't set. The `--base-url` options of `setup:install` are deprecat
 
 ### Can I store sessions in Valkey with --session-save=valkey?
 
-Not in Mage-OS 4.0.0 and 4.1.0. The option is accepted, but sessions end up in PHP's file storage
-([mage-os/mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis`
-with the Valkey host and port: Valkey speaks the Redis protocol.
+Yes, from Mage-OS 4.2.0. In 4.0.0 and 4.1.0, the option is accepted, but sessions end up in PHP's file storage
+([mage-os/mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). On these releases, use
+`--session-save=redis` with the Valkey host and port: Valkey speaks the Redis protocol.
 
 ### Does the sample data work with Mage-OS?
 

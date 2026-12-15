@@ -1,5 +1,5 @@
 ---
-description: Deploy Mage-OS 4.1 to production with the right services, config.php and env.php, and a repeatable build and deploy sequence.
+description: Deploy Mage-OS 4.2 to production with the right services, config.php and env.php, and a repeatable build and deploy sequence.
 keywords: Mage-OS, production deployment, production mode, setup:config:set, setup:di:compile, setup:static-content:deploy, setup:upgrade, Varnish, Valkey, OpenSearch, RabbitMQ, cron
 ---
 
@@ -7,14 +7,14 @@ keywords: Mage-OS, production deployment, production mode, setup:config:set, set
 
 [TOC]
 
-This page takes an installed Mage-OS 4.1 store to production: connect the services, keep the configuration in files,
+This page takes an installed Mage-OS 4.2 store to production: connect the services, keep the configuration in files,
 and ship new code with a repeatable build and deploy sequence. Install the store first with the
 [installation guide](/docs/{{version}}/installation-guide). Run every `bin/magento` command from the project root as
 the user that owns the files and runs PHP-FPM, never as root.
 
 ## Server stack
 
-A production server for Mage-OS 4.1 runs these services:
+A production server for Mage-OS 4.2 runs these services:
 
 | Component                              | Needed                                                |
 |----------------------------------------|-------------------------------------------------------|
@@ -59,7 +59,7 @@ bin/magento indexer:reindex catalogsearch_fulltext
 
 ### Cache and page cache: Valkey
 
-Mage-OS 4.1 accepts `valkey` as a cache backend, with its own `--cache-backend-valkey-*` and `--page-cache-valkey-*`
+Mage-OS 4.2 accepts `valkey` as a cache backend, with its own `--cache-backend-valkey-*` and `--page-cache-valkey-*`
 options. For a Redis server, use `redis` with the matching `--cache-backend-redis-*` and `--page-cache-redis-*`
 options. Use a separate database number for the cache, the page cache and the sessions. The numbers share the
 server's memory limit and eviction policy, so sessions belong in a second Valkey instance in production, as described
@@ -84,7 +84,7 @@ Mage-OS serves the full page cache itself; if you use Varnish, you can leave out
 ### Sessions
 
 Store sessions in Valkey through the `redis` session handler. Valkey speaks the Redis protocol, so the handler works
-unchanged:
+unchanged, on every Mage-OS 4 release:
 
 ```bash
 bin/magento setup:config:set -n \
@@ -99,15 +99,15 @@ Unlike the cache options, the session options are saved without a connection che
 > **Warning**
 > In Mage-OS 4.0.0 and 4.1.0, don't use `--session-save=valkey`
 > ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). The command accepts it, but there is
-> no `valkey` session handler, so sessions silently end up in PHP's default file storage instead of Valkey. Use
-> `--session-save=redis` with the Valkey host.
+> no `valkey` session handler, so sessions silently end up in PHP's default file storage instead of Valkey. Mage-OS
+> 4.2.0 adds the handler and its `--session-save-valkey-*` options.
 
 ### Valkey memory and persistence
 
 A Valkey server from the Debian 13 package has no memory limit (`maxmemory 0`), the eviction policy `noeviction`, RDB
 snapshots on and the append-only file off. The cache and the sessions need different settings:
 
-- **Cache:** Mage-OS 4.1 gives every cache entry an expiry, its lifetime or 7,200 seconds by default, but keeps its tag
+- **Cache:** Mage-OS 4.2 gives every cache entry an expiry, its lifetime or 7,200 seconds by default, but keeps its tag
   index (`cache:all_ids` and one set per tag) in sets without one. With `volatile-lru`, Valkey evicts only keys that
   expire, so it drops old cache entries and keeps the index. With `allkeys-lru`, it can evict index sets as well, and
   `cache:clean` then misses the entries they listed. In a test with a full instance, a set without an expiry was
@@ -262,7 +262,7 @@ sudo systemctl restart varnish
 | `--output-file`                    | Write the VCL to this file instead of printing it.                           |
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the bundled `Elgentos_VarnishExtended` module generates the VCL, with three pitfalls
+> In Mage-OS 4.0.0 to 4.2.0, the bundled `Elgentos_VarnishExtended` module generates the VCL, with three pitfalls
 > ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)). Pass all four of `--backend-host`,
 > `--backend-port`, `--access-list` and `--grace-period`: the command ignores the defaults that `--help` shows and fails
 > when an option is missing and the matching field under **Full Page Cache > Varnish Configuration** in the Admin is
@@ -533,7 +533,7 @@ fi
 
 - `setup:db:status` exits with `0` when the database is up to date and `2` when `setup:upgrade` is needed: for new or
   changed `db_schema.xml` files and for new schema or data patches. A new module without database changes keeps it at
-  `0`. In 4.0.0 and 4.1.0 a validator that throws an exception also returns status `2`. The script checks the command's
+  `0`. In 4.0.0 to 4.2.0 a validator that throws an exception also returns status `2`. The script checks the command's
   diagnostic and stops before enabling maintenance in that case. Any other nonzero status also stops the deploy.
 - `cron:run` doesn't check the maintenance flag, so cron would keep running jobs of the old code during the upgrade.
   Before an upgrade, the script saves the deploy user's crontab, removes it, and waits until no `cron:run` process of

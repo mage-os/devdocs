@@ -34,7 +34,7 @@ you run Mage-OS, and which version.
 
 Before you ask, check
 [Troubleshooting installation issues](/docs/{{version}}/troubleshooting-common-installation-issues) and the
-[known issues](/docs/{{version}}/mage-os-for-magento-developers#content-known-issues-in-400-and-410) of the current
+[known issues](/docs/{{version}}/mage-os-for-magento-developers#content-known-issues-in-400-to-420) of the current
 release. Include:
 
 - The output of `bin/magento --version`. It shows your Mage-OS version and the Magento Open Source version it is based

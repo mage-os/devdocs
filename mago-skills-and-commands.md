@@ -1,5 +1,5 @@
 ---
-description: The tools Mago 1.1.0 ships with in Mage-OS 4.1.0, with their actions and ACL resources, the slash commands, the answer widgets and the documentation search.
+description: The tools in Mago 1.2.0 on Mage-OS 4.2.0, their actions and ACL resources, slash commands, answer widgets and documentation search.
 keywords: Mage-OS, Mago, skills, tools, slash commands, answer widgets, docs_search, order_manager, config_writer, page_form
 ---
 
@@ -8,14 +8,15 @@ keywords: Mage-OS, Mago, skills, tools, slash commands, answer widgets, docs_sea
 [TOC]
 
 This page lists what Mago can do without any extra module. [Mago AI assistant](/docs/{{version}}/mago-ai-assistant)
-explains how a tool call runs, and [Build a tool](/docs/{{version}}/mago-build-a-tool) shows how to add your own. The
-lists were read from a running Mage-OS 4.0.0 store with Mago 1.1.0, through the tool registry. Mage-OS 4.1.0 ships the
-same Mago version.
+explains how a tool call runs, and [Build a tool](/docs/{{version}}/mago-build-a-tool) shows how to add your own.
+The tool and action lists come from the registry on a Mage-OS 4.2.0 store with Mago 1.2.0. The chat and slash
+command examples ran on Mage-OS 4.0.0 with Mago 1.1.0, the version Mage-OS 4.1.0 also ships.
 
 ## Built-in tools
 
-Mago 1.1.0 registers 24 tools. A model is offered 23 of them on a 4.0.0 store, because only one of the two stock tools
-is active. In the tables, an action in **bold** is a write: it needs `MagoAssistant_Mago::assistant_write` and a
+Mago 1.2.0 defines 28 built-in tools. On the test store with Multi-Source Inventory, `getAllTools()` returned 27,
+including `stock_level_msi` in place of `stock_level`. The four new tools are `dead_stock`, `category_data`,
+`layered_navigation` and `product_links`. Actions in **bold** need `MagoAssistant_Mago::assistant_write` and
 confirmation. [Magento resources](#content-magento-resources) lists the ACL resource each tool needs in addition.
 
 ### Sales, customers and stock
@@ -25,6 +26,7 @@ confirmation. [Magento resources](#content-magento-resources) lists the ACL reso
 | `sales_data` | `revenue_summary` `top_products` `top_refunded` `order_count` |
 | `order_manager` | `get_document` `list_documents` **`add_comment`** **`update_status`** **`create_shipment`** **`create_invoice`** **`create_creditmemo`** **`cancel`** **`resend_confirmation`** |
 | `customer_data` | `count` `recent_signups` `top_spenders` `lookup_customer` |
+| `dead_stock` | `obsolete` `slow_moving` |
 | `stock_level_msi` | No actions. Takes one SKU and returns the quantity per source and the salable quantity per stock. |
 | `stock_level` | No actions. Takes one SKU and returns its catalog stock item. |
 
@@ -36,9 +38,12 @@ the inventory modules are enabled, `stock_level` when they are not.
 
 | Tool | Actions |
 |------|---------|
-| `product_data` | `search` `get_by_sku` `count` `low_stock` |
+| `product_data` | `search` `get_by_sku` `count` `low_stock` `attribute_fill_rate` `missing_images` |
+| `category_data` | `empty_categories` `uncategorized_products` `search_categories` |
+| `layered_navigation` | `list_filters` `audit_filters` `cleanup_options` **`update_filter`** **`rename_filter`** **`delete_options`** **`merge_options`** |
+| `product_links` | `get_links` **`add_links`** **`remove_links`** **`set_positions`** |
 | `product_debug` | `diagnose` `media_gallery` |
-| `product_management` | `list_attribute_sets` `get_attribute_options` **`create_product`** **`add_configurable_variants`** |
+| `product_management` | `list_attribute_sets` `get_attribute_options` `list_categories` **`create_product`** **`add_configurable_variants`** |
 | `content_generator` | **`generate_description`** **`generate_meta`** **`generate_short_description`** |
 | `cms_data` | `list_pages` `get_page` `list_blocks` `get_block` **`update_page`** **`create_page`** **`update_block`** **`create_block`** |
 | `review_manager` | `list_pending` `list_approved` `get_stats` **`approve`** **`reject`** |
@@ -48,8 +53,8 @@ the inventory modules are enabled, `stock_level` when they are not.
 
 | Tool | Actions |
 |------|---------|
-| `coupon_manager` | `list_rules` `get_rule` **`create_coupon`** **`create_rule`** **`deactivate_rule`** |
-| `catalog_price_rules` | `list_rules` `get_rule` **`create_rule`** **`deactivate_rule`** **`apply_rules`** |
+| `coupon_manager` | `list_rules` `get_rule` `find_rule_targets` **`create_coupon`** **`create_rule`** **`update_rule`** **`deactivate_rule`** |
+| `catalog_price_rules` | `list_rules` `get_rule` **`create_rule`** **`update_rule`** **`deactivate_rule`** **`apply_rules`** |
 
 ### Configuration and system
 
@@ -88,7 +93,10 @@ Besides the assistant resources, each tool needs the Magento ACL resource of its
 | `Magento_Sales::sales` | `sales_data` |
 | `Magento_Sales::sales_order` | `order_manager` |
 | `Magento_Customer::manage` | `customer_data` |
-| `Magento_Catalog::products` | `product_data` `product_debug` `product_management` `content_generator` `stock_level` `stock_level_msi` |
+| `Magento_Catalog::products` | `product_data` `product_debug` `product_management` `product_links` `content_generator` `stock_level` `stock_level_msi` |
+| `Magento_Catalog::categories` | `category_data` |
+| `Magento_Catalog::attributes_attributes` | `layered_navigation` |
+| `Magento_Reports::report_products` | `dead_stock` |
 | `Magento_Cms::page` | `cms_data`, to read pages |
 | `Magento_Cms::save` | `cms_data`, to create and change pages |
 | `Magento_Cms::block` | `cms_data`, to read and write blocks |

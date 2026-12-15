@@ -10,7 +10,7 @@ keywords: Mage-OS REST API, curl, products API, categories API, product images b
 This page shows the REST calls you need most often, using `curl`. Authentication options, store codes and the
 `searchCriteria` syntax are explained in the [Web API overview](/docs/{{version}}/web-api-overview). To
 expose your own service over REST, see [Create a web API endpoint](/docs/{{version}}/create-a-web-api-endpoint). The
-calls and responses on this page were run on Mage-OS 4.0.0; Mage-OS 4.1.0 doesn't change them.
+calls and responses on this page were run on Mage-OS 4.0.0; Mage-OS 4.1.0 and 4.2.0 don't change them.
 
 ## Before you start
 
@@ -135,7 +135,7 @@ releases returned the last page again instead, so stop on `total_count`, not on 
 the `--data-urlencode` values to the URL as a query string.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, sorting by `price` through a store view, such as `/rest/V1/products` or
+> In Mage-OS 4.0.0 to 4.2.0, sorting by `price` through a store view, such as `/rest/V1/products` or
 > `/rest/default/V1/products`, leaves out the products that aren't in the price index (disabled products, products of
 > other websites, and out-of-stock products unless **Display Out of Stock Products** is on), and lowers `total_count` to
 > match ([mageos-magento2#521](https://github.com/mage-os/mageos-magento2/issues/521)). Sort by price through

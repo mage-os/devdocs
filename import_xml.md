@@ -93,7 +93,7 @@ their triggers record the changes.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with imports started from PHP through
 `Magento\ImportExport\Model\Import`. Mage-OS 4.1.0 changes `CatalogImportExport/Model/Import`, but not the code that
-reads `import.xml`.
+reads `import.xml`. Mage-OS 4.2.0 changes neither.
 
 ## Related pages
 

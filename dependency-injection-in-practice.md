@@ -1,5 +1,5 @@
 ---
-description: Constructor injection, preferences, virtual types, factories, proxies and lazy objects in Mage-OS 4.1.0, and what to run after a di.xml change.
+description: Constructor injection, preferences, virtual types, factories, proxies and lazy objects in Mage-OS 4.2.0, and what to run after a di.xml change.
 keywords: Mage-OS dependency injection, di.xml, preference, virtualType, factory, proxy, shared, dev:di:info, setup:di:compile, lazy objects, NonLazy, interceptors, generated code
 ---
 
@@ -13,7 +13,7 @@ which plugins to attach. This page shows what each piece does in a module, how t
 and what to run after a change. [di.xml](/docs/{{version}}/di_xml) is the reference for the file format.
 
 The examples belong to a module `Vendor_Module`. Every output on this page was produced on Mage-OS 4.0.0 with PHP 8.4.
-Mage-OS 4.1.0 doesn't change the code this page covers. Most of it comes from a console command that the module
+Mage-OS 4.1.0 and 4.2.0 don't change the code this page covers. Most of it comes from a console command that the module
 registers (see [Check what was injected](#content-check-what-was-injected)).
 
 ## Constructor injection

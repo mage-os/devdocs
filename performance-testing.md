@@ -7,7 +7,7 @@ keywords: Mage-OS, performance testing, generate-fixtures, performance toolkit, 
 
 [TOC]
 
-Most performance problems only show up with a realistic amount of data. Mage-OS 4.1 ships the tools to create that data
+Most performance problems only show up with a realistic amount of data. Mage-OS 4.2 ships the tools to create that data
 and to find out where a request spends its time: a data generator, a profiler, a database query log and cache debug
 headers. Use them on a test or staging instance, never on a production store.
 
@@ -42,12 +42,14 @@ rules, coupon codes and tax rates.
 Run the command from the project root, because the profile path is relative to the current directory. Stop cron while
 it runs.
 
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the shipped profiles stop at `Generating admin users... Your password must be at least 12
-> characters.` ([mageos-magento2#440](https://github.com/mage-os/mageos-magento2/issues/440)): Mage-OS requires Admin
-> passwords of at least 12 characters, and the generator creates shorter ones. The fix ships with the next release.
+```bash
+bin/magento setup:performance:generate-fixtures setup/performance-toolkit/profiles/ce/small.xml
+```
 
-Generate the data without Admin users from a copy of the profile. Keep the copy in the same directory, because the
+In Mage-OS 4.0.0 and 4.1.0, the shipped profiles stop at `Generating admin users... Your password must be at least 12
+characters.` ([mageos-magento2#440](https://github.com/mage-os/mageos-magento2/issues/440)): Mage-OS requires Admin
+passwords of at least 12 characters, and the generator of these releases creates shorter ones. On these releases,
+generate the data without Admin users from a copy of the profile. Keep the copy in the same directory, because the
 profile includes other files by relative paths:
 
 ```bash
@@ -65,7 +67,7 @@ The command prints the planned amounts, generates the data, sets the indexer mod
 profiles take much longer. With `--skip-reindex` (`-s`), it skips the reindex, and you run `bin/magento indexer:reindex`
 yourself later.
 
-The profiles only create data. Mage-OS 4.1 ships no load test scenarios; [Run a load test](#content-run-a-load-test)
+The profiles only create data. Mage-OS 4.2 ships no load test scenarios; [Run a load test](#content-run-a-load-test)
 shows one.
 
 The generator can't remove what it created. Dump the database before you run it, for example with
@@ -469,7 +471,7 @@ curl -s -o /dev/null -D - https://app.shop.test/ | grep -i '^x-magento-cache-deb
 
 To generate the VCL, follow
 [Full page cache: Varnish](/docs/{{version}}/production-deployment#content-full-page-cache-varnish), which includes the
-workarounds for the VCL generator in 4.0.0 and 4.1.0.
+workarounds for the VCL generator in 4.0.0 to 4.2.0.
 
 Check which cache is active with `bin/magento config:show system/full_page_cache/caching_application` (`1` is the
 built-in cache, `2` is Varnish) and whether it's enabled with `bin/magento cache:status` (the `full_page` type). When

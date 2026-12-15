@@ -25,7 +25,7 @@ templates, `requirejs-config.js` and mixins. For a Hyvä storefront, see
 
 Everything on this page except the Hyvä notes was run on Mage-OS 4.0.0 in developer mode with Luma and Varnish, with
 test orders placed in the browser as a guest with Flat Rate shipping. Mage-OS 4.1.0 changes only the version numbers
-of the checkout, quote, payment and UI modules, and none of the sales code this page uses.
+of the checkout, quote, payment and UI modules, and none of the sales code this page uses. Neither does Mage-OS 4.2.0.
 
 ```text
 app/code/Vendor/Checkout/

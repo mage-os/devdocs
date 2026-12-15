@@ -18,7 +18,7 @@ beyond these basics.
 The child theme and CSS build below were tested with Mage-OS 4.1.0, Hyvä Default Theme and `Hyva_Theme` 1.5.7,
 PHP 8.4 and Node.js 22. Check your installed versions with `composer show 'hyva-themes/*'`.
 
-- **PHP**. The versions common to [Mage-OS 4.1](/docs/{{version}}/system-requirements) and
+- **PHP**. The versions common to [Mage-OS 4.2](/docs/{{version}}/system-requirements) and
   [Hyvä's requirements](https://docs.hyva.io/hyva-themes/getting-started/index.html) are 8.3 and 8.4.
   The [mini cart](/docs/{{version}}/functional-testing#content-test-a-hyvä-storefront-with-playwright) and
   [delivery notice](/docs/{{version}}/javascript-testing#content-test-an-alpinejs-component-on-hyvä) tests also
@@ -50,7 +50,7 @@ repository and credentials, installs `hyva-themes/magento2-default-theme` before
 the theme at the end. Continue with [After the installation](#content-after-the-installation).
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the wizard stores the project key as the user name of the `http-basic` entry in
+> In Mage-OS 4.0.0 to 4.2.0, the wizard stores the project key as the user name of the `http-basic` entry in
 > `auth.json` ([mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)); Hyvä's own
 > instructions use the user name `token`. If Composer can't authenticate against `hyva-themes.repo.packagist.com`
 > later, set the credentials as shown in the next section.

@@ -15,7 +15,7 @@ the merge order and which value wins.
 
 Hyvä themes don't load RequireJS on the storefront, so these files have no effect there.
 
-Everything on this page was run on Mage-OS 4.0.0. Mage-OS 4.1.0 doesn't change the code involved.
+Everything on this page was run on Mage-OS 4.0.0. Mage-OS 4.1.0 and 4.2.0 don't change the code involved.
 
 ## Locations
 

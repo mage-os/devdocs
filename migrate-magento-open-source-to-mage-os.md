@@ -35,13 +35,14 @@ older than 2.4.8, PHP 8.2, a Hyvä theme, Varnish, RabbitMQ, multiple websites, 
 Both runs migrated to Mage-OS 4.0.0. For 4.1.0, the Composer steps were repeated as dry runs on a fresh 2.4.9 and a
 fresh 2.4.8-p5 project: the 2.4.8-p5 project stopped with the same `symfony/finder` conflict, and both printed the same
 numbers of installs, updates and removals as below. Mage-OS 4.1.0 installs the same packages and modules as 4.0.0;
-only the core packages and four bundled modules have newer versions. The commands on this page use 4.1.0. The
-`setup:upgrade` and the checks after it weren't repeated with 4.1.0.
+only the core packages and four bundled modules have newer versions. For 4.2.0, the Composer steps were repeated as a
+dry run on a fresh 2.4.9 project, see [Preview the change](#content-2-preview-the-change). The commands on this page
+use 4.2.0. The `setup:upgrade` and the checks after it weren't repeated with 4.1.0 or 4.2.0.
 
 ## Which Mage-OS release matches which Magento release
 
 For packages shared with Magento Open Source, check which version the Mage-OS
-package replaces. For example, `mage-os/framework` 4.1.0 replaces
+package replaces. For example, `mage-os/framework` 4.2.0 replaces
 `magento/framework` 103.0.9, the framework of Magento 2.4.9. Comparing these
 versions with the Magento product packages gives the following mapping.
 
@@ -59,14 +60,14 @@ versions with the Magento product packages gives the following mapping.
 | 2.4.8-p3            | 2.0.0, 2.1.0     |
 | 2.4.8-p4            | 2.2.0, 2.2.1, 2.2.2 |
 | 2.4.8-p5            | 2.3.0            |
-| 2.4.9               | 3.0.0 to 3.6.0, 4.0.0, 4.1.0 |
+| 2.4.9               | 3.0.0 to 3.6.0, 4.0.0 to 4.2.0 |
 
-Mage-OS releases 3.0.0 to 4.1.0 all sit on Magento 2.4.9, because there was no 2.4.9 patch release when this page was
+Mage-OS releases 3.0.0 to 4.2.0 all sit on Magento 2.4.9, because there was no 2.4.9 patch release when this page was
 written. Mage-OS only fixes the latest release (see [Versions and updates](/docs/{{version}}/versions-and-updates)),
-so migrate to the latest release. A 2.4.8-p5 store can go straight to 4.1.0, which includes the step up to the 2.4.9
+so migrate to the latest release. A 2.4.8-p5 store can go straight to 4.2.0, which includes the step up to the 2.4.9
 code base. Moving to the Mage-OS release in the table that matches your current Magento release was not tried.
 
-The PHP requirement comes from the package metadata: `mage-os/product-community-edition` 4.1.0 requires
+The PHP requirement comes from the package metadata: `mage-os/product-community-edition` 4.2.0 requires
 `~8.3.0||~8.4.0||~8.5.0`, while Magento 2.4.8 also allows 8.2. A store on PHP 8.2 needs a PHP upgrade first. The
 database, cache and search versions used here are listed under [What was tested](#content-what-was-tested).
 
@@ -74,7 +75,7 @@ database, cache and search versions used here are listed under [What was tested]
 
 ### What Mage-OS does not install
 
-Mage-OS 4.1.0 installs 342 modules on a migrated 2.4.9 store, against 366 on Magento Open Source 2.4.9. 47 modules are
+Mage-OS 4.2.0 installs 342 modules on a migrated 2.4.9 store, against 366 on Magento Open Source 2.4.9. 47 modules are
 gone and 23 are new. These are the 47 that go away:
 
 | Group | Modules |
@@ -202,9 +203,9 @@ composer config 'allow-plugins.mage-os/*' true
 composer remove magento/product-community-edition magento/composer-root-update-plugin \
     magento/composer-dependency-version-audit-plugin magento/composer --no-update
 composer remove --dev magento/magento-coding-standard magento/magento2-functional-testing-framework --no-update
-composer require mage-os/product-community-edition:4.1.0 mage-os/composer-root-update-plugin:4.1.0 \
-    mage-os/composer-dependency-version-audit-plugin:4.1.0 --no-update
-composer require --dev mage-os/magento-coding-standard:4.1.0 mage-os/magento2-functional-testing-framework:4.1.0 \
+composer require mage-os/product-community-edition:4.2.0 mage-os/composer-root-update-plugin:4.2.0 \
+    mage-os/composer-dependency-version-audit-plugin:4.2.0 --no-update
+composer require --dev mage-os/magento-coding-standard:4.2.0 mage-os/magento2-functional-testing-framework:4.2.0 \
     --no-update
 ```
 
@@ -233,12 +234,12 @@ root file. Without them every `bin/magento` call stops with
 Keep the other entries of both blocks. The `autoload-dev` block above shows only the new line.
 
 A project from Magento 2.4.8 or older has older `require-dev` pins, such as `phpunit/phpunit` `^10.5` and
-`symfony/finder` `^6.4`, that conflict with Mage-OS 4.1.0. The 2.4.8-p5 project stopped with
+`symfony/finder` `^6.4`, that conflict with Mage-OS 4.x. The 2.4.8-p5 project stopped with
 `mage-os/magento2-base 4.1.0 requires symfony/finder ^7.4 -> ... conflicts with your root composer.json require (^6.4)`.
 Copy the `require-dev` block from the Mage-OS project template into your `composer.json`:
 
 ```bash
-composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition:4.1.0 \
+composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition:4.2.0 \
     /tmp/mageos-template --no-install
 ```
 
@@ -250,17 +251,24 @@ A dry run shows what Composer would do and fails early if an extension can't be 
 `composer update mage-os/product-community-edition --with-all-dependencies`: on the 2.4.8-p5 store the narrow command
 failed because the locked `magento/magento-allure-phpunit` required `phpunit/phpunit ^10`.
 
+Magento Open Source 2.4.9 and Mage-OS 4.1.0 and older require `predis/predis` `^2.0`, and Composer 2.9 and later refuse
+every 2.x release because of two security advisories
+([mageos-magento2#528](https://github.com/mage-os/mageos-magento2/issues/528)). On such a project, `composer update`
+stops with "found predis/predis[v2.0.0, ..., v2.4.1] but these were not loaded, because they are affected by security
+advisories". The dry run below to Mage-OS 4.2.0, which requires `^3.8`, resolves without ignoring them.
+
 ```bash
 composer update --with-all-dependencies --dry-run
 ```
 
 ```text
-Lock file operations: 428 installs, 2 updates, 412 removals
+Lock file operations: 429 installs, 3 updates, 412 removals
 ```
 
-That was the 2.4.9 store. The 2.4.8-p5 store printed `438 installs, 47 updates, 419 removals`. The removals are the
-`magento/*` packages, which `mage-os/*` replaces, and the packages from the table above. If an extension needs a package
-that Mage-OS doesn't have, the dry run stops here with a `Problem` section. See
+That was a fresh 2.4.9 project and Mage-OS 4.2.0. With 4.0.0 and 4.1.0, the 2.4.9 store printed
+`428 installs, 2 updates, 412 removals`, and the 2.4.8-p5 store `438 installs, 47 updates, 419 removals`. The removals
+are the `magento/*` packages, which `mage-os/*` replaces, and the packages from the table above. If an extension needs a
+package that Mage-OS doesn't have, the dry run stops here with a `Problem` section. See
 [Packages Mage-OS does not install](#content-packages-mage-os-does-not-install).
 
 ### 3. Install
@@ -358,9 +366,9 @@ For a production store, then run `bin/magento setup:di:compile` (9 seconds on th
 
 ## Check the result
 
-Compare against the baseline. These are the numbers from the 2.4.9 store, migrated to 4.0.0. With 4.1.0, the version
-reads `Mage-OS CLI 4.1.0 (based on Magento 2.4.9)`, and you can expect one more patch, because Automatic Translation
-2.4.1 adds the data patch `DeleteLegacyConfigPaths`:
+Compare against the baseline. These are the numbers from the 2.4.9 store, migrated to 4.0.0. With 4.2.0, the version
+reads `Mage-OS CLI 4.2.0 (based on Magento 2.4.9)`, and you can expect one more patch, because Automatic Translation
+2.4.1 and later add the data patch `DeleteLegacyConfigPaths`:
 
 | Check | Before | After |
 |-------|--------|-------|
@@ -459,10 +467,10 @@ on every web node and resume the paused writers.
 ## What an extension or theme should require
 
 Look at the `replace` section of the package you use. For example,
-`mage-os/framework` 4.1.0 replaces `magento/framework` 103.0.9. The
+`mage-os/framework` 4.2.0 replaces `magento/framework` 103.0.9. The
 [alias metapackage](https://repo.mage-os.org/p2/magento/framework.json)
 `magento/framework` 103.0.9 on `repo.mage-os.org` also requires
-`mage-os/framework` 4.1.0. Modules added by Mage-OS can have
+`mage-os/framework` 4.2.0. Modules added by Mage-OS can have
 [their own versions](/docs/{{version}}/versions-and-updates#content-version-numbers)
 and no Magento counterpart. Also check
 [which upstream packages Mage-OS leaves out](#content-packages-mage-os-does-not-install).
@@ -488,7 +496,7 @@ The rule that follows:
 - **For a theme, require `magento/theme-frontend-luma: ^100.4`** and not `mage-os/theme-frontend-luma: ^4.0`. A child
   theme with that requirement resolved on both projects.
 - **Don't rely on a newer patch version than the one Mage-OS replaces.** The `replace` entry names an exact version,
-  not the Mage-OS version: `mage-os/module-catalog` 4.1.0 replaces `magento/module-catalog` 104.0.9, so
+  not the Mage-OS version: `mage-os/module-catalog` 4.2.0 replaces `magento/module-catalog` 104.0.9, so
   `^104.0.10` can't be satisfied until Mage-OS publishes a release that replaces a newer one.
 - **Avoid `magento/product-community-edition` as a requirement.** It resolves on Mage-OS 4.1.0, whose product package
   replaces 2.4.9. Earlier releases, 4.0.0 included, have no such `replace` entry. On those, the requirement goes through

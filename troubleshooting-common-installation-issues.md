@@ -1,5 +1,5 @@
 ---
-description: Fix the errors people hit most when installing Mage-OS 4.1, from OpenSearch and database versions to permissions, memory and admin 2FA.
+description: Fix the errors people hit most when installing Mage-OS 4.2, from OpenSearch and database versions to permissions, memory and admin 2FA.
 keywords: Mage-OS, installation, troubleshooting, composer create-project, repo.magento.com 401, OpenSearch, database version, Valkey, Redis, document root, redirect loop, mixed content, X-Forwarded-Proto, static files 404, file permissions, memory_limit, static content deploy, PHP extensions, admin path, admin password, two-factor authentication, cron
 ---
 
@@ -11,7 +11,7 @@ Each section starts with the error or symptom you see, then shows the fix. Befor
 with [System requirements](/docs/{{version}}/system-requirements) and
 [server setup](/docs/{{version}}/server-setup-and-configuration). The known issues of the `bin/magento install` wizard
 are listed in the [installation guide](/docs/{{version}}/installation-guide#content-known-issues). The messages on this
-page come from Mage-OS 4.0.0; Mage-OS 4.1.0 prints the same.
+page come from Mage-OS 4.0.0; Mage-OS 4.1.0 and 4.2.0 print the same.
 
 ## OpenSearch connection fails
 
@@ -24,13 +24,13 @@ Could not validate a connection to the OpenSearch. No alive nodes found in your 
 The text after the first sentence comes from the search client and depends on the problem. At this point,
 `setup:install` has already created the database tables, and it leaves the store in maintenance mode. Fix the
 connection, then run the same `setup:install` command again: it finishes the installation and turns maintenance mode
-off. Mage-OS 4.1 needs a search engine; there is no fallback to MySQL search.
+off. Mage-OS 4.2 needs a search engine; there is no fallback to MySQL search.
 
 The `bin/magento install` wizard tests the connection before it installs anything. If the test fails, it shows
 "Search engine connection failed" and lets you enter the values again.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the wizard offers Elasticsearch 7 when it finds no search engine, and `setup:install`
+> In Mage-OS 4.0.0 to 4.2.0, the wizard offers Elasticsearch 7 when it finds no search engine, and `setup:install`
 > rejects it ([mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)). Choose OpenSearch.
 
 Check these points:
@@ -69,10 +69,10 @@ switch to OpenSearch before you upgrade; see
 Current version of RDBMS is not supported. Used Version: 9.1.0. Supported versions: MySQL-8, MySQL-8.4, MySQL-5.7, ...
 ```
 
-Mage-OS 4.1 checks the database version when `setup:install` or `setup:upgrade` installs or updates the database
+Mage-OS 4.2 checks the database version when `setup:install` or `setup:upgrade` installs or updates the database
 schema. Nothing else checks it: after a database server upgrade, the storefront keeps running, and the error appears at
-the next `setup:upgrade`. Mage-OS 4.1 accepts MySQL 5.7 and 8.0 to 8.4, and MariaDB 10.2 to 12.x; MySQL 9 is rejected.
-Use a version Mage-OS 4.1 is tested with; [System requirements](/docs/{{version}}/system-requirements#content-services)
+the next `setup:upgrade`. Mage-OS 4.2 accepts MySQL 5.7 and 8.0 to 8.4, and MariaDB 10.2 to 12.x; MySQL 9 is rejected.
+Use a version Mage-OS 4.2 is tested with; [System requirements](/docs/{{version}}/system-requirements#content-services)
 lists them. The accepted patterns are the
 `supportedVersionPatterns` of `Magento\Framework\DB\Adapter\SqlVersionProvider` in `app/etc/di.xml`.
 
@@ -101,7 +101,7 @@ several web servers, each one then has a cache and sessions of its own, and `bin
 cache of the server it runs on.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the cache falls back to files without an error or a log entry when it can't reach
+> In Mage-OS 4.0.0 to 4.2.0, the cache falls back to files without an error or a log entry when it can't reach
 > Valkey or Redis ([mageos-magento2#522](https://github.com/mage-os/mageos-magento2/issues/522)). Check the connection
 > after every change to the cache configuration.
 
@@ -126,7 +126,7 @@ Correct the `cache` and `session` sections of `app/etc/env.php`, for example wit
 
 ## Storefront returns 404 or 403
 
-The web server's document root points to the project root instead of `pub/`. Mage-OS 4.1 has no `index.php` in the
+The web server's document root points to the project root instead of `pub/`. Mage-OS 4.2 has no `index.php` in the
 project root: the entry point is `pub/index.php`, and the browser loads static files and media from `pub/static/` and
 `pub/media/`.
 
@@ -319,7 +319,7 @@ Your requirements could not be resolved to an installable set of packages.
     - mage-os/product-community-edition 4.1.0 requires php ~8.3.0||~8.4.0||~8.5.0 -> your php version (8.2.35) does not satisfy that requirement.
 ```
 
-Composer runs with a PHP version that Mage-OS 4.1 doesn't support. It needs PHP 8.3, 8.4 or 8.5, and
+Composer runs with a PHP version that Mage-OS 4.2 doesn't support. It needs PHP 8.3, 8.4 or 8.5, and
 `composer --version` prints the PHP version Composer uses, such as `PHP version 8.4.27 (/usr/bin/php)`. The failed run
 leaves a `composer.json` in the target directory, so delete the directory before you run `create-project` again with a
 supported PHP version.
@@ -361,7 +361,7 @@ composer check-platform-reqs --no-dev
 ```
 
 Each missing extension is marked `missing`. [Server setup](/docs/{{version}}/server-setup-and-configuration) lists the
-extensions Mage-OS 4.1 needs.
+extensions Mage-OS 4.2 needs.
 
 ## The Admin returns 404
 
@@ -411,7 +411,7 @@ options:
   [Turn off 2FA on a development machine](/docs/{{version}}/installation-guide#content-turn-off-2fa-on-a-development-machine).
 
 > **Warning**
-> The `bin/magento install` wizard offers to turn 2FA off for development environments, but in Mage-OS 4.0.0 and 4.1.0
+> The `bin/magento install` wizard offers to turn 2FA off for development environments, but in Mage-OS 4.0.0 to 4.2.0
 > this fails with "Could not disable 2FA automatically"
 > ([mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)), and the command it suggests fails for
 > the reason above. Run the command above instead. Never turn 2FA off on a production store.
@@ -454,7 +454,7 @@ Exception during console commands initialization: The store that was requested w
 ```
 
 As soon as `app/etc/env.php` contains an installation date, `bin/magento` creates the console commands of all enabled
-modules when it starts. Some of them, including commands that ship with Mage-OS 4.0.0 and 4.1.0, read the store
+modules when it starts. Some of them, including commands that ship with Mage-OS 4.0.0 to 4.2.0, read the store
 configuration while they're created, which fails while the database is empty
 ([mageos-magento2#446](https://github.com/mage-os/mageos-magento2/issues/446)). This happens when you install into a
 new, empty database and the `app/etc/env.php` of an earlier installation is still there: every command fails,

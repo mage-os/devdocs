@@ -15,11 +15,12 @@ what fails when the engine is [unreachable](#content-opensearch-is-unreachable).
 how search requests and documents flow through it.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode with Luma and OpenSearch 3.4.0. Mage-OS 4.1.0
-doesn't change the search code. Hyvä wasn't tested.
+doesn't change the search code. Mage-OS 4.2.0 changes only how the OpenSearch client sends the user name and password;
+see [Secured clusters](#content-secured-clusters). Hyvä wasn't tested.
 
 ## Search engines
 
-OpenSearch is the default engine (`opensearch`); Mage-OS 4.1.0 is tested with OpenSearch 3
+OpenSearch is the default engine (`opensearch`); Mage-OS 4.2.0 is tested with OpenSearch 3
 ([System requirements](/docs/{{version}}/system-requirements#content-services) has the exact versions). Elasticsearch 8
 (`elasticsearch8`) still works but is deprecated: the Admin lists it as "Elasticsearch 8 (Deprecated)".
 Elasticsearch 7 has been removed: `setup:install` rejects `--search-engine=elasticsearch7`, and a store that still
@@ -106,11 +107,12 @@ weren't run.
 - **Other authentication**, such as API keys or AWS request signing, has no setting: Mage-OS sends only basic
   authentication.
 
-> **Warning**
+> **Note**
 > In Mage-OS 4.0.0 and 4.1.0, a password that contains `#`, `/` or `?` breaks the connection with
 > `Could not parse URI: "https://magento:<password>@search.example.com:9200"`, because Mage-OS puts the credentials into
-> the URL without encoding them ([mageos-magento2#537](https://github.com/mage-os/mageos-magento2/issues/537)). Use a
-> password without these characters; `@`, `:`, `%` and `!` worked.
+> the URL without encoding them ([mageos-magento2#537](https://github.com/mage-os/mageos-magento2/issues/537)). On
+> these releases, use a password without these characters; `@`, `:`, `%` and `!` worked. Mage-OS 4.2.0 sends the
+> credentials as basic authentication outside the URL.
 
 ### Other Catalog Search settings
 
@@ -268,7 +270,7 @@ What a change needs:
   "dass yellow" in the `de_CH` store view then reached OpenSearch as "yellow".
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the stopword check is case-sensitive and splits the search text at spaces only, so "The
+> In Mage-OS 4.0.0 to 4.2.0, the stopword check is case-sensitive and splits the search text at spaces only, so "The
 > yellow" keeps "The": on the test store it found 800 products, "the yellow" 9
 > ([mageos-magento2#534](https://github.com/mage-os/mageos-magento2/issues/534)). Keep the stopword files in lowercase;
 > there's no setting that changes the comparison.
@@ -276,7 +278,7 @@ What a change needs:
 Store views with different locales share the cached list:
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the stopword list is cached under a single cache ID, `elasticsearch_stopwords`, for all
+> In Mage-OS 4.0.0 to 4.2.0, the stopword list is cached under a single cache ID, `elasticsearch_stopwords`, for all
 > locales once its file is older than 15 minutes. After the configuration cache is cleaned, every store view uses the
 > list of the store view that was searched first
 > ([mageos-magento2#535](https://github.com/mage-os/mageos-magento2/issues/535)). On the test store, after a search in
@@ -459,7 +461,7 @@ What the class has to get right:
   collection and keep the order of the IDs.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `SearchCriteriaBuilder::create()` adds an empty sort order when you haven't called
+> In Mage-OS 4.0.0 to 4.2.0, `SearchCriteriaBuilder::create()` adds an empty sort order when you haven't called
 > `addSortOrder()`, and the search fails with `Could not perform search query.`
 > ([mageos-magento2#533](https://github.com/mage-os/mageos-magento2/issues/533)). The OpenSearch error in
 > `var/log/exception.log` is `No enum constant org.opensearch.search.sort.SortOrder.` Always call `addSortOrder()`.
@@ -905,7 +907,7 @@ invalid, with `bin/magento indexer:reindex catalogsearch_fulltext`. Keep `catalo
 **Update by Schedule** in production, so that an outage doesn't stop product saves.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, **OpenSearch Server Timeout** (`catalog/search/opensearch_server_timeout`) applies only
+> In Mage-OS 4.0.0 to 4.2.0, **OpenSearch Server Timeout** (`catalog/search/opensearch_server_timeout`) applies only
 > to the connection check (ping) of **Test Connection** and the indexer; search and indexing requests have no timeout
 > ([magento/magento2#41045](https://github.com/magento/magento2/issues/41045)). With the OpenSearch
 > container paused, a category page waited 136 seconds, as long as the pause lasted, and **Test Connection** gave up
@@ -927,7 +929,7 @@ set the block on the index by hand:
   "status":429}`. It left the new index `magento2_product_1_v87` behind, without the alias.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the incremental indexing of `catalogsearch_fulltext` ignores the errors in the response of
+> In Mage-OS 4.0.0 to 4.2.0, the incremental indexing of `catalogsearch_fulltext` ignores the errors in the response of
 > OpenSearch's bulk request, so a product change that OpenSearch rejects is lost without an error or a log entry
 > ([mageos-magento2#536](https://github.com/mage-os/mageos-magento2/issues/536)). Run a full reindex after a read-only
 > index or any other indexing problem was fixed.
@@ -1049,5 +1051,5 @@ A reindex was killed and left the indexer in the state **Processing**. If no rei
 
 ### Does OpenSearch Server Timeout protect the storefront from a slow cluster?
 
-No. In Mage-OS 4.0.0 and 4.1.0 the timeout applies only to the connection check (ping) of **Test Connection**
+No. In Mage-OS 4.0.0 to 4.2.0 the timeout applies only to the connection check (ping) of **Test Connection**
 and the indexer. On the test store, a category page waited as long as OpenSearch was paused, 136 seconds.

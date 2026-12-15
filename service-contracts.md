@@ -29,7 +29,7 @@ namespaces or file names are not enough: without the preference, PHP fails with 
 
 The example on this page builds the service contract for the `vendor_module_item` table of
 [Database access and ORM](/docs/{{version}}/database-access-and-orm). Everything on this page was run on Mage-OS 4.0.0;
-Mage-OS 4.1.0 doesn't change the code it uses.
+Mage-OS 4.1.0 and 4.2.0 don't change the code it uses.
 
 ## Data interface
 

@@ -77,7 +77,7 @@ Only `composer.json`, `registration.php` and `etc/module.xml` are required. The 
 ### Require magento/* package names
 
 Composer checks your version constraint against the version in the Mage-OS
-package's `replace` entry. In Mage-OS 4.1.0, `mage-os/module-catalog` replaces
+package's `replace` entry. In Mage-OS 4.2.0, `mage-os/module-catalog` replaces
 `magento/module-catalog` 104.0.9 and `mage-os/framework` replaces
 `magento/framework` 103.0.9.
 
@@ -297,7 +297,7 @@ class HelloCommand extends Command
 }
 ```
 
-Mage-OS 4.1 uses Symfony Console 7.4, where `execute()` must return an exit code: `Command::SUCCESS`,
+Mage-OS 4.2 uses Symfony Console 7.4, where `execute()` must return an exit code: `Command::SUCCESS`,
 `Command::FAILURE` or `Command::INVALID`. Register the command in `etc/di.xml`:
 
 ```xml
@@ -509,7 +509,7 @@ class Uninstall implements UninstallInterface
 ```
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `module:uninstall --remove-data` runs `Setup/Uninstall.php` only for a module with a
+> In Mage-OS 4.0.0 to 4.2.0, `module:uninstall --remove-data` runs `Setup/Uninstall.php` only for a module with a
 > `setup_version` in `etc/module.xml`, because it looks for uninstall classes through the `setup_module` table
 > ([mageos-magento2#523](https://github.com/mage-os/mageos-magento2/issues/523)). Without `setup_version`, it skips
 > the class without a message, and "Removing data of Vendor_Example" is missing from the output. Set

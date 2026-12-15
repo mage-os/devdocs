@@ -38,7 +38,7 @@ part to `security@mage-os.org`. If ownership is unclear, ask there privately bef
 ## What to include
 
 - The Mage-OS version you tested. `bin/magento --version` prints it with the Magento version it's based on, for example
-  `Mage-OS CLI 4.1.0 (based on Magento 2.4.9)`.
+  `Mage-OS CLI 4.2.0 (based on Magento 2.4.9)`.
 - The affected module, file or URL, and the type of vulnerability.
 - Steps to reproduce, ideally with a proof of concept.
 - The impact: what an attacker can do, and what they need first, for example a customer account or admin access.

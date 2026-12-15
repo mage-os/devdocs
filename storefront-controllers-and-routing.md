@@ -18,7 +18,7 @@ explains the way from `pub/index.php` through the routers to the action.
 module. For Admin controllers, see [Admin pages](/docs/{{version}}/working-with-adminhtml).
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with Luma, Varnish as the full page cache and
-Valkey. Mage-OS 4.1.0 doesn't change the routing, the request validation or the result classes.
+Valkey. Mage-OS 4.1.0 and 4.2.0 don't change the routing, the request validation or the result classes.
 
 ```text
 app/code/Vendor/Hello/

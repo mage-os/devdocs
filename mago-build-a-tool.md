@@ -1,5 +1,5 @@
 ---
-description: Add a tool to the Mago AI assistant from your own module in Mage-OS 4.1.0, from the scaffold command to a test in the chat.
+description: Add a tool to the Mago AI assistant from your own module in Mage-OS 4.2.0, from the scaffold command to a test in the chat.
 keywords: Mage-OS, Mago, ToolInterface, ToolRegistry, mago:tool:create, mago:tool:verify, PiiClass, custom skill, di.xml
 ---
 
@@ -12,6 +12,24 @@ in `vendor/mago-assistant/magento2-mago` is edited. This page builds a small rea
 counts newsletter subscribers by status, and runs it in the chat. The commands and output below come from a Mage-OS
 4.0.0 store with Mago 1.1.0, the version Mage-OS 4.1.0 ships as well. Read
 [Mago AI assistant](/docs/{{version}}/mago-ai-assistant) first if you don't know how a tool call runs.
+
+## Tool manifests
+
+From Mago 1.2.0 in Mage-OS 4.2.0, a module can expose existing Admin REST routes to the chat through
+`etc/mago_tools.xml`. The module needs no PHP dependency on Mago. To see the draft for the bundled RMA module
+without writing any files, run
+
+```bash
+bin/magento mago:tool:manifest MageOS_RMA
+```
+
+The command reads `etc/webapi.xml` and skips routes for guests and customers. For your own module, replace
+`MageOS_RMA` with its module name. Review the ACL resources, resolve the `TODO` entries and decide which response
+fields the provider may see. Save the result as `etc/mago_tools.xml` in your module and flush the configuration
+cache. Grant the tool to each user under **Stores > Mago Assistant > Skills & Permissions**.
+See `docs/manifest-tools.md` in the Mago package for the format.
+
+For logic that has no REST route, implement the PHP tool below.
 
 ## What a tool has to answer
 
@@ -86,9 +104,9 @@ Two things to fix by hand:
 
 - `etc/module.xml` lists only `MagoAssistant_Mago` in `<sequence>`. Add the modules your tool reads from, here
   `Magento_Newsletter`, and add them to `require` in `composer.json`.
-- The generated `composer.json` requires `mago-assistant/magento2-mago` in version `^2.0`. Mage-OS 4.0.0 and 4.1.0
-  install 1.1.0, so change it to `^1.1` before you install the module with Composer. In `app/code` the file is not
-  evaluated.
+- The generated `composer.json` requires the release line of the installed Mago, `^1.2` on Mage-OS 4.2.0. Mago 1.1.0,
+  in Mage-OS 4.0.0 and 4.1.0, writes `^2.0` instead, so change it to `^1.1` there before you install the module with
+  Composer. In `app/code` the file is not evaluated.
 
 ## 3. Write the class
 
@@ -271,7 +289,7 @@ Ask "How many newsletter subscribers do we have?" in the chat. On the test store
 - For an Admin user whose role lacks `Magento_Newsletter::subscriber`, the call was refused with "Access denied: you do
   not have the required Magento permission (Magento_Newsletter::subscriber) to use the vendor_newsletter_stats tool".
 
-The tool also appears under **Stores > Admin Assistant > Skills & Permissions**, where it can be disabled per user.
+To disable the tool per user, open **Stores > Mago Assistant > Skills & Permissions** (**Admin Assistant** in 1.1.0).
 
 ### Try it without a real model
 

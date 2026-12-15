@@ -115,7 +115,7 @@ The default model formats every amount as a price in the order currency, so `sou
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with invoice PDFs rendered by
 `Magento\Sales\Model\Order\Pdf\Invoice` for an order of the test store. Mage-OS 4.1.0 changes files under `Sales/*`,
-but not the PDF classes or `pdf.xml`.
+but not the PDF classes or `pdf.xml`. Mage-OS 4.2.0 changes neither.
 
 ## Related pages
 

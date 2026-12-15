@@ -119,8 +119,8 @@ Child elements, all optional, in any order:
 Contains `type` elements, each with a required `name`: product types that can be children of composite products,
 such as the products of a grouped product. Core lists `simple`, `virtual` and `downloadable`.
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 doesn't change the code that reads
-`product_types.xml`.
+Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 and 4.2.0 don't change the code that
+reads `product_types.xml`.
 
 ## Related pages
 

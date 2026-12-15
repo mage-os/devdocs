@@ -11,7 +11,7 @@ Mage-OS generates a key at installation and stores it in `app/etc/env.php` under
 values the store needs to read again, such as a carrier's API credentials. Customer and Admin passwords are
 hashed separately. Changing the key doesn't reset those passwords.
 
-On Mage-OS 4.1.0 there is no **Manage Encryption Key** page in the Admin. Use `bin/magento` as the file
+On Mage-OS 4.2.0 there is no **Manage Encryption Key** page in the Admin. Use `bin/magento` as the file
 system owner. Changing the key and re-encrypting existing data are two separate operations.
 
 ## How rolling keys work

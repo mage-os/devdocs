@@ -50,7 +50,7 @@ Everything else reads the pool:
 | `TfaInterface::getAllowedUrls()` | the configure, auth and extra actions of every provider in the pool | These Admin pages open before the second factor |
 | The **2FA** tab of the Admin user edit page | enabled providers that a user has set up and that allow a reset | Shows a **Reset** button for the provider |
 
-`getUserProviders()` returns the selected providers for every user; Mage-OS 4.1 has no provider choice per user. A
+`getUserProviders()` returns the selected providers for every user; Mage-OS 4.2 has no provider choice per user. A
 provider that isn't selected in **Providers to use** is never offered, even though the CLI lists it.
 
 ### The Provider class and its arguments
@@ -193,7 +193,7 @@ in that provider's `verifyidentity` extra action, or with **Send me a link via e
 After that, the configure page of the new provider opens.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `tfa/tfa/providerselection` links an active provider that has no `verifyidentity` extra
+> In Mage-OS 4.0.0 to 4.2.0, `tfa/tfa/providerselection` links an active provider that has no `verifyidentity` extra
 > action to the store's home page
 > ([mageos-security-package#15](https://github.com/mage-os/mageos-security-package/issues/15)). The Passkey provider of
 > `MageOS_PasskeyAuth` 1.0.2 has none

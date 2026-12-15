@@ -13,7 +13,7 @@ Mage-OS stores that token with a few details to show the customer, such as the l
 provides the tables, the services, the lists in the checkout, the customer account and the Admin, and a payment method
 that pays with a stored token through the commands of the provider's payment method.
 
-This page explains how a payment method plugs into the vault, from the Mage-OS 4.1 code and from PayPal Payflow Pro
+This page explains how a payment method plugs into the vault, from the Mage-OS 4.2 code and from PayPal Payflow Pro
 (`Magento_Paypal`), the vault provider that Mage-OS ships. It then builds `Vendor_VaultPayment`, a card payment method
 on the payment gateway pattern with a fake gateway client, and connects it to every place that shows stored tokens.
 Building a payment method itself is only covered as far as the vault needs it;
@@ -21,8 +21,8 @@ Building a payment method itself is only covered as far as the vault needs it;
 [Customize the Luma checkout](/docs/{{version}}/customize-the-luma-checkout#content-payment-method-renderers) the
 checkout renderer of a simple method.
 
-Every sample on this page was run on Mage-OS 4.0.0 in developer mode with Luma. Mage-OS 4.1.0 changes none of the
-vault, payment, quote, checkout and Instant Purchase code involved. Hyvä wasn't tested.
+Every sample on this page was run on Mage-OS 4.0.0 in developer mode with Luma. Mage-OS 4.1.0 and 4.2.0 change none of
+the vault, payment, quote, checkout and Instant Purchase code involved. Hyvä wasn't tested.
 
 ## How the vault works
 

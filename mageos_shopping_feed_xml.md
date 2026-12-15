@@ -17,8 +17,8 @@ A column of a feed takes its value from a product attribute or from a directive.
 computes the value, for example the price with tax or the product URL. Another module adds its own directives and
 default columns to a feed type with its own file.
 
-Everything on this page was run on Mage-OS 4.0.0 with MageOS_ShoppingFeed 1.2.5, the version that Mage-OS 4.1.0 also
-ships.
+Everything on this page was run on Mage-OS 4.0.0 with MageOS_ShoppingFeed 1.2.5, the version that Mage-OS 4.1.0 and
+4.2.0 also ship.
 
 ## Location and merging
 
@@ -162,7 +162,7 @@ name_with_sku: Simple Product 1 / product_dynamic_1
 ## Known problems
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `allow_output_limit` and `filter` are read as strings, so `allow_output_limit="false"` and
+> In Mage-OS 4.0.0 to 4.2.0, `allow_output_limit` and `filter` are read as strings, so `allow_output_limit="false"` and
 > `filter="false"` turn the option on
 > ([module-shopping-feed#39](https://github.com/mage-os/module-shopping-feed/issues/39)). Leave both attributes out
 > instead of setting them to `false`.

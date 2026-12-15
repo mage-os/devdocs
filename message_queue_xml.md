@@ -263,7 +263,7 @@ The root element `config` contains `consumer` elements.
 | `onlySpawnWhenMessageAvailable` | no | Use `"1"` to start only when the queue has messages or `"0"` to skip the check. The [Mage-OS 4.1.0 XML converter](https://github.com/mage-os/mageos-magento2/blob/4.1.0/lib/internal/Magento/Framework/MessageQueue/Consumer/Config/Xml/Converter.php#L77-L78) reads both `"true"` and `"false"` as true. Omit the attribute to use `queue` > `only_spawn_when_message_available` in `env.php` (default `true`). |
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a consumer on the `amqp` connection ignores `maxIdleTime` and waits for messages until it
+> In Mage-OS 4.0.0 to 4.2.0, a consumer on the `amqp` connection ignores `maxIdleTime` and waits for messages until it
 > has handled its message limit or is stopped
 > ([mageos-magento2#520](https://github.com/mage-os/mageos-magento2/issues/520)). A test consumer with
 > `maxIdleTime="5"` still waited after 30 seconds; the same consumer on the `db`
@@ -322,7 +322,8 @@ Child of `broker`.
 | `maxMessages` | no | Number of messages after which the consumer exits. |
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with RabbitMQ 4.2 and with the `db` connection.
-Mage-OS 4.1.0 doesn't change the message queue framework.
+Mage-OS 4.1.0 doesn't change the message queue framework. Mage-OS 4.2.0 changes only how a consumer handles a PHP
+error in a handler and which locks the lock cleanup deletes, not how the XML files are read.
 
 ## Related pages
 

@@ -157,7 +157,7 @@ There is no `disabled` attribute. Cron merges the `crontab.xml` files with the c
 `crontab/<group>/jobs/<job code>/schedule/cron_expr` of the default scope, and such a value replaces the job's
 `<schedule>`. An empty value leaves the job without an expression, so it's no longer scheduled. Everything in this
 section was run on Mage-OS 4.0.0 with the `newsletter_send_all` job of `Magento_Newsletter` (`*/5 * * * *`); Mage-OS
-4.1.0 doesn't change the cron code.
+4.1.0 and 4.2.0 don't change the cron code.
 
 **Configuration (recommended).** Set the value in your module's `etc/config.xml`, and add the module that declares
 the job to your `<sequence>`. This file runs the job every 15 minutes; `<cron_expr/>` would switch it off:
@@ -386,7 +386,7 @@ vendor_module_export_feed  pending  2026-12-10 15:00:00
 ```
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the fields **Reconciliation sweep schedule (cron expression)** and **Oversold stock
+> In Mage-OS 4.0.0 to 4.2.0, the fields **Reconciliation sweep schedule (cron expression)** and **Oversold stock
 > sweep schedule (cron expression)** under **Stores > Configuration > Catalog > Inventory > Source-Level Reservations**
 > accept any text ([mageos-inventory#27](https://github.com/mage-os/mageos-inventory/issues/27)). Their jobs are in the
 > `default` group and are scheduled even with both sweeps switched off. A mistyped value stops every schedule

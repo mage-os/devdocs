@@ -7,12 +7,12 @@ keywords: Mage-OS, functional testing, MFTF, Magento Functional Testing Framewor
 
 [TOC]
 
-Functional tests check complete features from the outside, against a running store. Mage-OS 4.1 ships two frameworks for
+Functional tests check complete features from the outside, against a running store. Mage-OS 4.2 ships two frameworks for
 them:
 
 - **MFTF** (Magento Functional Testing Framework) drives a real browser through Selenium. Tests are XML files in your
   module's `Test/Mftf` directory. The project's `require-dev` installs it as
-  `mage-os/magento2-functional-testing-framework`, in the same version as Mage-OS, for example 4.1.0.
+  `mage-os/magento2-functional-testing-framework`, in the same version as Mage-OS, for example 4.2.0.
 - **API-functional tests** are PHPUnit tests that send REST, SOAP or GraphQL requests to the store. The framework lives
   in `dev/tests/api-functional`.
 
@@ -119,7 +119,7 @@ Then set `SELENIUM_HOST=selenium` and `SELENIUM_PORT=4444` in `dev/tests/accepta
   `dev/tests/acceptance/tests/functional.suite.yml`.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a suite fails at its end with `Unable to find handler for (GET) /wd/hub/sessions`
+> In Mage-OS 4.0.0 to 4.2.0, a suite fails at its end with `Unable to find handler for (GET) /wd/hub/sessions`
 > ([mageos-magento2#527](https://github.com/mage-os/mageos-magento2/issues/527)). With
 > `SELENIUM_CLOSE_ALL_SESSIONS=true`, the default in `.env`, the generated suite class asks Selenium for the list of all
 > sessions, which Selenium 4 no longer offers. Set `SELENIUM_CLOSE_ALL_SESSIONS=false`. Upstream MFTF fixed it in 6.0.3

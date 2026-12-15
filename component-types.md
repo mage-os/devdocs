@@ -10,7 +10,7 @@ keywords: Mage-OS components, ComponentRegistrar, registration.php, module struc
 Everything Mage-OS loads is a component: a directory with a `registration.php` that registers its type, its name
 and its path with `Magento\Framework\Component\ComponentRegistrar`. This page lists the types and their files. The
 [Architectural overview](/docs/{{version}}/overview-of-the-architectural-components) explains how they work
-together. The commands on this page were run on Mage-OS 4.0.0; Mage-OS 4.1.0 doesn't change them.
+together. The commands on this page were run on Mage-OS 4.0.0; Mage-OS 4.1.0 and 4.2.0 don't change them.
 
 ## Types and locations
 

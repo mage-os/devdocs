@@ -15,7 +15,7 @@ code is licensed under OSL 3.0 and AFL 3.0, like Magento Open Source.
 
 | Product | What it is |
 | --- | --- |
-| Magento Open Source | Adobe's open-source e-commerce platform. Mage-OS 4.1.0 is based on Magento Open Source 2.4.9. |
+| Magento Open Source | Adobe's open-source e-commerce platform. Mage-OS 4.2.0 is based on Magento Open Source 2.4.9. |
 | Mage-OS | Magento Open Source plus community fixes, extra modules and tooling. Mage-OS is not affiliated with Adobe. |
 | Adobe Commerce | Adobe's paid edition. Its extra features, such as B2B, content staging, reward points and gift cards, are not part of Magento Open Source or Mage-OS. |
 
@@ -31,7 +31,7 @@ as the upstream modules that Mage-OS doesn't install.
   `bin/magento`.
 - [The Mage-OS repository](https://repo.mage-os.org/) publishes packages under
   `mage-os/*`. For shared code, check the `replace` entry in the package's
-  `composer.json`. For example, `mage-os/module-catalog` 4.1.0 replaces
+  `composer.json`. For example, `mage-os/module-catalog` 4.2.0 replaces
   `magento/module-catalog` 104.0.9. An extension that requires
   `magento/module-catalog` `^104.0` can install on both products. Modules added
   by Mage-OS can have
@@ -49,12 +49,12 @@ bin/magento --version
 ```
 
 ```text
-Mage-OS CLI 4.1.0 (based on Magento 2.4.9)
+Mage-OS CLI 4.2.0 (based on Magento 2.4.9)
 ```
 
 ## How releases track upstream
 
-- Each Mage-OS release is built on a Magento Open Source release. Mage-OS 4.1.0 is built on 2.4.9.
+- Each Mage-OS release is built on a Magento Open Source release. Mage-OS 4.2.0 is built on 2.4.9.
 - When Adobe publishes a security patch for Magento Open Source, Mage-OS publishes a release that includes it.
 - Only the latest Mage-OS release receives fixes, so keep your store up to date. See
   [Supported versions](/docs/{{version}}/versions-and-updates#content-supported-versions).
@@ -91,7 +91,7 @@ For configuration and code at each level, see
 
 - [Core features](/docs/{{version}}/core-features): what ships with Mage-OS.
 - [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers): what behaves differently from
-  Magento Open Source, and the known issues of 4.0.0 and 4.1.0.
+  Magento Open Source, and the known issues of 4.0.0 to 4.2.0.
 - [Installation guide](/docs/{{version}}/installation-guide): install Mage-OS with Composer.
 - [Basic configuration](/docs/{{version}}/basic-configuration): where configuration is stored and which command sets it.
 - [Migrate a Magento Open Source project to Mage-OS](/docs/{{version}}/migrate-magento-open-source-to-mage-os): move an

@@ -20,7 +20,7 @@ To add your own entity to the framework, see [import.xml](/docs/{{version}}/impo
 Every sample on this page was run on Mage-OS 4.0.0 in developer mode with 1,200 products, RabbitMQ and Varnish. Mage-OS
 4.1.0 changes two details of the code involved: the product import treats a blank `new_from_date` or `new_to_date` as
 empty, and file paths with tab or line break characters are rejected. The storefront theme plays no part; storefront
-checks used Luma and GraphQL.
+checks used Luma and GraphQL. Mage-OS 4.2.0 doesn't change the import and export code.
 
 ## Choose a method
 
@@ -36,7 +36,7 @@ Two kinds of data have their own tools: tax rates are imported and exported as C
 Import/Export Tax Rates** (`Magento_TaxImportExport`), and Page Builder templates move between stores with the
 [Page Builder Template Import/Export module](/docs/{{version}}/mage-os-module-page-builder-widget-and-template-import-export).
 
-Mage-OS 4.1 has no `bin/magento` command that imports or exports products or customers. On the test store, the import
+Mage-OS 4.2 has no `bin/magento` command that imports or exports products or customers. On the test store, the import
 and export commands in `bin/magento list` were for other data: `app:config:import` (configuration files),
 `mage-os:pagebuilder_template:import` and `export`, `seo:import-legacy` and `inventory-geonames:import`. n98-magerun2
 adds `db:dump`, `db:import` and `media:dump`, which copy the database and the media directory without the framework.
@@ -58,7 +58,7 @@ the import reads them from there and saves them.
 ### Entities and adapters
 
 `etc/import.xml` maps each entity code to its adapter and behavior model; `Magento\ImportExport\Model\Import\Config`
-merges the files. Mage-OS 4.1 ships these entities:
+merges the files. Mage-OS 4.2 ships these entities:
 
 | Entity code | Admin label | Adapter | Behaviors |
 |-------------|-------------|---------|-----------|
@@ -225,7 +225,7 @@ The cron job `indexer_reindex_all_invalid` rebuilds invalid indexes; on the comm
 
 **System > Data Transfer > Export** lists the entities of `export.xml`: Advanced Pricing, Customers Main File,
 Customer Addresses, Products and Stock Sources. There is no export of the composite customer file. The only file
-format in Mage-OS 4.1 is CSV.
+format in Mage-OS 4.2 is CSV.
 
 Below the form, the **Entity Attributes** grid sets what goes into the file:
 
@@ -392,7 +392,7 @@ The configurable attribute must be a select attribute with the global scope, in 
 `configurable_variation_labels` sets the option label of the attribute for this product.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the export writes the attribute's default label to `configurable_variation_labels`
+> In Mage-OS 4.0.0 to 4.2.0, the export writes the attribute's default label to `configurable_variation_labels`
 > (`vendor_color=Vendor Color`), not the label of the product (`Color`)
 > ([mageos-magento2#515](https://github.com/mage-os/mageos-magento2/issues/515)). Correct the labels in the file before
 > you import it into another store.
@@ -456,7 +456,7 @@ returned `"name": null`. The importer can't remove a store view value; use the A
 The file has a `product_type` column because of a bug:
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a product file with a value in `additional_attributes` but no `product_type` column fails
+> In Mage-OS 4.0.0 to 4.2.0, a product file with a value in `additional_attributes` but no `product_type` column fails
 > validation with `Undefined array key "product_type"` in the Admin and "Warning: Undefined array key "product_type""
 > from code ([mageos-magento2#514](https://github.com/mage-os/mageos-magento2/issues/514)). Add a `product_type` column
 > to every file that uses `additional_attributes`; an empty value is enough.
@@ -971,7 +971,7 @@ shows how to import the dump on your machine. Copy `pub/media` separately:
 
 ### Does Mage-OS have a bin/magento command to import products or customers?
 
-No. Mage-OS 4.1 imports and exports products and customers only through **System > Data Transfer** and the framework
+No. Mage-OS 4.2 imports and exports products and customers only through **System > Data Transfer** and the framework
 classes. Write a command of your own, such as `vendor:import` in
 [Run an import from code](#content-run-an-import-from-code).
 

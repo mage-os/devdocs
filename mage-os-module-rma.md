@@ -1,5 +1,5 @@
 ---
-description: MageOS_RMA in Mage-OS 4.1.0 adds return requests for customers, guests and the Admin, with settings, CLI commands, events, REST and GraphQL APIs.
+description: MageOS_RMA in Mage-OS 4.2.0 adds return requests for customers, guests and the Admin, with settings, CLI commands, events, REST and GraphQL APIs.
 keywords: Mage-OS, MageOS_RMA, RMA, returns, return merchandise authorization, withdrawal, rma:list, rma:cleanup, GraphQL, REST
 ---
 
@@ -7,7 +7,8 @@ keywords: Mage-OS, MageOS_RMA, RMA, returns, return merchandise authorization, w
 
 [TOC]
 
-`MageOS_RMA` (package `mage-os/module-rma`, version 2.6.1 in Mage-OS 4.1.0 and 2.5.1 in 4.0.0) adds return requests,
+`MageOS_RMA` (package `mage-os/module-rma`, version 2.6.2 in Mage-OS 4.2.0, 2.6.1 in 4.1.0 and 2.5.1
+in 4.0.0) adds return requests,
 called RMAs, to the store. A customer or guest asks for a return from the order page, an administrator can create one in
 the Admin, and a headless frontend can use GraphQL. Each RMA has a status, a reason, a preferred resolution, items with
 a quantity and a condition, and a comment thread with file attachments. [Core features](/docs/{{version}}/core-features)
@@ -17,7 +18,8 @@ This page was written on Mage-OS 4.0.0 with version 2.5.1. Version 2.6 adds stor
 three events, a service contract for creating returns and extension points in the create forms. Those parts were read
 from the 2.6.1 source, and the events were checked on a store upgraded to Mage-OS 4.1.0. Version 2.6.1 also stores
 uploaded attachments under random temporary names. Files that were uploaded before the update but not yet submitted
-have to be uploaded again.
+have to be uploaded again. Version 2.6.2, in Mage-OS 4.2.0, adds the order number to the Admin RMA grid and
+translates the item condition in the Admin RMA view.
 
 ## What the module does and whether it is active
 

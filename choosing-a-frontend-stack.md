@@ -81,7 +81,7 @@ also checked on `Hyva/default-csp` 1.5.7 with
 | `Magento_InventoryStockVisualizer` | The enabled panel was absent on the simple product page. Its interactive modes use Knockout and `text/x-magento-init`. Plan a Hyvä implementation if you need them. |
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `MageOS_PasskeyAuth` doesn't register itself for the Tailwind build
+> In Mage-OS 4.0.0 to 4.2.0, `MageOS_PasskeyAuth` doesn't register itself for the Tailwind build
 > ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)).
 > [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility) shows how to include it in the theme.
 

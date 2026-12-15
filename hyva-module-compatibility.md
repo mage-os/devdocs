@@ -308,7 +308,7 @@ and
   for the storefront checks on bundled modules, including guest returns under strict CSP.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `MageOS_PasskeyAuth` doesn't register itself for the Tailwind build
+> In Mage-OS 4.0.0 to 4.2.0, `MageOS_PasskeyAuth` doesn't register itself for the Tailwind build
 > ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)), so its Tailwind classes reach
 > the theme's CSS only if the build finds them elsewhere. Include the module in
 > [the theme's build configuration](#content-add-your-templates-to-the-tailwind-build).

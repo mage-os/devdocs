@@ -178,7 +178,7 @@ Arguments are declared in parentheses after the field name. An argument that the
 default is missing from `$args`, so read arguments with `??`.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, an argument default of `false`, `0`, `0.0`, `""`, `"0"` or an enum value never reaches
+> In Mage-OS 4.0.0 to 4.2.0, an argument default of `false`, `0`, `0.0`, `""`, `"0"` or an enum value never reaches
 > the resolver and is missing from the introspection result
 > ([mageos-magento2#517](https://github.com/mage-os/mageos-magento2/issues/517)). Set these defaults in the resolver
 > instead, as the example does for `status`, and name them in the `@doc` of the argument.
@@ -189,7 +189,7 @@ A test query with the defaults `Int = 5`, `String = "x"`, `Boolean = true` and `
 `filter: {}` arrived as an empty array.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with requests sent to `/graphql`. Mage-OS 4.1.0
-doesn't change the GraphQL framework.
+and 4.2.0 don't change the GraphQL framework.
 
 ## Related pages
 

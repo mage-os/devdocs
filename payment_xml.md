@@ -114,7 +114,8 @@ Contains `method` elements.
 A `method` can contain `allow_multiple_address`: `1` offers the method in the checkout with multiple addresses
 (`Magento_Multishipping`). Core sets it for the offline methods.
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 doesn't change `Magento_Payment`.
+Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 and 4.2.0 don't change
+`Magento_Payment`.
 
 ## Related pages
 

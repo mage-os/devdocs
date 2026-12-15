@@ -7,8 +7,8 @@ keywords: Mage-OS system requirements, PHP 8.3, PHP 8.4, PHP 8.5, PHP extensions
 
 [TOC]
 
-These requirements apply to Mage-OS 4.0.0 and 4.1.0. Both releases are based on Magento Open Source 2.4.9 and require
-the same PHP versions and extensions. To install the software on a server, see
+These requirements apply to Mage-OS 4.0.0 to 4.2.0. All three releases are based on Magento Open Source 2.4.9 and
+require the same PHP versions and extensions. To install the software on a server, see
 [Server setup and configuration](/docs/{{version}}/server-setup-and-configuration). To connect the optional services,
 see [Deploying to production](/docs/{{version}}/production-deployment).
 
@@ -92,7 +92,7 @@ which list is authoritative, both are given here:
 - **`supported-services.json`** is in the root of
   [mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/blob/4.1.0/supported-services.json) and in every
   installation as `vendor/mage-os/magento2-base/supported-services.json`. The Mage-OS integration tests run against
-  these versions. The file is the same in 4.0.0 and 4.1.0.
+  these versions. The file is the same in 4.0.0, 4.1.0 and 4.2.0.
 - **The CI matrix** is the `supported-version` action in
   [mage-os/github-actions](https://github.com/mage-os/github-actions/tree/main/supported-version), which extension
   pipelines use to install and test each Mage-OS release.
@@ -122,10 +122,10 @@ Valkey or Redis, Varnish and RabbitMQ are optional. Without them, Mage-OS keeps 
 use Valkey or Redis for the cache and sessions, and Varnish as the full page cache.
 
 `--cache-backend` and `--page-cache` accept `valkey` and `redis`. For sessions in Valkey, use the `redis` session
-handler: in Mage-OS 4.0.0 and 4.1.0, `--session-save=valkey` stores sessions in files
+handler, or `valkey` from Mage-OS 4.2.0: in 4.0.0 and 4.1.0, `--session-save=valkey` stores sessions in files
 ([mage-os/mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Generating the Varnish
-configuration also has a known issue,
-[mage-os/mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439). Both workarounds are on
+configuration has a known issue,
+[mage-os/mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439). Both are covered on
 [Deploying to production](/docs/{{version}}/production-deployment).
 
 ## Web server
@@ -158,7 +158,7 @@ Mage-OS doesn't need Node.js to run. You need it only to build frontend assets:
 
 - **PHP 8.2 and older.** Mage-OS 2.3.0 was the last release that installs on PHP 8.2.
 - **Elasticsearch 7.** `--search-engine` accepts only `opensearch` and `elasticsearch8`. The `bin/magento install`
-  wizard of 4.0.0 and 4.1.0 still offers Elasticsearch 7
+  wizard of 4.0.0 to 4.2.0 still offers Elasticsearch 7
   ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)); choose OpenSearch.
 - **MySQL as search engine.** Mage-OS has no MySQL search engine. See
   [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).

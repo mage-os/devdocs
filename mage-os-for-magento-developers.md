@@ -1,5 +1,5 @@
 ---
-description: Where Mage-OS 4.1.0 differs from stock Magento Open Source and from what tutorials and AI assistants assume, with known issues and workarounds.
+description: Where Mage-OS 4.2.0 differs from stock Magento Open Source and from what tutorials and AI assistants assume, with known issues and workarounds.
 keywords: Mage-OS, Magento Open Source, differences, compiled plugins, interceptors, OpenSearch, Valkey, two-factor authentication, Varnish, known issues
 ---
 
@@ -7,7 +7,7 @@ keywords: Mage-OS, Magento Open Source, differences, compiled plugins, intercept
 
 [TOC]
 
-Mage-OS 4.1.0 is Magento Open Source 2.4.9 plus community fixes, extra modules and changed defaults. Most Magento
+Mage-OS 4.2.0 is Magento Open Source 2.4.9 plus community fixes, extra modules and changed defaults. Most Magento
 documentation, tutorials and AI assistants describe stock Magento, and a few of their instructions fail on Mage-OS or
 behave differently. This page lists those differences. Read it before you follow a Magento guide, and give it to your AI
 assistant. [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os) explains the project, and
@@ -21,7 +21,7 @@ project runs, and rules for AI assistants.
 - PHP namespaces and module names (`Magento\Catalog`, `Magento_Catalog`), `bin/magento`, `app/code`, `di.xml`, layout
   XML, `db_schema.xml` and the web APIs work as in Magento 2.4.9.
 - For shared code, require the `magento/*` package with a constraint that
-  includes the version Mage-OS replaces. For example, `mage-os/framework` 4.1.0
+  includes the version Mage-OS replaces. For example, `mage-os/framework` 4.2.0
   satisfies `magento/framework` `^103.0` through its `replace` entry for
   103.0.9. [Modules added by Mage-OS](/docs/{{version}}/mage-os-modules) can
   have their own package versions.
@@ -32,7 +32,7 @@ project runs, and rules for AI assistants.
 - **Packages come from `https://repo.mage-os.org/`** and are installed to `vendor/mage-os/`. Install a project with
   `composer create-project --repository-url=https://repo.mage-os.org/ mage-os/project-community-edition .`
 - **The version command** prints both versions: `bin/magento --version` shows
-  `Mage-OS CLI 4.1.0 (based on Magento 2.4.9)`.
+  `Mage-OS CLI 4.2.0 (based on Magento 2.4.9)`.
 - **An interactive installer** runs with `bin/magento install`. It asks for the environment, database, admin user,
   store, search engine, Redis, RabbitMQ and theme (Hyvä or Luma). `bin/magento setup:install` still works. See the
   [installation guide](/docs/{{version}}/installation-guide).
@@ -43,7 +43,7 @@ project runs, and rules for AI assistants.
   `mage-os/composer-dependency-version-audit-plugin` warns during `composer install` and `composer update` when
   packagist.org has a higher version of a package than your other repositories, and stops when the package is required
   with a version range. See [Versions and updates](/docs/{{version}}/versions-and-updates).
-- **Some upstream modules are missing.** Mage-OS 4.1.0 doesn't install the Adobe IMS and Adobe Stock modules, Advanced
+- **Some upstream modules are missing.** Mage-OS 4.2.0 doesn't install the Adobe IMS and Adobe Stock modules, Advanced
   Reporting (`Magento_Analytics`) or `Magento_Marketplace`. Check `bin/magento module:status` before you rely on a core
   module you know from Magento.
   [Migrate from Magento Open Source](/docs/{{version}}/migrate-magento-open-source-to-mage-os) says what to do when an
@@ -54,13 +54,14 @@ project runs, and rules for AI assistants.
 - **Search is OpenSearch.** `--search-engine` accepts `opensearch` and `elasticsearch8`. There is no MySQL search
   engine: `bin/magento setup:upgrade` stops on a store that still uses it.
 - **Valkey works as cache and page cache.** `setup:config:set --cache-backend` and `--page-cache` accept `redis` and
-  `valkey`. Give each installation separate logical databases for its caches. In 4.0.0 and 4.1.0, `cache:flush` clears
+  `valkey`. Give each installation separate logical databases for its caches. In 4.0.0 to 4.2.0, `cache:flush` clears
   the shared `cache:all_ids` index even when installations in the same database have different cache prefixes.
-- **Sessions in Valkey need the Redis handler.** `--session-save=valkey` is accepted but stores sessions in PHP's file
-  storage ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis`
-  with the Valkey host instead.
+- **Sessions in Valkey need Mage-OS 4.2.0 for the `valkey` handler.** In 4.0.0 and 4.1.0, `--session-save=valkey` is
+  accepted but stores sessions in PHP's file storage
+  ([mageos-magento2#435](https://github.com/mage-os/mageos-magento2/issues/435)). Use `--session-save=redis` with the
+  Valkey host there.
 - **Varnish configuration comes from a bundled module.** `bin/magento varnish:vcl:generate` belongs to
-  `elgentos/magento2-varnish-extended`. In 4.0.0 and 4.1.0 it needs all of its options and a fix of the generated file
+  `elgentos/magento2-varnish-extended`. In 4.0.0 to 4.2.0 it needs all of its options and a fix of the generated file
   before Varnish accepts it ([mageos-magento2#439](https://github.com/mage-os/mageos-magento2/issues/439)).
   [Deploying to production](/docs/{{version}}/production-deployment#content-full-page-cache-varnish) has the command.
 - **No database replicas.** A `slave_connection` section in `app/etc/env.php` is ignored. See
@@ -124,25 +125,42 @@ project runs, and rules for AI assistants.
 - **Other bundled packages:** `swissup/module-ignition`, `avstudnitz/scopehint2`, `element119/module-custom-admin-logo`
   and `mago-assistant/magento2-mago`, an AI assistant for the Admin.
 
-## Known issues in 4.0.0 and 4.1.0
+## Known issues in 4.0.0 to 4.2.0
 
-Keep each workaround until your installed version includes the fix. For example,
-the fixes for #435, #440 and #441 landed on `main` after the 4.1.0 tag. All
-issues are on
-[mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/issues)
-unless the link says otherwise.
+Keep each workaround until your installed version includes the fix. All issues are on
+[mage-os/mageos-magento2](https://github.com/mage-os/mageos-magento2/issues) unless the link says otherwise.
+
+Mage-OS 4.2.0 fixes these issues of 4.0.0 and 4.1.0. Their workarounds are still on the pages linked from the table
+until you upgrade:
+
+- [#435](https://github.com/mage-os/mageos-magento2/issues/435): `--session-save=valkey` stores sessions in files.
+  Use `--session-save=redis` with the Valkey host.
+- [#440](https://github.com/mage-os/mageos-magento2/issues/440): `setup:performance:generate-fixtures` stops at
+  "Generating admin users". See [Performance testing](/docs/{{version}}/performance-testing).
+- [#441](https://github.com/mage-os/mageos-magento2/issues/441): `config:set --lock-env ...force_providers` (or
+  `--lock-config`) writes an array to `env.php` (or `config.php`) and breaks `bin/magento` and the Admin. Run
+  `config:set` without a lock option.
+- [#499](https://github.com/mage-os/mageos-magento2/issues/499): `POST /V1/salesRules` saves the free shipping
+  constants, such as `FREE_WITH_MATCHING_ITEMS`, as `0`. Send `1` or `2`.
+- [#502](https://github.com/mage-os/mageos-magento2/issues/502): a PHP `Error` in a queue handler ends the consumer,
+  and the message is acknowledged without being handled. See
+  [Message queues](/docs/{{version}}/message-queues#content-when-a-handler-fails).
+- [#504](https://github.com/mage-os/mageos-magento2/issues/504): the hourly `messagequeue_clean_outdated_locks` job
+  deletes all queue locks. Make queue handlers safe to run twice for the same message.
+- [#537](https://github.com/mage-os/mageos-magento2/issues/537): an OpenSearch password with `#`, `/` or `?` breaks
+  the connection. See [Secured clusters](/docs/{{version}}/search#content-secured-clusters).
+- [#528](https://github.com/mage-os/mageos-magento2/issues/528): Composer 2.9 and later can't install or update to 4.1.0
+  or older, because every `predis/predis` 2.x release has a security advisory. See
+  [Versions and updates](/docs/{{version}}/versions-and-updates#content-before-you-upgrade).
 
 n98-magerun2#2232 and #2233 are fixed for the next n98-magerun2 release. Mage-OS requires `n98/magerun2-dist` `^10.0`,
 so `composer update n98/magerun2-dist` installs that release once it's out.
 
 | Issue | What happens | Workaround |
 |-------|--------------|------------|
-| [#435](https://github.com/mage-os/mageos-magento2/issues/435) | `--session-save=valkey` stores sessions in files | Use `--session-save=redis` with the Valkey host. Fixed after 4.1.0. |
 | [#436](https://github.com/mage-os/mageos-magento2/issues/436) | The installer's Hyvä step writes the project key as the Composer user name | Choose Luma in the installer and install Hyvä afterwards. See [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started). |
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The installer offers Elasticsearch 7, and its option to disable 2FA fails | Choose OpenSearch. Disable both 2FA modules as shown above. |
 | [#439](https://github.com/mage-os/mageos-magento2/issues/439) | `varnish:vcl:generate` fails or writes a VCL that Varnish rejects | See [Deploying to production](/docs/{{version}}/production-deployment). |
-| [#440](https://github.com/mage-os/mageos-magento2/issues/440) | `setup:performance:generate-fixtures` stops at "Generating admin users" | Set `<admin_users>0</admin_users>` in a copy of the profile. See [Performance testing](/docs/{{version}}/performance-testing). Fixed after 4.1.0. |
-| [#441](https://github.com/mage-os/mageos-magento2/issues/441) | `config:set --lock-env ...force_providers` (or `--lock-config`) writes an array to `env.php` (or `config.php`) and breaks `bin/magento` and the Admin | Run `config:set` without a lock option. [Fixed on `main`](https://github.com/mage-os/mageos-magento2/pull/467) after 4.1.0. |
 | [#442](https://github.com/mage-os/mageos-magento2/issues/442) | `migrateDataFromAnotherTable` copies columns by position, and the old table is dropped | Declare the columns in the order of the old table. See [db_schema.xml](/docs/{{version}}/db_schema_xml). |
 | [#443](https://github.com/mage-os/mageos-magento2/issues/443) | Async bulk routes with a path parameter return 400 | Send the changes one by one to the async endpoint. See [Asynchronous and bulk routes](/docs/{{version}}/create-a-web-api-endpoint#content-asynchronous-and-bulk-routes). |
 | [#444](https://github.com/mage-os/mageos-magento2/issues/444) | `grunt spec` hangs | Install jasmine-core 5. See [JavaScript testing](/docs/{{version}}/javascript-testing). |
@@ -157,11 +175,8 @@ so `composer update n98/magerun2-dist` installs that release once it's out.
 | [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run the wizard in a terminal. Use `setup:install` in scripts. |
 | [#496](https://github.com/mage-os/mageos-magento2/issues/496) | The `env.php` backup of `bin/magento install` isn't in `.gitignore.sample` | Add `/app/etc/env.php.backup.*` to `.gitignore`. |
 | [#497](https://github.com/mage-os/mageos-magento2/issues/497) | `config:set` for a website or store view prints "Value was saved." but saves nothing when the value is locked at the default scope | Lock the value for that scope. See [Basic configuration](/docs/{{version}}/basic-configuration#content-lock-a-setting-in-a-file). |
-| [#499](https://github.com/mage-os/mageos-magento2/issues/499) | `POST /V1/salesRules` saves the free shipping constants, such as `FREE_WITH_MATCHING_ITEMS`, as `0` | Send `1` (matching items only) or `2` (shipment with matching items). |
 | [#501](https://github.com/mage-os/mageos-magento2/issues/501) | The core `DeleteButton` of UI component forms also shows on new-record forms, and clicking it throws a JavaScript error | Use your own button class. See [Admin grids and forms](/docs/{{version}}/admin-grids-and-forms#content-buttons). |
-| [#502](https://github.com/mage-os/mageos-magento2/issues/502) | A PHP `Error`, such as a `TypeError`, in a queue handler ends the consumer, and the message is then acknowledged without being handled | Catch `\Error` in the handler and throw an exception. See [Message queues](/docs/{{version}}/message-queues#content-when-a-handler-fails). |
 | [#503](https://github.com/mage-os/mageos-magento2/issues/503) | `queue:consumers:restart` and `setup:upgrade` don't stop consumers started without `--max-messages` | Restart such consumers on every deployment. See [Message queues](/docs/{{version}}/message-queues#content-options-of-queueconsumersstart). |
-| [#504](https://github.com/mage-os/mageos-magento2/issues/504) | The hourly `messagequeue_clean_outdated_locks` job deletes all queue locks, not only those older than a day | Make queue handlers safe to run twice for the same message. Upstream fix: [magento/magento2#41600](https://github.com/magento/magento2/pull/41600). |
 | [#505](https://github.com/mage-os/mageos-magento2/issues/505) | `$t()` returns array methods for texts such as `with` or `length` on locales without JavaScript translations | Don't translate a single lower-case word that is an array method name. See [Internationalization (i18n)](/docs/{{version}}/i18n#content-javascript-translations). |
 | [#513](https://github.com/mage-os/mageos-magento2/issues/513) | Advanced search returns HTTP 500 when the selected search engine registers no `ItemCollectionProvider` factory | Register the engine in that class's `factories` argument. See [Add a custom search engine](/docs/{{version}}/add-a-custom-search-engine#content-what-an-engine-registers). |
 | [#514](https://github.com/mage-os/mageos-magento2/issues/514) | A product import file with `additional_attributes` but no `product_type` column fails validation with `Undefined array key "product_type"` | Add a `product_type` column; it may be empty. See [Import and export data](/docs/{{version}}/import-and-export-data#content-clear-a-value). |
@@ -188,6 +203,5 @@ so `composer update n98/magerun2-dist` installs that release once it's out.
 | [#534](https://github.com/mage-os/mageos-magento2/issues/534) | Stopwords are removed case-sensitively, so "The yellow" keeps "The" and matches almost every product | None in configuration. See [Stopwords and stemming](/docs/{{version}}/search#content-stopwords-and-stemming). |
 | [#535](https://github.com/mage-os/mageos-magento2/issues/535) | All store views share one cached stopword list, the one of the locale searched first | None in configuration. See [Stopwords and stemming](/docs/{{version}}/search#content-stopwords-and-stemming). |
 | [#536](https://github.com/mage-os/mageos-magento2/issues/536) | A partial reindex of `catalogsearch_fulltext` ignores errors from OpenSearch, so rejected product changes are lost without a log entry | Run a full reindex after an indexing problem is fixed. See [The index is read-only](/docs/{{version}}/search#content-the-index-is-read-only). |
-| [#537](https://github.com/mage-os/mageos-magento2/issues/537) | An OpenSearch password with `#`, `/` or `?` breaks the connection with "Could not parse URI" | Use a password without these characters. See [Secured clusters](/docs/{{version}}/search#content-secured-clusters). |
 | [module-page-builder-widget#23](https://github.com/mage-os/module-page-builder-widget/issues/23) | The CMS Widget element of Page Builder drops a widget without a preview template (developer mode) or without a `template` parameter | Declare `previewTemplates`, or use a Text or HTML Code element. See [widget.xml](/docs/{{version}}/widget_xml#content-widgets-in-page-builder-content). |
 | [n98-magerun2#2236](https://github.com/netz98/n98-magerun2/issues/2236) | `n98-magerun2 dev:module:observer:list` 10.2.0 and earlier lists disabled observers as active and fails in scripts without an area | Pass the area, and check the `events.xml` files. See [events.xml](/docs/{{version}}/events_xml#content-list-the-observers-of-an-event). |

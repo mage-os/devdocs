@@ -15,7 +15,7 @@ another store view. For what the levels mean for a shop owner, see
 [Overview of Mage-OS](/docs/{{version}}/overview-of-mage-os).
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode with this setup, which the examples refer to. Mage-OS
-4.1.0 doesn't change the code this page covers.
+4.1.0 and 4.2.0 don't change the code this page covers.
 
 | Level | Website `base` (ID 1) | Website `docs_b2b` (ID 2) |
 |-------|-----------------------|---------------------------|

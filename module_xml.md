@@ -124,7 +124,7 @@ bin/magento cache:flush
 `cache:flush` alone doesn't change the order, because `app/etc/config.php` still has the old one.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `setup:upgrade --keep-generated` writes the new order to `app/etc/config.php`, but the
+> In Mage-OS 4.0.0 to 4.2.0, `setup:upgrade --keep-generated` writes the new order to `app/etc/config.php`, but the
 > configuration cache it rebuilds still merges `config.xml` in the old order
 > ([magento/magento2#41867](https://github.com/magento/magento2/issues/41867)). Run `bin/magento cache:clean config`
 > or `cache:flush` after it. `di.xml` isn't affected.
@@ -149,7 +149,7 @@ Acme_Beta: Acme_Beta->Vendor_Alpha
 ```
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `module:enable` doesn't check the Composer `require` of the module you enable, so it
+> In Mage-OS 4.0.0 to 4.2.0, `module:enable` doesn't check the Composer `require` of the module you enable, so it
 > enables a module whose dependencies are disabled
 > ([mageos-magento2#492](https://github.com/mage-os/mageos-magento2/issues/492)). Enable the modules that yours
 > requires first.
@@ -176,7 +176,7 @@ for the module. Remove the attribute when you migrate an old module to
 [declarative schema](/docs/{{version}}/db_schema_xml).
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 changes how `ModuleList` loads a
-single module's declaration, but not the format of the file or the sort order.
+single module's declaration, but not the format of the file or the sort order. Mage-OS 4.2.0 changes neither.
 
 ## Related pages
 

@@ -13,8 +13,8 @@ builds a module `Vendor_Notice` that manages short notices in a table `vendor_no
 search, paging and a mass action, and a form to create, edit and delete notices. Then the same module adds a column to
 the core order grid and a field to the core product form.
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 doesn't change the UI component
-framework or the core grids and forms used here. Mage-OS 4 shows the Admin in the M137 Admin theme
+Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 and 4.2.0 don't change the UI
+component framework or the core grids and forms used here. Mage-OS 4 shows the Admin in the M137 Admin theme
 ([Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher)). It restyles grids and forms with
 LESS, but doesn't change their XML, JavaScript or Knockout templates: the grid and the form below behaved the same with
 the M137 theme and with `Magento/backend`. Hyvä replaces only the storefront, so the Admin is the same with Luma and
@@ -1088,7 +1088,7 @@ class DeleteButton implements ButtonProviderInterface
 ```
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, the core class `Magento\Backend\Ui\Component\Control\DeleteButton` also renders a
+> In Mage-OS 4.0.0 to 4.2.0, the core class `Magento\Backend\Ui\Component\Control\DeleteButton` also renders a
 > **Delete** button on the new form, with the click handler `{data:{notice_id:}}`, which fails with the JavaScript error
 > "Unexpected token '}'" ([mageos-magento2#501](https://github.com/mage-os/mageos-magento2/issues/501)). Use your own
 > button class, as above. The core form **Stores > Inventory > Stocks > Add New Stock** shows the same button.

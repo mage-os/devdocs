@@ -1,5 +1,5 @@
 ---
-description: The Mago settings in Mage-OS 4.1.0, the access checks behind each tool call, stored and masked data, REST routes, commands, cron jobs and tables.
+description: The Mago settings in Mage-OS 4.2.0, the access checks behind each tool call, stored and masked data, REST routes, commands, cron jobs and tables.
 keywords: Mage-OS, Mago, MagoAssistant_Mago, configuration, ACL, skill permissions, privacy, PII masking, REST API, cron
 ---
 
@@ -9,8 +9,8 @@ keywords: Mage-OS, Mago, MagoAssistant_Mago, configuration, ACL, skill permissio
 
 This page is the reference for running Mago: where its settings are, who may do what with it, what it stores, what
 leaves the store and how to turn it off. [Mago AI assistant](/docs/{{version}}/mago-ai-assistant) explains how a chat
-turn works. Everything was read from version 1.1.0, the version in Mage-OS 4.0.0 and 4.1.0, and run on a 4.0.0 store
-unless a line says otherwise.
+turn works. The role, chat and REST examples ran on Mage-OS 4.0.0 with Mago 1.1.0. Mage-OS 4.2.0 ships Mago 1.2.0.
+The two new chat settings and the manifest command below were checked on the 4.2.0 store.
 
 ## Configuration
 
@@ -33,6 +33,8 @@ Admin path: **Stores > Configuration > Mago Assistant > General**. The section i
 | Response Language | `mago/chat/language` | Auto-detect |
 | System Prompt | `mago/chat/system_prompt` | Empty |
 | Answer Widgets | `mago/chat/answer_widgets` | `1` |
+| Image Uploads (1.2.0) | `mago/chat/image_uploads` | `0` |
+| Display Mode (1.2.0) | `mago/chat/display_mode` | `both` |
 | Max Tool Iterations | `mago/chat/max_tool_iterations` | `10` |
 | Assistant Name | `mago/chat/assistant_name` | `Mago` |
 | Accent Color | `mago/chat/accent_color` | `#F26322` |
@@ -66,8 +68,8 @@ Admin path: **Stores > Configuration > Mago Assistant > General**. The section i
 | Debug Mode | `mago/debug/debug` | `0` |
 | Payload Retention (Days) | `mago/debug/payload_retention_days` | `30` |
 
-Most fields exist in the default scope only. **AI Service** and the **Chat Settings** fields except **Max Tool
-Iterations** can also be set per website and store view.
+Most fields exist in the default scope only. You can set **AI Service** and the **Chat Settings** fields per website
+and store view, except for **Image Uploads**, **Display Mode** and **Max Tool Iterations**.
 
 Notes on single fields:
 
@@ -77,6 +79,10 @@ Notes on single fields:
 - **System Prompt** is added after Mago's built-in prompt. It does not replace it.
 - **Answer Widgets** adds a block to every request that tells the model how to answer with stat cards, charts and
   tables. Set it to `0` to get text answers and a shorter prompt.
+- **Display Mode** shows the header button (`button`), the chat bar at the bottom of Admin pages (`chat_bar`) or
+  both (`both`).
+- **Image Uploads** lets users attach PNG, JPEG, WebP or GIF files to a message. The provider needs a model that
+  accepts images. Remove personal data from screenshots before sending them to the provider.
 - **Allow reindexing** is off because a full reindex can load the server for a long time. With it off, `/index reindex`
   still shows its confirmation card, and after **Allow** the tool fails with "Reindexing is disabled. Enable it in
   Stores > Configuration > Mago Assistant > Tools > Allow reindexing." With it on, the reindex is queued and needs a
@@ -89,7 +95,8 @@ The **General** group also shows a read-only **Version** field. On the test stor
 
 ## Admin screens
 
-The menu group is **Stores > Admin Assistant**. The screens use the Admin route `mago`, for example
+The menu group is **Stores > Mago Assistant** in 1.2.0 and **Stores > Admin Assistant** in 1.1.0.
+The screens use the Admin route `mago`, for example
 `mago/conversations/index`. [Who can do what](#content-who-can-do-what) lists the ACL resource of each screen.
 
 | Menu item | Shows |
@@ -128,9 +135,10 @@ a user without `assistant_read` sees a notice in the panel instead of the chat.
 
 ### 2. The skill permission of the user
 
-**Stores > Admin Assistant > Skills & Permissions > Edit** sets one of four values per tool and Admin user: **Default
-(ACL)**, **Read Only**, **Read & Write** or **Disabled**. The rows are stored in `mago_skill_permission`. Without a row
-the role decides.
+Under **Stores > Mago Assistant > Skills & Permissions > Edit**, choose **Default (ACL)**, **Read Only**,
+**Read & Write** or **Disabled** per tool and Admin user. Mago stores these choices in `mago_skill_permission`.
+The role decides by default for built-in tools. A tool from an `etc/mago_tools.xml` manifest needs an explicit
+grant for each user.
 
 ### 3. The Magento resource of the data
 
@@ -267,6 +275,7 @@ Things that differ from the panel:
 |---------|--------------|
 | `mago:docs:index` | Builds the documentation index. It skips an unchanged source unless you add `--force`. It prints "Skipped: disabled" while documentation grounding is off. |
 | `mago:tool:create` | Scaffolds a module with a new tool. It takes the tool name and the module name, and `--acl` and `--access` are required. See [Build a tool](/docs/{{version}}/mago-build-a-tool). |
+| `mago:tool:manifest` | In 1.2.0, prints a draft tool manifest from a module's REST routes. See [Tool manifests](/docs/{{version}}/mago-build-a-tool#content-tool-manifests). |
 | `mago:tool:verify` | Checks a tool and shows what the model gets from one call. It takes the tool name and the parameters as JSON. `--allow-write` also runs a write, and `--show-raw` prints the unfiltered result. |
 
 | Cron job | Schedule | What it does |

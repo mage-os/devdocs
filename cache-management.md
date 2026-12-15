@@ -14,12 +14,13 @@ types. Each type tags its entries, so you can clean one type without touching th
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with Luma, Valkey 8.1 as the cache storage and
 Varnish 8.0 with the VCL from `bin/magento varnish:vcl:generate`, and with the built-in page cache where the text says
 so. Mage-OS 4.1.0 doesn't change the cache, block and page cache code, apart from a longer list of tracking parameters
-that the page cache ignores. The examples belong to one module, `Vendor_Module`, which keeps FAQ entries in a table
-`vendor_faq`.
+that the page cache ignores. Mage-OS 4.2.0 changes only how a child of a configurable product gets the cache tag of its
+parent: the parent is no longer loaded, and the child gets only the parent's `cat_p_<id>` tag. The examples belong to
+one module, `Vendor_Module`, which keeps FAQ entries in a table `vendor_faq`.
 
 ## Cache types
 
-These are the cache types in Mage-OS 4.1.0. Use the id with the `bin/magento cache:*` commands.
+These are the cache types in Mage-OS 4.2.0. Use the id with the `bin/magento cache:*` commands.
 
 | Id | Label in the Admin | Holds |
 |----|--------------------|-------|
@@ -96,7 +97,7 @@ Application** (`Built-in Cache` or `Varnish Cache (Recommended)`). See
 [Deploying to production](/docs/{{version}}/production-deployment) for the full Valkey, Redis and Varnish setup.
 
 > **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, a `backend` in `env.php` other than `redis`, `valkey`, `symfony_l2` or another short
+> In Mage-OS 4.0.0 to 4.2.0, a `backend` in `env.php` other than `redis`, `valkey`, `symfony_l2` or another short
 > identifier silently caches to `var/cache/`
 > ([mageos-magento2#522](https://github.com/mage-os/mageos-magento2/issues/522)). This includes `Cm_Cache_Backend_Redis`
 > and `Magento\Framework\Cache\Backend\Redis` from an older `env.php`, and backend classes of your own, which Mage-OS

@@ -14,7 +14,9 @@ a subtotal or with a cart price rule, Express is only offered inside the store's
 heavy gets an error, and tracking numbers link to the carrier's website.
 
 Everything on this page except the Hyvä notes was run on Mage-OS 4.0.0 in developer mode with Luma. Mage-OS 4.1.0
-doesn't change the shipping, quote and cart price rule code this page uses.
+doesn't change the shipping, quote and cart price rule code this page uses. Mage-OS 4.2.0 fixes how the REST API
+saves the free shipping option of a cart price rule; see the note in
+[Free shipping from a cart price rule](#content-free-shipping-from-a-cart-price-rule).
 
 ```text
 app/code/Vendor/ShippingCarrier/
@@ -484,15 +486,15 @@ A cart price rule grants free shipping with **Marketing > Cart Price Rules > Act
 
 The rule only sets these values; each carrier decides what they mean. With a **For shipment with matching items**
 rule, Vendor Parcel makes Standard free and keeps the Express price. The core Flat Rate carrier keeps its price: in
-Mage-OS 4.0.0 and 4.1.0 it only counts items with free shipping
+Mage-OS 4.0.0 to 4.2.0 it only counts items with free shipping
 ([magento/magento2#41431](https://github.com/magento/magento2/issues/41431)), so it's free only with **For matching
 items only**.
 
-> **Warning**
-> In Mage-OS 4.0.0 and 4.1.0, `POST /V1/salesRules` saves the free shipping constants `MATCHING_ITEMS_ONLY` and
-> `FREE_WITH_MATCHING_ITEMS` as `0`, so the rule grants no free shipping
-> ([mageos-magento2#499](https://github.com/mage-os/mageos-magento2/issues/499)). Send `"simple_free_shipping": "1"`
-> for matching items only or `"2"` for the shipment with matching items.
+> **Note**
+> Mage-OS 4.0.0 and 4.1.0 save the free shipping constants `MATCHING_ITEMS_ONLY` and `FREE_WITH_MATCHING_ITEMS` sent to
+> `POST /V1/salesRules` as `0`, so the rule grants no free shipping
+> ([mageos-magento2#499](https://github.com/mage-os/mageos-magento2/issues/499)). On these releases, send
+> `"simple_free_shipping": "1"` for matching items only or `"2"` for the shipment with matching items.
 
 ## Enable the carrier
 

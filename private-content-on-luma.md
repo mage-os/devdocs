@@ -21,8 +21,8 @@ free shipping, while the pages stay in the cache. [sections.xml](/docs/{{version
 the file that maps actions to sections.
 
 Everything on this page was run on Mage-OS 4.0.0 in developer mode, with Luma, Varnish as the full page cache and
-Valkey, in Chrome. Mage-OS 4.1.0 doesn't change `Magento_Customer`, the customer data scripts or the depersonalization
-plugins.
+Valkey, in Chrome. Mage-OS 4.1.0 and 4.2.0 don't change `Magento_Customer`, the customer data scripts or the
+depersonalization plugins.
 
 ## Why cached pages don't contain customer data
 

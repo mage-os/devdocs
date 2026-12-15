@@ -118,7 +118,7 @@ Find the `id` of an item in the `etc/adminhtml/menu.xml` of the module that adds
 grep -rn 'title="Cache Management"' vendor/mage-os/*/etc/adminhtml/menu.xml
 ```
 
-The top-level items of Mage-OS 4.1, with their `sortOrder`:
+The top-level items of Mage-OS 4.2, with their `sortOrder`:
 
 | Item | `id` | `sortOrder` |
 |------|------|-------------|

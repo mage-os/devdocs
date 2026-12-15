@@ -143,7 +143,8 @@ vendor/bin/n98-magerun2 dev:module:observer:list customer_login frontend
 +----------------+--------------------+------------------------------------------------------------------------+
 ```
 
-The output is from Mage-OS 4.0.0 with n98-magerun2 10.1.0; Mage-OS 4.1.0 registers the same observers for this event.
+The output is from Mage-OS 4.0.0 with n98-magerun2 10.1.0; Mage-OS 4.1.0 and 4.2.0 register the same observers for this
+event.
 The command reads one file kind per call: `frontend` lists the observers from the `etc/frontend/events.xml` files only.
 On the storefront, the `global` observers run as well, so a customer login runs all six. The observer name is the one
 to repeat when you change or disable an observer. The "Fires" column appends the observer name to the class; Mage-OS
