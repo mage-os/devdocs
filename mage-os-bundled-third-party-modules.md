@@ -20,12 +20,12 @@ Mage-OS itself, see [Core features](/docs/{{version}}/core-features).
 |---------|---------|--------|---------|
 | `creatuity/magento2-interceptors` | 1.3.8 | `Creatuity_Interception` | Compiles plugin calls into interceptor classes |
 | `elgentos/magento2-varnish-extended` | 2.0.7 | `Elgentos_VarnishExtended` | Extended Varnish VCL generation and settings |
-| `aligent/magento2-pci-4-compatibility` | 1.4.3 (1.4.2 in 4.0.0) | `Aligent_Pci4Compatibility` | PCI DSS 4.0 rules for Admin accounts |
+| `aligent/magento2-pci-4-compatibility` | 1.4.4 (1.4.3 in 4.1.0, 1.4.2 in 4.0.0) | `Aligent_Pci4Compatibility` | PCI DSS 4.0 rules for Admin accounts |
 | `swissup/module-ignition` | 1.3.4 | `Swissup_Ignition` | Error page with stack trace |
-| `mago-assistant/magento2-mago` | 1.1.0 | `MagoAssistant_Mago` | AI assistant in the Admin |
+| `mago-assistant/magento2-mago` | 1.2.0 (1.1.0 before 4.2.0) | `MagoAssistant_Mago` | AI assistant in the Admin |
 | `avstudnitz/scopehint2` | 2.0.2 (2.0.0 before 4.2.0) | `AvS_ScopeHint` | Shows values set in narrower scopes |
 | `element119/module-custom-admin-logo` | 2.0.0 | `Element119_CustomAdminLogo` | Custom Admin logos |
-| `n98/magerun2-dist` | 10.1.0 | none | `vendor/bin/n98-magerun2` |
+| `n98/magerun2-dist` | `^10.0` | none | `vendor/bin/n98-magerun2` |
 
 Disabling a module with `module:disable` and running `setup:upgrade` also drops its database tables. Mago is the only
 module here with tables. The others need a `cache:flush` after the change.
@@ -135,8 +135,8 @@ when the Admin form checks a password. They don't apply to other ways of setting
 - `bin/magento admin:user:create` accepted the password `Abc12345`, with 8 characters.
 - The cron job's code, run from a script, disabled a user whose `logdate` was 100 days old and kept one with 10 days.
 
-**Command.** `bin/magento aligent:pci4:disable-inactive-accounts` is registered, but it fails in versions 1.4.2 and
-1.4.3 (see the known problems below). Use the cron job.
+**Command.** Run `bin/magento aligent:pci4:disable-inactive-accounts` to disable inactive accounts immediately.
+On Mage-OS 4.0.0 and 4.1.0 the command fails, so use the cron job.
 
 **Turn it off.** `bin/magento module:disable Aligent_Pci4Compatibility` removed the command from `bin/magento list`. The
 password rule and the limits go with it. Check your PCI obligations before you do this on a production store.
@@ -234,8 +234,8 @@ expects an upload, so upload the file in the Admin, or write the file name into 
 
 ## n98/magerun2-dist
 
-**What it does.** It is the tool n98-magerun2 (version 10.1.0, by valantic CEC) in `vendor/bin/n98-magerun2`. It isn't a
-Magento module, and it adds no setting, table or cron job.
+**What it does.** The command line tool n98-magerun2 adds no setting, table or cron job. Mage-OS requires
+`n98/magerun2-dist` `^10.0`. The 4.0.0 test store had 10.1.0 and the 4.2.0 test store had 10.2.0.
 [Inspect a project before you change it](/docs/{{version}}/inspect-a-project#content-faster-answers-with-n98-magerun2)
 lists the commands that describe a project, which of them need the database and which print secrets.
 
@@ -244,10 +244,10 @@ vendor/bin/n98-magerun2 --version
 ```
 
 ```text
-n98-magerun2 10.1.0 (commit: ca4be30) by valantic CEC
+n98-magerun2 10.2.0 (commit: 1ac737e) by valantic CEC
 ```
 
-On the test store, `list --raw` printed 256 commands. The largest groups are `dev` (35), `sys` (23), `setup` (15),
+On the 4.0.0 test store, `list --raw` printed 256 commands. The largest groups are `dev` (35), `sys` (23), `setup` (15),
 `config` (15), `db` (12), `indexer` (11), `cache` (10) and `admin` (10). `sys:info` identifies the installation as
 Magento 2.4.9, Community, distribution Mage-OS, and `sys:cron:list` shows the jobs of the modules on this page and of
 the MageOS modules:

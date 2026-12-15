@@ -11,8 +11,8 @@ Mago is a chat panel in the Admin. An Admin user asks a question in plain langua
 week?") and gets an answer from the store's own data, or gives an instruction ("Set the free shipping threshold to 75")
 and confirms the change before it happens. Mago is the third-party module `MagoAssistant_Mago` from the package
 `mago-assistant/magento2-mago`, MIT licensed and developed at
-[github.com/mago-assistant/mago](https://github.com/mago-assistant/mago). Mage-OS 4.2.0 installs version 1.2.0; 4.0.0
-and 4.1.0 install 1.1.0.
+[github.com/mago-assistant/mago](https://github.com/mago-assistant/mago). Mage-OS 4.2.0 installs Mago 1.2.0.
+Mage-OS 4.0.0 and 4.1.0 install 1.1.0.
 
 This section has four pages:
 
@@ -22,9 +22,8 @@ This section has four pages:
 - [Skills and commands](/docs/{{version}}/mago-skills-and-commands) lists what Mago can do out of the box.
 - [Build a tool](/docs/{{version}}/mago-build-a-tool) shows how to give Mago a new ability from your own module.
 
-Everything here was read from the 1.1.0 source and run on a Mage-OS 4.0.0 store in developer mode. The chat was run
-against a scripted fake provider, so the mechanics on these pages are tested and the quality of a real model's answers
-is not.
+The chat examples and request sizes come from Mago 1.1.0 on a Mage-OS 4.0.0 store in developer mode with a scripted
+provider. The chat settings and tool registry were also checked on Mage-OS 4.2.0 with Mago 1.2.0.
 
 ## What Mago is
 
@@ -76,8 +75,9 @@ Mago Assistant."
 3. Give the roles that should use it the resource `MagoAssistant_Mago::assistant_read`, and `assistant_write` for
    changes. A role with access to all resources has both.
 
-4. Open any Admin page. The Mago icon sits in the header next to the search icon. A click opens the panel, which greets
-   the user by first name and offers four example questions.
+4. Open an Admin page. Click the Mago icon in the header to open the panel. In Mago 1.2.0 you can also type a
+   question in the **Ask Mago** bar at the bottom of the page. Submitting the question opens the panel and sends
+   the message. Use **Display Mode** under **Chat Settings** to show the button, the bar or both.
 
 Without a provider the chat answers "No AI service configured. Configure one under Stores > Configuration > Mage-OS > AI
 Configuration." Slash commands that only read, such as `/cache status`, work without one.
@@ -174,7 +174,7 @@ The first request of the turn above was 55.7 kB of JSON. Its keys were `model`, 
   returning the data.
 - **The same prompt and tool list go out with every provider call** of a conversation. A question answered with one
   tool call costs two provider calls of this size. Plan your costs with that in mind, and check the token counts under
-  **Stores > Admin Assistant > Statistics**.
+  **Stores > Mago Assistant > Statistics** (**Admin Assistant** in Mago 1.1.0).
 
 A tool result goes back inside a fence with an id the data cannot know, followed by a reminder. In the request the
 reminder is one line. It is wrapped here:

@@ -13,6 +13,24 @@ counts newsletter subscribers by status, and runs it in the chat. The commands a
 4.0.0 store with Mago 1.1.0, the version Mage-OS 4.1.0 ships as well. Read
 [Mago AI assistant](/docs/{{version}}/mago-ai-assistant) first if you don't know how a tool call runs.
 
+## Tool manifests
+
+From Mago 1.2.0 in Mage-OS 4.2.0, a module can expose existing Admin REST routes to the chat through
+`etc/mago_tools.xml`. The module needs no PHP dependency on Mago. To see the draft for the bundled RMA module
+without writing any files, run
+
+```bash
+bin/magento mago:tool:manifest MageOS_RMA
+```
+
+The command reads `etc/webapi.xml` and skips routes for guests and customers. For your own module, replace
+`MageOS_RMA` with its module name. Review the ACL resources, resolve the `TODO` entries and decide which response
+fields the provider may see. Save the result as `etc/mago_tools.xml` in your module and flush the configuration
+cache. Grant the tool to each user under **Stores > Mago Assistant > Skills & Permissions**.
+See `docs/manifest-tools.md` in the Mago package for the format.
+
+For logic that has no REST route, implement the PHP tool below.
+
 ## What a tool has to answer
 
 A tool implements `MagoAssistant\Mago\Api\Tool\ToolInterface`:
@@ -271,7 +289,7 @@ Ask "How many newsletter subscribers do we have?" in the chat. On the test store
 - For an Admin user whose role lacks `Magento_Newsletter::subscriber`, the call was refused with "Access denied: you do
   not have the required Magento permission (Magento_Newsletter::subscriber) to use the vendor_newsletter_stats tool".
 
-The tool also appears under **Stores > Admin Assistant > Skills & Permissions**, where it can be disabled per user.
+To disable the tool per user, open **Stores > Mago Assistant > Skills & Permissions** (**Admin Assistant** in 1.1.0).
 
 ### Try it without a real model
 

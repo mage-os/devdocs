@@ -117,7 +117,13 @@ The command prints the Mage-OS release and the Magento Open Source release it is
   `app/etc/env.php`, and test the upgrade in a staging environment first.
 - **Check the system requirements** of the target release. A major release can raise them: 3.0.0 dropped PHP 8.2, so a
   store on PHP 8.2 needs a PHP upgrade before it can move from 2.3.0 to 3.0.0 or later.
-- **Read the release notes** on the [releases page](https://mage-os.org/product/releases) before a major upgrade.
+- **Read the [release notes](https://mage-os.org/product/releases/)** for the versions you are upgrading through.
+- **Check Valkey sessions** before upgrading to [4.2.0](https://mage-os.org/releases/2026-12-14-mage-os-4-2-0-release/).
+  If `session/save` in `app/etc/env.php` is `valkey`, check the host, port and database under `session/valkey`.
+  In 4.0.0 and 4.1.0, setup could leave the defaults (`127.0.0.1:6379`, database `2`) in place and PHP stored
+  sessions in files. From 4.2.0 the store connects to the configured Valkey server. File sessions don't carry over,
+  so customers and admins must sign in again.
+  Stores using the `redis` session handler with a Valkey server can keep that configuration.
 - **Preview the Composer changes.** After the `require-commerce` step below, `composer update --dry-run` shows what
   would change and stops with a `Problem` section when an extension doesn't allow the new versions.
 - **Switch to OpenSearch** if the store uses another search engine, as described below.

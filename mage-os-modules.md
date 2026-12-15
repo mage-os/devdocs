@@ -14,8 +14,8 @@ settings are, which commands, cron jobs and tables it has, how to extend it and 
 written from the module source and tested on a Mage-OS 4.0.0 store. Mage-OS 4.1.0 ships the same module versions, except
 that [RMA](/docs/{{version}}/mage-os-module-rma) and
 [Automatic Translation](/docs/{{version}}/mage-os-module-ai-base-and-automatic-translation) are newer; their pages cover
-the changes. The M137 Admin theme has a small CSS fix in 4.1.0 (version 1.3.6). Mage-OS 4.2.0 updates RMA to 2.6.2 and
-Automatic Translation to 2.4.3, with small Admin fixes, and leaves the other `MageOS_` modules unchanged. For storefront
+the changes. The M137 Admin theme has a small CSS fix in 4.1.0 (version 1.3.6). The 4.2.0 test store has RMA 2.6.2,
+Automatic Translation 2.4.3 and AI Base 1.1.0. Mago pulls in AI Base as a dependency. For storefront
 checks on Mage-OS 4.1.0 with Hyvä 1.5.7, see
 [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack#content-extension-compatibility).
 

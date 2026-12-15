@@ -149,4 +149,4 @@ To see every module installed in your store and whether it's enabled, run `bin/m
 [r20]: https://mage-os.org/releases/2025-10-16-mage-os-2-0-innovation-takes-flight/
 [r30]: https://mage-os.org/releases/2026-05-18-mage-os-3-0-0-release/
 [r40]: https://mage-os.org/releases/2026-10-30-mage-os-4-0-0-release/
-[r42]: https://github.com/mage-os/mageos-magento2/releases/tag/4.2.0
+[r42]: https://mage-os.org/releases/2026-12-14-mage-os-4-2-0-release/
