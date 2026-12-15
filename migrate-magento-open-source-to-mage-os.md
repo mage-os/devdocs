@@ -483,6 +483,12 @@ Look at the `replace` section of the package you use. For example,
 and no Magento counterpart. Also check
 [which upstream packages Mage-OS leaves out](#content-packages-mage-os-does-not-install).
 
+```text diagram=composer-replace
+mage-os/module-catalog 4.2.0  replaces  magento/module-catalog 104.0.9
+                                        ├─ ^104.0     accepts 104.0.9
+                                        └─ ^104.0.10  requires a newer patch
+```
+
 Throwaway modules and a theme were required against a real Mage-OS 4.0.0 project and against the Magento 2.4.9 project.
 The framework, catalog and Luma replacements are the same in 4.1.0 and 4.2.0. The
 product metapackage changed as described below the table.

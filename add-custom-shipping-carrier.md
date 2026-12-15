@@ -13,9 +13,9 @@ It has two methods, Standard and Express, and calculates their prices from the p
 a subtotal or with a cart price rule, Express is only offered inside the store's own country, a package that is too
 heavy gets an error, and tracking numbers link to the carrier's website.
 
-Everything on this page except the Hyvä notes was run on Mage-OS 4.0.0 in developer mode with Luma. Mage-OS 4.1.0
-doesn't change the shipping, quote and cart price rule code this page uses. Mage-OS 4.2.0 fixes how the REST API
-saves the free shipping option of a cart price rule; see the note in
+The original carrier example ran on Mage-OS 4.0.0 in developer mode with Luma. Mage-OS 4.1.0 doesn't change the
+shipping, quote and cart price rule code it uses. Mage-OS 4.2.0 fixes the free shipping option in REST and the
+quantity check in multishipping. See
 [Free shipping from a cart price rule](#content-free-shipping-from-a-cart-price-rule).
 
 ```text
@@ -495,6 +495,21 @@ items only**.
 > `POST /V1/salesRules` as `0`, so the rule grants no free shipping
 > ([mageos-magento2#499](https://github.com/mage-os/mageos-magento2/issues/499)). On these releases, send
 > `"simple_free_shipping": "1"` for matching items only or `"2"` for the shipment with matching items.
+
+### Test the rule with multiple shipping addresses
+
+Suppose a **Products subselection** condition grants free shipping when the **total quantity** of matching items
+**is one of** `1, 2, 3`. In a multishipping checkout, send two units of SKU A and two of SKU B to the first address
+and one unit of SKU A to the second. Both SKUs qualify.
+
+| Address | Matching quantities | Rule grants free shipping |
+|---------|---------------------|---------------------------|
+| First | 2 + 2 = 4 | No |
+| Second | 1 | Yes |
+
+From Mage-OS 4.2.0 the condition compares the sum once per address. Earlier versions could match the first two
+units before adding the other two. Repeat the test with a configurable product or a bundle. A child row should
+never add a second copy of the parent's quantity.
 
 ## Enable the carrier
 

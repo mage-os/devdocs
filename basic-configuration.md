@@ -9,7 +9,7 @@ keywords: Mage-OS, configuration, app/etc/env.php, app/etc/config.php, setup:con
 
 Mage-OS reads its configuration from two files in `app/etc`, the database and environment variables. This page shows
 what belongs where, which command writes each setting, and which value wins when the same setting is in several places.
-Everything on this page was run on Mage-OS 4.0.0 with Valkey, RabbitMQ and Varnish. Mage-OS 4.1.0 doesn't change the
+The original examples ran on Mage-OS 4.0.0 with Valkey, RabbitMQ and Varnish. Mage-OS 4.1.0 doesn't change the
 code it describes. Mage-OS 4.2.0 fixes `--session-save=valkey` and `config:set` with a lock option for a list value,
 as the notes below say.
 
@@ -50,6 +50,24 @@ customer uses the General Contact, order emails use the Sales Representative. On
 then came from "Example Shop <shop@example.com>" with the subject "Welcome to Example Shop". `config:set` rejects an
 invalid address with `The "not-an-email" email address is incorrect.` The contact form sends to
 `contact/email/recipient_email`.
+
+### Import currency rates from the ECB
+
+From Mage-OS 4.2.0 you can import rates from the European Central Bank without an API key. For a test store with
+**EUR** as the base currency, include **EUR** and **USD** in **Allowed Currencies** under
+**Stores > Configuration > General > Currency Setup > Currency Options**.
+
+1. Go to **Stores > Currency > Currency Rates**. Choose **European Central Bank (ECB)** as the import service.
+2. Click **Import** and check the proposed USD rate in the EUR row. Click **Save Currency Rates** to keep it.
+3. For automatic updates, open **Currency Setup > Scheduled Import Settings**, set **Enabled** to **Yes**, select
+   the same service and choose a start time and frequency. Save the configuration and check that
+   [cron](/docs/{{version}}/cron-jobs) runs.
+
+Check the saved service with `bin/magento config:show currency/import/service`. It should print `ecb`.
+
+If a target currency is missing from the feed, the importer logs a warning and leaves its saved rate alone. Other
+rates can still change. If the base currency is missing, the importer reports that it can't retrieve the base rate
+and can't calculate the other rates for that base.
 
 ## Deploy modes
 

@@ -24,8 +24,17 @@ Both are enabled after installation. `bin/magento module:status` lists them unde
 
 Magento's inventory (MSI) records every stock movement of an order as a row in `inventory_reservation`: a negative
 quantity when the order is placed, and a positive quantity of the same size when it ships or is cancelled. Rows that
-add up to zero are balanced, and a Magento cron job removes them. This module adds a grid
-for that table, and two actions on top:
+add up to zero are balanced, and a Magento cron job removes them. For example, a customer orders two units of
+one SKU. You ship one and cancel the other.
+
+```text diagram=stock-balance
+                       Change   Balance
+Order two units           −2       −2
+Ship one unit             +1       −1
+Cancel the other          +1        0  → eligible for cleanup
+```
+
+This module adds a grid for that table and two actions.
 
 - **Clean Reservations** calls Magento's own `CleanupReservationsInterface`, the same cleanup as the core cron job
   `inventory_cleanup_reservations` (daily at midnight). It removes balanced reservations only.

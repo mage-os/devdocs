@@ -289,5 +289,5 @@ Docker setup that is usually the PHP container. Run `grunt exec:<theme>` again w
 
 Grunt is a development tool. Production builds compile the styles server side with
 `bin/magento setup:static-content:deploy`. The same `package.json` also runs the JavaScript tests with
-`grunt spec`; see [JavaScript testing](/docs/{{version}}/javascript-testing) for its known issue in Mage-OS 4.0.0 and
-4.1.0.
+`grunt spec`. If the runner hangs, see the Jasmine workaround and affected releases in
+[JavaScript testing](/docs/{{version}}/javascript-testing).

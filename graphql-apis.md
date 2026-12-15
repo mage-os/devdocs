@@ -18,7 +18,7 @@ Select [products](/graphql/index.html#Query.products) and follow `ProductAttribu
 the available filters. For [placeOrder](/graphql/index.html#Mutation.placeOrder), follow `PlaceOrderInput`
 to find the required `cart_id`. A type ending in `!` is non-null and square brackets denote a list.
 
-The reference uses a snapshot of a clean Mage-OS 4.1.0 installation. It includes deprecated fields and
+The reference uses a snapshot of a clean Mage-OS 4.2.0 installation. It includes deprecated fields and
 their replacements where specified. It sends no requests to your store. Extensions and product attributes
 can change the schema. Use [introspection](#content-query-limits) on your
 development installation to check the fields your storefront can use.
@@ -910,6 +910,14 @@ class UnitsSold implements BatchResolverInterface
 
 `$request->getValue()` is the parent value that a normal resolver gets as `$value`, and `addResponse()` assigns each
 request its result. In a `products` query for four products, `resolve()` ran once with four requests.
+
+```text diagram=batch-resolver
+Four vendor_units_sold requests    #21   #34   #47       #62
+                                    ↓     ↓     ↓         ↓
+One query grouped by product ID     12     8   no row     5
+                                    ↓     ↓     ↓         ↓
+addResponse() by product ID         12     8     0         5
+```
 
 Many core resolvers use deferred values for the same purpose: `resolve()` only records the ID it needs and returns
 `Magento\Framework\GraphQl\Query\Resolver\ValueFactory::create($callback)`. GraphQL runs the callbacks after it has

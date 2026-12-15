@@ -261,7 +261,15 @@ runs once its own around method has returned. For three plugins on the same meth
 | B | 20 | around |
 | C | 30 | before, after |
 
-Mage-OS runs:
+```text diagram=plugin-order
+A before
+  B enters
+    $proceed() → C before → original method → C after
+  B returns
+A after
+```
+
+If B calls `$proceed()`, Mage-OS runs these steps in order.
 
 1. A: before
 2. B: around, the code before `$proceed()`
@@ -270,6 +278,9 @@ Mage-OS runs:
 5. C: after
 6. B: around, the code after `$proceed()`
 7. A: after
+
+If B returns its own result without calling `$proceed()`, steps 3 through 5 are skipped. A still receives that
+result in its after method.
 
 ### Plugins inherited from a parent or interface
 

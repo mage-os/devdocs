@@ -436,6 +436,13 @@ The script below assumes that each build is unpacked into its own release direct
 the maintenance flag (`var/.maintenance.flag`) applies to the live store. The database steps run from the new release
 before the switch, so the new code never runs against an old database.
 
+```text diagram=release-switch
+Before     current → releases/old  ─┐
+                                    ├─ shared/app/etc/env.php, shared/pub/media, shared/var
+After      current → releases/new  ─┘
+Database   Back up → upgrade from new release → switch current
+```
+
 The web server's document root is then `/var/www/shop/current/pub`, not `/var/www/shop/pub` as in
 [Server setup and configuration](/docs/{{version}}/server-setup-and-configuration). For the first release, move
 `app/etc/env.php`, `pub/media` and `var` of the installed store to `/var/www/shop/shared`. After unpacking each build,

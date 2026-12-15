@@ -129,7 +129,7 @@ the release post that describes the feature. Each Mage-OS module has its own pag
 | Hints next to configuration fields whose value is overridden at website or store view scope | [`AvS_ScopeHint`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-avsscopehint) | [4.0][r40] |
 | Your own logo for the Admin and login screen | [`Element119_CustomAdminLogo`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-element119customadminlogo) | [3.0][r30] |
 | PCI DSS 4.0 defaults for admin passwords, sessions and inactive accounts | [`Aligent_Pci4Compatibility`](/docs/{{version}}/mage-os-bundled-third-party-modules#content-aligentpci4compatibility) | [2.0][r20] |
-| Currency rates from the European Central Bank: **Stores > Configuration > General > Currency Setup > Scheduled Import Settings > Service**, no API key needed | `Magento_Directory` | [4.2][r42] |
+| [Import currency rates from the European Central Bank](/docs/{{version}}/basic-configuration#content-import-currency-rates-from-the-ecb) without an API key | `Magento_Directory` | [4.2][r42] |
 
 ### Developer and operations tools
 

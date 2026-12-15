@@ -13,8 +13,9 @@ builds a module `Vendor_Notice` that manages short notices in a table `vendor_no
 search, paging and a mass action, and a form to create, edit and delete notices. Then the same module adds a column to
 the core order grid and a field to the core product form.
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode. Mage-OS 4.1.0 and 4.2.0 don't change the UI
-component framework or the core grids and forms used here. Mage-OS 4 shows the Admin in the M137 Admin theme
+The notice module ran on Mage-OS 4.0.0 in developer mode. The same extension points work in 4.1.0 and 4.2.0.
+The [product gallery](#content-add-an-optional-gallery-control) changed in 4.2.0.
+Mage-OS 4 shows the Admin in the M137 Admin theme
 ([Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher)). It restyles grids and forms with
 LESS, but doesn't change their XML, JavaScript or Knockout templates: the grid and the form below behaved the same with
 the M137 theme and with `Magento/backend`. Hyvä replaces only the storefront, so the Admin is the same with Luma and
@@ -1526,6 +1527,20 @@ For a field that needs no PHP, a `view/adminhtml/ui_component/product_form.xml` 
 merged into the core form like the order grid file above.
 [Create attributes with data patches](/docs/{{version}}/create-attributes-with-data-patches) does this for the category
 form.
+
+### Add an optional gallery control
+
+In Mage-OS 4.2.0, `Magento_Catalog` supplies the product gallery and `Magento_ProductVideo` adds the **Add Video**
+button and the `new-video` block. Each module declares its part in `view/adminhtml/ui_component/product_form.xml`.
+The two files merge at the `gallery` element.
+
+Use the same pattern for an optional media picker. Put the child block and its template in the picker module.
+Under `htmlContent` named `gallery`, follow the `gallery` block to its child with `as="content"`. Add the picker
+there under its own name. Keep the parent form independent of the picker class.
+
+Test both configurations on a development store. With the module enabled, edit a product and open **Images And
+Videos** to check the picker. With it disabled and the configuration cache cleared, the form should still open and
+allow image uploads.
 
 ## See your changes
 

@@ -198,6 +198,13 @@ LIMIT 20;
 | `missed` | Not started within the group's `schedule_lifetime` after its scheduled time, so it was skipped. `messages` contains "Cron Job ... is missed at ...". |
 | `error` | The job threw an exception. `messages` contains the message. |
 
+```text diagram=cron-window
+10:00   Due, but the previous run holds the lock  →  pending
+        Next attempt with the lock free, given a 15-minute window
+        ├─ 10:08   8 minutes late   →  running
+        └─ 10:16  16 minutes late   →  missed
+```
+
 A run doesn't start while the previous run of the same job still holds its lock: it stays `pending`, and
 `var/log/cron.log` gets the warning "Could not acquire lock for cron job: ...". Old rows are deleted after the
 group's history lifetimes. Cron also logs to `var/log/cron.log`: when each job starts, when it finishes and the

@@ -42,6 +42,14 @@ translates the item condition in the Admin RMA view.
   shipped units expire after that many days. Expired items appear greyed out
   with the text "Return period expired on ...".
 
+```text diagram=return-period
+One order line, two units       Day 7       Day 31      Day 31
+Return period                 30 days      30 days     No limit
+Shipped on day 0              Eligible     Expired     Eligible
+Refunded before shipment      Excluded     Excluded    Excluded
+Units available to return         1            0           1
+```
+
 Default data after `setup:upgrade`:
 
 | Table | Codes |

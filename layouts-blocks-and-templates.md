@@ -202,6 +202,14 @@ A container renders its children by itself; a block doesn't. When layout XML put
 A child that the parent's template never asks for isn't rendered. To render a list of blocks without a template of
 your own, use the block class `Magento\Framework\View\Element\Text\ListText`, which outputs all its children.
 
+```text diagram=child-rendering
+Layout tree                         Storefront
+Container → promo banner            Banner visible
+Block     → promo banner
+  without getChildHtml()            Banner missing
+  with    getChildHtml()            Banner visible
+```
+
 To find the block and template behind a part of a page, turn on the template hints described in
 [Getting started with Mage-OS development](/docs/{{version}}/getting-started-with-mage-os-development#content-debug).
 

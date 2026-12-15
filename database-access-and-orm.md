@@ -376,7 +376,15 @@ results interface with a class of its own; see
 ### Search criteria
 
 Build the query for `getList()` with `Magento\Framework\Api\SearchCriteriaBuilder`. Each `addFilter()` call adds
-a filter group. Groups are combined with AND, and the filters inside one `addFilters()` group with OR:
+a filter group. Groups are combined with AND, and the filters inside one `addFilters()` group with OR.
+
+```text diagram=filter-groups
+SKU         addFilters(SHIRT-% OR HOODIE-%)   AND addFilter(is_active = 1)
+SHIRT-A                  match                         keep
+HOODIE-B                 match                         keep
+SHIRT-C                  match                         drop (inactive)
+MUG-D                    drop                          —
+```
 
 ```php
 <?php

@@ -236,6 +236,12 @@ adding a product to the cart, which changes the amount:
 </config>
 ```
 
+```text diagram=section-reload
+Cached page → add to cart (jQuery POST) → sections.xml matches checkout/cart/add
+             → invalidate greeting → GET customer/section/load
+             → update local storage → render the new greeting in the same page
+```
+
 `Controller/Name/Save.php` stores the preferred name in the session. It checks the form key itself, because the core
 doesn't check it for Ajax requests:
 

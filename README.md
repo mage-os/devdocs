@@ -65,29 +65,21 @@ directory. This helps keep things neat and organized.
 We've designed this repository to be as straightforward as possible. You'll mostly find Markdown files and the media
 directory here. No fancy structures. No complicated workflows. We like to keep things light and breezy.
 
-## ⚠️ Disclaimer
-
-A portion of our initial documentation was crafted with the assistance of artificial intelligence. While it has provided
-valuable insights, not everything has undergone a human review or validation. We're continuously working on enhancing
-and verifying the content, but if you spot any inaccuracies, do bring it to our attention.
-
 # Mage-OS Documentation
 
 ## 💅🏻 Markup and Features
 
-We support GitHub Flavored Markdown, including code blocks with triple backticks. You can also add highlight areas
-within your documentation.
+Use GitHub Flavored Markdown. Set the language on each fenced code block. For a tip or a warning, put the label
+on the first line of a block quote.
 
-![Preview of Markdown rendered Info Boxes](media%2Fpreview_of_info_boxes.png)
+![A note and a warning as they appear in the guides](media/preview_of_info_boxes.png)
 
 ```markdown
-> **Note**  
-> Lorem ipsum dolor sit amet, consectetur adipisicing elit. Aut dignissimos dolorum exercitationem fuga maxime
-perspiciatis quae sapiente sunt veniam, voluptatum?
+> **Note**
+> Use `bin/magento cache:status` to see which cache types are enabled.
 
-> **Warning**  
-> Lorem ipsum dolor sit amet, consectetur adipisicing elit. Aut dignissimos dolorum exercitationem fuga maxime
-perspiciatis quae sapiente sunt veniam, voluptat?
+> **Warning**
+> Back up the database before running `bin/magento setup:upgrade`.
 ```
 
 For more details, see
@@ -105,4 +97,4 @@ https://github.com/mage-os/devdocs-website.
 Submit all documentation to the `main` branch. It is published at https://devdocs.mage-os.org and describes the latest
 Mage-OS release. The
 [contribution guide](https://devdocs.mage-os.org/docs/main/contributing-to-mage-os) explains the
-page conventions and how a page loses the "pending human review" banner.
+page conventions and how to check your changes.

@@ -84,7 +84,7 @@ Configuration." Slash commands that only read, such as `/cache status`, work wit
 
 ## How one chat turn works
 
-```text
+```text diagram=chat-turn
 Chat panel (browser)    Mage-OS (PHP, Admin)              AI provider
      |                            |                            |
      | POST mago/chat/stream      |                            |
@@ -231,8 +231,9 @@ scope  default
   result to the provider and streams the final answer. On the test store `core_config_data` then held `75` for that
   path at the default scope, and the panel listed the change under **Changes this session**.
 - **Not now** posts to `mago/chat/reject`. The panel then shows "Action rejected. No changes were made."
-- The arguments on the card are the arguments that run. The confirm request names only the message, and Mago runs the
-  proposal it stored for it.
+- Mago runs the stored arguments for the selected calls. In Mago 1.2.0 a proposal with several changes lets you
+  choose which ones to allow. The [REST API](/docs/{{version}}/mago-configuration-and-permissions#content-rest-api)
+  takes the selection in `toolCallIds`.
 - A proposal can be confirmed once. A second confirmation answers "This action has already been handled. Nothing was
   run again." According to the source, a proposal can no longer be confirmed after one hour.
 
