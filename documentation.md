@@ -94,6 +94,7 @@
   - [Add a server-side analytics provider](/docs/{{version}}/add-a-server-side-analytics-provider)
 - ## Mage-OS modules
   - [Overview](/docs/{{version}}/mage-os-modules)
+  - [Bundled module quick reference](/docs/{{version}}/mage-os-module-quick-reference)
   - [Returns (RMA)](/docs/{{version}}/mage-os-module-rma)
   - [Passkey authentication](/docs/{{version}}/mage-os-module-passkey-auth)
   - [SEO](/docs/{{version}}/mage-os-module-seo)
@@ -107,6 +108,11 @@
   - [Page Builder modules](/docs/{{version}}/mage-os-module-page-builder-widget-and-template-import-export)
   - [Reservations grid and Extension Directory](/docs/{{version}}/mage-os-module-inventory-reservations-grid-and-extension-directory)
   - [Bundled third-party modules](/docs/{{version}}/mage-os-bundled-third-party-modules)
+
+- ## Optional Mage-OS Lab modules
+
+  - [Blog](/docs/{{version}}/mage-os-lab-blog)
+  - [Catalog Data AI](/docs/{{version}}/mage-os-lab-catalog-data-ai)
 - ## Mago AI assistant
   - [How Mago works](/docs/{{version}}/mago-ai-assistant)
   - [Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions)

@@ -19,10 +19,12 @@ Automatic Translation 2.4.3 and AI Base 1.1.0. Mago pulls in AI Base as a depend
 checks on Mage-OS 4.1.0 with Hyvä 1.5.7, see
 [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack#content-extension-compatibility).
 
-To list the modules of an installation, run:
+See the [bundled module quick reference](/docs/{{version}}/mage-os-module-quick-reference)
+for the versions, default settings, cron jobs and database tables in 4.2.0.
+To list enabled modules from the bundled vendors, run the following command.
 
 ```bash
-bin/magento module:status | grep -E 'MageOS_|Creatuity_|Elgentos_|Aligent_|Swissup_|MagoAssistant_|Element119_'
+bin/magento module:status --enabled | grep -E '^(MageOS_|Aligent_|AvS_|Creatuity_|Element119_|Elgentos_|MagoAssistant_|Swissup_)'
 ```
 
 ## Storefront and customers
@@ -81,3 +83,15 @@ one, and the AI assistant has a section of its own, starting with
   doesn't restore them when you enable it again, because the patch is still recorded in `patch_list`.
 - **Check the dependencies before you disable.** `bin/magento module:disable` lists the modules that depend on the one
   you disable. `MageOS_PasskeyAuth` depends on `Magento_TwoFactorAuth`, so the two go together.
+
+## Optional Mage-OS Lab modules
+
+[Mage-OS Lab](https://mage-os.org/labs/) also lists projects you can install
+separately. These two extensions are optional in Mage-OS 4.2.0.
+
+- [Blog](/docs/{{version}}/mage-os-lab-blog) lets editors publish and schedule
+  articles in the Admin and expose them through the storefront and GraphQL.
+- [Catalog Data AI](/docs/{{version}}/mage-os-lab-catalog-data-ai) generates
+  product attribute values and lets editors review them before saving.
+  Check the [Admin grid compatibility warning](/docs/{{version}}/mage-os-lab-catalog-data-ai#content-before-you-install)
+  before installing 2.0.7.
