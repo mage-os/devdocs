@@ -10,9 +10,11 @@ keywords: Mage-OS, cache.xml, custom cache type, TagScope, FrontendPool, cache:e
 `etc/cache.xml` declares cache types: the rows under **System > Cache Management** and in
 `bin/magento cache:status`. Each type points to a class that tags its entries, so the type can be cleaned on
 its own without flushing the whole cache. The files are read by `Magento\Framework\Cache\Config\Reader` and
-listed by `Magento\Framework\App\Cache\TypeList`. The declarations are cached in the `config` cache, so run
-`bin/magento cache:flush` after a change. The file doesn't switch a type on or off: that state is stored
-under `cache_types` in `app/etc/env.php` and changed with `bin/magento cache:enable` and `cache:disable`.
+listed by `Magento\Framework\App\Cache\TypeList`. Run
+`bin/magento cache:clean config` after changing the declarations.
+Enable or disable a type with `bin/magento cache:enable` or
+`bin/magento cache:disable`. Mage-OS stores that state under `cache_types`
+in `app/etc/env.php`.
 
 ## Location and merging
 
@@ -92,7 +94,7 @@ A new cache type is disabled until it's enabled. `bin/magento setup:install` ena
 `setup:upgrade` doesn't enable types that a module adds later:
 
 ```bash
-bin/magento cache:flush
+bin/magento cache:clean config
 bin/magento cache:enable vendor_module
 bin/magento cache:status
 ```
@@ -101,8 +103,9 @@ Every environment needs this step. A type that `cache_types` in `app/etc/env.php
 disabled, so the code runs uncached without an error. Run `cache:enable vendor_module` in the deployment once, or add
 `'vendor_module' => 1` under `cache_types` in `env.php`.
 
-Use a type of your own when merchants or deployments should see, clean or disable your entries separately. For a few
-entries, the shared `Magento\Framework\App\CacheInterface` with a tag of your own is enough, as shown in
+Use a type of your own when merchants or deployments should see, clean
+or disable your entries separately. For a few entries with known keys,
+the shared `Magento\Framework\App\CacheInterface` is enough, as shown in
 [Performance best practices](/docs/{{version}}/performance-best-practices#content-cache-expensive-results).
 
 Inject the type class wherever you need it. `RateClient` stands for your own API client:
@@ -120,6 +123,7 @@ use Vendor\Module\Model\Cache\Type as CacheType;
 class RateProvider
 {
     private const CACHE_LIFETIME = 3600;
+    private const KEY_PREFIX = 'vendor_module_rates_';
 
     public function __construct(
         private readonly CacheType $cache,
@@ -130,7 +134,7 @@ class RateProvider
 
     public function getRates(string $currency): array
     {
-        $cacheKey = 'vendor_module_rates_' . $currency;
+        $cacheKey = self::KEY_PREFIX . $currency;
         $cached = $this->cache->load($cacheKey);
         if ($cached !== false) {
             return $this->serializer->unserialize($cached);
@@ -141,14 +145,26 @@ class RateProvider
 
         return $rates;
     }
+
+    public function clearCurrency(string $currency): void
+    {
+        $this->cache->remove(self::KEY_PREFIX . $currency);
+    }
 }
 ```
 
-To empty only this type, run `bin/magento cache:clean vendor_module`, refresh it in **Cache Management**, or
-call `$this->cache->clean()`. To remove some entries only, pass tags as the third argument of `save()`, for example
-`['VENDOR_MODULE_EUR']`, and clean them with
-`$this->cache->clean(\Magento\Framework\Cache\CacheConstants::CLEANING_MODE_MATCHING_ANY_TAG, ['VENDOR_MODULE_EUR'])`;
-`TagScope` limits the cleaning to entries of this type.
+Call `clearCurrency('EUR')` to refresh the euro rates on the next read
+and keep the other currencies cached. To empty the whole type, run
+`bin/magento cache:clean vendor_module`, refresh it in **Cache Management**
+or call `$this->cache->clean()`.
+
+Test tag-based cleaning on your cache backend. In Mage-OS 4.2.0,
+`TagScope` combines each requested tag with the type tag when you use
+`CLEANING_MODE_MATCHING_ANY_TAG`. The filesystem adapter removes entries
+that match both tags. For application caches, `GenericTagAdapter` with a
+Symfony tag-aware cache removes entries that match either tag. That can
+evict every currency and entries of other types that share the requested
+tag.
 
 When data changes that cached entries depend on, core code often marks the type as invalidated instead of cleaning it:
 `Magento\Framework\App\Cache\TypeListInterface::invalidate('vendor_module')`. **Cache Management** then shows the
