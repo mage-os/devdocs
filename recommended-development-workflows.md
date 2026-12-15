@@ -382,6 +382,9 @@ Check these points in every review of Mage-OS code, besides what the change is m
 
 ## Tests, CI and upgrades
 
+For a module in its own repository, see
+[Check an extension with GitHub Actions](/docs/{{version}}/check-an-extension-with-github-actions).
+
 Run the coding standard, PHPStan and your tests in CI on every pull request, and compile the code there once:
 [Static testing](/docs/{{version}}/static-testing), [Unit testing](/docs/{{version}}/unit-testing),
 [Integration testing](/docs/{{version}}/integration-testing) and the

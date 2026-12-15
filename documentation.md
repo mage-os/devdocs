@@ -66,6 +66,7 @@
   - [Performance testing](/docs/{{version}}/performance-testing)
   - [Static testing](/docs/{{version}}/static-testing)
   - [JavaScript testing](/docs/{{version}}/javascript-testing)
+  - [Extension CI with Graycore](/docs/{{version}}/check-an-extension-with-github-actions)
 - ## Extensions
   - [Create and package an extension](/docs/{{version}}/create-and-package-an-extension)
   - [Best practices for extension development](/docs/{{version}}/best-practices-for-extension-development)

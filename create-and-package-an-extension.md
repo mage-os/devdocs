@@ -421,6 +421,10 @@ tags: [How to submit packages](https://packagist.org/about#how-to-submit-package
 
 ### Before you tag a release
 
+Before you tag the module, use
+[GitHub Actions](/docs/{{version}}/check-an-extension-with-github-actions)
+to compile it and run its tests on each release you support.
+
 - `composer validate` reports no errors.
 - The [coding standard](/docs/{{version}}/coding-standards) and [static tests](/docs/{{version}}/static-testing)
   pass.
