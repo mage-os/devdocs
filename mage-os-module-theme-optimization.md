@@ -96,8 +96,11 @@ public responses instead of the `no-store` header, and gives snippets for Fastly
 
 ## Extend it
 
-There are no events, service contracts or `@api` interfaces. You extend it through the view models (their methods are
-`public` or `protected`, so plugins and subclasses work), the layout blocks and the system configuration.
+The module declares no events, service contracts or `@api` interfaces.
+Use a plugin for a public view model method such as
+`SpeculationRules::getSpeculationRules()`. Plugins can't intercept protected
+methods such as `buildRules()`. To change one, override it in a subclass.
+You can also change the layout blocks and system configuration.
 
 | Extension point | Detail |
 |-----------------|--------|

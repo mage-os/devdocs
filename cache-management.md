@@ -106,9 +106,11 @@ Application** (`Built-in Cache` or `Varnish Cache (Recommended)`). See
 
 ## Use the cache in your code
 
-Inject `Magento\Framework\App\CacheInterface`. The cache stores strings, so serialize arrays with
-`Magento\Framework\Serialize\SerializerInterface` (JSON by default), and tag the entries so you can remove them
-as a group. `RateClient` stands for your own API client. `Model/ShippingRates.php`:
+Inject `Magento\Framework\App\CacheInterface`. The cache stores strings,
+so serialize arrays with `Magento\Framework\Serialize\SerializerInterface`
+(JSON by default). In `Model/ShippingRates.php`, `RateClient` stands for
+a client that returns the same rates for everyone in a given country.
+Give each country a key so you can refresh its rates independently.
 
 ```php
 <?php
@@ -122,7 +124,7 @@ use Magento\Framework\Serialize\SerializerInterface;
 
 class ShippingRates
 {
-    public const CACHE_TAG = 'VENDOR_SHIPPING_RATES';
+    private const KEY_PREFIX = 'vendor_shipping_rates_';
     private const CACHE_LIFETIME = 3600;
 
     public function __construct(
@@ -134,7 +136,7 @@ class ShippingRates
 
     public function getRates(string $countryId): array
     {
-        $cacheKey = 'vendor_shipping_rates_' . $countryId;
+        $cacheKey = self::KEY_PREFIX . $countryId;
         $cached = $this->cache->load($cacheKey);
         if ($cached !== false) {
             return $this->serializer->unserialize($cached);
@@ -144,22 +146,30 @@ class ShippingRates
         $this->cache->save(
             $this->serializer->serialize($rates),
             $cacheKey,
-            [self::CACHE_TAG],
+            [],
             self::CACHE_LIFETIME
         );
 
         return $rates;
     }
 
-    public function clearCache(): void
+    public function clearCountry(string $countryId): void
     {
-        $this->cache->clean([self::CACHE_TAG]);
+        $this->cache->remove(self::KEY_PREFIX . $countryId);
     }
 }
 ```
 
-- `load()` returns `false` on a miss. `remove($cacheKey)` deletes one entry, `clean([$tag])` all entries with
-  that tag.
+- `load()` returns `false` on a miss. `remove($cacheKey)` deletes one entry.
+  Call `getRates('DE')` twice, then `clearCountry('DE')` and `getRates('DE')`
+  again. Only the first and third reads should call the client. A cached
+  result for `AT` should survive.
+- To group entries, pass tags as the third argument of `save()` and call
+  `clean([$tag])` when the data changes. Test this on your cache backend.
+  On Mage-OS 4.2.0 the filesystem adapter removed the tagged entries.
+  With `GenericTagAdapter` over an in-memory Symfony tag-aware cache,
+  `clean([$tag])` returned `true` but the next read still returned the old rates.
+  Check the value after cleaning. When you know the key, use `remove()`.
 - Entries saved through `CacheInterface` belong to no cache type. Disabling a type doesn't affect them, and
   `cache:clean` only removes them if they carry the tag of a type it cleans, for example
   `Magento\Framework\App\Cache\Type\Config::CACHE_TAG` for `config`. **Flush Magento Cache** and `cache:flush`

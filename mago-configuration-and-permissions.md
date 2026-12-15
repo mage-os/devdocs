@@ -90,8 +90,10 @@ Notes on single fields:
 - **Source repository** is the Mage-OS mirror of Adobe's Commerce Admin documentation by default.
 - **Payload Retention** and **Conversation History Retention** accept `0` for "keep forever".
 
-The **General** group also shows a read-only **Version** field. On the test store it showed `v0.0.0`, although
-`composer show mago-assistant/magento2-mago` reports 1.1.0.
+The read-only **Version** field under **General** can show `v0.0.0` when
+the module's `composer.json` has no `version` field. Check the installed
+package with `composer show mago-assistant/magento2-mago`. On Mage-OS
+4.2.0 this reported `v1.2.0` while the Admin field still read `v0.0.0`.
 
 ## Admin screens
 

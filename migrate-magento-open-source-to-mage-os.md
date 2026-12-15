@@ -1,13 +1,13 @@
 ---
-description: Move a Magento Open Source 2.4.8 or 2.4.9 project to Mage-OS 4.1.0 with Composer, check it, undo it, and write extension requirements that install on both.
-keywords: migrate Magento to Mage-OS, Magento Open Source, Mage-OS 4.1.0, composer, product-community-edition, replace, magento/*, mage-os/*, extension requirements, rollback, Adobe IMS, Adobe Stock, Braintree, Magento_Analytics
+description: Move a Magento Open Source 2.4.8 or 2.4.9 project to Mage-OS 4.2.0 with Composer, check it, undo it, and write extension requirements that install on both.
+keywords: migrate Magento to Mage-OS, Magento Open Source, Mage-OS 4.2.0, composer, product-community-edition, replace, magento/*, mage-os/*, extension requirements, rollback, Adobe IMS, Adobe Stock, Braintree, Magento_Analytics
 ---
 
 # Migrate a Magento Open Source project to Mage-OS
 
 [TOC]
 
-Mage-OS 4.1.0 is Magento Open Source 2.4.9 plus community fixes, extra modules
+Mage-OS 4.2.0 is Magento Open Source 2.4.9 plus community fixes, extra modules
 and changed defaults. Composer can satisfy requirements on shared Magento
 packages through the `replace` entries of Mage-OS packages. To migrate, change
 the project's Composer requirements and run `setup:upgrade` against the existing
@@ -331,7 +331,7 @@ bin/magento --version
 ```
 
 ```text
-Mage-OS CLI 4.1.0 (based on Magento 2.4.9)
+Mage-OS CLI 4.2.0 (based on Magento 2.4.9)
 ```
 
 ### 5. Upgrade the database and rebuild
@@ -383,13 +383,21 @@ reads `Mage-OS CLI 4.2.0 (based on Magento 2.4.9)`, and you can expect one more 
 
 What these numbers mean:
 
-- **Version.** `composer show mage-os/product-community-edition` prints `versions : * 4.1.0`. PHP code that asks
-  `Magento\Framework\App\ProductMetadataInterface` for the version still gets `2.4.9` from `getVersion()` and `Magento`
-  from `getName()`, so version checks in extensions keep working. `getDistributionName()` and
-  `getDistributionVersion()` of the same class return `Mage-OS` and `4.1.0`.
-- - **Modules.** `bin/magento module:status` lists 342 enabled modules and none disabled. The 47 removed modules are
-  gone from `config.php`, the 23 new ones are enabled. The 2.4.8-p5 store went from 365 to 342 modules. On the second
-  run of the 2.4.9 store, the two custom modules were still enabled and the count was 344.
+- **Version.** On Mage-OS 4.2.0, `composer show mage-os/product-community-edition`
+  prints `versions : * 4.2.0`. In PHP, inject
+  `Magento\Framework\App\ProductMetadataInterface`. Its `getName()` and
+  `getVersion()` return `Magento` and `2.4.9`. To identify the distribution,
+  check whether the same object implements
+  `Magento\Framework\App\DistributionMetadataInterface`, as the
+  [CLI does](https://github.com/mage-os/mageos-magento2/blob/4.2.0/lib/internal/Magento/Framework/Console/Cli.php#L419).
+  Then `getDistributionName()` and `getDistributionVersion()` return
+  `Mage-OS` and `4.2.0`. Mage-OS 4.2.0 has no default DI preference for the
+  distribution interface.
+- **Modules.** `bin/magento module:status` lists 342 enabled modules and
+  none disabled. The 47 removed modules are gone from `config.php` and the
+  23 new ones are enabled. The 2.4.8-p5 store went from 365 to 342 modules.
+  On the second run of the 2.4.9 store, the two custom modules were still
+  enabled and the count was 344.
 - **Indexers.** The three feeds of the removed commerce services are gone: `sales_order_data_exporter`,
   `sales_order_status_data_exporter` and `store_data_exporter`.
 - **`env.php`.** `setup:upgrade` doesn't touch it. Database, Redis cache, page cache and session settings stay, and so
@@ -476,7 +484,7 @@ and no Magento counterpart. Also check
 [which upstream packages Mage-OS leaves out](#content-packages-mage-os-does-not-install).
 
 Throwaway modules and a theme were required against a real Mage-OS 4.0.0 project and against the Magento 2.4.9 project.
-The framework, catalog and Luma replacements are the same in Mage-OS 4.1.0. The
+The framework, catalog and Luma replacements are the same in 4.1.0 and 4.2.0. The
 product metapackage changed as described below the table.
 
 | Extension requires | Mage-OS 4.0.0 project | Magento 2.4.9 project |
@@ -498,9 +506,11 @@ The rule that follows:
 - **Don't rely on a newer patch version than the one Mage-OS replaces.** The `replace` entry names an exact version,
   not the Mage-OS version: `mage-os/module-catalog` 4.2.0 replaces `magento/module-catalog` 104.0.9, so
   `^104.0.10` can't be satisfied until Mage-OS publishes a release that replaces a newer one.
-- **Avoid `magento/product-community-edition` as a requirement.** It resolves on Mage-OS 4.1.0, whose product package
-  replaces 2.4.9. Earlier releases, 4.0.0 included, have no such `replace` entry. On those, the requirement goes through
-  the alias metapackage `magento/product-community-edition` 2.4.9, which requires the latest Mage-OS release. On a
+- **Avoid `magento/product-community-edition` as a requirement.** The product
+  packages in Mage-OS 4.1.0 and 4.2.0 replace version 2.4.9. Earlier releases,
+  including 4.0.0, have no such `replace` entry. On those releases Composer uses
+  the alias metapackage `magento/product-community-edition` 2.4.9, which
+  requires the latest Mage-OS release. On a
   project pinned to `mage-os/product-community-edition` `3.6.0`, Composer reported `magento/product-community-edition
   2.4.9 requires mage-os/product-community-edition 4.1.0 -> found mage-os/product-community-edition[4.1.0] but it
   conflicts with your root composer.json require (3.6.0)`. Require the modules you need instead.
@@ -509,9 +519,11 @@ The rule that follows:
 
 ## Packages Mage-OS does not install
 
-The product package of Mage-OS 4.1.0 doesn't require `adobe-commerce/adobe-ims-metapackage` or
-`adobe-commerce/os-extensions-metapackage`, and it requires 8 fewer `magento/*` module packages than Magento 2.4.9
-(`module-analytics`, `module-marketplace` and six `*-analytics` modules). What happens when an extension requires one of
+The product packages of Mage-OS 4.1.0 and 4.2.0 omit
+`adobe-commerce/adobe-ims-metapackage` and
+`adobe-commerce/os-extensions-metapackage`. They also omit eight modules
+that Magento 2.4.9 requires directly (`module-analytics`, `module-marketplace`
+and six `*-analytics` modules). What happens when an extension requires one of
 those depends on the package. On a Mage-OS 4.0.0 project, with only `repo.mage-os.org` configured (the
 `composer require` results were checked again on a 4.1.0 project, where they install the 4.1.0 packages):
 
