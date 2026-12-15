@@ -202,6 +202,11 @@ behind; don't commit it.
 
 ### Run the tests in CI
 
+For an extension on GitHub,
+[Graycore's reusable workflow](/docs/{{version}}/check-an-extension-with-github-actions)
+sets up the project and services and runs the module's `Test/Integration` suite
+for each selected release.
+
 A CI job needs what a developer needs: a Mage-OS project with your module, a database server, OpenSearch and, if
 `install-config-mysql.php` names it, RabbitMQ. The job then creates the test database and user, writes
 `install-config-mysql.php` as shown above and runs PHPUnit with the path to your tests. Leave `TESTS_CLEANUP` at
