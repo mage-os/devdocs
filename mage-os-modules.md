@@ -117,3 +117,12 @@ separately. Mage-OS 4.2.0 doesn't ship these extensions.
   every storefront request rebuilds the redirect index. In 1.0.0, the Admin grid shows the same rule on every row
   ([module-redirect#3](https://github.com/mage-os-lab/module-redirect/issues/3)), so manage rules over REST until that
   is fixed.
+- [Admin User Time Zone](https://github.com/mage-os-lab/module-admin-user-time-zone/tree/1.0.1) adds a **Timezone**
+  field to the user form under **System > Permissions > All Users**. The Admin then shows dates such as the order date
+  in that user's time zone, and in the store's when the field is left at **-- Use Default --**. Version 1.0.1 [isn't
+  on Packagist](https://github.com/mage-os-lab/module-admin-user-time-zone/issues/2) or `repo.mage-os.org`, so add its
+  GitHub repository to your `composer.json` before you require `mage-os/module-admin-user-time-zone`. On Mage-OS
+  4.2.0, the personal time zone also [reaches
+  customers](https://github.com/mage-os-lab/module-admin-user-time-zone/issues/3): order emails that the user sends
+  from the Admin show it, and saving a product can shift the start and end of its catalog price rules. Keep the
+  default for users who do either.
