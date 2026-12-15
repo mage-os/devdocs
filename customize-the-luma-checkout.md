@@ -23,9 +23,10 @@ The page applies what [UI components in Luma](/docs/{{version}}/ui-components) a
 templates, `requirejs-config.js` and mixins. For a Hyvä storefront, see
 [The checkout on Hyvä](#content-the-checkout-on-hyvä) for which parts apply.
 
-Everything on this page except the Hyvä notes was run on Mage-OS 4.0.0 in developer mode with Luma and Varnish, with
-test orders placed in the browser as a guest with Flat Rate shipping. Mage-OS 4.1.0 changes only the version numbers
-of the checkout, quote, payment and UI modules, and none of the sales code this page uses. Neither does Mage-OS 4.2.0.
+The `Vendor_Checkout` examples were run on Mage-OS 4.0.0 in developer mode with
+Luma and Varnish. Test orders were placed in the browser as a guest with Flat
+Rate shipping. Mage-OS 4.1.0 and 4.2.0 leave the code these examples use
+unchanged. The section on the cart subtotal covers an unreleased fix.
 
 ```text
 app/code/Vendor/Checkout/
@@ -1247,6 +1248,62 @@ Order Total           $14.72
 
 The order had a grand total of 14.72. The fee isn't stored on the order as an amount of its own, and invoices and
 credit memos don't know it; [sales.xml](/docs/{{version}}/sales_xml) explains what that takes.
+
+## How Luma checks the cart subtotal
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, Luma can reload the cart form twice even when the
+> totals agree, for example when prices include tax or the store formats
+> prices as `1.234,56 €`
+> ([mageos-magento2#561](https://github.com/mage-os/mageos-magento2/issues/561)).
+> Each request renders the full cart page. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/562)
+> is unreleased.
+
+With the fix, `Magento_Checkout/js/cart/ensure-subtotal-sync` adds up the row
+subtotals when the cart loads and whenever `quote.getTotals()` changes. Under
+**Stores > Configuration > Sales > Tax > Shopping Cart Display Settings**,
+**Display Prices** (`tax/cart_display/price`) determines which amounts to
+compare. **Display Subtotal** controls the summary independently.
+
+| Display Prices | Row subtotals to add | Field in the quote totals |
+|----------------|----------------------|---------------------------|
+| Including Tax | Including tax | `subtotal_incl_tax` |
+| Excluding Tax | Excluding tax | `subtotal` |
+| Including and Excluding Tax | Excluding tax | `subtotal` |
+
+Luma reads the separators from `window.checkoutConfig.priceFormat` and compares
+the amounts at the precision shown in the rows. It skips the check if the cart
+has a pager or a row subtotal is missing or can't be read.
+
+If the amounts differ, Luma requests the cart URL with `ajax=1` and replaces
+only `#form-validate`. It skips the request if a shopper has changed a quantity
+without updating the cart or has an item's gift options open. Luma checks
+again when the response arrives and discards it if either condition now
+applies. A later change to the totals can trigger another request after a
+failure or a discarded response. Luma replaces the form at most once per page
+load.
+
+If you override `Magento_Checkout::cart/item/default.phtml`, keep
+`data-role="cart-item-qty"` and the saved quantity in `data-item-qty` on the
+quantity input. Luma uses them to detect unsaved changes.
+
+To backport the fix, create a patch for `mage-os/module-checkout` from a clone
+of `mage-os/mageos-magento2` next to your project. Run these commands from the
+project root.
+
+```bash
+mkdir -p patches
+git -C ../mageos-magento2 diff --relative=app/code/Magento/Checkout \
+    '32d582725edf^1' 32d582725edf -- '*.js' > patches/cart-subtotal.patch
+```
+
+[Apply the patch with Composer](/docs/{{version}}/recommended-development-workflows#content-patch-code-in-vendor).
+To check it, set **Display Prices** to **Including Tax** and
+**Display Subtotal** to **Excluding Tax**. Open a cart with a taxable item and
+filter the browser's Network panel for `checkout/cart`. When the row subtotals
+add up to `subtotal_incl_tax`, there should be no extra
+`GET /checkout/cart/?ajax=1`.
 
 ## Content Security Policy on the checkout
 
