@@ -96,6 +96,11 @@ Notes:
 - On the store used for this page, `bin/magento config:show rma/general/return_period` printed nothing while the value
   was only a `config.xml` default. Set a value with `config:set` first, or read it with `ScopeConfigInterface`.
 - Statuses, reasons, resolution types and item conditions are managed in the Admin menu, not in the configuration.
+- **Maximum Files Per Upload** applies to each return request or comment.
+  If you submit three files with a limit of two, the module attaches the first
+  two without reporting an error. See
+  [Cron jobs](/docs/{{version}}/mage-os-module-rma#content-cron-jobs) for what
+  happens to the third file.
 
 Set the feature on from the command line:
 
@@ -179,9 +184,28 @@ Nothing runs `rma:cleanup` automatically. See the known problems for its email e
 
 ### Cron jobs
 
-The module has no `crontab.xml` and registers no cron jobs. To cancel stale RMAs on a schedule, call `rma:cleanup` from
-your own cron entry or scheduler. The comment thread in the Admin and on the storefront refreshes by browser polling,
-not by cron.
+RMA 2.6.2 in Mage-OS 4.2.0 registers no cron jobs. To cancel stale RMAs on a
+schedule, call `rma:cleanup` from your own scheduler. The Admin and storefront
+use browser polling to refresh comments.
+
+Uploads go to `var/rma/tmp` before you submit a return request or comment.
+On save, the module moves the files it attaches to
+`var/rma/attachments/<rma_id>/`. In 2.6.2, files over the limit and uploads
+from abandoned forms stay in the temporary directory.
+
+**Unreleased.** The `main` branch now cleans up temporary uploads on save and
+through a daily cron job
+([module-rma#74](https://github.com/mage-os/module-rma/pull/74)).
+
+- On save, `AttachmentService::moveFromTmpAndSave()` deletes uploads beyond
+  **Maximum Files Per Upload**. If your integration submits files in batches,
+  pass only the current batch to each call.
+- The `default` cron group runs `mageos_rma_clean_tmp_attachments` daily at
+  03:17 in the default store view's time zone. It deletes temporary uploads
+  last modified more than 24 hours ago. An upload can therefore remain for
+  nearly two days. The job leaves saved attachments and RMA statuses alone.
+  To verify a run, look up the job code in
+  [`cron_schedule`](/docs/{{version}}/cron-jobs#content-check-what-ran).
 
 ### Database tables
 
@@ -486,8 +510,11 @@ customer isn't authorized." The customer mutations and queries with a token were
   and a [strict CSP](/docs/{{version}}/hyva-getting-started#content-test-against-a-strict-csp), the same form
   showed no items. The browser blocked the inline script in `hyva/guest/rma/create.phtml` and Alpine's CSP
   build couldn't evaluate `rmaCreateForm()`. Check that the items appear before you enable returns on that theme.
-- The customer account pages (history, view, create as a logged-in customer) were not tested, because the fixture
-  orders on the test store belong to guests.
+- **Customer returns on Luma.** We tested the unreleased change on Mage-OS
+  4.2.0 with local storage. A signed-in customer submitted three files with
+  a limit of two. Both saved files still downloaded after the cron job removed
+  an expired upload from an unsent comment. A fresh upload from the same
+  comment stayed in the temporary directory.
 
 ## How to turn it off or remove it
 
