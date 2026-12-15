@@ -92,6 +92,11 @@ Mage-OS uses the fork and pull request model. Open your pull request against the
    and denied requests. For example, check that a customer can edit their own
    address and cannot edit another customer's address.
 
+   If your change can affect performance,
+   [compare it with the base revision](/docs/{{version}}/performance-testing#content-check-a-change-for-regressions).
+   Include the steps and results in the pull request. For example, show how
+   many queries a listing runs with one item and with a full page.
+
 4. Commit with a message that explains what the change does, and push the branch to your fork:
 
    ```bash

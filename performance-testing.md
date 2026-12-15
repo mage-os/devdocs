@@ -17,6 +17,65 @@ enabled, the production PHP settings (`opcache.validate_timestamps = 0`, see
 generates code and static files on demand, so its timings say nothing about production. Compare two runs only when
 both ran under the same conditions and with the same data.
 
+## Check a change for regressions
+
+Start with the operation a merchant or shopper would notice. For a change
+to a product listing, open the same category with one product and then
+with a full page of products. For an import, try enough rows to cross a
+batch boundary. A focused check often answers the question without a
+load test.
+
+1. **Compare the same work.** Run each case on the base revision and on
+   your change. Keep the data, store view, customer group, PHP settings,
+   index state and background work the same. Check the returned items,
+   prices or processed rows. An empty result can look very fast.
+2. **Count the work that grows.** For a list, look for a query or a call
+   to an external service for each item. For a job, record rows per second
+   and peak memory over several batches. Check that each row was processed
+   once, including the last partial batch.
+3. **Separate cache hits from misses.** A cache hit can hide extra work
+   in PHP. On a cacheable page, measure
+   [misses and hits](/docs/{{version}}/performance-testing#content-check-full-page-cache-hits)
+   separately. Switch store views or customer groups and check the result
+   again. Edit a product and check that the page shows the new value
+   after any scheduled indexing, without a manual cache flush.
+4. **Report what you measured.** Give the revisions, steps, data size,
+   cache state and before and after results. For timings, warm up both
+   revisions equally and
+   [repeat the run](/docs/{{version}}/performance-testing#content-compare-two-runs)
+   with Xdebug, profiling and query logging off. Include the spread and
+   any errors. Keep raw logs, cookies and customer data out of the report.
+
+For example, the
+[product name lookup](/docs/{{version}}/performance-best-practices#content-load-collections-not-models-in-a-loop)
+reads the names for one page of an Admin report. On Mage-OS 4.2.0, we ran
+it once to warm up the metadata, then counted SQL statements on the
+default connection during the lookup in the Admin area for one store
+view. Compare calling `getByIds([$id], $storeId)` for each product with
+calling `getByIds($ids, $storeId)` once for all products on the page.
+
+| Simple products | Queries (one call per ID) | Queries (one call per page) |
+|----------------:|---------------------:|------------------:|
+| 1 | 2 | 2 |
+| 20 | 40 | 2 |
+| 100 | 200 | 2 |
+
+Both versions returned the same names by ID. One query read the product
+rows and another read the name attribute. Modules and attributes can
+change those counts. The useful check is whether adding products to the
+same page repeats the lookup. A regression test can assert that the
+report passes all the IDs to the lookup once and displays the right names.
+An exact time limit in a unit test depends on the machine running it.
+
+To repeat the count in an isolated
+[integration test](/docs/{{version}}/integration-testing), use the same
+connection as the collection. Get `$profiler = $connection->getProfiler()`,
+save `$profiler->getEnabled()` and call `$profiler->setEnabled(true)`.
+Read `$profiler->getTotalNumQueries()` before and after the lookup and
+subtract the first count from the second. Restore the previous setting
+in a `finally` block. The profiler retains queries in memory, so keep
+the sample small.
+
 ## Generate a realistic catalog
 
 `bin/magento setup:performance:generate-fixtures` fills a store with generated websites, categories, products,
@@ -382,18 +441,42 @@ It sets `output` to `disabled` and keeps the other settings in `env.php`. To rea
 
 ### Find repeated queries
 
-A query that runs once per item of a list, also called an N+1 query, is often slower in total than any single slow
-query. Log all queries of one request without call stacks, then count the queries that only differ in their values:
+Loading a list and then querying once per item is the N+1 problem.
+A slow query log can miss every one of those short queries. Compare a
+small list with a full page and look for a count that grows with the list.
+
+Use an isolated development store with synthetic data, query logging
+off and no other requests or background jobs. Pick a category URL that
+[misses the full page cache](/docs/{{version}}/performance-testing#content-check-full-page-cache-hits).
+The logger appends to `var/debug/db.log`. This Bash example skips the old
+entries and turns logging off when the subshell exits.
 
 ```bash
-bin/magento dev:query-log:enable --include-call-stack=false
-curl -s -o /dev/null https://app.shop.test/category-1.html
-bin/magento dev:query-log:disable
-grep '^SQL:' var/debug/db.log | sed -E "s/'[^']*'/?/g; s/\b[0-9]+\b/N/g" | sort | uniq -c | sort -rn | head
+(
+    set -e
+    bin/magento dev:query-log:enable --include-call-stack=false
+    trap 'bin/magento dev:query-log:disable' EXIT
+    log=var/debug/db.log
+    start=1
+    if [ -f "$log" ]; then
+        start=$(( $(wc -c < "$log") + 1 ))
+    fi
+    curl -fsS -o /dev/null -w 'HTTP %{http_code}\n' \
+        https://app.shop.test/category-1.html
+    if [ ! -f "$log" ] || [ "$(wc -c < "$log")" -lt "$start" ]; then
+        echo 'No new queries. Check the cache and query log settings.' >&2
+        exit 1
+    fi
+    tail -c "+$start" "$log" | grep '^SQL:' |
+        sed -E "s/'[^']*'/?/g; s/\b[0-9]+\b/N/g" |
+        sort | uniq -c | sort -rn | head
+)
 ```
 
-Flush the full page cache first, so the request reaches PHP. On the test store, an uncached Luma category page ran 283
-queries, among them:
+Expect HTTP 200 and a list of counts. The filter groups similar first
+lines of SQL statements. It can group different queries together and
+leave sensitive values visible. Inspect the matches locally. An uncached
+Luma category page on the test store included these queries:
 
 ```text
      19 SQL: SELECT `catalog_product_entity_tier_price`.`value_id` AS `price_id`, ...
@@ -401,7 +484,9 @@ queries, among them:
      14 SQL: SELECT COUNT(DISTINCT e.entity_id) FROM `catalog_product_entity` AS `e` ...
 ```
 
-Turn the call stack on again (`--include-call-stack=true`) for the request to see which code sends a repeated query.
+Repeat with `--include-call-stack=true` to find the caller. Check the
+number of calls again after
+[batching the lookup](/docs/{{version}}/performance-best-practices#content-load-collections-not-models-in-a-loop).
 
 ### Use the database's slow query log
 
@@ -456,12 +541,15 @@ Work that runs outside of requests needs its own numbers:
 
 ## Check full page cache hits
 
-A page that the full page cache serves costs a fraction of an uncached one, so check that your pages are actually
-cached. Request a page twice and look at the `X-Magento-Cache-Debug` header. The first response should be a `MISS`, the
-second a `HIT`:
+A cacheable page that hasn't been requested yet should give a `MISS`,
+then a `HIT`. A warm page can give two hits. Request the same URL twice
+as a guest and check the headers your cache sends.
 
 ```bash
-curl -s -o /dev/null -D - https://app.shop.test/ | grep -i '^x-magento-cache-debug'
+for request in 1 2; do
+    curl -fsS -o /dev/null -D - https://app.shop.test/ |
+        grep -Ei '^(HTTP/|X-Magento-Cache-Debug:|X-Cache:)'
+done
 ```
 
 - **Built-in cache:** Mage-OS sends the header only in developer mode.

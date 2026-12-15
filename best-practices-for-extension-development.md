@@ -202,13 +202,19 @@ class AddDefaultReasons implements DataPatchInterface
 
 ## Performance
 
-- Don't load models or call repositories inside a loop. Load the items with one collection or one `getList()` call.
+- Load the items for one page together. Keep queries and network calls
+  out of plugins and observers that run for each item.
 - Select only the columns you need with `addAttributeToSelect()` or `addFieldToSelect()`.
 - Never set `cacheable="false"` on a block that appears on storefront pages: it turns off the full page cache for every
   page that contains the block. Show customer-specific data with
   [customer sections](/docs/{{version}}/private-content-on-luma) instead.
-- Cache expensive results, and clean them by tag when the data changes. See
-  [Performance best practices](/docs/{{version}}/performance-best-practices#content-write-fast-custom-code).
+- Vary cache keys by the inputs that affect the result. When the data
+  changes, remove the affected key or invalidate a group by tag.
+
+[Performance best practices](/docs/{{version}}/performance-best-practices#content-write-fast-custom-code)
+shows how to batch a lookup and cache a result per store view.
+[Check for regressions](/docs/{{version}}/performance-testing#content-check-a-change-for-regressions)
+with one item and with a full page.
 
 ## Code quality and tests
 

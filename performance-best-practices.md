@@ -239,10 +239,18 @@ the format you want to serve. PHP's `gd` extension needs WebP and AVIF support; 
 
 ## Write fast custom code
 
+Check how often the code runs. A plugin on a product getter can run
+several times per product, even when the page loads one collection.
+Keep database queries and network calls out of getters and per-item
+observers. Fetch the data for the page together. For a field on each
+product in a GraphQL response, see
+[Batch resolvers](/docs/{{version}}/graphql-apis#content-batch-resolvers).
+
 ### Cache expensive results
 
-`Magento\Framework\App\CacheInterface` stores strings, so serialize arrays before you save them. Tag the entries so
-you can clean them as a group:
+`Magento\Framework\App\CacheInterface` stores strings. Serialize arrays
+before saving them. In `Model/TopSellers.php`, give each store view its
+own key so you can refresh its list without evicting the other lists.
 
 ```php
 <?php
@@ -256,8 +264,7 @@ use Magento\Framework\Serialize\SerializerInterface;
 
 class TopSellers
 {
-    private const CACHE_KEY = 'vendor_top_sellers';
-    private const CACHE_TAG = 'VENDOR_TOP_SELLERS';
+    private const KEY_PREFIX = 'vendor_top_sellers_';
 
     public function __construct(
         private readonly CacheInterface $cache,
@@ -266,44 +273,112 @@ class TopSellers
     ) {
     }
 
-    public function getSkus(): array
+    public function getSkus(int $storeId): array
     {
-        $cached = $this->cache->load(self::CACHE_KEY);
+        $key = self::KEY_PREFIX . $storeId;
+        $cached = $this->cache->load($key);
         if ($cached !== false) {
             return $this->serializer->unserialize($cached);
         }
 
-        $skus = $this->query->execute();
-        $this->cache->save($this->serializer->serialize($skus), self::CACHE_KEY, [self::CACHE_TAG], 3600);
+        $skus = $this->query->execute($storeId);
+        $this->cache->save(
+            $this->serializer->serialize($skus),
+            $key,
+            [],
+            3600
+        );
 
         return $skus;
+    }
+
+    public function invalidate(int $storeId): void
+    {
+        $this->cache->remove(self::KEY_PREFIX . $storeId);
     }
 }
 ```
 
-`TopSellersQuery` stands for your own expensive lookup. `$this->cache->clean([self::CACHE_TAG])` removes all entries
-with the tag, and `bin/magento cache:flush` removes them too. [Cache management](/docs/{{version}}/cache-management)
-shows how to declare your own cache type. Keep customer data out of cached pages and load it as a customer section
-instead; see [Private content and customer sections](/docs/{{version}}/private-content-on-luma).
+`TopSellersQuery` stands for your own lookup of public SKUs for a store
+view. Pass the same store ID to the query and the cache key. Call
+`invalidate($storeId)` after updating that store's sales figures. Check
+that a second read reuses the result and that invalidating one store
+leaves the other store's entry intact.
+
+If the result also varies by currency or customer group, include those
+values in the key. To expire several variants together,
+[give them a shared tag](/docs/{{version}}/cache-management#content-use-the-cache-in-your-code)
+and verify invalidation on the store's cache backend. Keep personal
+data out of shared caches. See
+[Private content and customer sections](/docs/{{version}}/private-content-on-luma).
 
 ### Load collections, not models in a loop
 
-Loading one model per item costs at least one query per item, and a product loaded with
-`ProductRepositoryInterface::getById()` reads all of its attributes. The usual causes of slow custom code:
+Suppose an Admin report needs the product name for each row. Calling
+`ProductRepositoryInterface::getById()` in the row renderer loads a full
+product for every distinct ID. First collect the IDs from the current
+page of the report. Pass them together with the selected store view ID
+to `Model/ProductNames.php` in your module.
 
-- **Models in a loop:** instead of `getById()` for every ID, load the items in one collection, for products with
-  `Magento\Catalog\Model\ResourceModel\Product\CollectionFactory`, `addIdFilter()` and `addAttributeToSelect()` with
-  only the attributes you use. `addAttributeToSelect('*')` loads every attribute.
-- **Counting:** `getSize()` runs a `COUNT` query, while `count()` loads the whole collection first.
-- **Large sets:** process them in pages with `setPageSize()` and `setCurPage()`, or walk a query row by row with
-  `Magento\Framework\Model\ResourceModel\Iterator::walk()`, so that memory doesn't grow with the number of rows.
-- **Repeated work:** the product repository keeps loaded products only for the current request. Results that many
-  requests need belong in the cache, as shown above.
+```php
+<?php
 
-[Log database queries](/docs/{{version}}/performance-testing#content-log-database-queries) shows how many queries a
-page runs, and the
-[built-in profiler](/docs/{{version}}/performance-testing#content-profile-requests-with-the-built-in-profiler) shows
-where the time goes.
+declare(strict_types=1);
+
+namespace Vendor\Module\Model;
+
+use Magento\Catalog\Model\ResourceModel\Product\CollectionFactory;
+
+class ProductNames
+{
+    public function __construct(
+        private readonly CollectionFactory $collectionFactory
+    ) {
+    }
+
+    /**
+     * @param int[] $productIds
+     * @return array<int, string>
+     */
+    public function getByIds(array $productIds, int $storeId): array
+    {
+        if (!$productIds) {
+            return [];
+        }
+
+        $products = $this->collectionFactory->create()
+            ->addStoreFilter($storeId)
+            ->addIdFilter($productIds)
+            ->addAttributeToSelect('name');
+
+        $names = [];
+        foreach ($products as $product) {
+            $names[(int) $product->getId()] = $product->getName();
+        }
+
+        return $names;
+    }
+}
+```
+
+Call `$names = $this->productNames->getByIds($ids, $storeId)` once.
+Loop over the original rows and use `$names[$id] ?? null` for each one.
+This keeps their order and handles repeated IDs and products that no
+longer exist. Only pass IDs the user may see. A store filter selects the
+website and store view for the lookup. It doesn't check permissions.
+
+- Select just the attributes you need. `addAttributeToSelect('*')` loads
+  every attribute.
+- Use `getSize()` for the total number of matches. `count($collection)`
+  loads the current page and counts its items.
+- For an export, load a bounded batch at a time in a stable order.
+  Collecting every ID up front can exhaust memory. See
+  [Read a large table in batches](/docs/{{version}}/database-access-and-orm#content-read-a-large-table-in-batches).
+
+See [how the query count changes](/docs/{{version}}/performance-testing#content-check-a-change-for-regressions)
+as the page grows and
+[how to find repeated queries](/docs/{{version}}/performance-testing#content-find-repeated-queries)
+in your own code.
 
 ### Cache block output
 

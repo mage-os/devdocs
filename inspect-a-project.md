@@ -366,6 +366,10 @@ file:
   [secure development checklist](/docs/{{version}}/best-practices-for-secure-development).
   Use synthetic customer data and sandbox credentials. Check that test orders
   cannot trigger real payments or send email to customers.
+- **Check for performance regressions** on a test store. Compare the
+  [same operation before and after the change](/docs/{{version}}/performance-testing#content-check-a-change-for-regressions).
+  Check for queries per item, unbounded collections and lost cache hits.
+  Report the data size, cache state, results and what you couldn't test.
 - **Before a store goes live**, work through the
   [production checklist](/docs/{{version}}/production-deployment#content-production-checklist)
   with the store owner.
