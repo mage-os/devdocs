@@ -11,9 +11,15 @@ Mage-OS caches merged configuration, layouts, block HTML, whole pages and more. 
 types. Each type tags its entries, so you can clean one type without touching the others. Types are declared in
 `etc/cache.xml` (see [cache.xml](/docs/{{version}}/cache_xml)) and switched on or off in `app/etc/env.php`.
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode, with Luma, Valkey 8.1 as the cache storage and
-Varnish 8.0 with the VCL from `bin/magento varnish:vcl:generate`, and with the built-in page cache where the text says
-so. Mage-OS 4.1.0 doesn't change the cache, block and page cache code, apart from a longer list of tracking parameters
+The original tests ran on Mage-OS 4.0.0 in developer mode with Luma,
+Valkey 8.1 and Varnish 8.0 using the VCL from
+`bin/magento varnish:vcl:generate`. Some tests used the built-in page
+cache, as noted below. The shipping rates example ran on Mage-OS 4.2.0
+with a local rate client, the filesystem adapter and an in-memory Symfony
+tag-aware cache.
+
+Mage-OS 4.1.0 doesn't change the cache, block and page cache code,
+apart from a longer list of tracking parameters
 that the page cache ignores. Mage-OS 4.2.0 changes only how a child of a configurable product gets the cache tag of its
 parent: the parent is no longer loaded, and the child gets only the parent's `cat_p_<id>` tag. The examples belong to
 one module, `Vendor_Module`, which keeps FAQ entries in a table `vendor_faq`.
