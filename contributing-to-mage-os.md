@@ -235,6 +235,26 @@ the project's `composer.json`. Version 2 of the plugin takes the `-p` value as `
 package and applies it. Commit `composer.json`, `patches.lock.json` and the patch file. Remove the entry when you
 update to the release with the fix.
 
+## Contribute to the Mage-OS website
+
+For changes to mage-os.org, branch from `main` in
+[mage-os/mage-os-org](https://github.com/mage-os/mage-os-org).
+The [lockfile update](https://github.com/mage-os/mage-os-org/pull/170)
+includes `astro-icon` 1.2.0, which requires Node.js 22.12 or later.
+
+Run `npm ci` whenever `package-lock.json` changes, even if `package.json` stays
+the same. It installs the exact versions in the lockfile. Before opening a pull
+request, run these commands from the repository root.
+
+```bash
+npm ci
+npm run check
+npm run build
+```
+
+The build writes the static site to `dist/`. The website deploys from `main`
+independently of Mage-OS releases.
+
 ## Contribute to this documentation
 
 The pages on devdocs.mage-os.org are built from the `main` branch of
