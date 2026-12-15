@@ -1,6 +1,6 @@
 ---
-description: A secure coding checklist for Mage-OS modules - form keys, escaping, ACL, bound SQL values, input validation, CSP, encrypted config and safe logging.
-keywords: Mage-OS secure development, CSRF, form key, HttpPostActionInterface, escaper, ADMIN_RESOURCE, webapi.xml resources, SQL injection, superglobals, CSP, csp_whitelist.xml, SecureHtmlRenderer, encrypted config, logging
+description: Secure Mage-OS modules with input validation, access controls, safe outbound requests and regression tests for customer data and permissions.
+keywords: Mage-OS secure development, CSRF, form key, HttpPostActionInterface, escaper, ADMIN_RESOURCE, webapi.xml resources, SQL injection, superglobals, CSP, csp_whitelist.xml, SecureHtmlRenderer, encrypted config, logging, mass assignment, SSRF, security tests
 ---
 
 # Best practices for secure development
@@ -57,7 +57,7 @@ use Vendor\Module\Api\PreferenceManagementInterface;
 
 class Save implements HttpPostActionInterface
 {
-    private const ALLOWED_FREQUENCIES = ['daily', 'weekly', 'monthly'];
+    private const ALLOWED_FREQUENCIES = ['weekly', 'monthly'];
 
     public function __construct(
         private readonly RequestInterface $request,
@@ -75,7 +75,7 @@ class Save implements HttpPostActionInterface
             return $redirect->setPath('customer/account/login');
         }
 
-        $frequency = (string)$this->request->getParam('frequency');
+        $frequency = $this->request->getParam('frequency');
         if (!in_array($frequency, self::ALLOWED_FREQUENCIES, true)) {
             $this->messageManager->addErrorMessage(__('Choose a valid frequency.'));
 
@@ -221,9 +221,10 @@ The same applies to collections: `addFieldToFilter()` quotes the value, but neve
   (`getParam()`; on the HTTP request also `getPostValue()`, `getFiles()`, `getCookie()` and `getServerValue()`),
   `Magento\Framework\Stdlib\CookieManagerInterface` for cookies, and the session classes, such as
   `Magento\Customer\Model\Session`.
-- Validate input before you use it: cast IDs and numbers with `(int)` or `(float)`, compare values from a fixed set
-  with `in_array($value, $allowed, true)`, and check formats such as email addresses with
-  `filter_var($email, FILTER_VALIDATE_EMAIL)`. Reject everything else.
+- Check the type, format and range before you use a value. For a fixed set,
+  use `in_array($value, $allowed, true)` as in the preference form above.
+  For an email address, check that the value is a string and use
+  `filter_var($email, FILTER_VALIDATE_EMAIL)`.
 - There is no general "sanitize" filter, and escaping is not validation. Validate when you read input, and escape when
   you output it.
 - Redirect only to URLs of your own store. Check a URL from the request with
@@ -236,6 +237,68 @@ The same applies to collections: `addFieldToFilter()` quotes the value, but neve
   `Magento\Framework\Serialize\Serializer\Json`. `exec()`, `shell_exec()`, `system()` and `eval()` are reported by
   `Magento2.Security.InsecureFunction`; if you must run a shell command, use `Magento\Framework\Shell::execute()`
   with the arguments in the second parameter.
+
+### Validate an address ID
+
+Casting `'42abc'` to `int` gives `42`. A malformed request could therefore
+select a real address. For a storefront form, accept a positive decimal
+string within the range of `customer_address_entity.entity_id`, an unsigned
+four-byte integer.
+
+```php
+use Magento\Framework\Exception\InputException;
+
+$rawId = $request->getParam('address_id');
+$addressId = is_string($rawId)
+    ? filter_var($rawId, FILTER_VALIDATE_INT, [
+        'options' => ['min_range' => 1, 'max_range' => 4_294_967_295],
+    ])
+    : false;
+if ($addressId === false || (string)$addressId !== $rawId) {
+    throw new InputException(__('Enter a valid address ID.'));
+}
+```
+
+The string comparison rules out extra characters. The form accepts `42`
+and rejects `+42`, `042`, whitespace, fractions and arrays. Before returning
+or changing the address, check that it belongs to the signed-in customer.
+
+## Limit which fields a caller can change
+
+Passing a whole request to `$model->setData()` lets the caller supply fields
+the form never offered. This is called **mass assignment**.
+
+In the preference form above, the customer chooses only `frequency`. The
+controller passes that value to `setFrequency()` and takes the customer ID
+from the session. A `customer_id` field in the request must have no effect.
+
+For a web API, define a request data interface with only the fields callers
+can edit. Keep ownership, approval status and calculated totals under server
+control. Enforce the business rules in the service so that callers outside
+the storefront controller also get the same validation.
+
+## Choose outbound destinations on the server
+
+**Server-side request forgery** (SSRF) occurs when someone can direct the
+store to send a request to an unintended destination. For a shipping quote,
+let the shopper select a service code and map it to a fixed HTTPS endpoint
+before calling the HTTP client.
+
+```php
+use Magento\Framework\Exception\InputException;
+
+$endpoint = match ($request->getParam('service')) {
+    'standard' => 'https://rates.example.com/standard',
+    'express' => 'https://rates.example.com/express',
+    default => throw new InputException(__('Choose a shipping service.')),
+};
+```
+
+Keep TLS verification on, disable automatic redirects and set a timeout.
+If merchants configure destinations, restrict who can edit that setting
+and limit outbound network access to the services the store needs. For
+integrations that must accept arbitrary public URLs, see the
+[OWASP SSRF prevention guide](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html).
 
 ## Work with the Content Security Policy
 
@@ -366,3 +429,30 @@ Never put credentials into code, `config.xml` defaults or the repository.
 - Log only the personal data you need, such as a customer ID instead of the name and address.
 - Show customers a general error message and log the details. Exception messages can contain SQL, paths or
   configuration. Use `Magento\Framework\Exception\LocalizedException` only for messages written for the user.
+
+## Test the security rules you change
+
+Use synthetic records. Start with a request that succeeds, then change
+one condition at a time. For a rejected write, also reload the record
+and assert that its stored values stayed the same.
+
+- **Check ownership** with two customers who each have an address. Verify
+  that the first can edit their own address and cannot read or edit the
+  second customer's address.
+- **Test permissions** by running the same Admin action with and without
+  its ACL resource. For a protected API route, verify that an integration
+  without the required resource receives no protected data.
+- **Check form keys** by submitting a valid storefront form, then repeating
+  with a missing or invalid form key. Only the valid request may save changes.
+- **Test input validation** with a malformed address ID. Check that the
+  request fails before the service loads an address.
+- **Check writable fields** by submitting a valid frequency with another
+  customer's ID in an extra `customer_id` field. Only the signed-in
+  customer's preference should change.
+- **Test outbound requests** with a test double for the HTTP client.
+  Check the destination for each supported service and assert that an
+  unknown code makes no HTTP request.
+
+See [Test controllers](/docs/{{version}}/integration-testing#content-test-controllers)
+and [Test the endpoint](/docs/{{version}}/create-a-web-api-endpoint#content-test-the-endpoint)
+for examples of the Mage-OS test classes.

@@ -87,6 +87,11 @@ Mage-OS uses the fork and pull request model. Open your pull request against the
    [Static testing](/docs/{{version}}/static-testing) explain the test suites. To see the change working in a shop,
    [test it in a project](#content-test-your-change-in-a-project).
 
+   Apply the [secure development checklist](/docs/{{version}}/best-practices-for-secure-development)
+   to the code you changed. When you change access rules, test both allowed
+   and denied requests. For example, check that a customer can edit their own
+   address and cannot edit another customer's address.
+
 4. Commit with a message that explains what the change does, and push the branch to your fork:
 
    ```bash

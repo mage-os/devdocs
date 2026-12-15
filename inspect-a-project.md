@@ -362,6 +362,13 @@ file:
   installs or updates the package, so the edit is lost. Change behavior with a plugin, an observer, a preference,
   layout XML or a theme in the project's own code. Fix a package with a Composer patch, as described in
   [Patch code in vendor/](/docs/{{version}}/recommended-development-workflows#content-patch-code-in-vendor).
+- **Check the code you change** against the
+  [secure development checklist](/docs/{{version}}/best-practices-for-secure-development).
+  Use synthetic customer data and sandbox credentials. Check that test orders
+  cannot trigger real payments or send email to customers.
+- **Before a store goes live**, work through the
+  [production checklist](/docs/{{version}}/production-deployment#content-production-checklist)
+  with the store owner.
 - **Clean what the change needs.** The table in
   [What to run after a change](/docs/{{version}}/recommended-development-workflows#content-what-to-run-after-a-change)
   lists the cache types to clean for each kind of change.

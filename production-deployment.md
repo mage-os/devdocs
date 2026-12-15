@@ -648,6 +648,13 @@ Check these points before a store goes live. Each links to the place with the de
   ([Admin URL path](/docs/{{version}}/security-features#content-admin-url-path)), and two-factor authentication and
   passkeys stay on
   ([Admin two-factor authentication](/docs/{{version}}/security-features#content-admin-two-factor-authentication)).
+- **Review access** under **System > Permissions > All Users** and
+  **System > Extensions > Integrations**. Disable test accounts, revoke unused
+  integrations and check that each role and integration has only the
+  permissions it needs.
+- **Check for Mage-OS and extension updates.** Run `composer audit` on the
+  release build and review any advisories before deployment. See
+  [Other checks](/docs/{{version}}/static-testing#content-other-checks).
 - **Content Security Policy:** after installation, the policy only reports violations. Switch the storefront and the
   Admin to restrict mode once the reports are clean; see
   [Report-only and restrict mode](/docs/{{version}}/content-security-policy#content-report-only-and-restrict-mode).
@@ -662,7 +669,9 @@ Check these points before a store goes live. Each links to the place with the de
   and Varnish is the caching application.
 - **Background work:** the crontab runs `current/bin/magento cron:run`, `bin/magento indexer:show-mode` shows "Update
   by Schedule", and the queue consumers run.
-- **Backups:** the database, `pub/media/` and `app/etc/env.php`, which holds the encryption key.
+- **Back up the database, `pub/media/` and `app/etc/env.php`**, which holds the
+  encryption key. Protect the key separately from the database. Keep encrypted
+  backups off site and test a restore in an isolated environment.
 - **OPcache:** large enough for the code; see
   [Use the PHP settings Mage-OS ships](/docs/{{version}}/performance-best-practices#content-use-the-php-settings-mage-os-ships).
 
