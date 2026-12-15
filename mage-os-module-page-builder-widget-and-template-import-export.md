@@ -15,6 +15,9 @@ Mage-OS 4.2.0 adds two modules to the Page Builder of Magento Open Source. They 
 - `MageOS_PageBuilderTemplateImportExport` (`mage-os/module-page-builder-template-import-export`) exports Page Builder
   templates to a `.zip` file, imports such a file, and can list templates stored in a Dropbox account.
 
+For a new editor UI, layout settings or content types declared in PHP, see the separate Page Builder Improved package
+under [Optional Mage-OS Lab modules](/docs/{{version}}/mage-os-modules#content-optional-mage-os-lab-modules).
+
 ## What the modules do and whether they are active
 
 Both are enabled in a fresh Mage-OS 4.1.0 installation:

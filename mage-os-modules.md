@@ -87,7 +87,7 @@ one, and the AI assistant has a section of its own, starting with
 ## Optional Mage-OS Lab modules
 
 [Mage-OS Lab](https://mage-os.org/labs/) also lists projects you can install
-separately. These two extensions are optional in Mage-OS 4.2.0.
+separately. Mage-OS 4.2.0 doesn't ship these extensions.
 
 - [Blog](/docs/{{version}}/mage-os-lab-blog) lets editors publish and schedule
   articles in the Admin and expose them through the storefront and GraphQL.
@@ -95,3 +95,8 @@ separately. These two extensions are optional in Mage-OS 4.2.0.
   product attribute values and lets editors review them before saving.
   Check the [Admin grid compatibility warning](/docs/{{version}}/mage-os-lab-catalog-data-ai#content-before-you-install)
   before installing 2.0.7.
+- [Page Builder Improved](https://github.com/mage-os-lab/module-page-builder-improved/tree/v1.0.0) is one package with
+  four modules for Page Builder. They let you declare a content type with PHP attributes on a block class, add five
+  example components, rework the editor UI, and add layout settings with a Tablet view. Version 1.0.0 isn't on
+  Packagist or `repo.mage-os.org`, so add its GitHub repository to your `composer.json` before you require
+  `mage-os/module-page-builder-improved`. It accepts only Page Builder 2.2.6 and 2.2.7; Mage-OS 4.2.0 has 2.2.7.
