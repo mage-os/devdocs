@@ -1,6 +1,6 @@
 ---
 description: Run Graycore's check-extension workflow on GitHub Actions to compile a module, check coding standards and run tests on Mage-OS and Magento Open Source.
-keywords: Mage-OS, Graycore, GitHub Actions, extension CI, check-extension.yaml, supported-version, PHPStan, PHPUnit, integration tests, setup:di:compile
+keywords: Mage-OS, Graycore, GitHub Actions, extension CI, check-extension.yaml, supported-version, PHPStan, PHPUnit, integration tests, setup:di:compile, composer audit, security advisory
 ---
 
 # Check an extension with GitHub Actions
@@ -143,6 +143,91 @@ Create `.github/check-extension.json` at the repository root.
 If the module also lacks unit tests, add `"unit-test-extension": false` under
 `jobs`. Remove each exception when you add that suite. Use the exact job names
 above, including the underscore in `integration_test`.
+
+## Audit the dependencies
+
+Graycore's workflow doesn't run `composer audit`. It even installs
+[packages with known advisories](https://github.com/graycoreio/github-actions-magento2/tree/v9.5.0/fix-magento-install#ignored-advisories)
+when a platform release has no fixed alternative. To check the packages your
+module pulls in, add this job under `jobs` in `check-extension.yml`.
+
+```yaml
+  dependency-audit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.5']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: ${{ matrix.php }}
+          tools: composer:v2
+      - run: composer config repositories.mage-os composer https://repo.mage-os.org/
+      - run: composer update --no-install --no-blocking --no-progress
+      - run: composer audit --locked --abandoned=report
+```
+
+Set `php` to the lowest and highest version your module supports, because
+Composer can select different releases for each. To audit the packages of
+Magento Open Source instead, use `https://mirror.mage-os.org/`.
+
+Without advisories, the last step prints this line. It can also list abandoned
+packages, which don't fail the job.
+
+```text
+No security vulnerability advisories found.
+```
+
+Keep `--no-blocking`. By default, Composer leaves releases with an advisory
+out of the update. If no other release fits, the error may only mention the
+PHP version that the fixed releases need.
+
+**Check Extension Success** doesn't cover this job. A new advisory blocks
+merging only if you require the audit as well.
+
+### Accept an advisory without a fix
+
+Advisories can appear at any time, so the audit can fail on a pull request
+that changes no dependencies. The job selects the newest releases it can. If
+it fails, there is no fixed release yet, or something rules it out. Run the
+job's Composer commands on the affected PHP version, then ask Composer about
+the lowest fixed release named in the advisory. This example is the
+[`laminas-session` advisory of December 15, 2026](https://github.com/laminas/laminas-session/security/advisories/GHSA-6m7g-c5jv-w9g5)
+on PHP 8.1.
+
+```bash
+composer why-not laminas/laminas-session 2.26.1 --locked
+```
+
+```text
+laminas/laminas-session 2.26.1 requires php (~8.2.0 || ~8.3.0 || ~8.4.0 || ~8.5.0 but 8.1.34 is installed)
+```
+
+If your own version constraint is the cause, change it. If it's the PHP
+version or the platform, read the advisory and check whether your module uses
+the affected code. If it doesn't, accept only this advisory and record the
+reason. This setting needs Composer 2.10 or later.
+
+```bash
+composer config --json --merge policy.advisories.ignore-id \
+    '{"PKSA-1hv9-tg79-ww3r": "Fixed laminas-session releases need PHP 8.2"}'
+```
+
+Commit the change in `composer.json`. The audit then lists the advisory as
+ignored, with your reason, and still fails on any other. A store that installs
+your module keeps seeing the advisory, because Composer reads this setting
+only from the root project.
+
+The entry covers every PHP version, and Composer doesn't tell you when you can
+remove it. On its `main` branch, the Shopping Feed module uses a stricter
+check. It keeps
+[one list of accepted advisories per platform](https://github.com/mage-os/module-shopping-feed/blob/aa81bdd2c9abd5f7f5d6fd9959357a7108f77254/.github/scripts/platform-advisories.php),
+and the list for PHP 8.1 only applies to
+[exact package versions](https://github.com/mage-os/module-shopping-feed/blob/aa81bdd2c9abd5f7f5d6fd9959357a7108f77254/.github/scripts/check-development-audit.php)
+such as `laminas-session` 2.25.1. The check also fails when an accepted
+advisory is no longer reported.
 
 ## Check the first run
 

@@ -326,7 +326,8 @@ A CI job runs `composer install` and `composer check`, plus `npx eslint` if the 
 - `bin/magento dev:urn-catalog:generate .idea/misc.xml` writes a catalog of the `urn:magento:...` schema locations for
   PhpStorm, so the IDE validates XML files against the Mage-OS schemas. `--ide=vscode` writes the format of VS Code.
 - `composer validate` checks `composer.json`, and `composer audit` reports installed packages with known security
-  advisories.
+  advisories. To run the audit for an extension in CI, see
+  [Audit the dependencies](/docs/{{version}}/check-an-extension-with-github-actions#content-audit-the-dependencies).
 
 ## The core static test suite
 

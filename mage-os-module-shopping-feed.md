@@ -275,5 +275,10 @@ grid.
   [mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml#content-known-problems).
 - **Not tested:** promotions, configurable deep links, the Google Ads
   event and acceptance of feed files by the external platforms.
-- The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets. Mage-OS 4.0.0 to 4.2.0 aren't in
-  that list. The commands above ran on 4.0.0 and 4.2.0.
+- The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets, with a separate profile for
+  Magento 2.4.7-p10. Mage-OS 4.0.0 to 4.2.0 aren't in that list. The commands above ran on 4.0.0 and 4.2.0.
+- **Advisories in dependencies.** A green CI run on the module's `main` branch doesn't mean that your store has no
+  advisories. The CI accepts
+  [known advisories](https://github.com/mage-os/module-shopping-feed/blob/main/docs/wiki/Development-and-CI.md#dependency-audits)
+  without a fix for an older platform, such as the one in `laminas-session` on PHP 8.1. Run `composer audit` on your own
+  project. On December 15, 2026, a new Mage-OS 4.2.0 project had no advisories.
