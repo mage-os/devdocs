@@ -110,3 +110,10 @@ separately. Mage-OS 4.2.0 doesn't ship these extensions.
   document is created until you choose whether to collect audit trail data: set
   `digital_signature/audit_trail/data_collection` to `0`, or to `1` together with
   `digital_signature/audit_trail/policy_ack`.
+- [Redirect](https://github.com/mage-os-lab/module-redirect/tree/1.0.0) manages exact and wildcard redirects per store
+  view, in the Admin, over REST, by CSV import and with `bin/magento redirect:test`. Version 1.0.0 isn't on Packagist or
+  `repo.mage-os.org`, so add its GitHub repository to your `composer.json` before you require `mage-os/module-redirect`.
+  After `setup:upgrade`, run `bin/magento cache:enable mageos_redirect`: the cache type starts disabled, and without it
+  every storefront request rebuilds the redirect index. In 1.0.0, the Admin grid shows the same rule on every row
+  ([module-redirect#3](https://github.com/mage-os-lab/module-redirect/issues/3)), so manage rules over REST until that
+  is fixed.
