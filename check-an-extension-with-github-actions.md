@@ -17,8 +17,10 @@ Use this workflow in the extension's repository. For a store with its own
 `composer.lock`, see
 [Build check in CI](/docs/{{version}}/production-deployment#content-build-check-in-ci).
 
-In this example, Graycore v9.5.0 checks Mage-OS 4.2.0. Testing the full
-ecosystem adds Mage-OS Minimal Edition and three Magento Open Source releases.
+By default, this example uses Graycore v9.5.0 to check Mage-OS 4.2.0.
+On the DevDocs site, turn on **Test the full ecosystem** to add Mage-OS
+Minimal Edition and three Magento Open Source releases. The switch updates
+both the diagram and the YAML you copy under **Add the workflow**.
 
 ```text diagram=extension-ci
 Pull request → supported-version → version matrix
@@ -94,7 +96,7 @@ select Mage-OS.
 | Magento Open Source | `magento-open-source` | Omit for the public mirror. |
 | All three | `ecosystem` | Each entry supplies its own repository. |
 
-For a shared extension, change `project` to `ecosystem` and remove
+For a shared extension, use `project: ecosystem` and omit
 `magento_repository`. Check that your
 [Composer requirements](/docs/{{version}}/migrate-magento-open-source-to-mage-os#content-what-an-extension-or-theme-should-require)
 allow installation on each target.
