@@ -316,6 +316,21 @@ provider pool and the sign-in flow it plugs into.
   [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build)
   for the Tailwind configuration. A real device (phone, security key) was not tested.
 
+### Where customers land after passkey sign-in
+
+In Hyvä 1.5.2, clicking **Sign In** in the header saves the current URL in
+the `login_redirect` cookie. When `customer/startup/redirect_dashboard` is
+`0`, passkey sign-in uses that URL first. In module version 1.0.2, this can
+send a customer who just signed back in to the "You have signed out" page.
+
+**Unreleased.** On the module's `main` branch,
+[passkey sign-in ignores that destination](https://github.com/mage-os/module-passkey-auth/pull/27)
+when the URL path ends in `/customer/account/logoutSuccess`, with or without
+a trailing slash. The module uses the destination saved in the session or
+the referring page, falling back to **My Account**. A search URL such as
+`/catalogsearch/result/?q=logoutSuccess` still takes the customer back to
+the search results.
+
 ### Passkey timeouts, retries and deletion
 
 **Unreleased.** On the module's `main` branch,
