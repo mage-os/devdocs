@@ -222,8 +222,10 @@ Here, `$this->encryptor` is an instance of `Magento\Framework\Encryption\Encrypt
 
 ## Admin activity log
 
-`MageOS_AdminActivityLog` records what Admin users create, change and delete, with the old and new value of each
-field, and every Admin sign-in, failed sign-in and sign-out with IP address and browser. It is on after installation.
+`MageOS_AdminActivityLog` records what Admin users create, change and delete,
+including the old and new values of tracked fields. It also logs every Admin
+sign-in, failed sign-in and sign-out with IP address and browser. The module
+is on after installation.
 Read the logs under **System > Admin Activity > Activity Log** and **Login Log**. Rows older than 30 days are deleted by
 a daily cron job (`admin/admin_activity/clearlog`). The module logs only what happens in the Admin: changes made
 through the REST API or with `bin/magento` aren't logged. See

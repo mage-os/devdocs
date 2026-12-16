@@ -9,10 +9,12 @@ keywords: Mage-OS, MageOS_AdminActivityLog, admin activity log, audit log, login
 
 `MageOS_AdminActivityLog` (package `mage-os/module-admin-activity-log`, version 2.0.4 in Mage-OS 4.0.0 to 4.2.0) writes
 an audit trail of the Admin. It records who created, changed or deleted an entity such as a product, a CMS page or a
-system setting, with the old and new value of each changed field, and it records every Admin sign-in, failed sign-in and
-sign-out with IP address and browser. It is a fork of the KiwiCommerce Admin Activity extension. Both logs are read in
-the Admin, and nothing is sent anywhere else. [Core features](/docs/{{version}}/core-features) lists the other modules
-Mage-OS adds.
+system setting. The Activity Log shows the old and new values of tracked fields.
+The Login Log records every Admin sign-in, failed sign-in and sign-out with IP
+address and browser. The module is a fork of the KiwiCommerce Admin Activity
+extension. You can read both logs in the Admin. The module sends no log data
+elsewhere. [Core features](/docs/{{version}}/core-features) lists the other
+modules Mage-OS adds.
 
 ## What the module does and whether it is active
 
@@ -259,6 +261,15 @@ grids loaded, **Login Log** listed the successful sign-in and the
 
 ## Known problems
 
+- **A product edit is missing from the Activity Log after a successful save.**
+  In version 2.0.4, this can happen when `getOrigData('dynamic_options')`
+  returns a collection and the new value is an empty string or `null`. Look for
+  `Admin activity observer failed` and `could not be converted to string` in
+  the application logs.
+  The [fix on `main`](https://github.com/mage-os/module-admin-activity-log/pull/44)
+  is unreleased. It skips fields whose original value is an object and records
+  other changes, such as a new product name. If only the skipped field changed,
+  the module writes no entry.
 - **Noisy field changes.** The save of a product with a new name and price logged 13 fields. Besides `name` and `price`
   they included `qty` (`100500` to `100500`), `has_options`, `required_options`, `current_store_id`,
   `options_container`, `skip_translation`, `drop_options`, `parent_id`, `msrp_display_actual_price_type`, and a
