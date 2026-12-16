@@ -1,20 +1,26 @@
 ---
-description: Compare Hyvä and Luma for a Mage-OS 4 storefront, covering technology, installer support, licensing, extension compatibility and checkout.
-keywords: Mage-OS frontend, Hyvä, Luma, Alpine.js, Tailwind CSS, RequireJS, KnockoutJS, compatibility modules, checkout, bin/magento install
+description: Compare Hyvä, Luma and a headless Daffodil storefront for Mage-OS 4. Check extension compatibility, deployment and checkout before you choose.
+keywords: Mage-OS frontend, Hyvä, Luma, Daffodil, Angular, headless, GraphQL, Alpine.js, Tailwind CSS, RequireJS, KnockoutJS, compatibility modules, checkout, bin/magento install
 ---
 
 # Choosing a frontend stack
 
 [TOC]
 
-A Mage-OS 4 storefront runs on one of two frontend stacks: **Luma**, which ships with Mage-OS, or **Hyvä**, a
-separate theme that the `bin/magento install` wizard recommends. Both use the same theme, layout XML, block and
-template system. They differ in the CSS and JavaScript they use, so templates and extensions written for one stack
-don't automatically work on the other. Decide before you build the theme: switching later means rebuilding it. A
-headless storefront that uses the [GraphQL API](/docs/{{version}}/graphql-apis) is a third option, which these pages
-don't cover.
+First decide which application renders the storefront. With **Luma** or **Hyvä**, Mage-OS builds the page from
+layout XML, blocks and PHP templates. With a headless storefront such as **Daffodil**, a separate application
+renders the page using data from the [GraphQL API](/docs/{{version}}/graphql-apis).
+
+| Project requirement | Start with |
+| --- | --- |
+| Keep existing LESS, RequireJS widgets and the standard checkout | [Luma](/docs/{{version}}/theme-development), which ships with Mage-OS |
+| Build a PHP theme with Tailwind CSS and Alpine.js | [Hyvä](/docs/{{version}}/hyva-getting-started), which the install wizard recommends |
+| Build and deploy an Angular storefront independently of the PHP application | [Daffodil](/docs/{{version}}/daffodil-getting-started) with the Magento GraphQL drivers |
 
 ## What each stack is built on
+
+Luma and Hyvä share the theme system. Their CSS and JavaScript differ, so check which templates and
+extensions you can reuse before switching themes.
 
 | | Luma | Hyvä |
 | --- | --- | --- |
@@ -34,6 +40,16 @@ without inline expressions, and yours must be too; see
 The Hyvä default theme is not based on Luma. It is a separate theme with its own templates, so Luma template
 overrides and LESS customizations don't carry over to it. You can still run Luma and Hyvä themes on different store
 views of the same installation.
+
+### A headless storefront with Daffodil
+
+[Daffodil](https://github.com/graycoreio/daffodil) provides Angular components and drivers that connect features
+such as products and navigation to Mage-OS. You can try it against a development store without switching the
+theme in the Admin.
+
+The [starter application](/docs/{{version}}/daffodil-getting-started#content-what-the-starter-includes)
+provides a catalog example. Plan for category pages, cart, checkout and account flows. Decide how to serve
+storefront URLs, media and GraphQL on the deployed site.
 
 ## What the installer offers
 
@@ -55,8 +71,14 @@ questions are on the [Installation guide](/docs/{{version}}/installation-guide).
   [default theme's README](https://github.com/hyva-themes/magento2-default-theme). The
   Packagist key also gives you the compatibility modules that Hyvä hosts.
 - **Hyvä Checkout, Hyvä Commerce and Hyvä UI** are separate commercial products. The theme doesn't need any of them.
+- **Daffodil** publishes its Angular packages on npm under the
+  [MIT license](https://github.com/graycoreio/daffodil/blob/v0.95.1/LICENSE).
 
 ## Extension compatibility
+
+On **Daffodil**, check which features reach the application through GraphQL. A PHP block added by a module
+won't appear in Angular. [Module compatibility with Daffodil](/docs/{{version}}/daffodil-module-compatibility)
+shows how to get a field from the store into a component.
 
 On **Luma**, extensions built for the standard Mage-OS / Magento Open Source frontend work as their vendors ship them.
 
@@ -120,45 +142,56 @@ you move an existing Luma store to Hyvä page by page. See
 
 ## Which stack a project uses
 
-Check this before you write a template or JavaScript for an existing project. If `composer show 'hyva-themes/*'`
-lists packages, Hyvä is installed. Which theme each scope uses is in `design/theme/theme_id`:
+First check which application serves the public URLs. For a Daffodil project, look for `@daffodil/` packages
+in the Angular application's `package.json` and the driver configuration in `src/app/app.config.ts`. The theme
+assigned in the Admin only identifies what Mage-OS renders on requests that reach its theme system.
+
+For theme pages, check whether `composer show 'hyva-themes/*'` lists Hyvä packages. Look up the theme assigned
+to each scope in `design/theme/theme_id`.
 
 ```bash
 vendor/bin/n98-magerun2 db:query "SELECT c.scope, c.scope_id, t.theme_path FROM core_config_data c JOIN theme t ON t.theme_id = c.value WHERE c.path = 'design/theme/theme_id'"
 ```
 
 A Hyvä theme has a `theme_path` starting with `Hyva/` or a `<parent>` chain leading to `Hyva/default` or
-`Hyva/default-csp`. To switch a store view to the other stack, apply a theme of that stack to it, as described in
+`Hyva/default-csp`. To switch a store view between Luma and Hyvä, apply the new theme as described in
 [Theme development](/docs/{{version}}/theme-development#content-register-apply-and-deploy-the-theme).
 
 ## Before you decide
 
-- List the storefront extensions the project needs and check Hyvä support for each one.
-- Pick the checkout: the standard checkout (Luma, or through the fallback on Hyvä), Hyvä Checkout or a third-party
-  checkout.
-- Plan the build: a Hyvä theme's `styles.css` is generated with `npm run build` before
+- List the storefront extensions the project needs. Check theme support or try the API operations the Angular
+  application will need.
+- Pick the checkout and test the payment and shipping methods. For a headless checkout, follow a
+  [cart through order placement](/docs/{{version}}/graphql-apis#content-carts-and-checkout).
+- Plan the build. A Hyvä theme's `styles.css` is generated with `npm run build` before
   `bin/magento setup:static-content:deploy` runs, so your build needs Node.js. Luma's CSS is generated by
-  `bin/magento setup:static-content:deploy` alone.
+  `bin/magento setup:static-content:deploy` alone. Build and deploy the Daffodil application separately.
 
 ## Related pages
 
-For both stacks:
+**Both themes**
 
 - [Theme development](/docs/{{version}}/theme-development)
 - [Layouts, blocks and templates](/docs/{{version}}/layouts-blocks-and-templates)
 - [Layout XML](/docs/{{version}}/layout_xml) and [view.xml reference](/docs/{{version}}/view_xml)
 - [Widgets](/docs/{{version}}/widgets)
 
-For Luma:
+**Luma**
 
 - [Styling Luma themes with LESS](/docs/{{version}}/styling-luma-themes-with-less)
 - [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes)
 - [UI components in Luma](/docs/{{version}}/ui-components)
 
-For Hyvä:
+**Hyvä**
 
 - [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started)
 - [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components)
 - [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility)
 - The [Hyvä documentation](https://docs.hyva.io/hyva-themes/getting-started/index.html) for everything beyond these
   pages
+
+**Daffodil**
+
+- [Getting started with Daffodil](/docs/{{version}}/daffodil-getting-started)
+- [Angular components in Daffodil](/docs/{{version}}/daffodil-angular-components)
+- [Module compatibility with Daffodil](/docs/{{version}}/daffodil-module-compatibility)

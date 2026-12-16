@@ -29,6 +29,10 @@
   - [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started)
   - [Alpine.js components](/docs/{{version}}/hyva-alpine-components)
   - [Compatibility modules](/docs/{{version}}/hyva-module-compatibility)
+- ## Daffodil
+  - [Getting started with Daffodil](/docs/{{version}}/daffodil-getting-started)
+  - [Angular components](/docs/{{version}}/daffodil-angular-components)
+  - [Module compatibility](/docs/{{version}}/daffodil-module-compatibility)
 - ## Luma
   - [Styling Luma themes with LESS](/docs/{{version}}/styling-luma-themes-with-less)
   - [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-themes)

@@ -9,8 +9,9 @@ keywords: Mage-OS theme, theme.xml, registration.php, theme inheritance, templat
 
 A theme is a directory of layout files, templates, styles, scripts and images that changes how the storefront looks. You
 almost never build one from scratch: you create a child theme of an existing one and override only what you need. This
-page covers what is the same for every Mage-OS storefront. Styling and JavaScript depend on the frontend stack you
-choose, Luma or Hyvä; see [Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack). The examples use
+page covers what Luma and Hyvä themes have in common.
+[Choosing a frontend stack](/docs/{{version}}/choosing-a-frontend-stack)
+compares the two themes with a headless storefront built with Daffodil. The examples below use
 `Magento/luma` as the parent and Luma's block names, such as `form.subscribe` and `copyright`. A Hyvä child theme
 works the same way, but check the block names in its parent's layout files.
 

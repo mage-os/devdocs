@@ -19,6 +19,7 @@ the steps below.
 |------|------|---------|
 | Modules: PHP code, configuration, layouts, templates | `app/code/<Vendor>/<Module>/`, or a Composer package | [Module development](/docs/{{version}}/module-development) |
 | Themes: the look of the storefront | `app/design/frontend/<Vendor>/<theme>/` | [Theme development](/docs/{{version}}/theme-development) |
+| A headless Angular storefront | A separate Angular project | [Getting started with Daffodil](/docs/{{version}}/daffodil-getting-started) |
 | Language packs | `app/i18n/<Vendor>/<language>/` | [Component types](/docs/{{version}}/component-types) |
 
 Run every `bin/magento` command from the project root. If your PHP runs in Docker, run them inside the PHP

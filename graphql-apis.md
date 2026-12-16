@@ -1063,6 +1063,8 @@ the `php-fpm` container.
 
 ## Related pages
 
+- [Getting started with Daffodil](/docs/{{version}}/daffodil-getting-started) uses the catalog and URL queries
+  in an Angular storefront.
 - [schema.graphqls](/docs/{{version}}/schema_graphqls): the schema file and its directives.
 - [Cache management](/docs/{{version}}/cache-management): cache types and the cache tags that purge responses.
 - [Web API overview](/docs/{{version}}/web-api-overview): how GraphQL, REST and SOAP compare.
