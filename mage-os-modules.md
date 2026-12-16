@@ -111,12 +111,21 @@ separately. Mage-OS 4.2.0 doesn't ship these extensions.
   `digital_signature/audit_trail/data_collection` to `0`, or to `1` together with
   `digital_signature/audit_trail/policy_ack`.
 - [Redirect](https://github.com/mage-os-lab/module-redirect/tree/1.0.0) manages exact and wildcard redirects per store
-  view, in the Admin, over REST, by CSV import and with `bin/magento redirect:test`. Version 1.0.0 isn't on Packagist or
-  `repo.mage-os.org`, so add its GitHub repository to your `composer.json` before you require `mage-os/module-redirect`.
-  After `setup:upgrade`, run `bin/magento cache:enable mageos_redirect`: the cache type starts disabled, and without it
-  every storefront request rebuilds the redirect index. In 1.0.0, the Admin grid shows the same rule on every row
+  view, in the Admin, over REST, by CSV import and with `bin/magento redirect:test`. Install it from Packagist with
+  `composer require mage-os/module-redirect`. After `setup:upgrade`, run `bin/magento cache:enable mageos_redirect`:
+  the cache type starts disabled, and without it every storefront request rebuilds the redirect index. In 1.0.0, the
+  Admin grid shows the same rule on every row
   ([module-redirect#3](https://github.com/mage-os-lab/module-redirect/issues/3)), so manage rules over REST until that
   is fixed.
+- [Redirect GraphQL](https://github.com/mage-os-lab/module-redirect-graphql/tree/1.0.0) makes the GraphQL `route` query
+  answer the rules of the Redirect module, so a headless storefront can follow them. Install it with
+  `composer require mage-os/module-redirect-graphql`, which also installs Redirect. The 1.0.0 README names the package
+  `mage-os/module-redirect-graph-ql`, which doesn't exist. Enable the `mageos_redirect` cache type as described for
+  Redirect. For a matching rule, `route` returns a `RoutableUrl` with the rule's status in `redirect_code` and the
+  target in `relative_url`. Treat any `redirect_code` other than `0` as a redirect. An empty `relative_url` is the home
+  page, and a target on another host comes back as an absolute URL. A 410 rule returns `null`, the same as an unknown
+  URL. The page cache doesn't store responses that contain a rule's answer, so each of those requests reaches Magento.
+  The deprecated `urlResolver` query ignores the rules.
 - [Admin User Time Zone](https://github.com/mage-os-lab/module-admin-user-time-zone/tree/1.0.1) adds a **Timezone**
   field to the user form under **System > Permissions > All Users**. The Admin then shows dates such as the order date
   in that user's time zone, and in the store's when the field is left at **-- Use Default --**. Version 1.0.1 [isn't
