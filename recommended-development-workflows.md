@@ -15,8 +15,9 @@ assumes an installed store in developer mode; see
 On a project you don't know yet, start with
 [Inspect a project before you change it](/docs/{{version}}/inspect-a-project).
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode, in a Warden environment with Varnish, Valkey, Luma
-and a Hyvä child theme. Mage-OS 4.1.0 and 4.2.0 don't change the code involved. With Warden, run `bin/magento`,
+The examples ran on Mage-OS 4.0.0 in developer mode, in a Warden environment with Varnish, Valkey, Luma
+and a Hyvä child theme. We also checked `config:store:get` with n98-magerun2
+10.2.0 on Mage-OS 4.2.0. With Warden, run `bin/magento`,
 `composer` and `vendor/bin/*` in the PHP container, for example `warden env exec -T php-fpm bin/magento cache:flush`,
 and `npm` on the machine that has Node.js.
 
@@ -347,7 +348,11 @@ vendor/bin/n98-magerun2 sys:cron:run indexer_reindex_all_invalid
 vendor/bin/n98-magerun2 dev:console -n -e 'echo get_class($di->get(\Magento\Catalog\Api\ProductRepositoryInterface::class)), PHP_EOL;'
 ```
 
-`config:store:get` shows the saved value with its scope, `sys:cron:run` runs one cron job right away, and `dev:console`
+Since n98-magerun2 10.2.0, the first command shows the effective base URL.
+Add `--scope=stores --scope-id=<code>` to `config:store:get` to see the URL
+for a store view, even when it inherits the URL.
+
+`sys:cron:run` runs one cron job right away, and `dev:console`
 runs PHP code in an initialized application (here it printed `Magento\Catalog\Model\ProductRepository\Interceptor`).
 The commands that show what a project runs, and those that print secrets, are on
 [Inspect a project before you change it](/docs/{{version}}/inspect-a-project#content-faster-answers-with-n98-magerun2).

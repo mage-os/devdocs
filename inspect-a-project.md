@@ -13,9 +13,10 @@ run. This page lists the commands that answer these questions, with the output t
 assistant should follow before it changes anything. Give it to your assistant together with
 [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode, in a Warden environment with Valkey, OpenSearch,
+The examples ran on Mage-OS 4.0.0 in developer mode, in a Warden environment with Valkey, OpenSearch,
 RabbitMQ, Varnish and Luma. The project had a module in `app/code`, an extension in a Composer path repository and a
-child theme of Luma. Mage-OS 4.1.0 and 4.2.0 don't change the code involved.
+child theme of Luma. We also checked `config:store:get` and `sys:check` with
+n98-magerun2 10.2.0 on Mage-OS 4.2.0.
 
 ## Run the commands in a container
 
@@ -303,19 +304,42 @@ paste output into a ticket or an AI chat:
 |---------|----------------|--------------------|----------------|
 | `sys:info` | Release, deploy mode, session and search back ends, module, product and customer counts | Yes | The encryption key and the Admin path |
 | `sys:info <key>` | One row, such as `sys:info "distribution version"` | Yes | Only if you ask for `"crypt key"` |
-| `sys:check` | Base URLs, directories, PHP extensions, MySQL version, required `env.php` keys | Yes | No |
+| `sys:check` | Base URLs, directories, PHP extensions, MySQL version, required `env.php` keys and, since 10.2.0, uncacheable blocks in `default.xml` (`CACHE`) | Yes | No |
 | `dev:module:list` | Modules with status; `--vendor=<name>`, `--only-enabled`, `--only-disabled` | No | No |
 | `dev:theme:list` | Installed themes with their IDs | Yes | No |
 | `store:list`, `sys:store:config:base-url:list` | Store views, and their base URLs | Yes | No |
 | `config:env:show <key>` | One value from `app/etc/env.php` | No | Only for a password or key |
 | `config:env:show` | All of `app/etc/env.php` | No | Yes: every password and the encryption key |
-| `config:store:get <path>` | The stored value of a setting for each scope | Yes | Encrypted values as stored, in plain text with `--decrypt` |
+| `config:store:get <path>` | The effective value, including inherited values with `--scope` (10.2.0 and later) | Yes | Can expose plain text from `config.php` and `env.php`. Encrypted values stay encrypted without `--decrypt` |
 | `cache:list` | Cache types and whether they're enabled | No | No |
 | `indexer:list` | Indexers with status and last update | Yes | No |
 | `sys:cron:list` | All cron jobs with their schedule | Yes | No |
 | `db:info <key>` | One value of the database connection, such as `db:info dbname` | No | Only for `password` |
 | `db:info` | The database connection | No | Yes: the password, three times |
 | `db:query "<sql>"` | The result of a query | Yes | Depends on the query |
+
+`config:store:get` reads the value Mage-OS gets after merging module XML
+defaults, database values and the `system` sections of `app/etc/config.php`
+and `app/etc/env.php`. Without `--scope`, it lists the default value and
+any explicit website or store view overrides. To include inherited values
+for one store view, use `--scope=stores` and pass its code or ID.
+
+```bash
+vendor/bin/n98-magerun2 config:store:get web/secure/base_url \
+    --scope=stores --scope-id=default
+```
+
+On the test store, only the default scope had a database row. The command
+printed the same URL for store view `default`. The `Updated At` column is
+blank because the merged value has no single timestamp. Both `--update-script`
+and `--magerun-script` export effective values, so don't use them to back up
+database overrides.
+
+The `CACHE` check in `sys:check` scans the base and frontend `default.xml`
+layouts of enabled modules and all registered storefront themes, even
+inactive ones. It reports the file and line of each block with
+`cacheable="false"` or `cacheable="0"`. Check the output for these errors
+even when the command exits with status `0`.
 
 `bin/magento config:show` prints `******` for passwords and keys. `sys:info` gives most of this page in one table,
 shortened here to the rows that matter:
@@ -379,8 +403,10 @@ file:
 - **Delete generated code only when that table says so:** the module's directory in `generated/code/` after a
   constructor change, and `generated/code/*` and `generated/metadata/*` after a plugin was added, removed or reordered.
   Don't run `setup:di:compile` in developer mode.
-- **Keep secrets out of the output.** Don't print `app/etc/env.php`, `sys:info`, `db:info` or `config:env:show`
-  without a key, and don't use `config:store:get --decrypt`. Write passwords in examples as `CHANGE_ME`.
+- **Keep secrets out of the output.** Don't print `app/etc/env.php` or run
+  `sys:info`, `db:info` or `config:env:show` without a key. Limit
+  `config:store:get` to non-sensitive paths and never use `--decrypt`.
+  Write passwords in examples as `CHANGE_ME`.
 - **Use `setup:install`, not `bin/magento install`.** In Mage-OS 4.0.0 to 4.2.0, the interactive installer loops
   forever without a terminal ([mageos-magento2#493](https://github.com/mage-os/mageos-magento2/issues/493)).
 
