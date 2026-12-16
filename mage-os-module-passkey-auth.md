@@ -51,9 +51,11 @@ bin/magento config:set customer/passkey/enabled 1
 bin/magento cache:flush
 ```
 
-The WebAuthn parameters are fixed in `Model\Config`: user verification `preferred`, attestation `none`, resident key
-`preferred`, ceremony timeout 60 seconds. They aren't settings. The module sets no value for the Admin provider. It is
-controlled by the two-factor settings of `Magento_TwoFactorAuth`, for example `twofactorauth/general/force_providers`:
+`Model\Config` sets user verification to `preferred`, attestation to
+`none` and resident key to `preferred`. It also passes a 60-second timeout
+hint to the browser. These values are fixed. To control the Admin provider,
+use the two-factor settings of `Magento_TwoFactorAuth`, for example
+`twofactorauth/general/force_providers`.
 
 ```bash
 bin/magento config:set twofactorauth/general/force_providers passkey
@@ -313,6 +315,35 @@ provider pool and the sign-in flow it plugs into.
   The check covered rendering and script initialization only. See
   [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build)
   for the Tailwind configuration. A real device (phone, security key) was not tested.
+
+### Passkey timeouts, retries and deletion
+
+**Unreleased.** On the module's `main` branch,
+[passkey requests time out](https://github.com/mage-os/module-passkey-auth/pull/30)
+on Luma and Hyvä and during Admin passkey setup and sign-in. If the prompt
+stops responding, the page lets you try again.
+
+The module's JavaScript waits up to 30 seconds for options, 5 minutes for
+the browser prompt and 2 minutes for verification. The browser can close
+the prompt earlier. The 5-minute limit matches the lifetime of a challenge.
+
+**Sign in with Passkey** pauses autofill and waits up to one second for
+the browser to finish cancelling the autofill request before opening the
+prompt. An immediate retry after a timeout gives the previous prompt the
+same time to close. If you build a custom sign-in button, await
+`passkeyCore.abortConditional()` before opening the prompt and call
+`passkeyCore.restartConditional()` if sign-in fails.
+
+On **My Passkeys**, Hyvä now renames or deletes the selected row even when
+the customer has several passkeys. After a deletion, Luma and Hyvä use the
+WebAuthn Signal API where available to tell the browser which credentials
+remain for the same user handle. This can stop the browser from offering
+the deleted passkey.
+
+The storefront `POST /passkey/account/delete` response includes
+`accepted_credentials` with base64url-encoded `id` and `user_handle` values.
+An empty list means no passkeys remain. If the lookup fails, the response
+contains `null` and the page skips the signal.
 
 ### Setting up the Admin provider
 
