@@ -65,6 +65,18 @@ bin/magento config:set twofactorauth/general/force_providers passkey
 > ([mageos-magento2#441](https://github.com/mage-os/mageos-magento2/issues/441)). Mage-OS 4.2.0 writes the list as a
 > comma-separated string.
 
+### Customer notification emails
+
+Both default emails in version 1.0.2 link to **My Passkeys**. To
+[customize a notification in the Admin](/docs/{{version}}/email-templates#content-edit-templates-in-the-admin),
+load **Passkey Added to Account** or **Passkey Removed from Account**.
+
+**Unreleased.** On the module's `main` branch,
+[both templates](https://github.com/mage-os/module-passkey-auth/pull/29)
+offer **Insert Variable > Passkeys Page URL**. This inserts
+`{{var this.getUrl($store,'passkey/account')}}` for use in a link's
+`href` attribute.
+
 ### Admin menu and ACL
 
 **Customers > Customer Passkeys** (route `mageos_passkey/credentials/index`) lists every registered customer passkey
