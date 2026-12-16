@@ -87,6 +87,39 @@ The robots meta fields offer `INDEX,FOLLOW`, `NOINDEX,FOLLOW`, `INDEX,NOFOLLOW`,
 `noarchive`, `INDEX,FOLLOW,max-image-preview:large,max-snippet:-1`, and `NOINDEX,NOFOLLOW,noai,noimageai`. An empty
 value leaves Magento's setting in charge. A product, category or CMS page can override the default in its own edit form.
 
+#### Robots meta on filtered category pages
+
+**Unreleased.** On the module's `main` branch,
+[category pages with layered navigation filters](https://github.com/mage-os/module-seo/pull/74)
+can have their own robots value. Two store view settings control it:
+
+| Path | Default |
+|------|---------|
+| `mageos_seo_general/robots_meta/filtered_enabled` | `0` |
+| `mageos_seo_general/robots_meta/filtered_robots` | `NOINDEX,FOLLOW` |
+
+To turn it on, set **Override Robots on Filtered Pages** to **Yes** under
+**Robots Meta Defaults**.
+
+The module checks which filters layered navigation applied, not the URL
+parameters. `?color=49`, `?price=40-50` and `?cat=23` count as filters on a
+category whose **Anchor** setting is **Yes**. `?utm_source=newsletter`,
+`?product_list_order=price` and `?p=2` don't.
+
+The value is combined with the robots value of the category and, from page 2,
+with the paginated value. Their restrictions, such as `NOFOLLOW` or
+`noarchive`, are kept. As with the paginated value, restrictions that come
+only from Magento's **Search Engine Robots** setting aren't kept.
+
+Choose one way to handle filtered URLs:
+
+- If `robots.txt` blocks them, for example with `Disallow: /*?`, crawlers
+  never read the robots meta tag.
+- If **Use Canonical Link Meta Tag For Categories** is on, filtered pages
+  already name the unfiltered category as their canonical. Google
+  [recommends `rel="canonical"` over `noindex`](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls)
+  for choosing a canonical page within a site.
+
 ### Section SEO Merchant Policies (`mageos_seo_merchant`)
 
 These settings add return and shipping data to every product offer. Fields marked "empty" have no default.
@@ -291,6 +324,11 @@ The module's `module.xml` lists `MageOS_Seo` in its `<sequence>`. After `bin/mag
 
 This class sets `NOINDEX,FOLLOW` on category pages. The highest `getSortOrder()` with a non-null value wins. The
 built-in providers use 100, and the pagination provider uses 200.
+
+**Unreleased.** On the module's `main` branch, the provider for
+[filtered category pages](#content-robots-meta-on-filtered-category-pages)
+uses 300. When that setting is on, a custom provider needs a higher sort
+order to decide the value on those pages.
 
 ```php
 <?php
