@@ -263,6 +263,13 @@ the model.
 
 - **Tool results are cut.** A result larger than `mago/tools/max_response_tokens` (default 4000, estimated as four
   bytes per token) is replaced by a shortened version with a note for the model to narrow the query.
+- **Lists show at most 50 rows in chat.** In Mago 1.2.0, select **CSV**
+  or **Excel** below a supported list, such as product search results.
+  Mago repeats the lookup with your current skill permissions and Admin
+  role, so the file can differ from the reply. Downloads have a fixed
+  limit of 10,000 rows. If more rows match, Mago adds `-first-10000` to
+  the file name. Sales documents and reviews have no download because
+  they can contain personal data.
 - **The model sees what the Admin user may see, minus personal data.** A tool the role does not allow is refused in
   PHP, whatever the model asks for. See
   [Configuration and permissions](/docs/{{version}}/mago-configuration-and-permissions#content-who-can-do-what).

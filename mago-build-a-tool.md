@@ -360,6 +360,55 @@ To read or write through an existing web API route, inject `MagoAssistant\Mago\A
 the route in the same PHP process, as the Admin user who is chatting, with that user's ACL. This section was read from
 the source. No write tool was built for this page.
 
+## Extension points
+
+In Mago 1.2.0, every interface under `MagoAssistant\Mago\Api` carries
+`@api`. Patch and minor releases preserve existing method signatures and
+documented behavior. A minor release can add a documented method that
+your implementation must then provide. Prefer calling an interface when
+you can. Mago keeps deprecated methods for at least one minor release
+and removes them only in a major release. See
+[Extending Mago](https://github.com/mago-assistant/mago/blob/v1.2.0/docs/extending.md)
+for the versioning rules and the JavaScript API.
+
+The PHP names below are relative to `MagoAssistant\Mago`.
+To offer a [download](/docs/{{version}}/mago-ai-assistant#content-limits-to-know)
+for a read-only list, implement `Api\Tool\ExportableToolInterface` on
+the tool or `Api\Skill\ExportableActionInterface` on a skill action.
+Read the rows in pages and respect the `$maxRows` passed to `exportRows()`.
+
+Register providers, policies and prompt contributors in `etc/di.xml`.
+
+- **Panel settings.** Add an `Api\PanelConfigProviderInterface` to
+  `panelConfigProviders` on `Block\Adminhtml\ChatPanel`. Its `getConfig()`
+  adds keys to `window.MAGO_CONFIG`. Mago's own keys take precedence.
+- **Conversation access.** Add an `Api\Conversation\ConversationPolicyInterface`
+  to `policies` on `Model\Conversation\CompositePolicy`. Use `filterListed()`
+  to hide conversations and `assertWritable()` to refuse a message or a
+  confirmation, for example on an archived conversation.
+- **System prompt.** Add an `Api\Ai\PromptContributorInterface` to
+  `contributors` on `Model\Ai\CompositePromptContributor`. Mago appends
+  the text from `contribute()` to the prompt for an Admin user's request.
+- **Browser input.** Inject `Api\Ai\PromptRequestContextInterface` into
+  your contributor. Call `get()` with your module's key to read its
+  `requestContext` data. Before using an ID from the browser, check
+  that the Admin user has access to the record.
+
+To change the welcome screen, reference the `mago.conversation` block in
+your module's `view/adminhtml/layout/default.xml`. Set the string arguments
+`welcome_title` and `welcome_text`. To place content below the text, add
+a child block with `as="mago.welcome.extra"`.
+
+To send a message from another module, call
+`Api\ChatServiceInterface::processMessage()`. Leave these methods to
+Mago's confirmation card, even though their interfaces carry `@api`.
+
+- `Api\ChatServiceInterface` defines `prepareToolConfirmation()` and
+  `executeConfirmedTools()`.
+- `Api\ConversationRepositoryInterface` defines
+  `isPendingConfirmationExpired()`, `claimPendingConfirmation()` and
+  `resolveConfirmation()`.
+
 ## Known problems
 
 - **The scaffold requires Mago `^2.0`.** See step 2.
