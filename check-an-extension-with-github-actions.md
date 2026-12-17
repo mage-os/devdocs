@@ -124,8 +124,8 @@ ends. Extended support for Adobe Commerce doesn't keep it in the matrix.
 
 The Mage-OS
 [supported-version action](https://github.com/mage-os/github-actions/tree/main/supported-version)
-uses the same dates on `main`. They aren't in a release yet: version 2.1.1
-drops 2.4.7 and 2.4.8 on April 9 and 2.4.9 on May 12 of those years.
+uses the same dates on `main` and in releases after 2.1.1. Version 2.1.1 drops
+2.4.7 and 2.4.8 on April 9 and 2.4.9 on May 12 of those years.
 
 ## Choose the checks
 
