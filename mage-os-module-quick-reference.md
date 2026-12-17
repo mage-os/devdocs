@@ -144,7 +144,7 @@ output. For example, Shopping Feed needs a configured feed, and AEO only
 generates the documents you enable.
 
 [RMA temporary upload cleanup](/docs/{{version}}/mage-os-module-rma#content-cron-jobs)
-adds a daily job on the module's `main` branch. This change is unreleased.
+adds a daily job in RMA 2.7.0, which was released after Mage-OS 4.2.0.
 RMA 2.6.2 in Mage-OS 4.2.0 has no scheduled job. The separate `rma:cleanup`
 command cancels stale returns.
 

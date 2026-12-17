@@ -21,6 +21,20 @@ uploaded attachments under random temporary names. Files that were uploaded befo
 have to be uploaded again. Version 2.6.2, in Mage-OS 4.2.0, adds the order number to the Admin RMA grid and
 translates the item condition in the Admin RMA view.
 
+Version 2.7.0 was released after Mage-OS 4.2.0 and adds a
+[cleanup for temporary uploads](/docs/{{version}}/mage-os-module-rma#content-cron-jobs). It doesn't change the
+database tables. The Mage-OS 4.2.0 product package requires exactly 2.6.2, so
+`composer require mage-os/module-rma:2.7.0` fails. To install 2.7.0 on a 4.2.0 store, use an inline alias:
+
+```bash
+composer require --no-update "mage-os/module-rma:2.7.0 as 2.6.2"
+composer update mage-os/module-rma mage-os/product-community-edition
+bin/magento cache:flush
+```
+
+Composer then reports `Upgrading mage-os/module-rma (2.6.2 => 2.7.0)`. Remove the alias from `composer.json` before you
+update to a Mage-OS release that requires 2.7.0 or later.
+
 ## What the module does and whether it is active
 
 - After installation the module is enabled (`bin/magento module:status MageOS_RMA` prints `Module is enabled`), its
@@ -193,9 +207,9 @@ On save, the module moves the files it attaches to
 `var/rma/attachments/<rma_id>/`. In 2.6.2, files over the limit and uploads
 from abandoned forms stay in the temporary directory.
 
-**Unreleased.** The `main` branch now cleans up temporary uploads on save and
-through a daily cron job
-([module-rma#74](https://github.com/mage-os/module-rma/pull/74)).
+[RMA 2.7.0](https://github.com/mage-os/module-rma/releases/tag/2.7.0), which
+Mage-OS 4.2.0 doesn't include, cleans up temporary uploads on save and through
+a daily cron job. It also requires `magento/module-cron`, which Mage-OS provides.
 
 - On save, `AttachmentService::moveFromTmpAndSave()` deletes uploads beyond
   **Maximum Files Per Upload**. If your integration submits files in batches,
@@ -206,6 +220,10 @@ through a daily cron job
   nearly two days. The job leaves saved attachments and RMA statuses alone.
   To verify a run, look up the job code in
   [`cron_schedule`](/docs/{{version}}/cron-jobs#content-check-what-ran).
+- A submitted temporary name that Magento's path validator rejects, such as
+  32 hexadecimal characters followed by `.htaccess`, is skipped. In 2.6.2 it
+  fails the save with a `ValidatorException` after the files before it were
+  already moved.
 
 ### Database tables
 
@@ -537,11 +555,13 @@ return for the buyer and none for a second test customer.
   and Returns**, viewed the return created through GraphQL and submitted
   the remaining unit through **Withdraw from purchase**. The form limited
   the quantity to one and opened the second return after submission.
-- **Unreleased attachment cleanup on Luma.** We tested it on Mage-OS
-  4.2.0 with local storage. A signed-in customer submitted three files with
-  a limit of two. Both saved files still downloaded after the cron job removed
-  an expired upload from an unsent comment. A fresh upload from the same
-  comment stayed in the temporary directory.
+- **Attachment cleanup on Luma.** We tested the code released in RMA 2.7.0
+  on Mage-OS 4.2.0 with local storage, before the release.
+  A signed-in customer submitted three files with a limit of two. Both saved
+  files still downloaded after the cron job removed an expired upload from an
+  unsent comment. A fresh upload from the same comment stayed in the temporary
+  directory. On 2.7.0 itself we repeated the limit and cron checks from a
+  script, without the browser.
 
 ## How to turn it off or remove it
 
@@ -578,7 +598,8 @@ return for the buyer and none for a second test customer.
 - **The REST API doesn't check eligibility.** ([module-rma#71](https://github.com/mage-os/module-rma/issues/71))
   `POST /V1/rma` accepted an RMA for an order with status `pending`, and `POST /V1/rma/:rmaId/items` accepted
   `qty_requested` 99 for a line with quantity 1.
-- **Still open in 2.6.1.** The four issues above were reproduced on 2.6.1 as well.
+- **Still open in 2.7.0.** The four issues above were reproduced on 2.6.1 as well, and 2.7.0 doesn't change the code or
+  the README lines behind them.
 - **Check the recipients.** With `rma/email/admin_notify_email` set,
   Mailpit captured new-return notifications for both the buyer and the
   configured shop address for the signed-in GraphQL and storefront
