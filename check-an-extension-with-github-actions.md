@@ -112,6 +112,21 @@ with:
   custom_versions: mage-os/project-community-edition:4.2.0
 ```
 
+For `magento-open-source`, a release line leaves `currently-supported` when
+[Adobe's standard support](https://experienceleague.adobe.com/en/docs/commerce-operations/release/planning/lifecycle-policy)
+ends. Extended support for Adobe Commerce doesn't keep it in the matrix.
+
+| Magento Open Source | Leaves the matrix on |
+|---|---|
+| 2.4.7 | May 31, 2027 |
+| 2.4.8 | May 31, 2028 |
+| 2.4.9 | May 31, 2029 |
+
+The Mage-OS
+[supported-version action](https://github.com/mage-os/github-actions/tree/main/supported-version)
+uses the same dates on `main`. They aren't in a release yet: version 2.1.1
+drops 2.4.7 and 2.4.8 on April 9 and 2.4.9 on May 12 of those years.
+
 ## Choose the checks
 
 By default, Graycore compiles the project, runs both PHPUnit suites and
