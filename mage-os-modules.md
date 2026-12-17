@@ -90,7 +90,8 @@ one, and the AI assistant has a section of its own, starting with
 separately. Mage-OS 4.2.0 doesn't ship these extensions.
 
 - [Blog](/docs/{{version}}/mage-os-lab-blog) lets editors publish and schedule
-  articles in the Admin and expose them through the storefront and GraphQL.
+  articles in the Admin and expose them through the storefront, GraphQL and,
+  since 2.0.0, an admin REST API.
 - [Catalog Data AI](/docs/{{version}}/mage-os-lab-catalog-data-ai) generates
   product attribute values and lets editors review them before saving.
   Check the [Admin grid compatibility warning](/docs/{{version}}/mage-os-lab-catalog-data-ai#content-before-you-install)
