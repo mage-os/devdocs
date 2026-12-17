@@ -185,8 +185,8 @@ for its directory. Then check the compiled `web/css/styles.css` for a class used
 For a module that doesn't register itself, add its path to `tailwind.include` in the child theme's
 `web/tailwind/hyva.config.json`. Keep the
 [parent theme](/docs/{{version}}/hyva-getting-started#content-create-a-child-theme)
-and the other keys. For example, a child of `Hyva/default` can include the passkey module. In the same file,
-`exclude` removes a registered module from the build. With `keepSource` the build still scans its directory for
+and the other keys. For example, a child of `Hyva/default` can include version 1.0.2 of the passkey module. In the same
+file, `exclude` removes a registered module from the build. With `keepSource` the build still scans its directory for
 classes but skips the CSS import.
 
 ```json
@@ -318,7 +318,9 @@ and
   for the storefront checks on bundled modules, including guest returns under strict CSP.
 
 > **Warning**
-> In Mage-OS 4.0.0 to 4.2.0, `MageOS_PasskeyAuth` doesn't register itself for the Tailwind build
+> In Mage-OS 4.0.0 to 4.2.0, `MageOS_PasskeyAuth` 1.0.2 doesn't register itself for the Tailwind build
 > ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)), so its Tailwind classes reach
 > the theme's CSS only if the build finds them elsewhere. Include the module in
-> [the theme's build configuration](#content-add-your-templates-to-the-tailwind-build).
+> [the theme's build configuration](#content-add-your-templates-to-the-tailwind-build), or
+> [install version 1.1.0](/docs/{{version}}/mage-os-module-passkey-auth#content-install-version-110),
+> which registers itself.

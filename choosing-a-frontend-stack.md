@@ -96,16 +96,17 @@ also checked on `Hyva/default-csp` 1.5.7 with
 | Module | What to check when switching from Luma |
 | --- | --- |
 | [`MageOS_RMA`](/docs/{{version}}/mage-os-module-rma#content-luma-and-hyvä-support) | The guest return form listed both eligible items on the regular theme. Under strict CSP it listed none. |
-| [`MageOS_PasskeyAuth`](/docs/{{version}}/mage-os-module-passkey-auth#content-luma-and-hyvä-support) | The sign-in button loaded on both themes. Include the module in the CSS build and test your sign-in flow. |
+| [`MageOS_PasskeyAuth`](/docs/{{version}}/mage-os-module-passkey-auth#content-luma-and-hyvä-support) | The sign-in button loaded on both themes. Install version 1.1.0 and test your sign-in flow. |
 | [`MageOS_ThemeOptimization`](/docs/{{version}}/mage-os-module-theme-optimization#content-luma-and-hyvä) | The product page kept the speculation rules. Hyvä handles the mini cart when a page is restored. |
 | [`MageOS_Seo`](/docs/{{version}}/mage-os-module-seo#content-luma-and-hyvä) | With structured data enabled, the product page contained product JSON-LD. Check for duplicate markup from other extensions. |
 | [`MageOS_Faq`](/docs/{{version}}/mage-os-module-faq#content-luma-and-hyvä) | The questions opened and closed. Add the styling in the theme because Hyvä doesn't compile the module's LESS. |
 | `Magento_InventoryStockVisualizer` | The enabled panel was absent on the simple product page. Its interactive modes use Knockout and `text/x-magento-init`. Plan a Hyvä implementation if you need them. |
 
 > **Warning**
-> In Mage-OS 4.0.0 to 4.2.0, `MageOS_PasskeyAuth` doesn't register itself for the Tailwind build
+> Mage-OS 4.0.0 to 4.2.0 ship `MageOS_PasskeyAuth` 1.0.2. On Hyvä, this version can delete the wrong passkey when a
+> customer has several, and it doesn't register itself for the Tailwind build
 > ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)).
-> [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility) shows how to include it in the theme.
+> [Install version 1.1.0](/docs/{{version}}/mage-os-module-passkey-auth#content-install-version-110), which fixes both.
 
 ### Page Builder and widgets
 

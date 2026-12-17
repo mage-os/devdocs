@@ -199,7 +199,9 @@ After that, the configure page of the new provider opens.
 > `MageOS_PasskeyAuth` 1.0.2 has none
 > ([module-passkey-auth#26](https://github.com/mage-os/module-passkey-auth/issues/26)), so a user who signs in with a
 > passkey and selects another provider sees a "Passkey" link that leads to the storefront. Use **Send me a link via
-> email** on that page, and declare `verifyidentity` in your own provider.
+> email** on that page, or
+> [install version 1.1.0](/docs/{{version}}/mage-os-module-passkey-auth#content-install-version-110), which adds
+> the action. Declare `verifyidentity` in your own provider.
 
 ## Build an email code provider
 

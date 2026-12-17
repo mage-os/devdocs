@@ -162,7 +162,7 @@ key of the copied file to this and keep the other keys, such as `tokens`:
 ```
 
 For a `Hyva/default-csp` child theme, use `vendor/hyva-themes/magento2-default-theme-csp` as `src`. Only modules
-that register for the build are included automatically. For example, check `MageOS_PasskeyAuth` on
+that register for the build are included automatically. For example, the bundled `MageOS_PasskeyAuth` 1.0.2 doesn't. See
 [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build).
 
 Override templates and extend layouts the same way as in any Mage-OS theme, for example

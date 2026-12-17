@@ -29,6 +29,47 @@ See [Mage-OS modules](/docs/{{version}}/mage-os-modules) for the other bundled f
 - WebAuthn only works on HTTPS, and the relying party ID is taken from the store's base URL. Nothing is configured for
   it. A customer can have at most 10 passkeys.
 
+## Install version 1.1.0
+
+[Version 1.1.0](https://github.com/mage-os/module-passkey-auth/releases/tag/1.1.0) is newer than the version in
+Mage-OS 4.2.0. It fixes these problems of 1.0.2:
+
+- On Hyvä, with several passkeys listed, **Delete** and **Rename** act on the last passkey instead of the selected one.
+- A customer who deletes a passkey in the account is signed out with an error.
+- The Hyvä Tailwind build leaves out the module's templates.
+- An admin user can't verify their identity with a passkey before setting up another two-factor provider.
+- A passkey prompt or request that never finishes leaves the page waiting.
+
+It requires PHP 8.3 or later and `magento/module-two-factor-auth` 1.1.8 or later, which means Magento Open Source 2.4.9
+or Mage-OS 3.0 at the earliest. Mage-OS 4.2.0 meets both requirements, but `mage-os/product-community-edition` 4.2.0
+requires exactly version 1.0.2, so Composer refuses `mage-os/module-passkey-auth:^1.1`. Install 1.1.0 with an
+[inline alias](https://getcomposer.org/doc/articles/aliases.md#require-inline-alias), which makes it count as 1.0.2:
+
+```bash
+composer require "mage-os/module-passkey-auth:1.1.0 as 1.0.2"
+bin/magento setup:upgrade
+bin/magento cache:flush
+```
+
+On a Hyvä store, then run `bin/magento hyva:config:generate` and
+[rebuild the theme's CSS](/docs/{{version}}/hyva-getting-started#content-build-the-css).
+
+The alias pins the module. Before you upgrade Mage-OS, remove it, so that Composer installs the version of the new
+release:
+
+```bash
+composer remove --no-update mage-os/module-passkey-auth
+```
+
+Three classes outside the module's API have new constructor arguments in 1.1.0. Update your code if you extend one of
+them or set its arguments in `di.xml`:
+
+| Class in `MageOS\PasskeyAuth` | New arguments |
+|------------------------------|---------------|
+| `Block\Account\Passkeys` | `WebAuthnConfigInterface`, before `$data` |
+| `Controller\Account\Delete` | `CredentialRepositoryInterface` |
+| `Model\CustomerSignOut` | `Magento\Customer\Model\Visitor`, `Magento\Customer\Model\ResourceModel\Visitor` and `Magento\Framework\Stdlib\DateTime` |
+
 ## Configuration
 
 Customer settings are under **Stores > Configuration > Customers > Customer Configuration > Passkey Authentication**
@@ -73,7 +114,7 @@ Both default emails in version 1.0.2 link to **My Passkeys**. To
 [customize a notification in the Admin](/docs/{{version}}/email-templates#content-edit-templates-in-the-admin),
 load **Passkey Added to Account** or **Passkey Removed from Account**.
 
-**Unreleased.** On the module's `main` branch,
+In version 1.1.0,
 [both templates](https://github.com/mage-os/module-passkey-auth/pull/29)
 offer **Insert Variable > Passkeys Page URL**. This inserts
 `{{var this.getUrl($store,'passkey/account')}}` for use in a link's
@@ -294,8 +335,9 @@ Storefront: `default` (adds the script block), `customer_account_login` (the but
 `passkey_account_index` (the My Passkeys page at `/passkey/account`) and `checkout_index_index` (the conditional sign-in
 at checkout), each with a `hyva_` counterpart. The customer data section `passkey` is invalidated after login, account
 creation, registration and deletion. Admin: `mageos_passkey_credentials_index`, `tfa_passkey_auth` and
-`tfa_passkey_configure`. The provider is the virtual type `MageOS\PasskeyAuth\Model\Provider\Passkey`, added to
-`Magento\TwoFactorAuth\Api\ProviderPoolInterface` in `etc/di.xml`, with the engine
+`tfa_passkey_configure`, and in version 1.1.0 `tfa_passkey_verifyidentity`. The provider is the virtual type
+`MageOS\PasskeyAuth\Model\Provider\Passkey`, added to `Magento\TwoFactorAuth\Api\ProviderPoolInterface` in
+`etc/di.xml`, with the engine
 `MageOS\PasskeyAuth\Model\AdminTfa\Engine` (code `passkey`).
 [Add a two-factor authentication provider](/docs/{{version}}/add-a-two-factor-authentication-provider) explains the
 provider pool and the sign-in flow it plugs into.
@@ -312,9 +354,13 @@ provider pool and the sign-in flow it plugs into.
 - **Hyvä:** the module ships `hyva_` layout files and Alpine.js templates and scripts under
   `view/frontend/templates/hyva/` and `view/frontend/web/js/hyva/`. On Mage-OS 4.1.0 with Hyvä 1.5.7, the
   **Sign in with Passkey** button loaded on a child of `Hyva/default` and on `Hyva/default-csp` with strict CSP.
-  The check covered rendering and script initialization only. See
-  [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build)
-  for the Tailwind configuration. A real device (phone, security key) was not tested.
+  That check covered rendering and script initialization only. Version 1.1.0 was tested on Mage-OS 4.2.0 with a child of
+  `Hyva/default` 1.5.7 and a virtual authenticator: adding, renaming and deleting a passkey and signing in through
+  autofill worked.
+- **Hyvä Tailwind build:** version 1.1.0 registers itself, and `hyva:config:generate` lists
+  `vendor/mage-os/module-passkey-auth` in `app/etc/hyva-themes.json`. Version 1.0.2 doesn't, so
+  [include it in the theme's build](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build).
+- **Devices:** a real device (phone, security key) was not tested.
 
 ### Where customers land after passkey sign-in
 
@@ -323,7 +369,7 @@ the `login_redirect` cookie. When `customer/startup/redirect_dashboard` is
 `0`, passkey sign-in uses that URL first. In module version 1.0.2, this can
 send a customer who just signed back in to the "You have signed out" page.
 
-**Unreleased.** On the module's `main` branch,
+In version 1.1.0,
 [passkey sign-in ignores that destination](https://github.com/mage-os/module-passkey-auth/pull/27)
 when the URL path ends in `/customer/account/logoutSuccess`, with or without
 a trailing slash. The module uses the destination saved in the session or
@@ -333,7 +379,7 @@ the search results.
 
 ### Passkey timeouts, retries and deletion
 
-**Unreleased.** On the module's `main` branch,
+This section describes version 1.1.0. In this version,
 [passkey requests time out](https://github.com/mage-os/module-passkey-auth/pull/30)
 on Luma and Hyvä and during Admin passkey setup and sign-in. If the prompt
 stops responding, the page lets you try again.
@@ -349,11 +395,13 @@ same time to close. If you build a custom sign-in button, await
 `passkeyCore.abortConditional()` before opening the prompt and call
 `passkeyCore.restartConditional()` if sign-in fails.
 
-On **My Passkeys**, Hyvä now renames or deletes the selected row even when
-the customer has several passkeys. After a deletion, Luma and Hyvä use the
-WebAuthn Signal API where available to tell the browser which credentials
-remain for the same user handle. This can stop the browser from offering
-the deleted passkey.
+On **My Passkeys**, Hyvä renames or deletes the selected row even when
+the customer has several passkeys. The customer stays signed in after
+deleting a passkey, and their other sessions end.
+
+After a deletion, Luma and Hyvä use the WebAuthn Signal API where available
+to tell the browser which credentials remain for the same user handle. This
+can stop the browser from offering the deleted passkey.
 
 The storefront `POST /passkey/account/delete` response includes
 `accepted_credentials` with base64url-encoded `id` and `user_handle` values.
@@ -375,6 +423,11 @@ contains `null` and the page skips the signal.
 On Mage-OS 4.2.0 the setup email arrived in Mailpit even with `passkey`
 as the only provider. Opening the link and registering a virtual
 authenticator in Chromium led to the dashboard.
+
+In version 1.1.0, an admin user can also verify their identity with the passkey before setting up another provider. On
+"How do you want to verify identity?", the **Passkey** link opens `tfa/passkey/verifyidentity`. On Mage-OS 4.2.0, the
+configure page of Google Authenticator opened after the passkey prompt. See
+[Switching providers](/docs/{{version}}/add-a-two-factor-authentication-provider#content-switching-providers).
 
 ## How to turn it off or remove it
 
@@ -399,6 +452,12 @@ authenticator in Chromium led to the dashboard.
 
 ## Known problems
 
+- **Version 1.0.2 can delete the wrong passkey on Hyvä.** When a customer with several passkeys clicks **Delete** on
+  **My Passkeys**, the module deletes the last passkey in the list, while the page removes the row that was clicked.
+  **Rename** has the same fault. [Install version 1.1.0](#content-install-version-110).
+- **Version 1.0.2 signs customers out when they delete a passkey.** The next page fails with "The session has expired,
+  please login again.", in developer mode with HTTP 500. Version 1.1.0
+  [keeps the current session](https://github.com/mage-os/module-passkey-auth/pull/34).
 - **No passkey sign-in works over plain HTTP** or on a host that is not the store's base URL host. Browsers reject the
   ceremony.
 - **First-time Admin setup needs the emailed link.** A forced `passkey` provider doesn't skip it (see the setup steps).

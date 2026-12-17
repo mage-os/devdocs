@@ -121,10 +121,10 @@ Passkeys work only over HTTPS. [MageOS_PasskeyAuth](/docs/{{version}}/mage-os-mo
 settings, the REST and GraphQL endpoints and the events.
 
 > **Warning**
-> In Mage-OS 4.0.0 to 4.2.0, `MageOS_PasskeyAuth` isn't registered for the Hyvä Tailwind build
-> ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)). Include the module
-> in the theme's
-> [Tailwind configuration](/docs/{{version}}/hyva-module-compatibility#content-add-your-templates-to-the-tailwind-build).
+> Mage-OS 4.0.0 to 4.2.0 ship `MageOS_PasskeyAuth` 1.0.2. On Hyvä, this version can delete the wrong passkey when a
+> customer has several, so a passkey the customer meant to remove still signs in. It also isn't registered for the
+> Hyvä Tailwind build ([module-passkey-auth#24](https://github.com/mage-os/module-passkey-auth/issues/24)).
+> [Install version 1.1.0](/docs/{{version}}/mage-os-module-passkey-auth#content-install-version-110), which fixes both.
 
 ## PCI DSS 4.0 rules for Admin accounts
 
