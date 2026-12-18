@@ -127,6 +127,17 @@ The Mage-OS
 uses the same dates on `main` and in releases after 2.1.1. Version 2.1.1 drops
 2.4.7 and 2.4.8 on April 9 and 2.4.9 on May 12 of those years.
 
+The Mage-OS action [changed two defaults on `main` after v2.1.2](https://github.com/mage-os/github-actions/pull/421).
+Both changes apply to exact versions and version ranges.
+
+- For Mage-OS 1.0.2 to 4.1.0 and Magento Open Source 2.4.7 to 2.4.9, the
+  action switched from Composer 2.10.2 to 2.11.4. Mage-OS 4.2.0 already
+  used Composer 2.11.4.
+- For Mage-OS 3.0.0 to 3.6.0, it also switched from PHP 8.4 to 8.5.
+
+These changes don't affect workflows pinned to `v2.1.2` or the Graycore
+example above.
+
 ## Choose the checks
 
 By default, Graycore compiles the project, runs both PHPUnit suites and

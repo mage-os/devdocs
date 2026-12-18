@@ -171,6 +171,10 @@ For an upgrade from an older release, this table shows what each release was bas
 Magento Open Source version is the `magento_version` that the release's `mage-os/product-community-edition` package
 declares, and the PHP versions come from its PHP constraint. The services are those of the CI matrix.
 
+To reproduce a CI failure on Mage-OS 3.0.0 to 3.6.0, check which version of the
+[Mage-OS GitHub Action](/docs/{{version}}/check-an-extension-with-github-actions#content-choose-the-versions)
+your workflow uses. The action selects PHP 8.5 on `main` and PHP 8.4 at `v2.1.2`.
+
 <details>
 <summary>Mage-OS 1.0.0 to 3.6.0</summary>
 
