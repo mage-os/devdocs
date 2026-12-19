@@ -16,7 +16,7 @@ assistant should follow before it changes anything. Give it to your assistant to
 The examples ran on Mage-OS 4.0.0 in developer mode, in a Warden environment with Valkey, OpenSearch,
 RabbitMQ, Varnish and Luma. The project had a module in `app/code`, an extension in a Composer path repository and a
 child theme of Luma. We also checked `config:store:get` and `sys:check` with
-n98-magerun2 10.2.0 on Mage-OS 4.2.0.
+n98-magerun2 10.2.0 on Mage-OS 4.2.0, and `sys:info` and `sys:check` with n98-magerun2 10.3.0 on Mage-OS 4.2.0.
 
 ## Run the commands in a container
 
@@ -342,7 +342,7 @@ inactive ones. It reports the file and line of each block with
 even when the command exits with status `0`.
 
 `bin/magento config:show` prints `******` for passwords and keys. `sys:info` gives most of this page in one table,
-shortened here to the rows that matter:
+shortened here to the rows that matter. The package rows are from n98-magerun2 10.3.0:
 
 ```bash
 vendor/bin/n98-magerun2 sys:info
@@ -359,8 +359,8 @@ vendor/bin/n98-magerun2 sys:info
 | Search Engine                                    | opensearch                                                |
 | Module Count                                     | 342                                                       |
 | Product Count                                    | 1200                                                      |
-| Magento Composer Root Update Plugin              | not installed                                             |
-| MSI Packages                                     | not installed                                             |
+| Magento Composer Root Update Plugin              | installed                                                 |
+| MSI Packages                                     | installed                                                 |
 | Hyva Theme Module                                | not installed                                             |
 ```
 
@@ -368,7 +368,8 @@ vendor/bin/n98-magerun2 sys:info
 > In n98-magerun2 10.2.0 and earlier, the `sys:info` rows for the two Composer plugins, the coding standard, the
 > functional testing framework and the inventory (MSI) modules say `not installed`, although Mage-OS installs these
 > packages under their `mage-os/*` names ([n98-magerun2#2232](https://github.com/netz98/n98-magerun2/issues/2232)).
-> The fix ships with the next n98-magerun2 release. Until you have it, use `composer show` for packages.
+> Fixed in 10.3.0, which `composer update n98/magerun2-dist` installs. On older releases, use `composer show` for
+> packages.
 
 When the database can't be reached, magerun2 prints `Magento Core Commands cannot be loaded` and runs only its own
 commands. Of those in the table, `dev:module:list`, `config:env:show`, `db:info` and `cache:list` still work, because
@@ -465,7 +466,7 @@ database password. Remove these values first, or ask for single values, such as 
 Mage-OS 4 no longer writes the deprecated `SET NAMES utf8;` statement to `app/etc/env.php`, and `setup:upgrade` removes
 it from existing files. When it was the only statement, the key is gone. `sys:check` in n98-magerun2 10.2.0 and earlier
 still expects the key ([n98-magerun2#2233](https://github.com/netz98/n98-magerun2/issues/2233)); the line doesn't point
-to a problem. The fix ships with the next n98-magerun2 release.
+to a problem. Fixed in 10.3.0, which no longer checks the key.
 
 ### Why is there a generated/metadata directory on a store that isn't compiled?
 

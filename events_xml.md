@@ -126,37 +126,39 @@ vendor/bin/n98-magerun2 dev:module:observer:list customer_login frontend
 ```
 
 ```text
-+----------------+---------------+-------------------------------------------------------+
-| Event          | Observer name | Fires                                                 |
-+----------------+---------------+-------------------------------------------------------+
-| customer_login | FlushFormKey  | Magento\PageCache\Observer\FlushFormKey::FlushFormKey |
-+----------------+---------------+-------------------------------------------------------+
++----------------+---------------+-----------------------------------------+----------+
+| Event          | Observer name | Fires                                   | Disabled |
++----------------+---------------+-----------------------------------------+----------+
+| customer_login | FlushFormKey  | Magento\PageCache\Observer\FlushFormKey | No       |
++----------------+---------------+-----------------------------------------+----------+
 
-+----------------+--------------------+------------------------------------------------------------------------+
-| Event          | Observer name      | Fires                                                                  |
-+----------------+--------------------+------------------------------------------------------------------------+
-| customer_login | customer_log_login | Magento\Customer\Observer\LogLastLoginAtObserver::customer_log_login   |
-| customer_login | catalog            | Magento\Catalog\Observer\Compare\BindCustomerLoginObserver::catalog    |
-| customer_login | loadCustomerQuote  | Magento\Checkout\Observer\LoadCustomerQuoteObserver::loadCustomerQuote |
-| customer_login | reports            | Magento\Reports\Observer\CustomerLoginObserver::reports                |
-| customer_login | wishlist           | Magento\Wishlist\Observer\CustomerLogin::wishlist                      |
-+----------------+--------------------+------------------------------------------------------------------------+
++----------------+--------------------+------------------------------------------------------------+----------+
+| Event          | Observer name      | Fires                                                      | Disabled |
++----------------+--------------------+------------------------------------------------------------+----------+
+| customer_login | FlushFormKey       | Magento\PageCache\Observer\FlushFormKey                    | No       |
+| customer_login | customer_log_login | Magento\Customer\Observer\LogLastLoginAtObserver           | No       |
+| customer_login | catalog            | Magento\Catalog\Observer\Compare\BindCustomerLoginObserver | No       |
+| customer_login | loadCustomerQuote  | Magento\Checkout\Observer\LoadCustomerQuoteObserver        | No       |
+| customer_login | reports            | Magento\Reports\Observer\CustomerLoginObserver             | No       |
+| customer_login | wishlist           | Magento\Wishlist\Observer\CustomerLogin                    | No       |
++----------------+--------------------+------------------------------------------------------------+----------+
 ```
 
-The output is from Mage-OS 4.0.0 with n98-magerun2 10.1.0; Mage-OS 4.1.0 and 4.2.0 register the same observers for this
-event.
-The command reads one file kind per call: `frontend` lists the observers from the `etc/frontend/events.xml` files only.
-On the storefront, the `global` observers run as well, so a customer login runs all six. The observer name is the one
-to repeat when you change or disable an observer. The "Fires" column appends the observer name to the class; Mage-OS
-always calls `execute()`. Pass both arguments: without the area, the command asks for one, and in a script it stops
-with a `TypeError`.
+The output is from Mage-OS 4.2.0 with n98-magerun2 10.3.0. An area listing includes the `global` observers with the
+overrides of that area applied, so the `frontend` listing shows the six observers that run on a storefront login. An
+observer switched off with `disabled="true"` stays in the list with `Yes` in the "Disabled" column. The observer name
+is the one to repeat when you change or disable an observer, and the "Fires" column shows its class; Mage-OS always
+calls `execute()`.
+
+Pass both arguments. Without the area, the command asks for one, and without an interactive terminal or with
+`--no-interaction` it stops with `Pass an area: global, adminhtml, frontend, ...` and exit status 1.
 
 > **Warning**
-> In n98-magerun2 10.2.0 and earlier, `dev:module:observer:list` doesn't show whether an observer is switched off with
-> `disabled="true"` ([n98-magerun2#2236](https://github.com/netz98/n98-magerun2/issues/2236)). It lists the observer
-> without a marker, and when the observer is declared in `etc/events.xml` and switched off in an area file such as
-> `etc/frontend/events.xml`, the `global` listing still shows it and the area listing leaves it out. Check the
-> `events.xml` files of the modules that load later before you rely on an entry.
+> n98-magerun2 10.2.0 and earlier don't show whether an observer is switched off with `disabled="true"`
+> ([n98-magerun2#2236](https://github.com/netz98/n98-magerun2/issues/2236)). An area listing there leaves out the
+> `global` observers, and an observer declared in `etc/events.xml` and switched off in an area file such as
+> `etc/frontend/events.xml` still shows up in the `global` listing without a marker. Without the area, these releases
+> stop with a `TypeError` in a script. Version 10.3.0 fixes this; run `composer update n98/magerun2-dist` to get it.
 
 ## Disable a core observer
 

@@ -167,7 +167,7 @@ grep -rn -- "->dispatch(" vendor/mage-os/module-checkout/ vendor/mage-os/module-
 ```
 
 To see which observers an installation has registered for an event, use n98-magerun2, which Mage-OS installs. Name the
-area, or the command asks for it:
+area: without it, the command asks for one, and in a script it stops with an error:
 
 ```bash
 vendor/bin/n98-magerun2 dev:module:observer:list customer_register_success frontend

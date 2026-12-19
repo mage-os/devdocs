@@ -256,7 +256,8 @@ expects an upload, so upload the file in the Admin, or write the file name into 
 ## n98/magerun2-dist
 
 **What it does.** The command line tool n98-magerun2 adds no setting, table or cron job. Mage-OS requires
-`n98/magerun2-dist` `^10.0`. The 4.0.0 test store had 10.1.0 and the 4.2.0 test store had 10.2.0.
+`n98/magerun2-dist` `^10.0`. The 4.0.0 test store had 10.1.0, and the 4.2.0 test store had 10.2.0 until
+`composer update n98/magerun2-dist` installed 10.3.0.
 [Inspect a project before you change it](/docs/{{version}}/inspect-a-project#content-faster-answers-with-n98-magerun2)
 lists the commands that describe a project, which of them need the database and which print secrets.
 
@@ -265,7 +266,7 @@ vendor/bin/n98-magerun2 --version
 ```
 
 ```text
-n98-magerun2 10.2.0 (commit: 1ac737e) by valantic CEC
+n98-magerun2 10.3.0 (commit: d1574d0) by valantic CEC
 ```
 
 On the 4.0.0 test store, `list --raw` printed 256 commands. The largest groups are `dev` (35), `sys` (23), `setup` (15),
