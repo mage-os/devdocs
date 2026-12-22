@@ -1,6 +1,6 @@
 ---
 description: view.xml reference for Mage-OS themes. Set catalog image sizes, define theme variables for templates and JavaScript, and exclude files from JS bundling.
-keywords: Mage-OS, view.xml, theme, image sizes, catalog:images:resize, vars, getVar, media, images, exclude, JS bundling
+keywords: Mage-OS, view.xml, theme, image sizes, catalog:images:resize, vars, getVar, media, images, placeholder image, exclude, JS bundling
 ---
 
 # view.xml
@@ -369,6 +369,39 @@ whole directory, and `catalog:images:resize` then creates the current sizes agai
 Products without an image show a placeholder. Upload one per image role under **Stores > Configuration > Catalog >
 Catalog > Product Image Placeholders** (`catalog/placeholder/<role>_placeholder`); without it, Mage-OS uses
 `Magento_Catalog::images/product/placeholder/<role>.jpg` from the theme.
+
+### Placeholders on the Luma product page
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, the Luma page of a product without images has an empty image `src` and an empty
+> `<link itemprop="image">`, so shoppers see a broken image until the gallery has loaded. The placeholder in the loaded
+> gallery has no `alt` text ([mageos-magento2#591](https://github.com/mage-os/mageos-magento2/issues/591)). The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/596) is unreleased.
+
+With the fix, `src` and `<link itemprop="image">` contain the URL of the `image` placeholder, and the product name is
+the `alt` text in the gallery. A theme that sets `gallery/caption` of `Magento_Catalog` to `true` also shows the product
+name below the placeholder. The variable is `false` in Blank and Luma. The Hyvä default theme has its own gallery
+template and looks the same with and without the fix.
+
+The image of a selected configurable variant still has no `alt` text if it has no label
+([mageos-magento2#597](https://github.com/mage-os/mageos-magento2/issues/597)). Fill in its **Alt Text** in the Admin.
+
+To backport the fix, create a patch for `mage-os/module-catalog` from a clone of `mage-os/mageos-magento2` next to your
+project. Run these commands from the project root:
+
+```bash
+mkdir -p patches
+git -C ../mageos-magento2 diff --relative=app/code/Magento/Catalog \
+    'bb0a4a5f978^1' bb0a4a5f978 -- '*/View/Gallery.php' '*/ViewModel/Product/Gallery.php' \
+    ':!*/Test/*' > patches/gallery-placeholder.patch
+```
+
+[Apply the patch with Composer](/docs/{{version}}/recommended-development-workflows#content-patch-code-in-vendor) and
+run `bin/magento cache:flush`. The page source of a product without images then contains the placeholder URL:
+
+```text
+<link itemprop="image" href="https://app.shop.test/static/version1797950499/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg">
+```
 
 ## Related pages
 
