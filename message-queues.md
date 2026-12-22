@@ -677,6 +677,15 @@ The data is in the tables `magento_bulk` (one row per request, with the user and
 Action Logs > Bulk Actions** lists the bulks of the logged-in user as **Finished Successfully** or
 **Finished with Failure**, with their operations under **Details**.
 
+> **Warning**
+> On PHP 8.5 in developer mode, the details window of a bulk fails in
+> Mage-OS 4.0.0 to 4.2.0 when it's rendered without a `uuid` parameter
+> ([magento2#41832](https://github.com/magento/magento2/issues/41832)).
+> The **View Details** link always sends one. If your own Admin code renders
+> the UI component `bulk_details_form_modal`, pass the `uuid`. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/532)
+> is unreleased.
+
 Two cron jobs clean up. `bulk_mark_incomplete_operations_as_failed` sets operations that a consumer started more than
 12 hours ago and never finished to status `2` with the message `Unknown Error`. `bulk_cleanup` deletes bulks older
 than **Stores > Configuration > Advanced > System > Bulk Actions > Days Saved in Log** (`system/bulk/lifetime`,

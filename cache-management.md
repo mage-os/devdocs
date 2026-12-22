@@ -756,6 +756,44 @@ builds listing URLs itself, for example for infinite scrolling, start with `p=1`
 
 The advanced search, `/catalogsearch/advanced/result/`, doesn't check `p` and still returns 200.
 
+#### Pages past the last page
+
+> **Warning**
+> Mage-OS 4.0.0 to 4.2.0 return status 200 with an empty listing for a page
+> number past the last page, so search engines can report a soft 404
+> ([magento2#42084](https://github.com/magento/magento2/issues/42084)).
+> The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/541)
+> is unreleased.
+
+With the fix, category and search result pages redirect such a request to the last page and keep the other query
+parameters. For a category with two pages and one with a single page:
+
+| Request | Response |
+|---------|----------|
+| `/bags.html?p=5&product_list_order=name` | 301 to `/bags.html?p=2&product_list_order=name` |
+| `/hats.html?p=3` | 301 to `/hats.html` |
+
+To answer with 410 instead, change **Stores > Configuration > Catalog > Catalog > Search Engine Optimization > Page
+Number Past the Last Page** to **Gone (410)**. You can set it per store view:
+
+```bash
+bin/magento config:set catalog/seo/out_of_range_page_action gone
+bin/magento cache:clean config full_page
+```
+
+The value `redirect` is the default. Neither response is stored in the full page cache. Empty pages that were cached
+before the update stay in the cache until they expire or you clean it.
+
+The check covers the listing blocks `category.products.list` and `search_result_list`, in Luma and Hyvä. It doesn't
+look at other product lists or at the advanced search. If your theme or module gives the main listing another block
+name, add it to the `mainListings` argument of `Magento\Catalog\Plugin\Block\Product\HandleOutOfRangePage` in
+`etc/frontend/di.xml`, with the lower-case full action name, such as `catalog_category_view`, as the item name.
+
+> **Note**
+> A request more than 10,000 products into the listing and past its end, such as page 1000 with 12 products per page,
+> still fails with HTTP 500 on `main`
+> ([magento2#41770](https://github.com/magento/magento2/issues/41770)).
+
 ## Inspect the cache
 
 ### Keys in Valkey
