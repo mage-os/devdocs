@@ -168,7 +168,8 @@ path of an installed theme (see the next section).
 Not applicable. The module and the theme have no storefront files, and the plugin returns early for any area other than
 `adminhtml`. Luma and Hyvä storefronts are not affected. With the Admin theme set to `Magento/backend`, the
 home page and a category page of the Luma storefront returned HTTP 200 and loaded the Luma stylesheets. Hyvä is not
-installed on the test store.
+installed on the test store. The separate [Hyvä Admin](/docs/{{version}}/hyva-admin) alpha overrides this setting for
+the pages it renders.
 
 ## Turn it off or remove it
 

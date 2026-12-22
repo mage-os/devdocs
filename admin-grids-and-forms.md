@@ -18,8 +18,9 @@ The [product gallery](#content-add-an-optional-gallery-control) changed in 4.2.0
 Mage-OS 4 shows the Admin in the M137 Admin theme
 ([Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher)). It restyles grids and forms with
 LESS, but doesn't change their XML, JavaScript or Knockout templates: the grid and the form below behaved the same with
-the M137 theme and with `Magento/backend`. Hyvä replaces only the storefront, so the Admin is the same with Luma and
-Hyvä.
+the M137 theme and with `Magento/backend`. The Hyvä storefront theme doesn't change the Admin, so it is the same with
+Luma and Hyvä. The separate [Hyvä Admin](/docs/{{version}}/hyva-admin) alpha translates grids and forms into its own
+shell.
 
 ## The module
 

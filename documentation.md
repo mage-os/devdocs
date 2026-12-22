@@ -29,6 +29,7 @@
   - [Getting started with Hyvä](/docs/{{version}}/hyva-getting-started)
   - [Alpine.js components](/docs/{{version}}/hyva-alpine-components)
   - [Compatibility modules](/docs/{{version}}/hyva-module-compatibility)
+  - [Hyvä Admin](/docs/{{version}}/hyva-admin)
 - ## Daffodil
   - [Getting started with Daffodil](/docs/{{version}}/daffodil-getting-started)
   - [Angular components](/docs/{{version}}/daffodil-angular-components)

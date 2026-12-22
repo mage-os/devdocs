@@ -285,6 +285,7 @@ policy, remove the three settings with `vendor/bin/n98-magerun2 config:env:delet
 
 - [Alpine.js components in Hyvä](/docs/{{version}}/hyva-alpine-components): write interactive templates.
 - [Hyvä compatibility modules](/docs/{{version}}/hyva-module-compatibility): make modules render on Hyvä.
+- [Hyvä Admin](/docs/{{version}}/hyva-admin): try the alpha of Hyvä's Admin theme.
 - Hyvä docs: [Working with Tailwind CSS](https://docs.hyva.io/hyva-themes/working-with-tailwindcss/index.html),
   [Generating CSS](https://docs.hyva.io/hyva-themes/working-with-tailwindcss/generating-css.html) and
   [Upgrading](https://docs.hyva.io/hyva-themes/upgrading/index.html).
