@@ -1,6 +1,6 @@
 ---
 description: Read and write data in Mage-OS with models, resource models, collections, repositories and search criteria, direct SQL, transactions and data patches.
-keywords: Mage-OS, ORM, model, resource model, collection, repository, SearchCriteriaBuilder, FilterBuilder, ResourceConnection, transaction, data patch
+keywords: Mage-OS, ORM, model, resource model, collection, repository, SearchCriteriaBuilder, FilterBuilder, ResourceConnection, insertOnDuplicate, insertArray, transaction, data patch
 ---
 
 # Database access and ORM
@@ -556,6 +556,36 @@ while ($row = $statement->fetch()) {
 
 `fetch()` avoids building a PHP array of all the rows, but the driver can still buffer the result.
 The SQL limit bounds that buffer.
+
+### Insert rows by column list
+
+`insertArray()` takes the column names once and the rows as plain lists. Its fourth argument decides what happens to a
+row whose unique key already exists:
+
+```php
+use Magento\Framework\DB\Adapter\AdapterInterface;
+
+$connection->insertArray($table, ['sku', 'store_id', 'title', 'price'], [
+    ['SHIRT-RED', 0, 'Red shirt', 17.90],
+    ['SHIRT-BLUE', 0, 'Blue shirt', 19.90],
+], AdapterInterface::INSERT_ON_DUPLICATE);
+```
+
+| Strategy | Existing row |
+|----------|--------------|
+| none | The call throws `Magento\Framework\DB\Adapter\DuplicateException` and inserts nothing. |
+| `INSERT_ON_DUPLICATE` | All listed columns are updated. The row keeps its ID. |
+| `INSERT_IGNORE` | The row is left as it is. |
+| `REPLACE` | The row is deleted and inserted again with a new ID. Foreign keys with `onDelete="CASCADE"` delete its child rows. |
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, `insertArray()` ignores `INSERT_ON_DUPLICATE` and throws `DuplicateException`
+> ([mageos-magento2#540](https://github.com/mage-os/mageos-magento2/issues/540)). Use `insertOnDuplicate()` instead,
+> which also lets you choose the columns to update. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/542) is unreleased.
+
+Both methods return the number of affected rows. The database counts an updated row as two, so don't use the result as a
+number of items.
 
 ## Transactions
 
