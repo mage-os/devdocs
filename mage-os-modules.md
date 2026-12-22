@@ -101,15 +101,17 @@ separately. Mage-OS 4.2.0 doesn't ship these extensions.
   example components, rework the editor UI, and add layout settings with a Tablet view. Version 1.0.0 isn't on
   Packagist or `repo.mage-os.org`, so add its GitHub repository to your `composer.json` before you require
   `mage-os/module-page-builder-improved`. It accepts only Page Builder 2.2.6 and 2.2.7; Mage-OS 4.2.0 has 2.2.7.
-- [Digital Signature](https://github.com/mage-os-lab/module-digital-signature/tree/v0.7.6) creates a contract PDF from a
-  template when a customer orders or an invoice is created or paid, and sends it to WsSign, DocuSign or Adobe Acrobat
-  Sign. Version 0.7.6 isn't on Packagist or `repo.mage-os.org`, so add its GitHub repository to your `composer.json`
-  before you require `mage-os/module-digital-signature:^0.7`. Its storefront templates are for Luma; the Hyvä package
-  that the README mentions isn't published. In the Admin, the module is under **Sales > Digital Signature**, and
-  **Sales > Orders** has a **Generate signature documents** mass action. We installed 0.7.1 on Mage-OS 4.2.0 and took
-  an order to a signed PDF with the built-in `dummy` provider, not with a real one. To repeat that, follow
-  [Getting started](https://github.com/mage-os-lab/module-digital-signature/blob/v0.7.6/docs/getting-started.md). No
-  document is created until you choose whether to collect audit trail data: set
+- [Digital Signature](https://github.com/mage-os-lab/module-digital-signature/tree/v0.7.13) creates a contract PDF
+  from a template when a customer orders or an invoice is created or paid, and sends it to WsSign, DocuSign or Adobe
+  Acrobat Sign. Version 0.7.13 isn't on Packagist or `repo.mage-os.org`, so add its GitHub repository to your
+  `composer.json` before you require `mage-os/module-digital-signature:^0.7`. Its storefront templates are for Luma.
+  A Hyvä store also needs the Hyvä theme module and
+  [`mage-os/module-digital-signature-hyva`](https://github.com/mage-os-lab/module-digital-signature-hyva), which you
+  add from its GitHub repository in the same way. In the Admin, the module is under **Sales > Digital Signature**,
+  and **Sales > Orders** has a **Generate signature documents** mass action. We installed 0.7.1 on Mage-OS 4.2.0 and
+  took an order to a signed PDF with the built-in `dummy` provider, not with a real one. To repeat that, follow
+  [Getting started](https://github.com/mage-os-lab/module-digital-signature/blob/v0.7.13/docs/getting-started.md). We
+  haven't tested the Hyvä package. No document is created until you choose whether to collect audit trail data: set
   `digital_signature/audit_trail/data_collection` to `0`, or to `1` together with
   `digital_signature/audit_trail/policy_ack`.
 - [Redirect](https://github.com/mage-os-lab/module-redirect/tree/1.0.0) manages exact and wildcard redirects per store
