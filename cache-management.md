@@ -756,7 +756,7 @@ builds listing URLs itself, for example for infinite scrolling, start with `p=1`
 
 The advanced search, `/catalogsearch/advanced/result/`, doesn't check `p` and still returns 200.
 
-#### Pages past the last page
+### Pages past the last page
 
 > **Warning**
 > Mage-OS 4.0.0 to 4.2.0 return status 200 with an empty listing for a page
