@@ -1,6 +1,6 @@
 ---
 description: MageOS_Aeo serves llms.txt, llms-full.txt and llms.jsonl and adds AI crawler rules to robots.txt in Mage-OS 4.2.0. Settings, commands and extension points.
-keywords: Mage-OS, MageOS_Aeo, llms.txt, llms-full.txt, llms.jsonl, AI crawlers, robots.txt, GPTBot, answer engine optimization, seo:rebuild
+keywords: Mage-OS, MageOS_Aeo, llms.txt, llms-full.txt, llms.jsonl, AI crawlers, robots.txt, Content-Signal, GPTBot, answer engine optimization, seo:rebuild
 ---
 
 # MageOS_Aeo module
@@ -82,6 +82,14 @@ User-agent: Bytespider
 Disallow: /
 ```
 
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, these rules can block every crawler, including Googlebot
+> ([module-aeo#25](https://github.com/mage-os/module-aeo/issues/25)). It happens when the last group in your own
+> `robots.txt` has no `Allow` or `Disallow` line, for example only `Crawl-delay: 10`. Crawlers such as Googlebot then
+> join that group with the `CCBot` group after it, so `Disallow: /` applies to both. A last group for one crawler, such
+> as `Bingbot`, blocks only that crawler. To avoid this, end your last group with an empty `Disallow:` line, which
+> allows everything.
+
 The FAQ groups come from the FAQ sources of MageOS_Seo. With `faq_groups` set to `shipping`, the FAQs of that group
 appeared in `/llms.txt` under "Frequently asked questions:" and in `/llms-full.txt`.
 
@@ -112,6 +120,37 @@ To check recovery, the test moved both `llms.txt` files aside and ran
 a due `mageos_aeo_regenerate_feeds` job through `cron:run --group=default`.
 The job finished with status `success` and recreated both files.
 The test scheduled the job immediately, without waiting for 02:30.
+
+### Content signals in `robots.txt`
+
+**Unreleased.** On the module's `main` branch, the module can
+[add a `Content-Signal` line](https://github.com/mage-os/module-aeo/pull/15) to `robots.txt`. It states how crawlers may
+use the store's content, in the format of [contentsignals.org](https://contentsignals.org/). It is a request, not a
+block. The settings are in the group **AI Crawler robots.txt Directives**, in the default scope only:
+
+| Path | Default | Field |
+|------|---------|-------|
+| `mageos_aeo/ai_robots/content_signal_enabled` | `0` | Append Content Signals |
+| `mageos_aeo/ai_robots/content_signal_search` | `yes` | Search Engines |
+| `mageos_aeo/ai_robots/content_signal_ai_input` | `yes` | AI Input (for example, to ground AI answers) |
+| `mageos_aeo/ai_robots/content_signal_ai_train` | `no` | AI Training |
+
+Each signal is **Yes**, **No** or **Not Stated**, which leaves it out of the line. With **Append Content Signals** on
+and the default values, a store that disallows `/checkout/` for every crawler gets:
+
+```text
+User-agent: *
+Content-Signal: search=yes, ai-input=yes, ai-train=no
+Disallow: /checkout/
+```
+
+- The line goes into the first `User-agent: *` group. Without one, the module adds a `User-agent: *` group with only
+  that line at the end of the file.
+- A crawler with a group of its own, such as `Googlebot` or a disallowed AI crawler, follows that group and doesn't see
+  the signal.
+- If you added a `Content-Signal` line to that group by hand, remove it first. The module doesn't replace it, and the
+  two lines can contradict each other.
+- Saving the settings clears the cached `robots.txt` of every store view.
 
 ## CLI commands, cron jobs and tables
 
@@ -270,6 +309,8 @@ feature, remove the generated files in `var/mageos_aeo/` after disabling it.
 
 ## Known problems
 
+- **The AI crawler rules can block every crawler.** See the warning and its workaround under
+  [Configuration](#content-configuration).
 - **503 before the first build.** A document that was just switched on answers 503 until the queue consumer or
   `seo:rebuild` has written it.
 - **Stale files with the module disabled.** The generated files aren't removed when you disable the module.
