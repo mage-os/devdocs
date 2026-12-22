@@ -256,6 +256,54 @@ This relies on the concrete message class. Keep it in one adapter and test it ag
 providers. Inspect the raw message for `multipart/mixed`, the original HTML and `items.csv`. Generate the
 attachment from data the recipient may see. Limit the size and keep the filename independent of user input.
 
+### Attachments built with MimePartInterfaceFactory
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, extensions that build their attachments with
+> `MimePartInterfaceFactory` send the email without them, and nothing is logged
+> ([mageos-magento2#584](https://github.com/mage-os/mageos-magento2/issues/584)).
+> The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/585) is
+> unreleased.
+
+Many extensions create one part for the body and one for each attachment, and
+pass them all to `MimeMessageInterfaceFactory`:
+
+```php
+$body = $this->mimePartFactory->create(['content' => $html, 'type' => 'text/html']);
+$attachment = $this->mimePartFactory->create([
+    'content' => $pdf,
+    'type' => 'application/pdf',
+    'fileName' => 'invoice.pdf',
+    'disposition' => 'attachment',
+    'encoding' => 'base64',
+]);
+$mimeMessage = $this->mimeMessageFactory->create(['parts' => [$body, $attachment]]);
+```
+
+The affected releases keep only the first part. With the fix, the first
+`text/plain` or `text/html` part is the body, and every part of another type is
+attached. Any further `text/plain` or `text/html` part is still dropped. Give a
+text file the type `application/octet-stream` to attach it.
+
+The fix also repairs `getPartContent()` and `getPartHeadersAsArray()` of
+`MimeMessageInterface`, which could fail with a PHP error. `getPartHeaders()` and
+`getPartHeadersAsArray()` now return all headers of a part, including
+`Content-Type` and `Content-Disposition`.
+
+To backport the fix, create a patch for `mage-os/framework` from a clone of
+`mage-os/mageos-magento2` next to your project. Run these commands from the
+project root.
+
+```bash
+mkdir -p patches
+git -C ../mageos-magento2 diff --relative=lib/internal/Magento/Framework \
+    '289773bdc179^1' 289773bdc179 -- '*Mail/MimeMessage.php' > patches/mail-attachments.patch
+```
+
+[Apply the patch with Composer](/docs/{{version}}/recommended-development-workflows#content-patch-code-in-vendor),
+then send an email with the extension and check the attachment in your mail
+catcher.
+
 ### Diagnose missing content and senders
 
 | Symptom | Check |
