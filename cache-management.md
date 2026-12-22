@@ -729,6 +729,33 @@ The HTML from Mage-OS, before Varnish processes it, contained:
 The built-in cache ignores `ttl`: the block is rendered into the page, which is cached with the page's TTL, and its
 identities are added to the page's tags. On an uncacheable page, the block is rendered into the page as well.
 
+### Page numbers in category and search URLs
+
+> **Warning**
+> Mage-OS 4.0.0 to 4.2.0 redirect only some invalid values of `p`, such as
+> `-1` and an empty value. Others return status 200: `?p=0` and `?p=abc` show
+> page 1, and `?p=2abc` shows page 2. On category pages, each such URL also
+> gets its own entry in the full page cache
+> ([magento2#42083](https://github.com/magento/magento2/issues/42083)).
+> The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/538)
+> is unreleased.
+
+With the fix, `p` must be a positive integer without a sign, leading zeros or other characters. Category and search
+result pages redirect any other value to the same listing without `p`. They keep the other query parameters, such as
+filters, sorting and page size:
+
+| Request | Response |
+|---------|----------|
+| `/bags.html?price=10-20&p=0` | 301 to `/bags.html?price=10-20` |
+| `/catalogsearch/result/?q=bag&p=abc` | 302 to `/catalogsearch/result/?q=bag` |
+| `/catalogsearch/result/index/p/0/?q=bag` | 302 to `/catalogsearch/result/?q=bag` |
+| `/bags.html?p=2` | 200, page 2 |
+
+Varnish doesn't store these redirects, so every request with an invalid value reaches PHP. If your theme or module
+builds listing URLs itself, for example for infinite scrolling, start with `p=1` or leave `p` out.
+
+The advanced search, `/catalogsearch/advanced/result/`, doesn't check `p` and still returns 200.
+
 ## Inspect the cache
 
 ### Keys in Valkey
