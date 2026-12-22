@@ -974,6 +974,31 @@ reindex. On the test store:
 prefix stay; delete them with `curl -XDELETE 'http://opensearch:9200/<old prefix>_product_*'` unless another
 installation still uses them. A store pointed at another cluster shows the same symptoms until the reindex.
 
+### Page numbers far past the last result
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, a request more than 10,000 products into the
+> results and past their end fails. An example is page 1000 with 12 products
+> per page in a small category
+> ([magento2#41770](https://github.com/magento/magento2/issues/41770)).
+> The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/539)
+> is unreleased.
+
+`var/log/exception.log` then contains `Trying to access array offset on false` from
+`Magento\OpenSearch\SearchAdapter\Adapter`. The response depends on the page. The example has
+20,500 results, 1025 pages of 20 in GraphQL:
+
+| Request | Mage-OS 4.0.0 to 4.2.0 | With the fix |
+|---------|------------------------|--------------|
+| Category or search page, `?p=100000000` | HTTP 500 in developer mode | The [response for pages past the last page](/docs/{{version}}/cache-management#content-pages-past-the-last-page): a 301 to the last page, or a 410 |
+| GraphQL `products` with `currentPage: 100000000` | `total_count` is `0` and `items` is empty, as if nothing matched | The error `currentPage value 100000000 specified is greater than the 1025 page(s) available.` |
+
+If your GraphQL client reads an empty result as the end of the list, handle this error as well, or stop at
+`page_info.total_pages`. Smaller page numbers past the end already return the error.
+
+With the fix, OpenSearch answers such a request with one search query. Without it, Mage-OS reads through all results
+first, in steps of 10,000.
+
 ### The search index is stuck
 
 `bin/magento indexer:status` shows the state of `catalogsearch_fulltext`:

@@ -789,10 +789,9 @@ look at other product lists or at the advanced search. If your theme or module g
 name, add it to the `mainListings` argument of `Magento\Catalog\Plugin\Block\Product\HandleOutOfRangePage` in
 `etc/frontend/di.xml`, with the lower-case full action name, such as `catalog_category_view`, as the item name.
 
-> **Note**
-> A request more than 10,000 products into the listing and past its end, such as page 1000 with 12 products per page,
-> still fails with HTTP 500 on `main`
-> ([magento2#41770](https://github.com/magento/magento2/issues/41770)).
+The same applies to very large page numbers, such as `?p=100000000`. In Mage-OS 4.0.0 to 4.2.0, they fail in the
+search adapter instead. See [Page numbers far past the last
+result](/docs/{{version}}/search#content-page-numbers-far-past-the-last-result).
 
 ## Inspect the cache
 
