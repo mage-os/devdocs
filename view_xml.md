@@ -1,6 +1,6 @@
 ---
 description: view.xml reference for Mage-OS themes. Set catalog image sizes, define theme variables for templates and JavaScript, and exclude files from JS bundling.
-keywords: Mage-OS, view.xml, theme, image sizes, catalog:images:resize, vars, getVar, media, images, placeholder image, exclude, JS bundling
+keywords: Mage-OS, view.xml, theme, image sizes, catalog:images:resize, vars, getVar, media, images, placeholder image, alt text, exclude, JS bundling
 ---
 
 # view.xml
@@ -383,9 +383,6 @@ the `alt` text in the gallery. A theme that sets `gallery/caption` of `Magento_C
 name below the placeholder. The variable is `false` in Blank and Luma. The Hyvä default theme has its own gallery
 template and looks the same with and without the fix.
 
-The image of a selected configurable variant still has no `alt` text if it has no label
-([mageos-magento2#597](https://github.com/mage-os/mageos-magento2/issues/597)). Fill in its **Alt Text** in the Admin.
-
 To backport the fix, create a patch for `mage-os/module-catalog` from a clone of `mage-os/mageos-magento2` next to your
 project. Run these commands from the project root:
 
@@ -402,6 +399,44 @@ run `bin/magento cache:flush`. The page source of a product without images then 
 ```text
 <link itemprop="image" href="https://app.shop.test/static/version1797950499/frontend/Magento/luma/en_US/Magento_Catalog/images/product/placeholder/image.jpg">
 ```
+
+### Alt text of configurable variant images
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, the gallery image has no `alt` text after a shopper selects a configurable variant whose
+> image has no label ([mageos-magento2#597](https://github.com/mage-os/mageos-magento2/issues/597)). Fill in the
+> **Alt Text** of the variant's images in the Admin. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/598) is unreleased.
+
+With the fix, the variant's name is the `alt` text of its images without a label. Images with a label keep theirs. Blank
+and Luma don't show the name on the page, because their `gallery/caption` is `false`.
+
+The Hyvä default theme sets `gallery/caption` to `1` (checked in 1.5.5 and 1.5.7). With the fix, shoppers also see the
+variant's name on these images. To hide the text and keep the `alt` text, set the variable to `0` in your child theme's
+`etc/view.xml`:
+
+```xml
+<?xml version="1.0"?>
+<view xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:Config/etc/view.xsd">
+    <vars module="Magento_Catalog">
+        <var name="gallery">
+            <var name="caption">0</var>
+        </var>
+    </vars>
+</view>
+```
+
+To backport the fix, create a patch for `mage-os/module-configurable-product` from the same clone and apply it with
+Composer as above:
+
+```bash
+mkdir -p patches
+git -C ../mageos-magento2 diff --relative=app/code/Magento/ConfigurableProduct \
+    '80098c6b065^1' 80098c6b065 -- '*/View/Type/Configurable.php' > patches/variant-image-alt.patch
+```
+
+After you select a variant on the product page, the active `img.fotorama__img` in Luma has the variant's name as `alt`.
 
 ## Related pages
 
