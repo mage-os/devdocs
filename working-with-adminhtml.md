@@ -350,6 +350,39 @@ data source, collection in `di.xml`, mass action, and the save and delete contro
 After adding or changing Admin XML files, run `bin/magento cache:flush`. New controller classes need
 `bin/magento setup:di:compile` in production mode.
 
+## The order form in several browser tabs
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, submitting a new order can cancel an existing one
+> ([magento2#39315](https://github.com/magento/magento2/issues/39315)). It
+> happens when an Admin user prepares an order in one tab, opens an existing
+> order with **Edit** in another tab and then submits the first tab. Finish or
+> cancel one order form before you open another. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/603)
+> is unreleased.
+
+**Create New Order**, **Edit** and **Reorder** in the Admin keep the quote and the ID of the edited order in the
+session `Magento\Backend\Model\Session\Quote`. All tabs of the browser share it, so the order opened last applies to
+every open form. Submitting an edited order creates a replacement and cancels the original.
+
+With the fix, the form posts the ID of the order it was rendered for. The value is empty for new orders and reorders:
+
+```php
+<input type="hidden" name="edited_order_id"
+       value="<?= $escaper->escapeHtmlAttr((string)$block->getCreateOrderModel()->getSession()->getOrderId()) ?>"/>
+```
+
+`Magento\Sales\Controller\Adminhtml\Order\Create\Save`, which also saves edited orders, compares the value with the
+session. If they differ, it creates and cancels nothing, shows an error message and returns to the form. That form now
+belongs to the order in the session, so check the page title before you submit it.
+
+Two cases aren't covered:
+
+- **Requests without the field:** they are saved without the check. If your module or Admin theme overrides
+  `Magento_Sales::order/create/form.phtml`, add the field to the `<form>` in your copy.
+- **Two new orders:** the value is empty in both tabs, so the check passes. Both forms still share one quote, and
+  submitting the first tab creates an order with the products of the second.
+
 ## Related pages
 
 - [routes.xml](/docs/{{version}}/routes_xml)
