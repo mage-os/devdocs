@@ -541,6 +541,11 @@ The three model options are class names. They apply to product, category and cus
 | `backend` | `Magento\Eav\Model\Entity\Attribute\Backend\AbstractBackend` | Run code before and after a save: validation, normalising, serialising. |
 | `frontend` | `Magento\Eav\Model\Entity\Attribute\Frontend\AbstractFrontend` | Change how the value is output, for example in **More Information**. |
 
+Give a `multiselect` attribute the backend `Magento\Eav\Model\Entity\Attribute\Backend\ArrayBackend`. It stores the
+selected option IDs as a comma-separated string. Product attributes created in the Admin have it by default,
+`addAttribute()` doesn't set it. For the values the REST API accepts, see
+[Multiselect attributes](/docs/{{version}}/rest-apis#content-multiselect-attributes).
+
 A source model returns the options from `getAllOptions()`. `Model/Attribute/Source/Size.php`:
 
 ```php

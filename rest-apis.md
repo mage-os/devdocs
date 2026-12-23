@@ -1,6 +1,6 @@
 ---
 description: Call the Mage-OS REST API with curl for products, categories, images, stock, prices, customers, carts and orders, and handle errors and status codes.
-keywords: Mage-OS REST API, curl, products API, categories API, product images base64, MSI source items, salable quantity, base prices, tier prices, guest cart, place order, orders API, invoice, shipment, extension_attributes, fields parameter, searchCriteria, HTTP status codes
+keywords: Mage-OS REST API, curl, products API, categories API, product images base64, MSI source items, salable quantity, base prices, tier prices, guest cart, place order, orders API, invoice, shipment, extension_attributes, multiselect, custom_attributes, fields parameter, searchCriteria, HTTP status codes
 ---
 
 # REST APIs
@@ -160,6 +160,41 @@ Delete a product with `DELETE /V1/products/:sku`; the response is `true`:
 ```bash
 curl -s -X DELETE "$BASE/all/V1/products/TEST-003" -H "Authorization: Bearer $TOKEN"
 ```
+
+### Multiselect attributes
+
+Send the option IDs of a multiselect attribute as a comma-separated string. This works in every release, for products,
+categories, customers and customer addresses:
+
+```bash
+curl -s -X PUT "$BASE/all/V1/products/TEST-001" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"product": {"custom_attributes": [{"attribute_code": "vendor_materials", "value": "281,282"}]}}'
+```
+
+Responses return the same format. `GET /V1/products/attributes/:attributeCode/options` lists the option IDs of a product
+attribute. Products accept unknown option IDs without an error, so check them before you send them.
+
+> **Note**
+> Mage-OS 4.0.0 to 4.2.0 reject an array of option IDs, such as `["281", "282"]`, with HTTP 400 and
+> `The "array" value's type is invalid. The "string" type was expected.`
+> ([magento2#21364](https://github.com/magento/magento2/issues/21364)). The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/605) is unreleased.
+
+With the fix:
+
+- Arrays work for attributes with the backend model `Magento\Eav\Model\Entity\Attribute\Backend\ArrayBackend`. Product
+  attributes created in the Admin have it. In a data patch,
+  [set it yourself](/docs/{{version}}/create-attributes-with-data-patches#content-source-backend-and-frontend-models).
+  Other multiselect attributes still only take a string.
+- The array is stored as a comma-separated string, and responses still return that string.
+- A nested array fails with HTTP 400 and `The value of attribute "vendor_materials" is invalid.`
+- In a request to a store view, `[]` stores an empty value, as `""` does in every release.
+- In a request to a store view, `false` removes the value of the store view, so the default value applies again.
+  Mage-OS 4.0.0 to 4.2.0 store an empty value instead. To reset the value in every release, send `null`.
+- The deprecated GraphQL query `customAttributeMetadata` returns `AnyType` instead of `String` as the `attribute_type`
+  of these attributes.
 
 ## Categories
 
