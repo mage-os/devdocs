@@ -1,6 +1,6 @@
 ---
 description: Connect Mage-OS to OpenSearch, query and extend the product search index from code, tune stopwords and stemming, and fix search failures.
-keywords: Mage-OS, search, OpenSearch, catalog search, search engine, search weight, synonyms, search terms, catalogsearch_fulltext, SearchInterface, V1/search, GraphQL products search, search_request.xml, additionalFieldsProviderForElasticsearch, esconfig.xml, stopwords, stemmer, No alive nodes found in your cluster, read_only_allow_delete, OpenSearch HTTP auth
+keywords: Mage-OS, search, OpenSearch, catalog search, search engine, search weight, synonyms, search terms, catalogsearch_fulltext, SearchInterface, V1/search, GraphQL products search, search_request.xml, additionalFieldsProviderForElasticsearch, esconfig.xml, stopwords, stemmer, No alive nodes found in your cluster, read_only_allow_delete, OpenSearch HTTP auth, empty category page after outage
 ---
 
 # Search
@@ -883,7 +883,7 @@ that match "simple". The errors you get from a request:
 ## Troubleshooting
 
 The failures below were reproduced on the test store in developer mode, where the storefront shows the exception on
-the page. Production mode wasn't tested.
+the page. In production mode, only category pages and the search results page were tested.
 
 ### OpenSearch is unreachable
 
@@ -891,7 +891,8 @@ With the OpenSearch container stopped, the store behaved like this:
 
 | Where | What happened |
 |-------|---------------|
-| Category pages, advanced search, REST `/V1/search` | HTTP 500 with `Could not perform search query.` |
+| Category pages with layered navigation, advanced search, REST `/V1/search` | HTTP 500 with `Could not perform search query.` |
+| Category pages without layered navigation | HTTP 200 with "We can't find products matching the selection." These pages can [stay empty after the outage](#content-category-pages-stay-empty-after-an-outage). |
 | Search results page, autocomplete (`/search/ajax/suggest/`) | HTTP 500 with `No alive nodes found in your cluster` |
 | Home page, product pages | Loaded normally. |
 | GraphQL `products` | `total_count` 0 and no items, without an error and with `Cache-Control: no-store`. A `filter` on `sku` returned nothing either, so a headless storefront shows empty listings and missing products. |
@@ -901,6 +902,10 @@ With the OpenSearch container stopped, the store behaved like this:
 | `bin/magento setup:upgrade` | `Upgrade failed: Could not validate a connection to the OpenSearch. No alive nodes found in your cluster`, exit code 1. |
 | `var/log/exception.log` | A `main.CRITICAL` entry with the `NoNodesAvailableException` of the OpenSearch client, `No alive nodes found in your cluster`, for every failed request. The failed product save also wrote `main.ERROR: Could not ping search engine: ...` to `var/log/system.log`. |
 
+In production mode, all category pages returned HTTP 200 with the empty listing, and the search results page returned
+HTTP 200 without a product list. The errors were only in `var/log/exception.log`, so a check of the status code alone
+doesn't notice the outage.
+
 Check the connection from the PHP container or server, with the host and port from
 `bin/magento config:show catalog/search`:
 
@@ -909,9 +914,9 @@ curl -s 'http://opensearch:9200/_cluster/health?pretty'
 ```
 
 A cluster that answers returns its `status`: `green`, or `yellow` on a single node. If it doesn't answer, start
-OpenSearch or fix the host name, port or firewall. On the test store, category pages and search worked again as soon as
-OpenSearch was back, because the index was still there. Then rebuild the index, which the failed attempts marked as
-invalid, with `bin/magento indexer:reindex catalogsearch_fulltext`. Keep `catalogsearch_fulltext` in
+OpenSearch or fix the host name, port or firewall. On the test store, search and category pages with layered navigation
+worked again as soon as OpenSearch was back, because the index was still there. Then rebuild the index, which the failed
+attempts marked as invalid, with `bin/magento indexer:reindex catalogsearch_fulltext`. Keep `catalogsearch_fulltext` in
 **Update by Schedule** in production, so that an outage doesn't stop product saves.
 
 > **Warning**
@@ -920,6 +925,50 @@ invalid, with `bin/magento indexer:reindex catalogsearch_fulltext`. Keep `catalo
 > ([magento/magento2#41045](https://github.com/magento/magento2/issues/41045)). With the OpenSearch
 > container paused, a category page waited 136 seconds, as long as the pause lasted, and **Test Connection** gave up
 > after 15 seconds. An OpenSearch that accepts connections but doesn't answer ties up PHP workers until it recovers.
+
+### Category pages stay empty after an outage
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, a category page without layered navigation that is opened while OpenSearch is unreachable
+> goes into the full page cache with an empty listing. It stays empty after OpenSearch is back
+> ([magento2#38284](https://github.com/magento/magento2/issues/38284)). The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/602) is unreleased.
+
+This affects categories with **Anchor** set to **No**, with the built-in page cache and with Varnish. On categories with
+layered navigation, the filter block fails too, which keeps the page out of the cache.
+
+After an outage, remove the empty pages from the cache:
+
+```bash
+bin/magento cache:clean full_page
+```
+
+On the test store, a full reindex of `catalogsearch_fulltext` removed them as well.
+
+With the fix, Mage-OS doesn't cache a category page when loading its products throws an exception. During the outage,
+shoppers still see the empty listing. The first request after it shows the products again. Two things to know:
+
+- During an outage, every request for these pages reaches PHP and waits for the search to fail. With the OpenSearch
+  container stopped, that took about 16 seconds per request on the test store.
+- A PHP error while the products load, such as a `TypeError` in a plugin, no longer looks like an empty category. The
+  page returns HTTP 500 and the error is logged.
+
+The fix doesn't cover responses that Mage-OS treats as an empty result: status 429, which OpenSearch sends when its
+circuit breaker rejects a query for lack of memory, and a missing index. These empty pages are still cached, also for
+categories with layered navigation. Clean the page cache once the cause is fixed.
+
+To backport the fix, create a patch for `mage-os/module-catalog` from a clone of `mage-os/mageos-magento2` next to your
+project. Run these commands from the project root:
+
+```bash
+mkdir -p patches
+git -C ../mageos-magento2 diff --relative=app/code/Magento/Catalog \
+    '08b96a2f8ab^1' 08b96a2f8ab -- '*/Block/Product/ListProduct.php' > patches/category-page-cache.patch
+```
+
+[Apply the patch with Composer](/docs/{{version}}/recommended-development-workflows#content-patch-code-in-vendor) and
+run `bin/magento cache:flush`. To check it on a development store, stop OpenSearch, open a category with **Anchor** set
+to **No**, start OpenSearch again and reload the page. It then lists the products.
 
 ### The index is read-only
 

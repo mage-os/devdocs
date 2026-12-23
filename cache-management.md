@@ -887,6 +887,10 @@ If a page is cacheable but shows old content, check its tags (`X-Magento-Tags`, 
 (`debug.log`). A block without `getIdentities()` doesn't add tags, and a product saved in the Admin purges `cat_p_<id>`
 but not `cat_p`.
 
+A category page that is empty although the category has products may have been cached while the search engine was down.
+See [Category pages stay empty after an
+outage](/docs/{{version}}/search#content-category-pages-stay-empty-after-an-outage).
+
 ## Code written for the Zend_Cache backends
 
 Mage-OS 4 (Magento Open Source 2.4.9) replaced the `Zend_Cache` frontend and the `Cm_Cache_Backend_*` backends with an
