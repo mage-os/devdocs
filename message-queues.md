@@ -686,6 +686,17 @@ Action Logs > Bulk Actions** lists the bulks of the logged-in user as **Finished
 > [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/532)
 > is unreleased.
 
+To read the counts of a bulk in your own PHP code, create `Magento\AsynchronousOperations\Model\Operation\Details`
+with the `bulkUuid`. It isn't part of the public API (`@api`). In Mage-OS 4.0.0 to 4.2.0, its method
+`getFailedNotRetriable()` throws `Warning: Undefined array key "<uuid>"` when it's the first method you call
+([magento2#42132](https://github.com/magento/magento2/issues/42132)). Read the count from `getDetails()` instead:
+
+```php
+$count = $details->getDetails($bulkUuid)['failed_not_retriable'];
+```
+
+The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/627) is unreleased.
+
 Two cron jobs clean up. `bulk_mark_incomplete_operations_as_failed` sets operations that a consumer started more than
 12 hours ago and never finished to status `2` with the message `Unknown Error`. `bulk_cleanup` deletes bulks older
 than **Stores > Configuration > Advanced > System > Bulk Actions > Days Saved in Log** (`system/bulk/lifetime`,
