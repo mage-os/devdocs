@@ -235,7 +235,8 @@ bin/magento cache:flush
 ```
 
 On the test store the Admin used the M137 theme again afterwards. The `theme` table keeps the rows for `Hyva/admin`
-and `Hyva/admin-reset`. Don't select them in **Active Admin Theme**: a theme without files takes the Admin down
+and `Hyva/admin-reset`. Don't configure them as the **Active Admin Theme**: in Mage-OS 4.0.0 to 4.2.0, a theme without
+files takes the Admin down
 ([Admin theme switcher](/docs/{{version}}/mage-os-module-theme-adminhtml-switcher#content-known-problems)).
 
 ## Related pages

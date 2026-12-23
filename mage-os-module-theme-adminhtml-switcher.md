@@ -44,8 +44,9 @@ Admin path: **Stores > Configuration > Advanced > Admin > Admin Design**.
 |-------|-------------|-------|---------|
 | Active Admin Theme | `admin/system_admin_design/active_theme` | default only | `MageOS/m137-admin-theme` |
 
-The drop-down lists every theme of the `adminhtml` area that is registered in the `theme` table, formatted as
-`<title> (<theme path>)`. On a fresh store it shows two entries:
+The drop-down lists every installed theme package of the `adminhtml` area, formatted as `<title> (<theme path>)`. A
+theme whose package was removed isn't listed, even if the `theme` table still has its row. On a fresh store the
+drop-down shows two entries:
 
 ```text
 MageOS/m137-admin-theme | M137 Admin Theme (MageOS/m137-admin-theme)
@@ -85,12 +86,40 @@ The module has none of these. Registering a theme uses core tables and commands:
 `MageOS\ThemeAdminhtmlSwitcher\Plugin\ThemeAdminhtmlSwitcherPlugin` is a `before` plugin on
 `Magento\Theme\Model\View\Design::setDesignTheme()` (`etc/adminhtml/di.xml`, so it exists only in the `adminhtml` area).
 If the call is for another area, or the design object's area is not `adminhtml`, it changes nothing. Otherwise it reads
-`admin/system_admin_design/active_theme` at the **default** scope and passes that value as the theme (it keeps the
-original theme only when the value is `null`). That is why the field cannot be set per website or store view.
+`admin/system_admin_design/active_theme` at the **default** scope and passes that value as the theme. That is why the
+field cannot be set per website or store view.
 
 The source model `MageOS\ThemeAdminhtmlSwitcher\Model\Config\Source\AdminThemeList` builds the drop-down from
 `Magento\Framework\View\Design\Theme\ThemeList` with the constraint area `adminhtml`. `Magento/backend` is labelled
 `Magento Default`.
+
+### When the configured theme isn't available
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, a configured Admin theme that can't be loaded makes every Admin page return HTTP 500
+> ([module-theme-adminhtml-switcher#12](https://github.com/mage-os/module-theme-adminhtml-switcher/issues/12)).
+> The [fix on `main`](https://github.com/mage-os/module-theme-adminhtml-switcher/pull/15) is unreleased. See
+> [Known problems](#content-known-problems) for the way out.
+
+With the fix, the plugin uses the configured theme only if Magento can load it for the Admin and its package is
+installed. Otherwise the Admin uses `Magento/backend`:
+
+| Situation | Admin theme with the fix |
+|-----------|--------------------------|
+| The path or ID doesn't exist, the value is empty, or it names a storefront theme | `Magento/backend` |
+| The theme is installed, but the `theme` table has no row for it, for example after a database import | `Magento/backend` until `bin/magento setup:upgrade` registers the theme. In developer mode, the first Admin request registers it. |
+| The theme package was removed, or the store has the switcher without the M137 theme | `Magento/backend` |
+
+The Admin shows no message about this. Each time the plugin falls back, it writes a warning to `var/log/system.log`,
+at least once per Admin page:
+
+```text
+main.WARNING: Configured Admin theme is unavailable; using the incoming theme. {"active_theme":"Foo/bar"}
+```
+
+To stop the warnings, install the missing theme or select another one. If the saved theme isn't in the drop-down, the
+Admin form shows the first entry as selected. Check the saved value with
+`bin/magento config:show admin/system_admin_design/active_theme`.
 
 ## Extend it
 
@@ -182,20 +211,26 @@ the pages it renders.
 
 ## Known problems
 
-- **A theme path that does not exist takes the Admin down.**
+- **A theme that can't be loaded takes the Admin down in Mage-OS 4.0.0 to 4.2.0.**
   ([module-theme-adminhtml-switcher#12](https://github.com/mage-os/module-theme-adminhtml-switcher/issues/12)) The
-  plugin passes the configured value to the design object without checking that the theme exists. Steps run on Mage-OS
-  4.0.0:
+  plugin passes the configured value to the design object without checking that the theme exists. The
+  [fix on `main`](https://github.com/mage-os/module-theme-adminhtml-switcher/pull/15) is unreleased. It
+  [falls back to `Magento/backend`](#content-when-the-configured-theme-isnt-available). Steps run on Mage-OS 4.0.0 and
+  4.2.0:
 
   1. `bin/magento config:set admin/system_admin_design/active_theme Foo/bar` (the command saves the value and prints
      `Unable to load theme by specified key: 'Foo/bar'`, exit code 1).
   2. `bin/magento cache:flush`.
   3. Open `/backend`. The response is HTTP 500.
 
-  `bin/magento config:set` fails with the same message from then on, so it cannot repair the value. Delete the row
-  `admin/system_admin_design/active_theme` from `core_config_data` (or edit `config.php`), then flush the cache. The
-  Admin form only offers installed themes, so this happens through the CLI, a database import from another environment,
-  or a leftover configuration row after removing a theme package.
+  `bin/magento config:set` and `config:show` fail with the same message from then on, so they cannot repair the value.
+  Delete the row `admin/system_admin_design/active_theme` from `core_config_data` (or edit `config.php`), then flush
+  the cache. The Admin form only offers installed themes, so this happens through the CLI, a database import from
+  another environment, or a leftover configuration row after removing a theme package.
+
+  **Missing row in the `theme` table.** The Admin also returned HTTP 500 when the theme was installed and configured
+  correctly, but the `theme` table had no row for it. `bin/magento setup:upgrade` registered the theme and brought the
+  Admin back.
 
   **Missing M137 package.** On Mage-OS 4.2.0 with the switcher enabled,
   its default setting and no `mage-os/theme-adminhtml-m137` package,
