@@ -381,7 +381,8 @@ Two cases aren't covered:
 - **Requests without the field:** they are saved without the check. If your module or Admin theme overrides
   `Magento_Sales::order/create/form.phtml`, add the field to the `<form>` in your copy.
 - **Two new orders:** the value is empty in both tabs, so the check passes. Both forms still share one quote, and
-  submitting the first tab creates an order with the products of the second.
+  submitting the first tab creates an order with the products of the second
+  ([#622](https://github.com/mage-os/mageos-magento2/issues/622)).
 
 ## Related pages
 
