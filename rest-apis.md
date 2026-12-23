@@ -290,6 +290,8 @@ curl -s -X POST "$BASE/V1/inventory/source-items" \
 - The call creates or updates the source items and returns an empty array, `[]`. `status` `1` means in stock.
 - It doesn't check that the SKU exists: a mistyped SKU creates a source item for a product that isn't there. An
   unknown `source_code` fails with HTTP 400 and `Could not save Source Item`.
+- Send `source_code` exactly as `GET /V1/inventory/sources` returns it. See
+  [Upper and lower case in source codes](#content-upper-and-lower-case-in-source-codes).
 - `GET /V1/inventory/source-items` with `searchCriteria`, for example on `sku`, reads them.
 - The routes require `Magento_InventoryApi::stock_source_item_assign` to write and `Magento_InventoryApi::source` to
   read.
@@ -341,6 +343,37 @@ curl -s -X POST "$BASE/V1/products/tier-prices" \
 ```
 
 The price routes require `Magento_Catalog::catalog`.
+
+### Upper and lower case in source codes
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, a source item sent with `Warehouse_Bravo` for the source `warehouse_bravo` is stored as
+> `Warehouse_Bravo` ([magento2#38488](https://github.com/magento/magento2/issues/38488)). In a store with several
+> sources, the product grid in the Admin then fails with HTTP 400, and so do the product pickers of grouped and bundle
+> products. The [fix on `main`](https://github.com/mage-os/mageos-inventory/pull/25) is unreleased.
+
+On these releases, a quantity sent for `Default` also never reaches the salable quantity of **Default Stock**, and a
+transfer from `default` to `Default` with `POST /V1/inventory/bulk-product-source-transfer` sets the quantity to 0.
+
+This query lists the affected source items:
+
+```sql
+SELECT item.sku, item.source_code AS stored_code, source.source_code AS correct_code
+FROM inventory_source_item AS item
+JOIN inventory_source AS source ON source.source_code = item.source_code
+WHERE CAST(item.source_code AS BINARY) <> CAST(source.source_code AS BINARY);
+```
+
+To repair one, delete it with `POST /V1/inventory/source-items-delete` and save it again with the correct code. Saving
+it without deleting it first keeps the wrong spelling. Between the two calls, the source has no stock of the product.
+
+With the fix, the routes that save, delete, assign, unassign or transfer source items use the spelling of the source,
+and `setup:upgrade` corrects the existing rows. Two things are left to do or to watch:
+
+- Run the query before you upgrade and note the SKUs whose correct code is `default`. `setup:upgrade` corrects their
+  code, but the salable quantity of **Default Stock** keeps the old value. Save the quantity of these products again.
+- `POST /V1/inventory/low-quantity-notification` and `POST /V1/inventory/stock-source-links` still store the code as
+  sent ([mageos-inventory#28](https://github.com/mage-os/mageos-inventory/issues/28)). Use the exact spelling there.
 
 ## Customers
 
