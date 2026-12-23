@@ -190,6 +190,11 @@ class Index implements HttpGetActionInterface
   | `HttpPutActionInterface`, `HttpPatchActionInterface`, `HttpDeleteActionInterface` in the same namespace | PUT, PATCH, DELETE |
 
   An action can implement several of them.
+
+  **Unreleased.** On `main`,
+  [`HttpQueryActionInterface`](https://github.com/mage-os/mageos-magento2/pull/479) in the same namespace accepts QUERY,
+  the method of RFC 10008 for safe requests with a body. Read the body with `$request->getContent()`. In Mage-OS 4.0.0
+  to 4.2.0, a QUERY request to any action returns the 404 page.
 - Inject the result factories and everything else through the constructor. Read input from
   `Magento\Framework\App\RequestInterface` and validate it, as described in
   [Read input from the request object](/docs/{{version}}/best-practices-for-secure-development#content-read-input-from-the-request-object).

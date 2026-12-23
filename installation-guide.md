@@ -132,7 +132,8 @@ Known issues of the wizard in Mage-OS 4.0.0 to 4.2.0:
 - **Search engine and 2FA** ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)):
   if it finds no search engine, the wizard offers Elasticsearch 7, which `setup:install` rejects; choose OpenSearch.
   Its step that turns off 2FA prints "Could not disable 2FA automatically" and suggests a command that fails as well.
-  2FA stays on; turn it off as shown in "Turn off 2FA on a development machine" below.
+  2FA stays on; turn it off as shown in "Turn off 2FA on a development machine" below. The
+  [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/453) is unreleased.
 - **Theme message** ([mage-os/mageos-magento2#494](https://github.com/mage-os/mageos-magento2/issues/494)): when the
   theme installation fails, the last screen still says "Hyva theme has been installed". Check the theme under **Content
   > Design > Configuration**.
@@ -470,7 +471,7 @@ These bugs affect the installation in Mage-OS 4.0.0 to 4.2.0. The list of all kn
 | Issue | What happens | Workaround |
 |-------|--------------|------------|
 | [#436](https://github.com/mage-os/mageos-magento2/issues/436) | The wizard's Hyvä step writes the project key as the Composer user name | Choose Luma and install Hyvä afterwards. |
-| [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The wizard offers Elasticsearch 7, and its step that turns off 2FA fails | Choose OpenSearch. Disable both 2FA modules yourself. |
+| [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The wizard offers Elasticsearch 7, and its step that turns off 2FA fails | Choose OpenSearch. Disable both 2FA modules yourself. The fix on `main` is unreleased. |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. |
 | [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run it in a terminal. Use `setup:install` in scripts. |
 | [#494](https://github.com/mage-os/mageos-magento2/issues/494) | The wizard says the theme was installed when its installation failed | Check the theme under **Content > Design > Configuration**. |

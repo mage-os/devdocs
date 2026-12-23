@@ -1316,6 +1316,31 @@ filter the browser's Network panel for `checkout/cart`. When the row subtotals
 add up to `subtotal_incl_tax`, there should be no extra
 `GET /checkout/cart/?ajax=1`.
 
+### How Luma checks the cart section
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, every view of the cart and the checkout reloads the `cart` section when **Display
+> Subtotal** is **Including Tax** or **Including and Excluding Tax** and the cart has a taxed item
+> ([mageos-magento2#580](https://github.com/mage-os/mageos-magento2/issues/580)). The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/581) is unreleased.
+
+`Magento_Checkout/js/model/totals` compares `subtotalAmount` of the `cart` section with the subtotal of the quote and
+reloads the section when they differ, for example after a change in another tab. `subtotalAmount` follows **Display
+Subtotal**, but without the fix, the script always compares it with the subtotal excluding tax. The extra request to
+`customer/section/load` starts a session and changes nothing, so the next view sends it again.
+
+With the fix, the script picks the quote's `subtotal` or `subtotal_incl_tax` to match the setting, and ignores
+differences below half a cent. To backport it, create a second patch for `mage-os/module-checkout`:
+
+```bash
+git -C ../mageos-magento2 diff --relative=app/code/Magento/Checkout \
+    '59e96c1ce545^1' 59e96c1ce545 -- '*/js/model/totals.js' > patches/cart-section.patch
+```
+
+Apply it like the first one and deploy the static files again. To check it, set **Display Subtotal** to **Including
+Tax** and open the cart with a taxed item twice. Filter the Network panel for `section/load`: the second view should
+send no request.
+
 ## Content Security Policy on the checkout
 
 Mage-OS enforces its Content Security Policy on the checkout, while the other storefront pages only report

@@ -87,9 +87,13 @@ cd /var/www/shop
 composer check-platform-reqs --no-dev
 ```
 
-The `redis` and `igbinary` extensions are optional. Mage-OS uses them for the cache when they're loaded. The `gd`
-extension of Debian 13 reads and writes WebP and AVIF, the formats Mage-OS 4.2 accepts for product images besides JPEG,
-PNG and GIF.
+The `redis` and `igbinary` extensions are optional. Mage-OS uses them for the cache when they're loaded. On `main`,
+`igbinary` also speeds up GraphQL: Mage-OS then
+[caches the merged GraphQL schema in igbinary format](https://github.com/mage-os/mageos-magento2/pull/577) instead of
+JSON, which made a product search 14% faster in the measurements of the pull request. This change is unreleased.
+
+The `gd` extension of Debian 13 reads and writes WebP and AVIF, the formats Mage-OS 4.2 accepts for product images
+besides JPEG, PNG and GIF.
 
 Mage-OS ships production PHP settings: `vendor/mage-os/magento2-base/php-fpm.ini.dist` for PHP-FPM and
 `vendor/mage-os/magento2-base/php-cli.ini.dist` for the CLI. Copy them into PHP's configuration and reload PHP-FPM:

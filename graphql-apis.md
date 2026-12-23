@@ -46,6 +46,21 @@ curl -s -G "https://example.com/graphql" \
   --data-urlencode 'variables={"sku": "TEST-001"}'
 ```
 
+**Unreleased.** On `main`, queries can also be
+[sent with QUERY](https://github.com/mage-os/mageos-magento2/pull/480), the HTTP method of RFC 10008. It takes the same
+JSON body and `Content-Type` as POST, so a long query doesn't have to fit into the URL. Mutations fail with HTTP 405, as
+with GET. In Mage-OS 4.0.0 to 4.2.0, a QUERY request returns HTTP 200 with an empty body.
+
+```bash
+curl -s -X QUERY "https://example.com/graphql" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "{ storeConfig { store_code } }"}'
+```
+
+```text
+{"data":{"storeConfig":{"store_code":"default"}}}
+```
+
 These request headers change the context of a query:
 
 | Header | Effect |
@@ -399,7 +414,7 @@ Errors are returned in an `errors` array next to `data`. Fields that resolved wi
 
 Mage-OS caches GraphQL responses in the full page cache, that is, in Varnish or the built-in cache:
 
-- Only GET requests are cached. POST requests and mutations never are.
+- Only GET requests are cached. POST requests and mutations never are, and neither are QUERY requests on `main`.
 - Each query field decides with the `@cache` directive. A field with `@cache(cacheIdentity: "...")` adds cache tags to
   the response, so the response is purged when one of the tagged entities changes. A field with
   `@cache(cacheable: false)`, such as `customer`, makes the whole response uncacheable.

@@ -48,9 +48,11 @@ specs.
 > ([mageos-magento2#444](https://github.com/mage-os/mageos-magento2/issues/444)). The first time it runs,
 > `grunt-contrib-jasmine` downloads the latest Jasmine release. Current releases ship a single `boot.js` instead of the
 > `boot0.js` and `boot1.js` that the Mage-OS spec runner loads, so the run stops after
-> `Testing specs with Jasmine/latest via HeadlessChrome/...` and never finishes.
+> `Testing specs with Jasmine/latest via HeadlessChrome/...` and never finishes. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/544) is unreleased.
 
-Until the runner is fixed, put Jasmine 5 into the download cache of `grunt-contrib-jasmine` once after `npm install`:
+The fix pins Jasmine 5.1.2 in `dev/tests/js/jasmine/spec_runner/tasks/jasmine.js`. Until it's released, put Jasmine 5
+into the download cache of `grunt-contrib-jasmine` once after `npm install`:
 
 ```bash
 rm -rf node_modules/grunt-contrib-jasmine/.jasmine

@@ -224,6 +224,27 @@ bin/magento config:set dev/css/use_css_critical_path 1
 bin/magento cache:flush
 ```
 
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, relative URLs in `critical.css` resolve against the address of the page instead of the
+> stylesheet, so the images and fonts return 404
+> ([mageos-magento2#582](https://github.com/mage-os/mageos-magento2/issues/582)). The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/583) is unreleased.
+
+Luma's own file has such a URL, `../images/loader-2.gif`: on a category page, the browser requests
+`/images/loader-2.gif` for the loading indicator. With the fix, Mage-OS inlines the static URL of the file instead.
+Until then, leave rules with relative URLs to the other stylesheets, or backport the fix. Create a patch for
+`mage-os/module-theme` from a clone of `mage-os/mageos-magento2` next to your project. Run these commands from the
+project root:
+
+```bash
+mkdir -p patches
+git -C ../mageos-magento2 diff --relative=app/code/Magento/Theme \
+    '4b58d1c3abc4^1' 4b58d1c3abc4 -- '*/CriticalCss.php' > patches/critical-css.patch
+```
+
+[Apply the patch with Composer](/docs/{{version}}/recommended-development-workflows#content-patch-code-in-vendor) and
+run `bin/magento cache:flush`. Keep URLs in `critical.css` relative to the file, as in any stylesheet.
+
 In the page source, look for a `<style>` tag with `data-type="criticalCss"`. Reload with a slow connection and
 check for shifts as the remaining styles load. `dev/css/merge_css_files` combines eligible stylesheets and
 `dev/css/minify_files` reduces their size. After changing production settings,

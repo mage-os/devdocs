@@ -336,6 +336,38 @@ bin/magento queue:consumers:start vendor_notify.notification --max-messages=1
 [2026-12-09T14:36:34.218890+00:00] main.INFO: Vendor_Notify: product_dynamic_1: Product saved [] []
 ```
 
+### Load current data in a handler
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, a consumer keeps the products, categories and stock items it loaded for earlier messages,
+> so a handler can work with outdated data ([magento2#37870](https://github.com/magento/magento2/issues/37870)). The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/489) is unreleased.
+
+One consumer process handles many messages, and `ProductRepository`, `CategoryRepository` and `StockRegistryStorage`
+cache what they load until the process ends. On the test store, a product was renamed between two messages, and the
+handler got the old name for the second one. The category name and the quantity were outdated as well.
+
+Until the fix is released, clear these caches at the start of the handler. Inject the repositories your handler uses
+and, for stock items, `Magento\CatalogInventory\Model\StockRegistryStorage`. For products and stock items:
+
+```php
+use Magento\Framework\ObjectManager\ResetAfterRequestInterface;
+
+foreach ([$this->productRepository, $this->stockRegistryStorage] as $service) {
+    if ($service instanceof ResetAfterRequestInterface) {
+        $service->_resetState();
+    }
+}
+```
+
+For a single product, `$this->productRepository->get($sku, false, null, true)` is enough: the last argument skips the
+cache.
+
+With the fix, the consumer resets these three after every message, also when the handler fails. It also resets the
+handler itself if it implements `ResetAfterRequestInterface`, so clear your own caches in `_resetState()`. To have
+another shared service reset, add it to the `services` argument of `Magento\Framework\MessageQueue\MessageStateResetter`
+in `etc/di.xml`. Never add a service that holds a connection, such as the database adapter: the consumer still needs it.
+
 ### Options of queue:consumers:start
 
 | Option | Effect |
@@ -616,7 +648,17 @@ describes the endpoints from the client's side.
 > In Mage-OS 4.0.0 to 4.2.0, bulk routes with a path parameter, such as `PUT /rest/all/async/bulk/V1/products/bySku`,
 > reject every request with HTTP 400 and `Request body must be an array`
 > ([mageos-magento2#443](https://github.com/mage-os/mageos-magento2/issues/443)). Send those requests one by one to
-> the asynchronous route, for example `PUT /rest/all/async/V1/products/<sku>`.
+> the asynchronous route, for example `PUT /rest/all/async/V1/products/<sku>`. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/457) is unreleased.
+
+> **Warning**
+> An asynchronous stock update resets the fields that the request leaves out
+> ([magento2#42057](https://github.com/magento/magento2/issues/42057)). On Mage-OS 4.2.0, a request with only `qty` and
+> `is_in_stock` changed `notify_stock_qty` from 7 to 0. Send every stock field you use, or use the synchronous route.
+
+In Mage-OS 4.0.0 to 4.2.0, later messages for the same product in one consumer process escape this, because they start
+from the cached stock item. With the [unreleased fix](#content-load-current-data-in-a-handler) for that cache, every
+message resets the fields.
 
 ## Follow a bulk operation
 

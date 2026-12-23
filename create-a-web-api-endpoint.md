@@ -971,7 +971,8 @@ curl -s -X PUT "https://example.com/rest/all/async/V1/vendor-module/product-summ
 > In Mage-OS 4.0.0 to 4.2.0, bulk routes with a parameter, such as
 > `PUT /rest/all/async/bulk/V1/vendor-module/product-summaries/bySku`, reject every request with HTTP 400 and
 > `Request body must be an array` ([mageos-magento2#443](https://github.com/mage-os/mageos-magento2/issues/443)). Send
-> those changes one by one to the asynchronous route instead.
+> those changes one by one to the asynchronous route instead. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/457) is unreleased.
 
 ## Test the endpoint
 

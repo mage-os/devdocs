@@ -829,6 +829,16 @@ built-in page cache uses the same layout in `var/page_cache/`. To find the entry
 grep -rl 'vendor-faq' var/cache/69d_ | head -1
 ```
 
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, processes that save entries with the same tag at the same time overwrite each other's
+> changes to the tag file ([mageos-magento2#485](https://github.com/mage-os/mageos-magento2/issues/485)). The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/486) is unreleased.
+
+An entry whose id is lost survives a clean by tag and stays outdated until it expires. In a test on 4.2.0, two processes
+that each saved 500 entries with one tag left 25 to 127 of the 1,000 ids in the file; with the fix, all of them. If a
+clean by tag doesn't remove an entry, run `bin/magento cache:flush`. In production, keep the cache in
+[Valkey](/docs/{{version}}/scalability-options-and-recommendations), which has no tag files.
+
 ### Headers and logs
 
 | Header | Sent by | Shows |

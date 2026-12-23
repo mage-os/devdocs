@@ -159,7 +159,8 @@ Mage-OS doesn't need Node.js to run. You need it only to build frontend assets:
 - **PHP 8.2 and older.** Mage-OS 2.3.0 was the last release that installs on PHP 8.2.
 - **Elasticsearch 7.** `--search-engine` accepts only `opensearch` and `elasticsearch8`. The `bin/magento install`
   wizard of 4.0.0 to 4.2.0 still offers Elasticsearch 7
-  ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)); choose OpenSearch.
+  ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)); choose OpenSearch. The
+  [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/453) is unreleased.
 - **MySQL as search engine.** Mage-OS has no MySQL search engine. See
   [Mage-OS for Magento developers](/docs/{{version}}/mage-os-for-magento-developers).
 - **Composer 1.**

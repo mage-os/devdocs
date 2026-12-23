@@ -31,7 +31,8 @@ The `bin/magento install` wizard tests the connection before it installs anythin
 
 > **Warning**
 > In Mage-OS 4.0.0 to 4.2.0, the wizard offers Elasticsearch 7 when it finds no search engine, and `setup:install`
-> rejects it ([mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)). Choose OpenSearch.
+> rejects it ([mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)). Choose OpenSearch. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/453) is unreleased.
 
 Check these points:
 
@@ -414,7 +415,9 @@ options:
 > The `bin/magento install` wizard offers to turn 2FA off for development environments, but in Mage-OS 4.0.0 to 4.2.0
 > this fails with "Could not disable 2FA automatically"
 > ([mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)), and the command it suggests fails for
-> the reason above. Run the command above instead. Never turn 2FA off on a production store.
+> the reason above. Run the command above instead. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/453) is unreleased. Never turn 2FA off on a
+> production store.
 
 ## Changes don't reach the storefront or the Admin grids
 
