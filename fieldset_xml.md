@@ -1,6 +1,6 @@
 ---
 description: fieldset.xml reference for Mage-OS. Declare the fields that DataObject\Copy copies between objects, for example from quote to order.
-keywords: Mage-OS, fieldset.xml, DataObject Copy, copyFieldsetToTarget, getDataFromFieldset, quote to order, aspect, targetField
+keywords: Mage-OS, fieldset.xml, DataObject Copy, copyFieldsetToTarget, getDataFromFieldset, quote to order, aspect, targetField, multishipping, is_virtual
 ---
 
 # fieldset.xml
@@ -182,6 +182,84 @@ the target has getters or setters for, so a plain column such as `delivery_note`
 | `customer_account` | `to_quote` | customer → quote | `Magento\Quote\Model\Quote` | yes |
 
 To see every fieldset, search the `etc/fieldset.xml` files in `vendor/mage-os/module-*`.
+
+### Order items in multishipping orders
+
+In **Check Out with Multiple Addresses**, Mage-OS builds each order from quote address items instead of quote items.
+`ToOrderItem::convert()` then receives a `Magento\Quote\Model\Quote\Address\Item`. That item only has the fields its
+`importQuoteItem()` method copies from the quote item, such as the SKU, name, weight and price. In an `afterConvert()`
+plugin, read your own column from the quote item:
+
+```php
+$quoteItem = $item instanceof \Magento\Quote\Model\Quote\Address\Item ? $item->getQuoteItem() : $item;
+```
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, `importQuoteItem()` doesn't copy `is_virtual`, so all order items from multishipping
+> checkout are saved with `is_virtual = NULL`
+> ([mageos-magento2#589](https://github.com/mage-os/mageos-magento2/issues/589)). The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/613) is unreleased. It saves `0` or `1`, as in
+> one-page checkout, and doesn't change existing orders.
+
+Mage-OS treats `NULL` as not virtual, which has two effects:
+
+- **Bundles that ship separately.** If **Ship Bundle Items** is **Separately**, the **New Shipment** page also lists the
+  virtual items of the bundle. A paid order stays in `processing` until you ship them too.
+- **Stock.** With the Inventory modules, an invoice doesn't deduct virtual items from the source, and their
+  reservations stay open.
+
+In an extension, fall back to the product type if the flag is missing. For a configurable product or a bundle, check
+the child items instead.
+
+```php
+$isVirtual = (bool) ($orderItem->getIsVirtual()
+    ?? in_array($orderItem->getProductType(), ['virtual', 'downloadable'], true));
+```
+
+#### Repair existing orders
+
+List the affected orders:
+
+```sql
+SELECT DISTINCT o.increment_id, o.state
+FROM sales_order o
+JOIN sales_order_item i ON i.order_id = o.entity_id
+WHERE i.is_virtual IS NULL;
+```
+
+- **The order is still in `processing` after all physical items have shipped:** create a shipment for the remaining
+  virtual items. The order changes to `complete`, and the shipment deducts their stock.
+- **The order is `complete`, but its reservations are open:** the following command lists the products and quantities.
+  It also reports orders with other causes, so compare the result with the list above.
+
+  ```bash
+  bin/magento inventory:reservation:list-inconsistencies -c
+  ```
+
+  First reduce the source quantity of each listed product by the listed amount. Then close the reservations:
+
+  ```bash
+  bin/magento inventory:reservation:list-inconsistencies -c -r \
+      | bin/magento inventory:reservation:create-compensations
+  ```
+
+> **Warning**
+> `create-compensations` doesn't change the source quantity. If you skip the first step, the sold units become available
+> for sale again.
+
+#### Backport the fix
+
+To fix new orders before the next release, create a patch for `mage-os/module-quote` from a clone of
+`mage-os/mageos-magento2` next to your project. Run these commands from the project root.
+
+```bash
+mkdir -p patches
+git -C ../mageos-magento2 diff --relative=app/code/Magento/Quote \
+    'e3dabd84c9ba^1' e3dabd84c9ba -- '*Model/Quote/Address/Item.php' > patches/multishipping-is-virtual.patch
+```
+
+[Apply the patch with Composer](/docs/{{version}}/recommended-development-workflows#content-patch-code-in-vendor), then
+place a multishipping order with a virtual product. Its row in `sales_order_item` should have `is_virtual = 1`.
 
 ## Copy data in your own code
 
