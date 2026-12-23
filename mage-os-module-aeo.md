@@ -1,6 +1,6 @@
 ---
 description: MageOS_Aeo serves llms.txt, llms-full.txt and llms.jsonl and adds AI crawler rules to robots.txt in Mage-OS 4.2.0. Settings, commands and extension points.
-keywords: Mage-OS, MageOS_Aeo, llms.txt, llms-full.txt, llms.jsonl, AI crawlers, robots.txt, Content-Signal, GPTBot, answer engine optimization, seo:rebuild
+keywords: Mage-OS, MageOS_Aeo, llms.txt, llms-full.txt, llms.jsonl, AI crawlers, robots.txt, Content-Signal, api-catalog, RFC 9727, GPTBot, answer engine optimization, seo:rebuild
 ---
 
 # MageOS_Aeo module
@@ -151,6 +151,67 @@ Disallow: /checkout/
 - If you added a `Content-Signal` line to that group by hand, remove it first. The module doesn't replace it, and the
   two lines can contradict each other.
 - Saving the settings clears the cached `robots.txt` of every store view.
+
+### API catalog
+
+**Unreleased.** On the module's `main` branch, the module can
+[publish an API catalog](https://github.com/mage-os/module-aeo/pull/20) at `/.well-known/api-catalog`. It tells agents
+and API clients where to find the REST and GraphQL APIs of a store view, in the format of
+[RFC 9727](https://www.rfc-editor.org/rfc/rfc9727). The setting is in the group **API Catalog**:
+
+| Path | Default | Scope | Field |
+|------|---------|-------|-------|
+| `mageos_aeo/api_catalog/enabled` | `0` | store view | Publish /.well-known/api-catalog |
+
+For a store view with the code `default`, the catalog is served as `application/linkset+json`:
+
+```json
+{
+    "linkset": [
+        {
+            "anchor": "https://example.com/rest/default",
+            "service-desc": [
+                {
+                    "href": "https://example.com/rest/default/schema?services=all",
+                    "type": "application/json"
+                }
+            ],
+            "service-doc": [
+                {
+                    "href": "https://developer.adobe.com/commerce/webapi/rest/",
+                    "type": "text/html"
+                }
+            ]
+        },
+        {
+            "anchor": "https://example.com/graphql",
+            "service-doc": [
+                {
+                    "href": "https://developer.adobe.com/commerce/webapi/graphql/",
+                    "type": "text/html"
+                }
+            ]
+        }
+    ]
+}
+```
+
+The home page then points to it with a response header:
+
+```text
+Link: <https://example.com/.well-known/api-catalog>; rel="api-catalog"
+```
+
+- An API is listed only while its module, `Magento_Webapi` or `Magento_GraphQl`, is enabled. With both disabled, or with
+  the setting off, the path answers 404.
+- A `Link` header that another module sets while the page is built, for example for preloading a font, is kept and
+  merged into the same header. A module that sets the header only when the response is sent can still overwrite it.
+- Changing the setting or a base URL, or saving a store view, clears the cached catalog. No manual flush is needed.
+
+> **Note**
+> Behind Varnish, the `Link` header doesn't reach the visitor, because the VCL files that ship with Mage-OS remove it
+> from every response. The catalog itself works. To keep the header, delete the line `unset resp.http.Link;` in
+> `vcl_deliver` of your VCL. This also lets the `Link` headers of other modules through.
 
 ## CLI commands, cron jobs and tables
 
