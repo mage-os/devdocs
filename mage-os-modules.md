@@ -150,8 +150,12 @@ separately. Mage-OS 4.2.0 doesn't ship these extensions.
     That package has no release either, so follow its
     [install steps](https://github.com/mage-os-lab/module-turnstile-hyva#install) instead of the ones above. It covers
     the default theme and the CSP theme, but not Hyvä Checkout.
-  - The [package for the GraphQL query
-    `recaptchaFormConfig`](https://github.com/mage-os-lab/module-turnstile-graph-ql/pull/1) is still in review.
+  - Headless storefronts that read their settings from the GraphQL query `recaptchaFormConfig` also need
+    [`mage-os/module-turnstile-graph-ql`](https://github.com/mage-os-lab/module-turnstile-graph-ql). Without it, the
+    query fails for every form with Turnstile. The package has no release either; its README has the
+    [install steps](https://github.com/mage-os-lab/module-turnstile-graph-ql#install). Render the widget with the
+    returned `action`, or the server rejects the token, and send the token in the `X-ReCaptcha` header. Request the
+    query separately from cacheable ones: a GET request that contains it is never stored in the page cache.
   - The module accepts a token only if the widget ran on a host from your base URLs. For a headless storefront on
     another host, enter that host under **Expected Hostnames**. Do the same if a stored base URL contains a
     placeholder; the Admin shows a system message in that case.
