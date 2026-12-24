@@ -299,7 +299,9 @@ A widget with `previewTemplates` only validates while `MageOS_PageBuilderWidget`
 > **Warning**
 > In Mage-OS 4.0.0 to 4.2.0, the CMS Widget element saves the first option of every `select` parameter that has a
 > `source_model` ([module-page-builder-widget#25](https://github.com/mage-os/module-page-builder-widget/issues/25)):
-> **Show Answers** set to "No" was saved as `show_answers="1"`. Use a Text or HTML Code element for such widgets.
+> **Show Answers** set to "No" was saved as `show_answers="1"`. Use a Text or HTML Code element for such widgets. The
+> [fix on `master`](https://github.com/mage-os/module-page-builder-widget/pull/26) is unreleased. It keeps the selected
+> option, but doesn't correct widgets that were already saved.
 
 ## Related pages
 

@@ -417,7 +417,11 @@ Findings from a test of both:
   [Widgets in Page Builder content](/docs/{{version}}/widget_xml#content-widgets-in-page-builder-content).
 - **The CMS Widget element saves the first option of a `select` with a `source_model`.**
   ([module-page-builder-widget#25](https://github.com/mage-os/module-page-builder-widget/issues/25)) A **No** in a
-  Yes/No parameter was saved as `1`.
+  Yes/No parameter was saved as `1`. This includes **Display Page Control** of Catalog Products List and Catalog New
+  Products List, so their pager can't be turned off. Use a Text or HTML Code element for such widgets. The
+  [fix on `master`](https://github.com/mage-os/module-page-builder-widget/pull/26) is unreleased. It doesn't correct
+  widgets that were already saved: after the update, open each affected widget, select the option again and save the
+  widget and the page or block.
 - **README mistakes.** The `previewJs` example in the Widget README ends with `</previewJS>`, which is not well-formed
   XML.
 - **Dropbox.** The local test covered the handlers. It did not use a
