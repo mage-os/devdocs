@@ -906,6 +906,34 @@ custom	hello.html	hello	0	1
 > rewrites of the same entity type, entity ID and store view, and all custom rewrites have the entity ID `0`: saving
 > `hi.html` this way deleted `hello.html`, including rewrites created in the Admin.
 
+### URL keys of duplicated products
+
+**Save & Duplicate** gives the copy the URL key of the product with the next number: a copy of `linen-shirt` gets
+`linen-shirt-1`.
+
+> **Warning**
+> Mage-OS 4.0.0 to 4.2.0 only skip the URL keys of other products, not paths that a redirect, a category, a CMS page
+> or a custom rewrite uses. Duplicating then fails with "The value specified in the URL Key field would generate a URL
+> that already exists" ([magento2#12412](https://github.com/magento/magento2/issues/12412)).
+> The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/604) is unreleased.
+
+For example, rename the copy to `blue-linen-shirt` with **Create Permanent Redirect for old URL**, then duplicate
+`linen-shirt` again. The redirect uses `linen-shirt-1.html`. Until your version includes the fix:
+
+1. Change the URL key of the original product to an unused one, such as `linen-shirt-original`, and save it with
+   **Create Permanent Redirect for old URL** selected, so its old URL keeps working.
+2. Click **Save & Duplicate**. The copy gets `linen-shirt-original-1`. Give it the URL key you want.
+3. Change the URL key of the original product back to `linen-shirt` and save.
+
+If the product has its own URL key in a store view and the next number is taken there, the affected versions create the
+copy, but saving it later fails with the same message. Change the URL key of the copy in that store view.
+
+With the fix, the copy gets the next number that is free in all store views of its websites, so the numbers can have
+gaps. Two cases still fail:
+
+- The taken path differs only by an accent or a trailing space, such as `café-menu-1.html` for `cafe-menu`.
+- **Generate "category/product" URL Rewrites** is on and only the path with the category is taken. It's off by default.
+
 ## Add a custom router
 
 A router handles URLs that don't have the `<frontName>/<controller>/<action>` form.
