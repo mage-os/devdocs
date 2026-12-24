@@ -291,7 +291,8 @@ template on the storefront:
 > "Widget preview not available", and the page is saved with an empty element
 > ([module-page-builder-widget#23](https://github.com/mage-os/module-page-builder-widget/issues/23)). In default and
 > production mode the widget is kept without a preview. Declare `previewTemplates` as above, or use a Text or HTML Code
-> element.
+> element. The [fix on `master`](https://github.com/mage-os/module-page-builder-widget/pull/24) is unreleased. It keeps
+> the widget without a preview.
 
 A widget with `previewTemplates` only validates while `MageOS_PageBuilderWidget` is enabled, because the
 `Magento_Widget` schema doesn't know the element.

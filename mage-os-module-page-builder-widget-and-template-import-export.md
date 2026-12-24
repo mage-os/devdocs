@@ -414,7 +414,15 @@ Findings from a test of both:
   the `widget-preview/<template>` fallback of `Build::execute()` points to a file that doesn't exist, the build request
   returns `null` for the directive, and the page is saved with an empty widget element. A widget without a `template`
   parameter, such as SEO FAQ List of `MageOS_Faq`, fails with HTTP 500. Declare `previewTemplates`; see
-  [Widgets in Page Builder content](/docs/{{version}}/widget_xml#content-widgets-in-page-builder-content).
+  [Widgets in Page Builder content](/docs/{{version}}/widget_xml#content-widgets-in-page-builder-content). The
+  [fix on `master`](https://github.com/mage-os/module-page-builder-widget/pull/24) is unreleased. It keeps both kinds of
+  widget and shows them without a preview.
+- **On PHP 8.5, the CMS Widget element drops product lists with more than one page.**
+  Catalog Products List and Catalog New Products List are saved as an empty element when they show more products than
+  fit on one page, which is five by default. This was tested in developer and default mode. Setting **Display Page
+  Control** to "No" doesn't help because of the bug below. Set it to "Yes" and **Number of Products per Page** to at
+  least **Number of Products to Display**, or use a Text or HTML Code element. The
+  [fix on `master`](https://github.com/mage-os/module-page-builder-widget/pull/33) is unreleased.
 - **The CMS Widget element saves the first option of a `select` with a `source_model`.**
   ([module-page-builder-widget#25](https://github.com/mage-os/module-page-builder-widget/issues/25)) A **No** in a
   Yes/No parameter was saved as `1`. This includes **Display Page Control** of Catalog Products List and Catalog New
@@ -422,6 +430,12 @@ Findings from a test of both:
   [fix on `master`](https://github.com/mage-os/module-page-builder-widget/pull/26) is unreleased. It doesn't correct
   widgets that were already saved: after the update, open each affected widget, select the option again and save the
   widget and the page or block.
+- **A widget parameter that the form renders twice is saved with the wrong value.**
+  ([module-page-builder-widget#27](https://github.com/mage-os/module-page-builder-widget/issues/27)) A module can add
+  its own block to the `adminhtml_widget_loadoptions` layout handle, for example to show a field for a parameter
+  declared with `visible="false"`. The form then has two fields with the same name, and the value from the second one
+  is lost. The [fix on `master`](https://github.com/mage-os/module-page-builder-widget/pull/28) is unreleased. It
+  saves the value of the last field.
 - **README mistakes.** The `previewJs` example in the Widget README ends with `</previewJS>`, which is not well-formed
   XML.
 - **Dropbox.** The local test covered the handlers. It did not use a
