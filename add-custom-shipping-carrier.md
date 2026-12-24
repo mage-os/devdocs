@@ -475,6 +475,20 @@ A carrier that calls an API must catch its exceptions: an exception from `collec
 for all carriers, and the estimate request fails with HTTP 500. Log the exception with `$this->_logger` (see
 [Logging](/docs/{{version}}/logging)) and return an error result.
 
+Two details matter if the carrier sends its requests with `Magento\Framework\HTTP\AsyncClientInterface`, as the core
+UPS, DHL and USPS carriers do:
+
+- **Exceptions.** `get()` on the response throws `Magento\Framework\HTTP\AsyncClient\HttpException` when the request
+  fails, but in Mage-OS 4.0.0 to 4.2.0 not when the connection fails, for example after a timeout, a refused connection
+  or a DNS error. These versions throw Guzzle's `ConnectException` instead, so catch `\RuntimeException`, the parent of
+  both. [#601](https://github.com/mage-os/mageos-magento2/pull/601) wraps connection errors in `HttpException` too. It's
+  on `main` and unreleased.
+- **Timeouts.** The client has no timeout by default, so a carrier API that doesn't answer blocks the whole estimate
+  request ([#639](https://github.com/mage-os/mageos-magento2/issues/639)).
+
+The core carriers only catch `HttpException`. In Mage-OS 4.0.0 to 4.2.0, checkout therefore offers no shipping method at
+all while the API of an enabled UPS, DHL or USPS carrier is unreachable. Disable the carrier until its API is back.
+
 ### Free shipping from a cart price rule
 
 A cart price rule grants free shipping with **Marketing > Cart Price Rules > Actions > Free Shipping**:
