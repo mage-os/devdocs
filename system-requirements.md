@@ -174,7 +174,7 @@ declares, and the PHP versions come from its PHP constraint. The services are th
 
 To reproduce a CI failure on Mage-OS 3.0.0 to 3.6.0, check which version of the
 [Mage-OS GitHub Action](/docs/{{version}}/check-an-extension-with-github-actions#content-choose-the-versions)
-your workflow uses. The action selects PHP 8.5 on `main` and PHP 8.4 at `v2.1.2`.
+your workflow uses. The action selects PHP 8.5 from `v2.1.3` and on `main`, and PHP 8.4 at `v2.1.2` and earlier.
 
 <details>
 <summary>Mage-OS 1.0.0 to 3.6.0</summary>
