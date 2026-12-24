@@ -326,15 +326,13 @@ Check these changes before you upgrade:
 release notes say to try the alias on staging and test the complete store with it before production:
 
 ```bash
-composer require --no-update "mage-os/module-shopping-feed:1.3.0 as 1.2.5"
-composer update mage-os/module-shopping-feed
+composer require "mage-os/module-shopping-feed:1.3.0 as 1.2.5"
 bin/magento setup:upgrade
 bin/magento cache:clean
 ```
 
-In a dry run with Composer 2.11.4 and the lock file of a Mage-OS 4.2.0 project, this resolved to an update from 1.2.5
-to 1.3.0. `composer require "mage-os/module-shopping-feed:1.3.0 as 1.2.5"` without `--no-update` failed with a
-conflict.
+With Composer 2.11.4 and the lock file of a Mage-OS 4.2.0 project, the `composer require` line updated the lock file
+from 1.2.5 to 1.3.0.
 
 The alias pins the module. Before you upgrade Mage-OS, remove it, so that Composer installs the version of the new
 release:
