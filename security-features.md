@@ -276,7 +276,7 @@ reCAPTCHA with its own templates and reads the same settings; see
 To use Cloudflare Turnstile instead of Google, there is an optional module without a release yet. It adds Turnstile as
 another type in the same two sections. See
 [Optional Mage-OS Lab modules](/docs/{{version}}/mage-os-modules#content-optional-mage-os-lab-modules) before you try
-it, especially on a Hyvä store.
+it. A Hyvä store needs a second package.
 
 ## security.txt
 

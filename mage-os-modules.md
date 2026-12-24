@@ -145,15 +145,18 @@ separately. Mage-OS 4.2.0 doesn't ship these extensions.
   `mage-os/module-turnstile:dev-main`. Under **Stores > Configuration > Security**, open **Google reCAPTCHA
   Storefront** or **Google reCAPTCHA Admin Panel**, enter the keys in the **Cloudflare Turnstile** group, then select
   **Cloudflare Turnstile** for each form. Cloudflare's test keys work only in developer mode.
-  - Don't select it for storefront forms on Hyvä yet. No widget is rendered, and each protected form, including
-    customer sign-in, rejects every submission. The
-    [Hyvä package](https://github.com/mage-os-lab/module-turnstile-hyva/pull/1) is still in review, and so is the
-    [package for the GraphQL query `recaptchaFormConfig`](https://github.com/mage-os-lab/module-turnstile-graph-ql/pull/1).
+  - A Hyvä store also needs [`mage-os/module-turnstile-hyva`](https://github.com/mage-os-lab/module-turnstile-hyva).
+    Without it, no widget is rendered, and each protected form, including customer sign-in, rejects every submission.
+    That package has no release either, so follow its
+    [install steps](https://github.com/mage-os-lab/module-turnstile-hyva#install) instead of the ones above. It covers
+    the default theme and the CSP theme, but not Hyvä Checkout.
+  - The [package for the GraphQL query
+    `recaptchaFormConfig`](https://github.com/mage-os-lab/module-turnstile-graph-ql/pull/1) is still in review.
   - The module accepts a token only if the widget ran on a host from your base URLs. For a headless storefront on
     another host, enter that host under **Expected Hostnames**. Do the same if a stored base URL contains a
     placeholder; the Admin shows a system message in that case.
   - If all submissions are rejected, look for `Turnstile` in `var/log/system.log`. A wrong secret key leaves no entry
     there for REST requests, including checkout, so check the key as well.
 
-  We tested it on Mage-OS 4.2.0 with Luma, using Cloudflare's test keys. We didn't test production keys, PayPal Payflow,
-  send to a friend or the resend confirmation email form.
+  We tested it on Mage-OS 4.2.0 with Luma and with Hyvä 1.5.7, using Cloudflare's test keys. We didn't test production
+  keys, PayPal Payflow, the resend confirmation email form or, on Luma, send to a friend.
