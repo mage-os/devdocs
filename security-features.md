@@ -273,6 +273,11 @@ The commands print nothing and clear the type of the form. The storefront widget
 reCAPTCHA with its own templates and reads the same settings; see
 [reCAPTCHA in custom forms](https://docs.hyva.io/hyva-themes/view-utilities/recaptcha-in-custom-forms.html).
 
+To use Cloudflare Turnstile instead of Google, there is an optional module without a release yet. It adds Turnstile as
+another type in the same two sections. See
+[Optional Mage-OS Lab modules](/docs/{{version}}/mage-os-modules#content-optional-mage-os-lab-modules) before you try
+it, especially on a Hyvä store.
+
 ## security.txt
 
 `Magento_Securitytxt` serves a [`security.txt`](https://www.rfc-editor.org/rfc/rfc9116) file that tells researchers

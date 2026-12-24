@@ -139,3 +139,21 @@ separately. Mage-OS 4.2.0 doesn't ship these extensions.
   customers](https://github.com/mage-os-lab/module-admin-user-time-zone/issues/3): order emails that the user sends
   from the Admin show it, and saving a product can shift the start and end of its catalog price rules. Keep the
   default for users who do either.
+- [Cloudflare Turnstile](https://github.com/mage-os-lab/module-turnstile) adds Turnstile as a type next to Google
+  reCAPTCHA, in the same settings and for the same forms. It has no release yet, and its README calls it a proof of
+  concept. To try it, add its GitHub repository to your `composer.json` and require
+  `mage-os/module-turnstile:dev-main`. Under **Stores > Configuration > Security**, open **Google reCAPTCHA
+  Storefront** or **Google reCAPTCHA Admin Panel**, enter the keys in the **Cloudflare Turnstile** group, then select
+  **Cloudflare Turnstile** for each form. Cloudflare's test keys work only in developer mode.
+  - Don't select it for storefront forms on Hyvä yet. No widget is rendered, and each protected form, including
+    customer sign-in, rejects every submission. The
+    [Hyvä package](https://github.com/mage-os-lab/module-turnstile-hyva/pull/1) is still in review, and so is the
+    [package for the GraphQL query `recaptchaFormConfig`](https://github.com/mage-os-lab/module-turnstile-graph-ql/pull/1).
+  - The module accepts a token only if the widget ran on a host from your base URLs. For a headless storefront on
+    another host, enter that host under **Expected Hostnames**. Do the same if a stored base URL contains a
+    placeholder; the Admin shows a system message in that case.
+  - If all submissions are rejected, look for `Turnstile` in `var/log/system.log`. A wrong secret key leaves no entry
+    there for REST requests, including checkout, so check the key as well.
+
+  We tested it on Mage-OS 4.2.0 with Luma, using Cloudflare's test keys. We didn't test production keys, PayPal Payflow,
+  send to a friend or the resend confirmation email form.
