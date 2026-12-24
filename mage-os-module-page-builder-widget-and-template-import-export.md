@@ -417,6 +417,12 @@ Findings from a test of both:
   [Widgets in Page Builder content](/docs/{{version}}/widget_xml#content-widgets-in-page-builder-content). The
   [fix on `master`](https://github.com/mage-os/module-page-builder-widget/pull/24) is unreleased. It keeps both kinds of
   widget and shows them without a preview.
+- **A CMS Widget element without `content_settings` breaks the Page Builder stage.**
+  Page Builder then shows the whole page or block as raw HTML. This affects content that was written by hand, imported,
+  or copied from the storefront, where the attribute is removed. Add an empty `content_settings=""` to the element in
+  the source HTML. Page Builder then shows "Widget preview not available" for it. To change such a widget, delete the
+  element and add it again. The [fix on `master`](https://github.com/mage-os/module-page-builder-widget/pull/30) is
+  unreleased. It shows the same placeholder without the workaround.
 - **On PHP 8.5, the CMS Widget element drops product lists with more than one page.**
   Catalog Products List and Catalog New Products List are saved as an empty element when they show more products than
   fit on one page, which is five by default. This was tested in developer and default mode. Setting **Display Page
