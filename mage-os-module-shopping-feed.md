@@ -14,6 +14,10 @@ category taxonomy, schedule and optional FTP or SFTP delivery. Cron or a command
 [mage-os/module-shopping-feed](https://github.com/mage-os/module-shopping-feed), and its README links a wiki with one
 guide for each preset.
 
+Version 1.3.0 of the module is released, but Mage-OS 4.0.0 to 4.2.0 require exactly 1.2.5. This page describes 1.2.5,
+as tested on those releases. [Upgrade to version 1.3.0](#content-upgrade-to-version-130) lists what 1.3.0 changes and
+how to install it before a Mage-OS release includes it.
+
 ## Status after installation
 
 The module is enabled, and it does nothing until you create a feed:
@@ -29,7 +33,8 @@ MageOS_ShoppingFeed : Module is enabled
 The feed types ("presets") in this version are Generic, Google Shopping, Meta Catalog (Facebook and Instagram),
 Pinterest Catalog, TikTok Catalog, Microsoft Merchant Center (TSV), OpenAI / ChatGPT (Google-compatible, beta) and
 Google Local Inventory. The README says that the OpenAI preset hasn't been updated to OpenAI's current product feed
-format. Whether a recipient accepts a feed isn't verified by the module or by this page.
+format. Whether a recipient accepts a feed isn't verified by the module or by this page. Version 1.3.0, which Mage-OS
+doesn't ship yet, can also write XML for every preset except OpenAI, which stays delimited only.
 
 ## Configuration
 
@@ -65,6 +70,10 @@ the feed in `mageos_shopping_feed_feed_config`:
 - **Categories Map**, **Product Filters**, **Product Options**, **Configurable Products**, **Grouped Products**,
   **Bundle Products**, **Shipping**, **Schedule**, **Uploads** (SFTP needs a host key fingerprint) and, for Google
   Shopping, **Google Promotions**.
+
+Version 1.3.0 adds an **Output Format** field (**Delimited** or **XML**) to **General**, the **Conditional Value**
+directive and **Column modifiers (top to bottom)** to **Columns Map**, and **Product selection conditions** to
+**Product Filters**. Mage-OS 4.0.0 to 4.2.0 don't have them.
 
 The defaults of each field are listed in the module's README. A new Google Shopping feed starts with one schedule row,
 01:00. Saving a feed named "Docs Google feed" with the default settings on the test store created one row in
@@ -102,6 +111,10 @@ It wrote `pub/media/mageos-shopping-feed/mageos_shopping_feed_1.txt` (4 MB) and,
 `mageos_shopping_feed_promotion_1.txt`. The log is `var/log/mageos_shopping_feed_1.log`. **The files are public:** the
 store served the feed at `https://<host>/media/mageos-shopping-feed/mageos_shopping_feed_1.txt` with HTTP 200. Don't put
 data in a feed that must not be public.
+
+In 1.3.0, the default file names lose the `mageos_` prefix, so a new Google Shopping feed writes
+`shopping_feed_<id>.txt` and `shopping_feed_promotion_<id>.txt`, and its URL changes the same way. A feed saved in the
+Admin keeps its stored **File Name** and URL after the upgrade. The log name stays `mageos_shopping_feed_<id>.log`.
 
 Check **Number of products listed** and the skip messages, even when the
 test command ends with `Done!`. With one simple product on 4.2.0, Generic,
@@ -147,7 +160,7 @@ can finish after the CLI command returns.
 | `mageos_shopping_feed_feed_upload` | Upload destinations: host, port, user, encrypted password, fingerprint, path, mode, gzip |
 | `mageos_shopping_feed_feed_queue` | Queued runs: `feed_id`, `schedule_id`, `message`, `is_read` |
 | `mageos_shopping_feed_process` | Progress per product (`item_id`, `parent_item_id`, `status`) while a run is going |
-| `mageos_shopping_feed_shipping` | Shipping values per product, store view and feed |
+| `mageos_shopping_feed_shipping` | Shipping values per product, store view and feed. In 1.3.0, `value` is `text` instead of `varchar(255)`. |
 
 The module has no web API route and no GraphQL schema.
 
@@ -166,6 +179,14 @@ Events (from the code):
 | `mageos_shopping_feed_feed_prepare_save` | Before a feed is saved. Data: `feed`, `request`. |
 | `mageos_shopping_feed_feed_new_action` | When the new-feed form opens. Data: `feed`. |
 | `mageos_shopping_feed_feed_edit_tab_<tab>_prepare_form_<type>` | When an editor tab is built, for example `..._tab_general_prepare_form_google_shopping` and `..._tab_columns_prepare_form_<type>`. Data: `form`, `feed`, `is_element_disabled`. |
+| `mageos_shopping_feed_feed_status_change` | Version 1.3.0 only: when the grid's mass action **Enable** or **Disable** changes a feed. Data: `feed`, `status`, `previous_status`. |
+
+In 1.3.0, **Enable** and **Disable** in the grid write only the status column, so observers of the model save events
+no longer run for them. Listen to `mageos_shopping_feed_feed_status_change` instead. Version 1.3.0 also adds required
+constructor arguments to `AdapterAbstract`, `Composite`, `Configurable`, `Model\Generator`,
+`Ui\DataProvider\Feed\Form\Parameters`, `MassEnable` and `MassDisable`. Check your subclasses and `di.xml`
+arguments before you compile; the [release notes](https://github.com/mage-os/module-shopping-feed/releases/tag/v1.3.0)
+list the new arguments.
 
 The feed types and their directives are declared in `etc/mageos_shopping_feed.xml` and validated against
 `urn:magento:module:MageOS_ShoppingFeed:etc/mageos_shopping_feed.xsd`. The reader extends Magento's filesystem config
@@ -265,6 +286,66 @@ kept serving them (HTTP 200), so delete them by hand. Without disabling the modu
 `mageos_shopping_feed/general/cron_enabled` at `0`, or disable single feeds with the mass action **Disable** in the
 grid.
 
+## Upgrade to version 1.3.0
+
+[Version 1.3.0](https://github.com/mage-os/module-shopping-feed/releases/tag/v1.3.0) is newer than the version in
+Mage-OS 4.2.0, and nothing in this section was run on a store for this page. It adds:
+
+- **XML output**, selected per feed with **Output Format**. Google Shopping, Google Local Inventory, Microsoft,
+  Pinterest, TikTok and Meta use an RSS preset. A Generic feed gets fields for the XML header, item element, footer,
+  optional columns and CDATA columns. Delimited output stays the default, and OpenAI offers only delimited output.
+- **Conditional Value**, a directive that writes fixed text, an attribute or a percentage adjustment when an All or
+  Any group of conditions matches, with a separate output otherwise. It's available in **Columns Map** and in
+  **Replace empty values**.
+- **Product selection conditions** in **Product Filters**, which include only products that match All or Any
+  attribute conditions, next to the existing stock, category and exclusion rules.
+- **Column modifiers**, applied in order to the final value of a column: prepend, append, case changes, rounding,
+  decimal places, date and price formats, **Strip tags**, **Escape HTML** and **Secure URL**.
+
+It also reads `false` as false in your own `mageos_shopping_feed.xml`
+([module-shopping-feed#39](https://github.com/mage-os/module-shopping-feed/issues/39)). CLI generation and SKU previews
+run in the cron area
+([module-shopping-feed#43](https://github.com/mage-os/module-shopping-feed/issues/43)), and products without reviews
+get `0` as review count and average
+([module-shopping-feed#46](https://github.com/mage-os/module-shopping-feed/issues/46)).
+
+Check these changes before you upgrade:
+
+- **Replace empty values treats `0` as a value.** A rule that produces `0` ends the chain for its column, and a static
+  replacement of `0` is written. Up to 1.2.5, both counted as empty and the next rule ran. Compare the complete file of
+  every feed that has more than one rule for a column or uses `0` as a replacement.
+- **File names.** Only a feed with XML output may use an `.xml` file name, and the promotions file accepts only `.txt`,
+  `.csv` and `.tsv`. New feeds get the default names without `mageos_`.
+- **Schema.** `setup:upgrade` widens `mageos_shopping_feed_shipping.value` to `text`, so run it even when you come from
+  1.2.5. Composer now requires `magento/module-rule`, which Mage-OS includes.
+- **Your own code.** See the events and constructor changes in [How to extend it](#content-how-to-extend-it).
+
+`mage-os/product-community-edition` 4.0.0 to 4.2.0 require exactly 1.2.5, so Composer refuses
+`mage-os/module-shopping-feed:^1.3.0`. Wait for a Mage-OS release that allows 1.3.0, or install it with an
+[inline alias](https://getcomposer.org/doc/articles/aliases.md#require-inline-alias), which makes it count as 1.2.5. The
+release notes say to try the alias on staging and test the complete store with it before production:
+
+```bash
+composer require --no-update "mage-os/module-shopping-feed:1.3.0 as 1.2.5"
+composer update mage-os/module-shopping-feed
+bin/magento setup:upgrade
+bin/magento cache:clean
+```
+
+In a dry run with Composer 2.11.4 and the lock file of a Mage-OS 4.2.0 project, this resolved to an update from 1.2.5
+to 1.3.0. `composer require "mage-os/module-shopping-feed:1.3.0 as 1.2.5"` without `--no-update` failed with a
+conflict.
+
+The alias pins the module. Before you upgrade Mage-OS, remove it, so that Composer installs the version of the new
+release:
+
+```bash
+composer remove --no-update mage-os/module-shopping-feed
+```
+
+Version 1.2.5 ignores XML output, Conditional Value, product selection conditions and modifiers. To go back, restore the
+code, lock file and database from before the upgrade.
+
 ## Known problems
 
 - **Conflict with MageOS_Seo microdata removal.** See the Luma and Hyvä section above.
@@ -272,7 +353,8 @@ grid.
 - **Public feed files.** Feed files are served from `pub/media` without authentication.
 - **Boolean attributes in your own feed file.** `allow_output_limit="false"` and `filter="false"` are read as true
   ([module-shopping-feed#39](https://github.com/mage-os/module-shopping-feed/issues/39)); see
-  [mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml#content-known-problems).
+  [mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml#content-known-problems). Fixed in 1.3.0,
+  which Mage-OS doesn't ship yet. After the upgrade, run `bin/magento cache:clean config`.
 - **Not tested:** promotions, configurable deep links, the Google Ads
   event and acceptance of feed files by the external platforms.
 - The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets, with a separate profile for

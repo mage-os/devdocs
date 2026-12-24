@@ -50,13 +50,13 @@ Children, in this order: `label` and `description` (shown when creating a feed),
 |-----------|-------------|
 | `name` | The directive ID. It's stored as the column's attribute, so keep the `directive_` prefix that all core directives use: the output-limit list only treats names with that prefix as directives. |
 | `translate` | `label`, or `label param`. |
-| `allow_output_limit` | Offers the directive's columns in the output-limit setting of **Product Filters**. Any value turns it on, even `false`, see [Known problems](#content-known-problems). Leave it out to keep it off. |
+| `allow_output_limit` | Offers the directive's columns in the output-limit setting of **Product Filters**. Before 1.3.0, any value turns it on, even `false`, see [Known problems](#content-known-problems). Leave it out to keep it off. |
 
 | Child | Description |
 |-------|-------------|
 | `label` | The name in the **Attribute or Directive** list of the Columns Map. |
 | `renderer` | `type`: the Admin block that renders the **Parameters** field of the column, for example `...\Renderer\StaticValue` (a text field labelled **Value**) or `...\Renderer\HelpMessage`. The core renderers are in `MageOS\ShoppingFeed\Block\Adminhtml\Feed\Edit\Form\Options\Renderer`. Optional: 16 of the 193 core directives have none. |
-| `mappers` | One or more `mapper` elements. `filter="true"` on `mappers` also calls each mapper's `filter()` on the finished row, and a row for which it returns `true` is skipped. Core uses it for prices. |
+| `mappers` | One or more `mapper` elements. `filter="true"` on `mappers` also calls each mapper's `filter()` on the finished row, and a row for which it returns `true` is skipped. Core uses it for prices. Before 1.3.0, any value turns it on, even `false`. |
 | `mappers/mapper` | `type`: the mapper class. `for`: a space-separated list of product types, or `<parent type>_child` such as `configurable_child`; default `default`. The mapper for the product's type wins, then `default`. Optional `<configuration name="...">value</configuration>` children are passed to the mapper's `setConfiguration()`. |
 | `formatters/formatter` | `type`: a class that formats the mapped value, for example `MageOS\ShoppingFeed\Model\Product\Formatter\Price\Currency`. `for` works as on `mapper`. |
 | `param` | The default value of the column's parameter. |
@@ -169,3 +169,8 @@ name_with_sku: Simple Product 1 / product_dynamic_1
 
 With `allow_output_limit="false"`, the output-limit list of the test feed had 6 entries including `name_with_sku`, and
 without the attribute 5.
+
+Version 1.3.0 of the module reads only `true` and `1` as true, so `false` turns the option off. Mage-OS doesn't ship
+1.3.0 yet, see
+[Upgrade to version 1.3.0](/docs/{{version}}/mage-os-module-shopping-feed#content-upgrade-to-version-130).
+After the upgrade, run `bin/magento cache:clean config`, because the merged feed types are cached.
