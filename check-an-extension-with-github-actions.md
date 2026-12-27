@@ -7,7 +7,7 @@ keywords: Mage-OS, Graycore, GitHub Actions, extension CI, check-extension.yaml,
 
 [TOC]
 
-[Graycore's check-extension workflow](https://github.com/graycoreio/github-actions-magento2/blob/v9.5.0/docs/workflows/check-extension.md)
+[Graycore's check-extension workflow](https://github.com/graycoreio/github-actions-magento2/blob/v10.0.0/docs/workflows/check-extension.md)
 tests your module on each release you select. On every pull request it creates
 a fresh project, installs the checked-out module through a Composer path
 repository and runs compilation and tests. You can check compatibility before
@@ -17,7 +17,7 @@ Use this workflow in the extension's repository. For a store with its own
 `composer.lock`, see
 [Build check in CI](/docs/{{version}}/production-deployment#content-build-check-in-ci).
 
-By default, this example uses Graycore v9.5.0 to check Mage-OS 4.2.0.
+By default, this example uses Graycore v10.0.0 to check Mage-OS 4.2.0.
 On the DevDocs site, turn on **Test the full ecosystem** to add Mage-OS
 Minimal Edition and three Magento Open Source releases. The switch updates
 both the diagram and the YAML you copy under **Add the workflow**.
@@ -58,14 +58,14 @@ jobs:
       matrix: ${{ steps.versions.outputs.matrix }}
     steps:
       - id: versions
-        uses: graycoreio/github-actions-magento2/supported-version@1be69caf86f87951729cca1975e13151267eeb3e
+        uses: graycoreio/github-actions-magento2/supported-version@98d5e6a16f0b63de93818c4504c25e35c8d57edd
         with:
           project: mage-os
           kind: currently-supported
 
   check-extension:
     needs: versions
-    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@1be69caf86f87951729cca1975e13151267eeb3e
+    uses: graycoreio/github-actions-magento2/.github/workflows/check-extension.yaml@98d5e6a16f0b63de93818c4504c25e35c8d57edd
     with:
       matrix: ${{ needs.versions.outputs.matrix }}
       magento_repository: https://repo.mage-os.org/
@@ -79,13 +79,13 @@ GitHub calls the reusable workflow at the job level, so the second job has no
 the other versions running.
 
 Both `uses` lines point to the commit for
-[Graycore v9.5.0](https://github.com/graycoreio/github-actions-magento2/releases/tag/v9.5.0).
+[Graycore v10.0.0](https://github.com/graycoreio/github-actions-magento2/releases/tag/v10.0.0).
 Update them together when you need newer releases in the matrix.
 
 ## Choose the versions
 
 Set `project` on the
-[supported-version action](https://github.com/graycoreio/github-actions-magento2/tree/v9.5.0/supported-version).
+[supported-version action](https://github.com/graycoreio/github-actions-magento2/tree/v10.0.0/supported-version).
 Its default is `magento-open-source`. Setting the Composer URL alone doesn't
 select Mage-OS.
 
@@ -137,8 +137,13 @@ changes two defaults. Both changes apply to exact versions and version ranges.
 - For Mage-OS 3.0.0 to 3.6.0, it also switched from PHP 8.4 to 8.5.
 
 A workflow pinned to `v2.1.3` or later, or to `main`, gets both changes.
-They don't affect workflows pinned to `v2.1.2` or earlier, or the Graycore
-example above.
+They don't affect workflows pinned to `v2.1.2` or earlier.
+
+Graycore v10.0.0 makes the same changes in its own supported-version action.
+It uses Composer 2.11.4 for Mage-OS 1.0.2 to 4.1.0 except 2.2.1, Mage-OS
+Minimal Edition 3.0.0 to 4.1.0 and Magento Open Source 2.4.7 to 2.4.9, and
+PHP 8.5 for Mage-OS 3.1.0 to 3.6.0. Graycore v9.5.0 used Composer 2.9.8 or
+2.10.2 and PHP 8.4 for those releases. The Mage-OS 4.2.0 entry doesn't change.
 
 ## Choose the checks
 
@@ -160,7 +165,7 @@ Create `.github/check-extension.json` at the repository root.
 
 ```json
 {
-  "$schema": "https://raw.githubusercontent.com/graycoreio/github-actions-magento2/v9.5.0/resolve-check-config/check-extension.schema.json",
+  "$schema": "https://raw.githubusercontent.com/graycoreio/github-actions-magento2/v10.0.0/resolve-check-config/check-extension.schema.json",
   "jobs": {
     "integration_test": false,
     "phpstan": true
@@ -172,10 +177,14 @@ If the module also lacks unit tests, add `"unit-test-extension": false` under
 `jobs`. Remove each exception when you add that suite. Use the exact job names
 above, including the underscore in `integration_test`.
 
+The v10.0.0 schema also accepts `static-content`, but the workflow has no job
+that reads it. Setting `"static-content": true` doesn't run
+`setup:static-content:deploy`.
+
 ## Audit the dependencies
 
 Graycore's workflow doesn't run `composer audit`. It even installs
-[packages with known advisories](https://github.com/graycoreio/github-actions-magento2/tree/v9.5.0/fix-magento-install#ignored-advisories)
+[packages with known advisories](https://github.com/graycoreio/github-actions-magento2/tree/v10.0.0/fix-magento-install#ignored-advisories)
 when a platform release has no fixed alternative. To check the packages your
 module pulls in, add this job under `jobs` in `check-extension.yml`.
 
@@ -260,7 +269,7 @@ advisory is no longer reported.
 ## Check the first run
 
 Open the pull request's **Checks** tab. Look for the release in the compile
-and test job names. The Mage-OS 4.2.0 entry in v9.5.0 uses PHP 8.5. Its
+and test job names. The Mage-OS 4.2.0 entry in v10.0.0 uses PHP 8.5. Its
 integration job starts MariaDB, OpenSearch, RabbitMQ and Valkey. With the
 default checks enabled, you should see these jobs among the results.
 
@@ -298,11 +307,12 @@ so check which suites actually ran.
 ## Working examples
 
 For a working example, compare Graycore's
-[demo workflow](https://github.com/graycoreio/github-actions-magento2/blob/v9.5.0/.github/workflows/_internal_check_extension.yaml)
-and [job configuration](https://github.com/graycoreio/github-actions-magento2/blob/v9.5.0/.github/check-extension.json)
-with its [successful run](https://github.com/graycoreio/github-actions-magento2/actions/runs/49383596833).
+[demo workflow](https://github.com/graycoreio/github-actions-magento2/blob/v10.0.0/.github/workflows/_internal_check_extension.yaml)
+and [job configuration](https://github.com/graycoreio/github-actions-magento2/blob/v10.0.0/.github/check-extension.json)
+with its [successful run](https://github.com/graycoreio/github-actions-magento2/actions/runs/52138947361).
 It ran compilation, unit, integration and Playwright tests on both
-Mage-OS 4.2.0 editions.
+Mage-OS 4.2.0 editions. The run used the commit after v10.0.0, which only
+points the internal action references back to `main`.
 
 The Mage-OS Theme Optimization module uses an
 [ecosystem matrix](https://github.com/mage-os/module-theme-optimization/blob/c6bc0bf07613b5aded51069ea8f56b5fcfd9abed/.github/workflows/ci.yml)
