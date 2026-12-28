@@ -909,7 +909,9 @@ bin/magento indexer:reindex vendor_module_product_label catalog_product_price
 
 `setup:db-schema:upgrade`, like `setup:upgrade`, runs `Magento\Indexer\Setup\Recurring`, which drops and creates the
 triggers of every view in Update by Schedule mode and keeps the changelog tables. On the test store it restored all 45
-triggers in under three seconds.
+triggers in under three seconds. On `main`, it rebuilds only triggers that are missing, whose statements changed or
+whose `DEFINER` isn't the database user of the store ([#626](https://github.com/mage-os/mageos-magento2/pull/626),
+unreleased).
 
 ### A growing backlog
 

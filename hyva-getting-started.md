@@ -50,10 +50,11 @@ repository and credentials, installs `hyva-themes/magento2-default-theme` before
 the theme at the end. Continue with [After the installation](#content-after-the-installation).
 
 > **Warning**
-> In Mage-OS 4.0.0 to 4.2.0, the wizard stores the project key as the user name of the `http-basic` entry in
-> `auth.json` ([mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)); Hyvä's own
-> instructions use the user name `token`. If Composer can't authenticate against `hyva-themes.repo.packagist.com`
-> later, set the credentials as shown in the next section.
+> In Mage-OS 4.0.0 to 4.2.0, the wizard stores the project key as the user name of the `http-basic` entry in `auth.json`
+> ([mageos-magento2#436](https://github.com/mage-os/mageos-magento2/issues/436)); Hyvä's own instructions use the user
+> name `token`. If Composer can't authenticate against `hyva-themes.repo.packagist.com` later, set the credentials as
+> shown in the next section. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/452), which writes the
+> user name `token` and the license authentication key as the password, is unreleased.
 
 ### With Composer
 

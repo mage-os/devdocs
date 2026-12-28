@@ -268,14 +268,13 @@ The root element `config` contains `consumer` elements.
 > ([mageos-magento2#520](https://github.com/mage-os/mageos-magento2/issues/520)). A test consumer with
 > `maxIdleTime="5"` still waited after 30 seconds; the same consumer on the `db`
 > connection exited after 6 seconds. To exit when the queue is empty, use a
-> positive `--max-messages` limit and set `consumers_wait_for_messages` to `0`.
+> positive `--max-messages` limit and set `consumers_wait_for_messages` to `0`. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/619) is unreleased.
 
-With a message limit, `queue` > `consumers_wait_for_messages` in `env.php`
-controls how long a RabbitMQ consumer waits for the next message. The default
-`1` waits indefinitely. With `0` the consumer exits after about one second
-without a message. Without `--max-messages`, the standard consumer subscribes
-directly to the queue and ignores `consumers_wait_for_messages`, `maxIdleTime`
-and `sleep`.
+With a message limit, `queue` > `consumers_wait_for_messages` in `env.php` controls how long a RabbitMQ consumer waits
+for the next message. The default `1` waits indefinitely; with the fix on `main`, a positive `maxIdleTime` limits the
+wait. With `0` the consumer exits after about one second without a message. Without `--max-messages`, the standard
+consumer subscribes directly to the queue and ignores `consumers_wait_for_messages`, `maxIdleTime` and `sleep`.
 
 `bin/magento cron:run` starts the consumers through the job `consumers_runner`. Which consumers it starts and how
 many messages each one handles is set in `cron_consumers_runner` in `env.php`, see

@@ -11,7 +11,9 @@ keywords: Mage-OS, indexer.xml, mview.xml, indexer, changelog, Update by Schedul
 Index Management and in `bin/magento indexer:info`. `Magento\Framework\Indexer\Config\Reader` reads it. A matching
 [mview.xml](/docs/{{version}}/mview_xml) declares which database tables the indexer watches when it runs in "Update by
 Schedule" mode. After you add or change either file, run `bin/magento setup:upgrade`: it registers new indexers, marks
-indexers whose declaration changed as invalid and recreates the database triggers of indexers that run on schedule.
+indexers whose declaration changed as invalid and recreates the database triggers of indexers that run on schedule. On
+`main`, it recreates only missing or changed triggers
+([mageos-magento2#626](https://github.com/mage-os/mageos-magento2/pull/626), unreleased).
 
 ## Location and merging
 

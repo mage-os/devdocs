@@ -409,7 +409,8 @@ file:
   `config:store:get` to non-sensitive paths and never use `--decrypt`.
   Write passwords in examples as `CHANGE_ME`.
 - **Use `setup:install`, not `bin/magento install`.** In Mage-OS 4.0.0 to 4.2.0, the interactive installer loops
-  forever without a terminal ([mageos-magento2#493](https://github.com/mage-os/mageos-magento2/issues/493)).
+  forever without a terminal ([mageos-magento2#493](https://github.com/mage-os/mageos-magento2/issues/493)). The
+  [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/621), which exits with an error, is unreleased.
 
 On a store in production mode, don't run these commands:
 

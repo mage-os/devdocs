@@ -395,7 +395,8 @@ The configurable attribute must be a select attribute with the global scope, in 
 > In Mage-OS 4.0.0 to 4.2.0, the export writes the attribute's default label to `configurable_variation_labels`
 > (`vendor_color=Vendor Color`), not the label of the product (`Color`)
 > ([mageos-magento2#515](https://github.com/mage-os/mageos-magento2/issues/515)). Correct the labels in the file before
-> you import it into another store.
+> you import it into another store. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/620) is
+> unreleased.
 
 ### Grouped products
 

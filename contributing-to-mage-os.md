@@ -308,7 +308,8 @@ keywords: Mage-OS, comma, separated, keywords
 ```markdown
 > **Warning**
 > In Mage-OS 4.0.0 to 4.2.0, `bin/magento install` loops forever without a terminal
-> ([mageos-magento2#493](https://github.com/mage-os/mageos-magento2/issues/493)). Use `setup:install` in scripts.
+> ([mageos-magento2#493](https://github.com/mage-os/mageos-magento2/issues/493)). Use `setup:install` in scripts. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/621), which exits with an error, is unreleased.
 ```
 
 A GitHub Action runs markdownlint on the Markdown files you change. Check its output on your pull request.

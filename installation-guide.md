@@ -93,8 +93,9 @@ bin/magento install
 
 Run it in a terminal, for example in `warden shell`. Without a terminal, as in a script or with `warden env exec -T`, it
 takes the default answers, fails to connect to a database on `localhost`, and keeps asking again
-([#493](https://github.com/mage-os/mageos-magento2/issues/493)). The wizard shows its progress as "[Step 3/21] Database
-Configuration" and asks for:
+([#493](https://github.com/mage-os/mageos-magento2/issues/493)). On `main`, it exits with "The interactive installer
+requires an interactive terminal." instead ([#621](https://github.com/mage-os/mageos-magento2/pull/621), unreleased).
+The wizard shows its progress as "[Step 3/21] Database Configuration" and asks for:
 
 1. **Environment**: development or production. Development sets developer mode and offers to turn off 2FA at the end.
 2. **Database**: host, name, user, password and table prefix. If it can't connect, it tries to create the database.
@@ -128,7 +129,8 @@ Known issues of the wizard in Mage-OS 4.0.0 to 4.2.0:
   fails with "Authentication Error". The wizard then asks "Hyva installation failed. Continue without Hyva theme?" and
   installs with Luma. Install Hyvä afterwards with the
   [Composer instructions from Hyvä](https://docs.hyva.io/hyva-themes/getting-started/index.html#installing-hyva-theme-with-composer):
-  their `composer config` commands replace the entries the wizard wrote.
+  their `composer config` commands replace the entries the wizard wrote. The
+  [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/452) is unreleased.
 - **Search engine and 2FA** ([mage-os/mageos-magento2#437](https://github.com/mage-os/mageos-magento2/issues/437)):
   if it finds no search engine, the wizard offers Elasticsearch 7, which `setup:install` rejects; choose OpenSearch.
   Its step that turns off 2FA prints "Could not disable 2FA automatically" and suggests a command that fails as well.
@@ -470,10 +472,10 @@ These bugs affect the installation in Mage-OS 4.0.0 to 4.2.0. The list of all kn
 
 | Issue | What happens | Workaround |
 |-------|--------------|------------|
-| [#436](https://github.com/mage-os/mageos-magento2/issues/436) | The wizard's Hyvä step writes the project key as the Composer user name | Choose Luma and install Hyvä afterwards. |
+| [#436](https://github.com/mage-os/mageos-magento2/issues/436) | The wizard's Hyvä step writes the project key as the Composer user name | Choose Luma and install Hyvä afterwards. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/452) is unreleased. |
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The wizard offers Elasticsearch 7, and its step that turns off 2FA fails | Choose OpenSearch. Disable both 2FA modules yourself. The fix on `main` is unreleased. |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. |
-| [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run it in a terminal. Use `setup:install` in scripts. |
+| [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run it in a terminal. Use `setup:install` in scripts. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/621), which exits with an error, is unreleased. |
 | [#494](https://github.com/mage-os/mageos-magento2/issues/494) | The wizard says the theme was installed when its installation failed | Check the theme under **Content > Design > Configuration**. |
 | [#496](https://github.com/mage-os/mageos-magento2/issues/496) | The wizard's `env.php` backup isn't in `.gitignore.sample` | Add `/app/etc/env.php.backup.*` to `.gitignore`. |
 
