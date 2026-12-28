@@ -263,11 +263,10 @@ before you turn reCAPTCHA on for a headless storefront.
 
 > **Warning**
 > In Mage-OS 4.2.0, if your [Content Security Policy](/docs/{{version}}/content-security-policy) blocks inline scripts
-> on the storefront, the reCAPTCHA of the Luma newsletter form stays outside the form and **Subscribe** stays disabled. The
-> [fix on `main`](https://github.com/mage-os/mageos-security-package/pull/11) is unreleased. If your theme overrides
+> on the storefront, the reCAPTCHA of the Luma newsletter form stays outside the form and **Subscribe** stays disabled.
+> The [fix on `main`](https://github.com/mage-os/mageos-security-package/pull/11) is unreleased. If your theme overrides
 > `Magento_ReCaptchaNewsletter::recaptcha_newsletter.phtml`, render its script with `$secureRenderer` too. With the
-> built-in full page cache, cached pages stay affected by
-> [#763](https://github.com/mage-os/mageos-magento2/issues/763).
+> built-in full page cache, cached pages stay affected by [#763](https://github.com/mage-os/mageos-magento2/issues/763).
 
 If wrong keys lock you out of the Admin, turn reCAPTCHA off for the Admin forms on the command line:
 
