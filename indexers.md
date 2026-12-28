@@ -13,8 +13,9 @@ matching index has to be updated; until then the storefront shows the old data. 
 Management** in the Admin and the `bin/magento indexer:*` commands show and control all indexers.
 
 This page covers running the indexers, the core indexers, building and testing your own, and what to do when an index
-doesn't update. Everything on it was run on Mage-OS 4.0.0 in Warden (MariaDB 11.8, OpenSearch 3.4, Valkey cache, one
-store view, 1,200 products, Luma). Mage-OS 4.1.0 and 4.2.0 don't change the indexer code.
+doesn't update. The examples were run on Mage-OS 4.0.0 in Warden (MariaDB 11.8,
+OpenSearch 3.4, Valkey cache, one store view, 1,200 products, Luma). Mage-OS 4.1.0
+and 4.2.0 don't change the indexer code.
 
 ## Update on Save and Update by Schedule
 
@@ -944,6 +945,21 @@ job `indexer_clean_all_changelogs` deletes them.
 The settings in this section mainly affect full reindexes.
 [Batch size and memory](/docs/{{version}}/indexer_xml#content-batch-size-and-memory) covers the changelog batches of
 Update by Schedule.
+
+### Catalog price rules
+
+Even a partial catalog rule reindex for one product rebuilds
+`catalogrule_group_website`. It lists each active combination of rule,
+customer group and website once. In Mage-OS 4.2, finding those combinations
+can scan all of `catalogrule_product`, which has a row for each matching
+product in each combination.
+
+The [query on `main`](https://github.com/mage-os/mageos-magento2/pull/748)
+first selects distinct combinations of rule, start time, end time, website
+and customer group. Those are the first five columns of an existing unique
+index, so MySQL and MariaDB can skip repeated entries. The date filter and
+the rows written to `catalogrule_group_website` stay the same. This change
+is unreleased and needs no configuration or schema change.
 
 ### Reindex in parallel
 

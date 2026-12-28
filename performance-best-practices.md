@@ -196,6 +196,12 @@ bin/magento catalog:images:resize
 `--async` queues the work for the `media.storage.catalog.image.resize` consumer instead of doing it in the command.
 `--skip_hidden_images` skips images that are hidden on the product page.
 
+On `main`, Blank and Luma also let you
+[load the first product images eagerly](/docs/{{version}}/view_xml#content-load-the-first-product-images-eagerly)
+on category and search pages. This setting is unreleased. Before increasing
+the count, check which element accounts for Largest Contentful Paint (LCP)
+in a performance trace on desktop and mobile.
+
 ## Optimize storefront assets
 
 On Luma-based themes, enable minification and redeploy the static files. The settings are under **Stores >

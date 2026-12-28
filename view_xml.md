@@ -344,6 +344,47 @@ the same file:
 The file in the cache directory was 120 × 120 pixels. The first request created it; `catalog:images:resize` then
 created the id's files for all product images, because it includes the module ids of `Magento_Catalog`.
 
+## Load the first product images eagerly
+
+In Mage-OS 4.2, Blank and Luma use `loading="lazy"` for every product image
+in category and search results. On
+[`main`](https://github.com/mage-os/mageos-magento2/pull/744),
+`Magento_Catalog::product/list.phtml` loads the first image eagerly by
+default. The browser can start fetching it before it knows which products
+are visible. This change is unreleased.
+
+To load the first three images eagerly, add this variable to the
+`Magento_Catalog` group in your theme's `etc/view.xml`.
+
+```xml
+<vars module="Magento_Catalog">
+    <var name="product_list_eager_images_count">3</var>
+</vars>
+```
+
+Set the count to `0` to keep all images lazy. The `eager_images_count`
+layout argument on a listing block takes precedence over the theme setting.
+For example, to keep search results lazy and leave the category page alone,
+put this in the `<body>` of your theme's
+`Magento_CatalogSearch/layout/catalogsearch_result_index.xml`.
+
+```xml
+<referenceBlock name="search_result_list">
+    <arguments>
+        <argument name="eager_images_count" xsi:type="number">0</argument>
+    </arguments>
+</referenceBlock>
+```
+
+Run `bin/magento cache:clean layout block_html full_page` and check the
+page source. On a category page the first three product images have
+`loading="eager"` and only the first gets `fetchpriority="high"`. The
+remaining images and all search results have `loading="lazy"`.
+
+If your theme overrides `product/list.phtml`, check that it passes the
+attributes to `getImage()`. An image template override should emit
+`loading` only once.
+
 ## Resize catalog images
 
 Resized product images are created on the first request that needs them. Generate them in advance after you change sizes

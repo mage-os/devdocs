@@ -26,7 +26,8 @@ templates, `requirejs-config.js` and mixins. For a Hyvä storefront, see
 The `Vendor_Checkout` examples were run on Mage-OS 4.0.0 in developer mode with
 Luma and Varnish. Test orders were placed in the browser as a guest with Flat
 Rate shipping. Mage-OS 4.1.0 and 4.2.0 leave the code these examples use
-unchanged. The section on the cart subtotal covers an unreleased fix.
+unchanged. The notes on the loading indicator and the cart subtotal cover
+unreleased changes.
 
 ```text
 app/code/Vendor/Checkout/
@@ -156,6 +157,12 @@ the API.
 
 The block has `cacheable="false"`, so the page is never stored in the full page cache. On the test store with
 Varnish, `/checkout` and `/checkout/cart` were a cache miss on every request, while product pages were cache hits.
+
+On `main`, `onepage.phtml` shows a CSS spinner while the checkout loads.
+The shipping methods panel uses the same spinner while it fetches rates.
+This change is unreleased. If your theme overrides the checkout template
+or the loader image, see
+[Style the loading indicator](/docs/{{version}}/styling-luma-themes-with-less#content-style-the-loading-indicator).
 
 ### checkoutConfig and config providers
 

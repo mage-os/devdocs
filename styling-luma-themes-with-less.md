@@ -162,6 +162,24 @@ the message still makes sense if the font fails to load. Find the icon names in
 `@{baseDir}` expands to `../` in the compiled stylesheet. Use it for images too. For a file in
 `web/images/notice.svg`, write `background-image: url('@{baseDir}images/notice.svg');`.
 
+## Style the loading indicator
+
+In Mage-OS 4.2, the minicart and login popup initialize
+`Magento_Ui/js/block-loader` with `images/loader-1.gif`. The browser can
+download the image even on a page that never shows the loader.
+
+On [`main`](https://github.com/mage-os/mageos-magento2/pull/746), Blank
+and Luma use a CSS spinner for the minicart, login popup, cart and checkout.
+This change is unreleased. If your theme replaces only `images/loader-1.gif`,
+style `.loading-mask .loader > .loader-spinner` in
+`web/css/source/_extend.less` to customize these indicators.
+
+If your theme overrides `Magento_Ui/web/templates/block-loader.html`, keep
+the branch that renders the spinner when no image URL is supplied. If you
+initialize the loader with a custom URL, the browser waits until the loader
+appears to request the image. The product gallery can still request the GIF
+through `gallery.css` while an image loads.
+
 ## Email and print styles
 
 Blank has separate entry files in `web/css/` for transactional emails. The default header template in
