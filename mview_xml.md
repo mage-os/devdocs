@@ -145,6 +145,14 @@ changelog columns. No core `mview.xml` uses them.
 - `bin/magento indexer:set-mode realtime <indexer>` removes the triggers of the subscribed tables and drops the
   changelog table; `indexer:set-mode schedule` creates both again.
 - After you add a `table`, `setup:upgrade` created its triggers for an indexer in "Update by Schedule" mode.
+- Views on the same table share its triggers. The `subscription_model` of one of these views writes the statements of
+  all of them, so a custom `subscription_model` that changes the statements doesn't always win:
+  `indexer:set-mode schedule` writes the triggers with the view you switch, `setup:upgrade` possibly with another one.
+  With the unreleased [mageos-magento2#626](https://github.com/mage-os/mageos-magento2/pull/626), `setup:upgrade` uses
+  the last enabled view on the table. Compare `ACTION_STATEMENT` in `information_schema.TRIGGERS` before and after the
+  upgrade.
+- An upgrade that rebuilds triggers needs an exclusive lock on their tables. See
+  [An upgrade waits for table locks](/docs/{{version}}/indexers#content-an-upgrade-waits-for-table-locks).
 
 > **Warning**
 > In Mage-OS 4.0.0 to 4.2.0, neither `setup:upgrade` nor `indexer:set-mode realtime` removes the triggers of a table
@@ -170,8 +178,8 @@ The same applies to a whole module: after `module:disable` or removing a module 
 changelog table stayed, and the triggers kept writing to the changelog. Switch its indexers to realtime before you
 disable or remove it.
 
-Everything on this page was run on Mage-OS 4.0.0 in developer mode with MariaDB. Mage-OS 4.1.0 and 4.2.0 don't change
-the `Mview` framework.
+Except for the parts on the unreleased fix, everything on this page was run on Mage-OS 4.0.0 in developer mode with
+MariaDB. Mage-OS 4.1.0 and 4.2.0 don't change the `Mview` framework.
 
 ## Related pages
 

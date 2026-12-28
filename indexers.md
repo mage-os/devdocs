@@ -912,7 +912,43 @@ bin/magento indexer:reindex vendor_module_product_label catalog_product_price
 triggers of every view in Update by Schedule mode and keeps the changelog tables. On the test store it restored all 45
 triggers in under three seconds. On `main`, it rebuilds only triggers that are missing, whose statements changed or
 whose `DEFINER` isn't the database user of the store ([#626](https://github.com/mage-os/mageos-magento2/pull/626),
-unreleased).
+unreleased). See [An upgrade waits for table locks](#content-an-upgrade-waits-for-table-locks).
+
+### An upgrade waits for table locks
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, `setup:upgrade` and `setup:db-schema:upgrade` drop and create the triggers of every
+> indexer in Update by Schedule mode, even when nothing changed
+> ([magento2#33386](https://github.com/magento/magento2/issues/33386)). The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/626) is unreleased.
+
+Dropping or creating a trigger needs an exclusive lock on its table. If a transaction that has read
+`catalog_product_entity` is still open, for example in an export or a backup, the upgrade stops at "Running schema
+recurring..." and waits. New queries on that table then wait behind it, so product pages can hang too. When
+`lock_wait_timeout` runs out, the upgrade fails:
+
+```text
+SQLSTATE[HY000]: General error: 1205 Lock wait timeout exceeded; try restarting transaction, query was: DROP TRIGGER IF EXISTS `trg_catalog_product_entity_after_insert`
+```
+
+By default, that takes a day on MariaDB and a year on MySQL. Look for the waiting statements from another connection:
+
+```sql
+SELECT id, time, state, LEFT(info, 60) AS query
+FROM information_schema.PROCESSLIST
+WHERE state = 'Waiting for table metadata lock';
+```
+
+End the transaction that holds the lock, then run the upgrade again if it failed. In releases without the fix, run
+`setup:upgrade` in maintenance mode, with cron, exports and backups stopped.
+
+With the fix, an upgrade keeps every trigger whose statements and `DEFINER` are current. On the test store, two
+upgrades in a row rebuilt all 66 triggers each time before the fix and none after it. An upgrade still rebuilds a
+trigger, and needs the lock for it, when:
+
+- it's missing, or its statements changed, for example because a module added or removed a subscription;
+- its `DEFINER` isn't the account Mage-OS connects with, for example after importing a dump from another server;
+- the order of its statements changed, which can happen once after you switch indexer modes.
 
 ### A growing backlog
 
@@ -1092,7 +1128,7 @@ killed. Make sure that none runs, then run `bin/magento indexer:reset` with the 
 ### Why don't changes show although the indexer runs on schedule and its backlog is 0?
 
 The triggers that record changes are probably missing, typically after importing a database dump made with
-`--skip-triggers`. `bin/magento setup:db-schema:upgrade` recreates them for every indexer in Update by Schedule mode;
+`--skip-triggers`. `bin/magento setup:db-schema:upgrade` restores them for every indexer in Update by Schedule mode;
 reindex these indexers afterwards, because the changes made in between are in no changelog.
 
 ### Does the storefront see a half-built index during a full reindex?
