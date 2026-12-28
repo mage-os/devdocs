@@ -207,9 +207,10 @@ The `fields` parameter trims any REST response to the fields you list, with squa
 
 ## Errors
 
-REST errors have the same format on every route: a `message` whose placeholders are filled from `parameters`, and an
-HTTP status code. [REST APIs](/docs/{{version}}/rest-apis#content-errors-and-http-status-codes) lists the codes and
-when each occurs.
+Most REST errors include a `message` with optional `parameters`. A fatal PHP
+error handled at shutdown has a different response format. See
+[REST APIs](/docs/{{version}}/rest-apis#content-errors-and-http-status-codes)
+for the HTTP status codes and where to find each type of error report.
 
 ## API versions
 

@@ -864,6 +864,24 @@ directory. Write new fixtures as classes: you can reuse them with different data
   declared.`:** with `TESTS_CLEANUP` disabled, delete `dev/tests/integration/tmp/sandbox-*`.
 - **A new plugin doesn't run:** see [Plugins and compiled interceptors](#content-plugins-and-compiled-interceptors).
 
+### Memory use in controller tests
+
+By default, the framework reinitializes the application after each test in a
+subclass of `Magento\TestFramework\TestCase\AbstractController`. Other tests
+can request the same isolation with `#[AppIsolation]`.
+
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, PHP keeps each web API error processor and its
+> dependencies in memory until the process ends, even after the application
+> resets. If a long suite hits the memory limit, run smaller groups of tests
+> in separate PHP processes. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/760)
+> is unreleased.
+
+With the fix, the shutdown callback holds a weak reference to
+`Magento\Framework\Webapi\ErrorProcessor`. PHP can free a processor once
+nothing else references it. The active processor still handles fatal errors.
+
 ## Related pages
 
 - [Unit testing](/docs/{{version}}/unit-testing)

@@ -606,7 +606,8 @@ The response is `true`. For an order that can't be canceled, such as a complete 
 
 ## Errors and HTTP status codes
 
-Errors return a JSON body with a message. Placeholders such as `%1` or `%fieldName` are filled from `parameters`:
+Most REST errors return a JSON body with a `message`. Use the values in
+`parameters` to fill placeholders such as `%1` or `%fieldName`.
 
 ```json
 {
@@ -628,7 +629,17 @@ In developer mode the body also contains a `trace`.
 | 404 | The entity doesn't exist, or no route matches the URL and HTTP method: `Request does not match any route.` |
 | 405 | An HTTP method the REST API doesn't support, such as `PATCH`: `The PATCH HTTP method is not supported.` |
 | 429 | `Too Many Requests`: the rate limit for placing orders was reached. It is off by default; the settings are under `sales/backpressure`. |
-| 500 | An unexpected error. In production mode the message is replaced by `Internal Error. Details are available in Magento log file. Report ID: ...`; look up the report ID in `var/log/exception.log` (see [Logging](/docs/{{version}}/logging)). |
+| 500 | An unexpected exception or a fatal PHP error. |
+
+If a production store returns HTTP 500 with a report ID, the message tells
+you where to look on the server.
+
+- For `Internal Error. Details are available in Magento log file.`, search for
+  the `webapi-...` report ID in `var/log/exception.log`. See
+  [Logging](/docs/{{version}}/logging).
+- For `Server internal error. See details in report api/<id>`, open
+  `var/report/api/<id>`. The web API shutdown handler writes this report for
+  a fatal PHP error. In JSON, the message is in `messages.error[0].message`.
 
 > **Note**
 > A 401 for a token that works on other routes means the token's admin role or integration lacks the ACL resource of
