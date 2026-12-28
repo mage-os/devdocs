@@ -157,9 +157,12 @@ file has changed. Run the "app:config:import" or the "setup:upgrade" command to 
 After you remove a value from `env.php`, the first request after `cache:flush` failed once with the same error on the
 test store, even after `app:config:import` had run. The next request worked.
 
-The header is part of the cached page. Varnish and the built-in full page cache keep the policy that was current when
-they stored the page, so a change that you don't flush stays invisible. Cleaning only the `config` cache after a
-change left the old header in place on a store with Varnish. Run `cache:flush`, or `cache:clean config full_page`.
+Varnish stores the header with the page and keeps the policy that was current at that time, so a change that you don't
+flush stays invisible. Cleaning only the `config` cache after a change left the old header in place on a store with
+Varnish. Run `cache:flush`, or `cache:clean config full_page`. The built-in full page cache doesn't store the header:
+Mage-OS builds it again for every response, and a new host appeared on a cached page after `cache:clean config`. The
+nonces of a cached page are missing from that header, see
+[Inline scripts and styles](#content-inline-scripts-and-styles).
 
 ## Report-only and restrict mode
 
@@ -297,6 +300,13 @@ alone. See [JavaScript in Luma themes](/docs/{{version}}/javascript-in-luma-them
 > plain `<script>` that had been blocked ran as soon as the template called `renderEventListener()`, although the nonces
 > were still in the markup.
 > Use `renderEventListenerAsTag()` or add the listener in a JavaScript module.
+
+> **Warning**
+> Don't disallow inline scripts for the whole storefront with the built-in full page cache in Mage-OS 4.2.0. On a cache
+> hit, the HTML keeps its nonces but the header has none, so the browser blocks every inline script that relies on a
+> nonce. On the test store, the cached home page had 11 blocked scripts and jQuery didn't load
+> ([#763](https://github.com/mage-os/mageos-magento2/issues/763), open). With Varnish 7.7, the header and the HTML kept
+> the same nonce. Pages that aren't cached, such as the checkout, aren't affected.
 
 Inline styles are less forgiving than scripts. Setting `inline` to `0` for `style-src` blocks every `style="..."`
 attribute and every style that JavaScript writes, which Luma uses throughout, and a page that disables it printed a
