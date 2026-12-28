@@ -200,6 +200,12 @@ For the run, the framework copies the test modules from `dev/tests/integration/_
 `app/code/Magento/TestModule*` and deletes them again when PHPUnit ends. An empty `app/code/Magento` directory stays
 behind; don't commit it.
 
+> **Warning**
+> In Mage-OS 4.2.0, the test modules disappear during the run as soon as a test forks a process, for example by
+> deploying static content with several jobs. Later tests then fail with errors such as "The
+> .../TestModuleFakePaymentMethod/etc/config.xml file doesn't exist", depending on their order. Run the tests that fork in
+> a separate PHPUnit run. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/683) is unreleased.
+
 ### Run the tests in CI
 
 For an extension on GitHub,
