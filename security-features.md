@@ -268,6 +268,15 @@ before you turn reCAPTCHA on for a headless storefront.
 > `Magento_ReCaptchaNewsletter::recaptcha_newsletter.phtml`, render its script with `$secureRenderer` too. With the
 > built-in full page cache, cached pages stay affected by [#763](https://github.com/mage-os/mageos-magento2/issues/763).
 
+In Mage-OS 4.2.0, `Magento_ReCaptchaContact` requires `magento/module-contact-graph-ql` and
+`Magento_ReCaptchaResendConfirmationEmail` requires `magento/module-customer-graph-ql`, so you can't remove those
+GraphQL modules with Composer and keep the two reCAPTCHA modules. On `main`, that requirement
+[is dropped](https://github.com/mage-os/mageos-security-package/pull/14), which is unreleased. The GraphQL mutations
+stay protected as before. Both `WebapiConfigProvider` classes of these modules now take the name of the GraphQL
+resolver they protect from `etc/di.xml` (`contactUsResolverClass` and `resendConfirmationEmailResolverClass`). Code that
+creates or extends these classes must pass that argument. Don't override it: any other value, including an empty
+string, turns the reCAPTCHA check off for `contactUs` or `resendConfirmationEmail`.
+
 If wrong keys lock you out of the Admin, turn reCAPTCHA off for the Admin forms on the command line:
 
 ```bash
