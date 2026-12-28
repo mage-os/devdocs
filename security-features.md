@@ -268,7 +268,14 @@ before you turn reCAPTCHA on for a headless storefront.
 > `Magento_ReCaptchaNewsletter::recaptcha_newsletter.phtml`, render its script with `$secureRenderer` too. With the
 > built-in full page cache, cached pages stay affected by [#763](https://github.com/mage-os/mageos-magento2/issues/763).
 
-In Mage-OS 4.2.0, `Magento_ReCaptchaContact` requires `magento/module-contact-graph-ql` and
+In Mage-OS 4.2.0, the three reCAPTCHA type modules (v2 checkbox, v2 invisible and v3) require
+`Magento_ReCaptchaWebapiGraphQl`, and without that package every request fails with an "Interface not found" error for
+its `ReCaptchaConfigInterface`. On `main`, the types [implement `Magento\ReCaptchaUi\Model\ReCaptchaConfigInterface`
+instead](https://github.com/mage-os/mageos-security-package/pull/13), which is unreleased. The GraphQL interface
+remains as a deprecated child of it. Type your code and plugins against the `ReCaptchaUi` interface, because the
+type configurations implement the GraphQL one only while `Magento_ReCaptchaWebapiGraphQl` is enabled.
+
+Likewise, in Mage-OS 4.2.0 `Magento_ReCaptchaContact` requires `magento/module-contact-graph-ql` and
 `Magento_ReCaptchaResendConfirmationEmail` requires `magento/module-customer-graph-ql`, so you can't remove those
 GraphQL modules with Composer and keep the two reCAPTCHA modules. On `main`, that requirement
 [is dropped](https://github.com/mage-os/mageos-security-package/pull/14), which is unreleased. The GraphQL mutations
