@@ -118,7 +118,9 @@ The [contribution requirements](https://github.com/mage-os/mageos-magento2/blob/
 - Bug fixes need step-by-step instructions to reproduce the bug.
 - New logic and features need unit or integration tests, and a proposed update to these docs where it applies.
 - All automated checks must pass. GitHub Actions run, among others, the unit tests and the coding standard on the files
-  you changed.
+  you changed. If an Nx integration run is cancelled after you push, check the
+  [replacement run](/docs/{{version}}/integration-testing#content-run-the-tests-in-ci)
+  for your latest commit.
 - Answer review questions. A pull request whose author doesn't respond within two weeks is closed.
 
 ## Find the release that contains a change

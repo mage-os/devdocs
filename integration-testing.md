@@ -203,10 +203,20 @@ behind; don't commit it.
 > **Warning**
 > In Mage-OS 4.2.0, the test modules disappear during the run as soon as a test forks a process, for example by
 > deploying static content with several jobs. Later tests then fail with errors such as "The
-> .../TestModuleFakePaymentMethod/etc/config.xml file doesn't exist", depending on their order. Run the tests that fork in
-> a separate PHPUnit run. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/683) is unreleased.
+> .../TestModuleFakePaymentMethod/etc/config.xml file doesn't exist",
+> depending on their order. Run the tests that fork in a separate PHPUnit run.
+> The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/683)
+> is unreleased.
 
 ### Run the tests in CI
+
+For core pull requests against
+[`main`](https://github.com/mage-os/mageos-magento2/pull/766) and
+[`release/5.x`](https://github.com/mage-os/mageos-magento2/pull/768),
+GitHub Actions cancels an active **Integration Tests (Using Nx)** run when
+another run of that workflow starts for the same pull request, even for the
+same commit. Before retrying, look for the replacement run on the **Checks**
+tab. Pull requests in the same stack do not cancel each other's runs.
 
 For an extension on GitHub,
 [Graycore's reusable workflow](/docs/{{version}}/check-an-extension-with-github-actions)
