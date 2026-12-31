@@ -179,9 +179,9 @@ The first request of the turn above was 55.7 kB of JSON. Its keys were `model`, 
 > **Note**
 > This change is merged on Mago's `release` branch ([mago#487](https://github.com/mago-assistant/mago/pull/487)) and is
 > unreleased. Mago 1.2.0 does not have it. With this change, the built-in prompt treats a question about using or
-> choosing products as a store topic. For "How do I clean a concrete floor?", Mago searches the catalog first and keeps general advice
-> short and tied to the products it finds. It declines questions that no product or task of the store relates to. The
-> search adds provider calls, so such an answer takes longer and costs more than a refusal.
+> choosing products as a store topic. For "How do I clean a concrete floor?", Mago searches the catalog first and keeps
+> general advice short and tied to the products it finds. It declines questions that no product or task of the store
+> relates to. The search adds provider calls, so such an answer takes longer and costs more than a refusal.
 
 A tool result goes back inside a fence with an id the data cannot know, followed by a reminder. In the request the
 reminder is one line. It is wrapped here:
