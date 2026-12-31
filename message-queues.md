@@ -449,6 +449,12 @@ queue in `queue_message_status`. Consumers poll the tables for new messages. The
 | `6` | Error: the handler threw an exception |
 | `7` | To be deleted |
 
+> **Note**
+> In Mage-OS 4.0.0 to 4.2.0, each read sorts all waiting messages of the queue, so consumers get slower as the backlog
+> grows. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/773) is unreleased. It adds an index to
+> `queue_message_status`, which `setup:upgrade` creates. On a test store with 100,000 waiting messages, reading one
+> message took 0.2 ms instead of 58 ms.
+
 The messages per queue and status:
 
 ```sql

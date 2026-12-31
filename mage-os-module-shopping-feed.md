@@ -353,6 +353,23 @@ code, lock file and database from before the upgrade.
   ([module-shopping-feed#39](https://github.com/mage-os/module-shopping-feed/issues/39)); see
   [mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml#content-known-problems). Fixed in 1.3.0,
   which Mage-OS doesn't ship yet. After the upgrade, run `bin/magento cache:clean config`.
+- **Special price dates.** Versions up to 1.3.0 read the dates of a special price as midnight UTC. `sale_price` can be
+  missing on the last day of a sale, or appear before the first day has started in the store's timezone, and a sale
+  without an end date is dropped five years after it began
+  ([module-shopping-feed#54](https://github.com/mage-os/module-shopping-feed/issues/54)).
+  The [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/66) is unreleased. With it, the feed has a
+  sale price exactly while Magento sells at it. As in Magento, the dates follow the default timezone, even if a website
+  overrides it. Generate the feed soon after midnight when a sale begins or ends.
+- **Category levels in the Categories Map.** When **Categories priority mode** compares categories of the same depth,
+  versions up to 1.3.0 can use a shallower category instead of the deepest one
+  ([module-shopping-feed#62](https://github.com/mage-os/module-shopping-feed/issues/62)). The
+  [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/69) is unreleased. Until then, use the mode for
+  all category depths and give the category that should win the lowest priority number.
+- **Parents disabled in a store view.** With **Complex Product Context Prioritization**, versions up to 1.3.0 leave out
+  a simple product if its parent is enabled by default but disabled in the feed's store view
+  ([module-shopping-feed#60](https://github.com/mage-os/module-shopping-feed/issues/60)). The
+  [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/71) is unreleased. With it, such products are
+  exported on their own.
 - **Not tested:** promotions, configurable deep links, the Google Ads
   event and acceptance of feed files by the external platforms.
 - The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets, with a separate profile for
