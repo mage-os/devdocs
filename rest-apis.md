@@ -139,7 +139,8 @@ the `--data-urlencode` values to the URL as a query string.
 > `/rest/default/V1/products`, leaves out the products that aren't in the price index (disabled products, products of
 > other websites, and out-of-stock products unless **Display Out of Stock Products** is on), and lowers `total_count` to
 > match ([mageos-magento2#521](https://github.com/mage-os/mageos-magento2/issues/521)). Sort by price through
-> `/rest/all/V1/products`, which returns all matches.
+> `/rest/all/V1/products`, which returns all matches. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/782) is unreleased.
 
 ## Update a product
 
