@@ -132,6 +132,12 @@ Besides the assistant resources, each tool needs the Magento ACL resource of its
 `Magento_Payment::payment` for a payment setting. `page_form` also needs the resource of the Admin page that is open.
 `bulk_status` needs `Magento_Logging::system_magento_logging_bulk_operations`.
 
+> **Note**
+> This change is merged on Mago's `release` branch ([mago#491](https://github.com/mago-assistant/mago/pull/491)) and is
+> unreleased. In Mago 1.2.0, `coupon_manager` also needs `Magento_Catalog::categories` to find a category for a cart
+> price rule, and `Magento_Catalog::attributes_attributes` to find a product attribute or its options. After the change,
+> `Magento_SalesRule::quote` is enough for both, as in Magento's own cart price rule form.
+
 ### Calls that were run
 
 These tool calls were made on the test store. A scripted fake provider chose them, so they show what the tools do, not
