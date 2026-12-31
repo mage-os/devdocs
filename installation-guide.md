@@ -138,7 +138,8 @@ Known issues of the wizard in Mage-OS 4.0.0 to 4.2.0:
   [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/453) is unreleased.
 - **Theme message** ([mage-os/mageos-magento2#494](https://github.com/mage-os/mageos-magento2/issues/494)): when the
   theme installation fails, the last screen still says "Hyva theme has been installed". Check the theme under **Content
-  > Design > Configuration**.
+  > Design > Configuration**. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/811), which says that
+  the theme was not installed and the store uses Luma, is unreleased.
 - **Document root** ([mage-os/mageos-magento2#495](https://github.com/mage-os/mageos-magento2/issues/495)): the wizard
   always reports the project root as the document root, also when the web server serves `pub/`.
 - **`env.php` backup** ([mage-os/mageos-magento2#496](https://github.com/mage-os/mageos-magento2/issues/496)): the
@@ -476,7 +477,7 @@ These bugs affect the installation in Mage-OS 4.0.0 to 4.2.0. The list of all kn
 | [#437](https://github.com/mage-os/mageos-magento2/issues/437) | The wizard offers Elasticsearch 7, and its step that turns off 2FA fails | Choose OpenSearch. Disable both 2FA modules yourself. The fix on `main` is unreleased. |
 | [#446](https://github.com/mage-os/mageos-magento2/issues/446) | `bin/magento` fails on an empty database when an old `env.php` is present | Move `app/etc/env.php` away before `setup:install`. |
 | [#493](https://github.com/mage-os/mageos-magento2/issues/493) | `bin/magento install` loops forever without a terminal | Run it in a terminal. Use `setup:install` in scripts. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/621), which exits with an error, is unreleased. |
-| [#494](https://github.com/mage-os/mageos-magento2/issues/494) | The wizard says the theme was installed when its installation failed | Check the theme under **Content > Design > Configuration**. |
+| [#494](https://github.com/mage-os/mageos-magento2/issues/494) | The wizard says the theme was installed when its installation failed | Check the theme under **Content > Design > Configuration**. The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/811) is unreleased. |
 | [#496](https://github.com/mage-os/mageos-magento2/issues/496) | The wizard's `env.php` backup isn't in `.gitignore.sample` | Add `/app/etc/env.php.backup.*` to `.gitignore`. |
 
 ## Related pages
