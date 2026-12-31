@@ -378,6 +378,11 @@ curl -s -X POST "$BASE/V1/products/tier-prices" \
   }'
 ```
 
+> **Warning**
+> In Mage-OS 4.0.0 to 4.2.0, adding or deleting a tier price fails with HTTP 500 if the group's name has letters such as
+> `Ä` and you write them in the other case, for example `ärzte` for the group `Ärzte`. Use the name as it is saved. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/685) is unreleased.
+
 The price routes require `Magento_Catalog::catalog`.
 
 ### Upper and lower case in source codes
