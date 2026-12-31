@@ -34,6 +34,16 @@ confirmation. [Magento resources](#content-magento-resources) lists the ACL reso
 refund and returns no money through the payment provider. `customer_data` only reads. `stock_level_msi` is offered when
 the inventory modules are enabled, `stock_level` when they are not.
 
+> **Note**
+> These additions are merged on Mago's `release` branch
+> ([mago#488](https://github.com/mago-assistant/mago/pull/488)) and are unreleased. Mago 1.2.0 does not have them.
+>
+> - `sales_data` gets a read action `customer_products`. It lists the products one customer bought in a period, most
+>   ordered first, with the quantity, the number of orders and the last order date. The customer is an e-mail address or
+>   a customer id. Mago looks a name up with `customer_data` first. Canceled and closed orders do not count.
+> - `get_document` returns the lines of an order: SKU, name, quantity, price and row total, up to 50 lines. Child items
+>   of configurable and bundle products are left out.
+
 ### Catalog and content
 
 | Tool | Actions |
