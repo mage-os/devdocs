@@ -324,6 +324,10 @@ Three attributes are read by Mage-OS instead of being written:
 > `<meta http-equiv="...">` renders `<meta name="" content="...">`, so only the last one is left. Write such tags in a
 > template and add the block to the `head.additional` block with `referenceBlock`, as `Magento_Catalog` does for the
 > Open Graph tags in `catalog_product_opengraph.xml`.
+>
+> The [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/786) is unreleased. With it, a `type` on
+> `script` replaces `text/javascript`, a `link` to a `.svg` file keeps its attributes, and `<meta http-equiv="...">` and
+> `<meta property="...">` render as declared. An SVG file declared with `font` is still preloaded as a font.
 
 In Hyvä themes, styles come from the Tailwind build instead of `css` elements.
 

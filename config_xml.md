@@ -136,7 +136,8 @@ After you add or remove `backend_model`, run `bin/magento cache:flush`.
 > In Mage-OS 4.0.0 to 4.2.0, one `bin/magento cache:clean config` keeps the old `backend_model`: it rebuilds the
 > configuration from the cached `config.xml` declarations before it cleans them, and saves that result
 > ([mageos-magento2#519](https://github.com/mage-os/mageos-magento2/issues/519)). Run `cache:flush`, or
-> `cache:clean config` twice. `setup:upgrade` isn't affected.
+> `cache:clean config` twice. `setup:upgrade` isn't affected. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/785), with which one clean is enough, is unreleased.
 
 ## Defaults and the CLI
 
