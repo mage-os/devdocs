@@ -882,6 +882,28 @@ The request depends on how the user selected the rows:
 With the filter **Active: No** set, **Select All** and **Delete** deleted only the inactive notice. The controller
 deletes each notice through the repository, so model events and plugins on the repository run.
 
+### Hide actions by permission
+
+With `ADMIN_RESOURCE` the server refuses an action, but the grid and the form still offer it. To show users only what
+they may do, check the same permission where the action is built:
+
+| Action | Check |
+|--------|-------|
+| Button in the listing or form XML | `<aclResource>Vendor_Notice::notice_save</aclResource>` in the `<button>` |
+| Button from a PHP class | `'aclResource' => 'Vendor_Notice::notice_delete'` in the array that `getButtonData()` returns |
+| Link in the **Action** column | Inject `Magento\Framework\AuthorizationInterface` into the column class and add the link only if `isAllowed()` returns `true`. Call it once before the loop, not for every row. |
+| Mass action | Set the `class` of `massaction` to a class that extends `Magento\Ui\Component\MassAction`. In `prepare()`, unset the entries of `$this->components` the user may not run, then call `parent::prepare()`. |
+
+Keep `ADMIN_RESOURCE` on the controllers: a hidden action can still be requested directly.
+
+> **Note**
+> In Mage-OS 4.0.0 to 4.2.0, **Content > Pages** offers every action to every user who can open the grid. Without
+> **Save Page** or **Delete Page** in their role, they get HTTP 403. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/823), which hides these actions, is unreleased. Its
+> class `Magento\Cms\Ui\Component\Page\MassAction` is an example for mass actions. If you have a plugin on
+> `Magento\Cms\Ui\Component\Listing\Column\PageActions`, check that a row has the `edit` or `delete` entry before you
+> change it. With the fix, these entries are missing when the role lacks the permission.
+
 ### What the grid does
 
 After [installing the module](#content-install-and-test), **Content > Elements > Notices** shows the grid with the
