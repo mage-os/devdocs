@@ -113,6 +113,9 @@ Later changes to a cart price rule affect the feed like this:
 - **No included rule is left.** The promotions file then has only its header and isn't uploaded. The destination keeps
   the last uploaded file, so remove the promotions there.
 
+Up to version 1.3.0, a new promotions file doesn't always reach the upload destination. See
+[Known problems](#content-known-problems).
+
 ## CLI commands, cron jobs and tables
 
 ### Commands
@@ -214,7 +217,8 @@ Events (from the code):
 | Event | Dispatched |
 |-------|------------|
 | `mageos_shopping_feed_before_generate_<type>` | Before a feed of that type is generated. Data: `generator`, `feed`. The type is `generic`, `google_shopping`, `meta_catalog`, `pinterest_catalog`, `tiktok_catalog`, `microsoft_merchant_center`, `openai_google_compatible` or `google_local_inventory`. |
-| `mageos_shopping_feed_upload_after` | After an upload. Data: `generator`, `uploader`, `upload`, `result`. |
+| `mageos_shopping_feed_before_publish_<type>` | Only on `main`, unreleased: right before a finished feed of that type replaces its published file. Data: `generator`, `feed`. |
+| `mageos_shopping_feed_upload_after` | After an upload. Data: `generator`, `uploader`, `upload`, `result`. On `main`, also `feed`. |
 | `mageos_shopping_feed_feed_prepare_save` | Before a feed is saved. Data: `feed`, `request`. |
 | `mageos_shopping_feed_feed_new_action` | When the new-feed form opens. Data: `feed`. |
 | `mageos_shopping_feed_feed_edit_tab_<tab>_prepare_form_<type>` | When an editor tab is built, for example `..._tab_general_prepare_form_google_shopping` and `..._tab_columns_prepare_form_<type>`. Data: `form`, `feed`, `is_element_disabled`. |
@@ -226,6 +230,10 @@ constructor arguments to `AdapterAbstract`, `Composite`, `Configurable`, `Model\
 `Ui\DataProvider\Feed\Form\Parameters`, `MassEnable` and `MassDisable`. Check your subclasses and `di.xml`
 arguments before you compile; the [release notes](https://github.com/mage-os/module-shopping-feed/releases/tag/v1.3.0)
 list the new arguments.
+
+The unreleased [change on `main`](https://github.com/mage-os/module-shopping-feed/pull/64) that adds
+`mageos_shopping_feed_before_publish_<type>` removes `isFileCreated()` and `setFileCreated()` from
+`MageOS\ShoppingFeed\Model\Promotions\Provider`. Check your own code for these two methods.
 
 The feed types and their directives are declared in `etc/mageos_shopping_feed.xml` and validated against
 `urn:magento:module:MageOS_ShoppingFeed:etc/mageos_shopping_feed.xsd`. The reader extends Magento's filesystem config
@@ -388,6 +396,15 @@ code, lock file and database from before the upgrade.
 - **Conflict with MageOS_Seo microdata removal.** See the Luma and Hyvä section above.
 - **Disabling the module drops the feed tables.** See above.
 - **Public feed files.** Feed files are served from `pub/media` without authentication.
+- **Runs without products.** If no product matches or a skip rule rejects all of them, versions up to 1.3.0 publish and
+  upload a file without products, and the feed shows **Completed**
+  ([module-shopping-feed#53](https://github.com/mage-os/module-shopping-feed/issues/53)). An empty price index has the
+  same effect when **Allow Out of Stock** in **Product Filters** is **No**. The grid can still show the row count of the
+  last run with products. After you change a filter, run the feed and look for `Added 0 rows` in **View Log**. If it's
+  there, correct the filter and run the feed again. The
+  [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/64) is unreleased. With it, the published and the
+  uploaded file stay as they are, the feed shows **Error**, the log gives the reason, and `generate <feed_id>` exits
+  with code 1. A feed that is empty on purpose then fails on every run, so disable it and delete its published file.
 - **Boolean attributes in your own feed file.** `allow_output_limit="false"` and `filter="false"` are read as true
   ([module-shopping-feed#39](https://github.com/mage-os/module-shopping-feed/issues/39)); see
   [mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml#content-known-problems). Fixed in 1.3.0,
@@ -415,6 +432,13 @@ code, lock file and database from before the upgrade.
   Source aren't affected. The [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/79) is unreleased.
   After you install a version with this fix, check the included rules of each Google Shopping feed. The next run
   removes rules that exclude guests, and rules that were missing can be included.
+- **Promotions file missing at the destination.** Versions up to 1.3.0 upload the Google Promotions file only in the run
+  that builds it. It doesn't arrive if that run fails or works in batches, and a changed upload destination doesn't get
+  it either, although the uploaded products already have the promotion IDs. To send it, delete the promotions file in
+  `pub/media/mageos-shopping-feed` and run `bin/magento mage-os:shopping-feed:generate <feed_id>`. The
+  [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/64) is unreleased. With it, both files are
+  published together. The next run repeats a failed transfer and sends the promotions file to a changed destination.
+  The first run after the upgrade uploads it once more.
 - **Not tested:** configurable deep links, the Google Ads event and acceptance of feed files by the external platforms.
 - The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets, with a separate profile for
   Magento 2.4.7-p10. Mage-OS 4.0.0 to 4.2.0 aren't in that list. The commands above ran on 4.0.0 and 4.2.0.
