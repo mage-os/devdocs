@@ -145,6 +145,15 @@ Here `type` is `BLOG_POST` and `redirect_code` is `0`. Generate clients from
 the installed schema, or read the
 [2.0.0 schema](https://github.com/mage-os-lab/module-blog/blob/v2.0.0/etc/schema.graphqls).
 
+> **Warning**
+> In Blog 1.4.5 to 2.0.0, `route` returns an internal server error for every
+> product, category and CMS page while the module is installed.
+> `route(url: "/")` and `urlResolver(url: "/")` return `null` instead of the
+> CMS home page. Blog URLs still resolve. The
+> [fix on `main`](https://github.com/mage-os-lab/module-blog/pull/77) is
+> unreleased. If your headless storefront loads pages through `route`, test
+> those URLs before you install the blog.
+
 ### Upgrade a GraphQL client from 1.x
 
 Version 2.0.0 breaks clients written for 1.x. Update saved queries and clear
