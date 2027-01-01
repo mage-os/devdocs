@@ -132,6 +132,14 @@ Google Shopping file with the same SHA-256 checksum as the source.
 Use SFTP with a verified host key fingerprint for credentials and data
 that must be protected in transit.
 
+Check **Uploads** → **Path** before upgrading. Through version 1.3.0, a blank path prevents FTP and SFTP delivery
+even when the feed shows **Completed**. Check **View Log** for a warning that lists `path` as required.
+
+The [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/81) is unreleased. With this fix, the next
+run sends the file to the account's login directory when **Path** is blank, even for destinations you saved before
+the upgrade. **An upload replaces an existing file with the same name.** To use a different directory, enter it in
+**Path**. If the uploader cannot open that directory, it stops without writing to the login directory.
+
 ### Cron
 
 `etc/crontab.xml` defines the group `mageos_shopping_feed`:
