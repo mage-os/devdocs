@@ -288,6 +288,16 @@ Things that differ from the panel:
   plain text or sanitize it.
 - **Slash commands are not handled.** `/cache status` is sent to the provider like any other message.
 
+> **Note**
+> [Mago #503](https://github.com/mago-assistant/mago/pull/503) is on the
+> `release` branch and is unreleased. With this fix, you can keep using the
+> same `conversation_id` after confirming, rejecting or ignoring a proposal.
+> Sending a new message skips any unanswered proposal. When you confirm a
+> proposal, `tool_results` lists the results of its calls. If the response has
+> `pending_confirmation: true`, show `tool_calls_display` and ask the admin
+> to review the next proposal separately. Use the new `message_id` to confirm
+> or reject it. Take any IDs for `toolCallIds` from the new `tool_calls`.
+
 ## CLI commands, cron jobs and logs
 
 | Command | What it does |
