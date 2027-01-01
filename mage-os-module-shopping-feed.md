@@ -1,6 +1,6 @@
 ---
 description: MageOS_ShoppingFeed builds product feeds for Google, Meta, Pinterest, TikTok and others in Mage-OS 4.2.0. Settings, commands, cron, tables, events and removal.
-keywords: Mage-OS, MageOS_ShoppingFeed, shopping feed, Google Shopping, Meta catalog, product feed, mage-os:shopping-feed:generate, microdata
+keywords: Mage-OS, MageOS_ShoppingFeed, shopping feed, Google Shopping, Google Promotions, Meta catalog, product feed, mage-os:shopping-feed:generate, microdata
 ---
 
 # MageOS_ShoppingFeed module
@@ -69,7 +69,7 @@ the feed in `mageos_shopping_feed_feed_config`:
   category.
 - **Categories Map**, **Product Filters**, **Product Options**, **Configurable Products**, **Grouped Products**,
   **Bundle Products**, **Shipping**, **Schedule**, **Uploads** (SFTP needs a host key fingerprint) and, for Google
-  Shopping, **Google Promotions**.
+  Shopping, [Google Promotions](#content-google-promotions).
 
 Version 1.3.0 adds an **Output Format** field (**Delimited** or **XML**) to **General**, the **Conditional Value**
 directive and **Column modifiers (top to bottom)** to **Columns Map**, and **Product selection conditions** to
@@ -81,6 +81,37 @@ The defaults of each field are listed in the module's README. A new Google Shopp
 
 ACL resources, under **Catalog > Mage-OS Shopping Feed**: `MageOS_ShoppingFeed::grid` (grid, log, export), `::save`,
 `::generate` (Run Now and Test Feed), `::delete`, and `MageOS_ShoppingFeed::configuration` for the settings.
+
+### Google Promotions
+
+A Google Shopping feed can also write a promotions file for Google Merchant Center, built from your cart price rules. In
+a new feed, **Enable feed** under **Google Promotions** is already **Yes**, but no rule is included. Set **Include** to
+**Yes** for each rule that you want to submit, and check its title and dates. A rule without an end date gets one 183
+days after its start.
+
+The form lists the active cart price rules that belong to the website of the feed's store view and include the customer
+group **NOT LOGGED IN**. It doesn't check the dates of a rule, so an expired rule that is still active is listed too.
+
+On 4.2.0, a feed with one rule for all products and one rule with a coupon for a single product wrote this promotions
+file, shortened to four columns:
+
+```text
+promotion_id  product_applicability  long_title          generic_redemption_code
+PROMO_0_1     all_products           10% off everything
+PROMO_0_6     specific_products      20% off tees        TEE20
+```
+
+In the product feed, `promotion_id` was `PROMO_0_1,PROMO_0_6` for that product and `PROMO_0_1` for the others.
+
+Later changes to a cart price rule affect the feed like this:
+
+- **You change the products or the coupon code of an included rule.** Both files keep the old values, even after
+  `cache:flush`, because the module only notices changes to the promotion settings of the feed. Open the feed, click
+  **Submit as new promotion**, save it and run it again. Both files then have the new values and new promotion IDs.
+- **An included rule is no longer listed**, for example because you removed **NOT LOGGED IN** from it. The next run
+  deletes its settings from the feed. If you add the group again, **Include** starts at **No**.
+- **No included rule is left.** The promotions file then has only its header and isn't uploaded. The destination keeps
+  the last uploaded file, so remove the promotions there.
 
 ## CLI commands, cron jobs and tables
 
@@ -378,8 +409,13 @@ code, lock file and database from before the upgrade.
   ([module-shopping-feed#60](https://github.com/mage-os/module-shopping-feed/issues/60)). The
   [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/71) is unreleased. With it, such products are
   exported on their own.
-- **Not tested:** promotions, configurable deep links, the Google Ads
-  event and acceptance of feed files by the external platforms.
+- **Google Promotions on Adobe Commerce.** Versions up to 1.3.0 can offer the wrong cart price rules there: rules for
+  guests can be missing, and rules that exclude guests can be listed
+  ([module-shopping-feed#78](https://github.com/mage-os/module-shopping-feed/issues/78)). Mage-OS and Magento Open
+  Source aren't affected. The [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/79) is unreleased.
+  After you install a version with this fix, check the included rules of each Google Shopping feed. The next run
+  removes rules that exclude guests, and rules that were missing can be included.
+- **Not tested:** configurable deep links, the Google Ads event and acceptance of feed files by the external platforms.
 - The README names Mage-OS 3.5.0, 3.6.0 and Magento 2.4.8-p5 and 2.4.9 as CI targets, with a separate profile for
   Magento 2.4.7-p10. Mage-OS 4.0.0 to 4.2.0 aren't in that list. The commands above ran on 4.0.0 and 4.2.0.
 - **Advisories in dependencies.** A green CI run on the module's `main` branch doesn't mean that your store has no
