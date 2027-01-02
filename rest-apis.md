@@ -592,6 +592,14 @@ curl -s -X POST "$BASE/V1/order/81/ship" \
 The order is now `complete`. A second invoice or shipment fails with HTTP 400 and a validation message, such as
 `Shipment Document Validation Error(s):` followed by `The order does not allow a shipment to be created.`
 
+> **Note**
+> `complete` and `closed` don't always mean that everything is paid. Check `total_due` before your integration relies
+> on them. While an invoice is pending, created in the Admin with **Not Capture**, the order should stay in
+> `processing`. In Mage-OS 4.0.0 to 4.2.0, it doesn't when less than 1.00 is due. The
+> [fix on `main`](https://github.com/mage-os/mageos-magento2/pull/820) is unreleased. Refunds, and invoices created
+> through the REST API, still ignore the pending invoice at any amount, see
+> [#832](https://github.com/mage-os/mageos-magento2/issues/832).
+
 Add a comment that the customer doesn't see, for example the order number in your ERP; the response is `true`:
 
 ```bash
