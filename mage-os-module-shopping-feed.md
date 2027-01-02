@@ -103,11 +103,17 @@ PROMO_0_6     specific_products      20% off tees        TEE20
 
 In the product feed, `promotion_id` was `PROMO_0_1,PROMO_0_6` for that product and `PROMO_0_1` for the others.
 
-Later changes to a cart price rule affect the feed like this:
+Later changes to a cart price rule or its products affect the feed like this. The first two points are a known problem
+([module-shopping-feed#83](https://github.com/mage-os/module-shopping-feed/issues/83)):
 
-- **You change the products or the coupon code of an included rule.** Both files keep the old values, even after
-  `cache:flush`, because the module only notices changes to the promotion settings of the feed. Open the feed, click
-  **Submit as new promotion**, save it and run it again. Both files then have the new values and new promotion IDs.
+- **You change the coupon code or the minimum subtotal of an included rule.** The promotions file keeps the old value,
+  although the feed form already shows the new code. Open the feed, click **Submit as new promotion**, save it and run
+  it again. Both files then have new promotion IDs, which Google
+  [requires](https://support.google.com/merchants/answer/13506134?hl=en) for changes to an approved promotion in a file.
+- **You change the products of an included rule, or a product joins or leaves them later**, for example because you
+  assign it to the category of the rule. The product feed keeps the old promotion IDs, even after `cache:flush`. Delete
+  `var/cache/mageos_shopping_feed_promotions.cache` and run the feed again. If the rule applied to all products before,
+  use **Submit as new promotion** instead, because the promotions file has to change as well.
 - **An included rule is no longer listed**, for example because you removed **NOT LOGGED IN** from it. The next run
   deletes its settings from the feed. If you add the group again, **Include** starts at **No**.
 - **No included rule is left.** The promotions file then has only its header and isn't uploaded. The destination keeps
@@ -405,6 +411,12 @@ code, lock file and database from before the upgrade.
   [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/64) is unreleased. With it, the published and the
   uploaded file stay as they are, the feed shows **Error**, the log gives the reason, and `generate <feed_id>` exits
   with code 1. A feed that is empty on purpose then fails on every run, so disable it and delete its published file.
+- **Batch mode and product types of extensions.** If an extension adds a product type that isn't selected in the feed's
+  **Product Filters**, versions up to 1.3.0 can't finish the feed with **Batch Mode** on when a batch has only products
+  of that type. One product is enough if it's the newest in the catalog. The **Status** in the grid then stays at the
+  same percentage, the old file stays published, and cron doesn't run the feeds behind it in the queue either. Set
+  **Batch Mode** to **No** under **Schedule**, save the feed and click **Run Now** in the grid. The
+  [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/64) is unreleased.
 - **Boolean attributes in your own feed file.** `allow_output_limit="false"` and `filter="false"` are read as true
   ([module-shopping-feed#39](https://github.com/mage-os/module-shopping-feed/issues/39)); see
   [mageos_shopping_feed.xml](/docs/{{version}}/mageos_shopping_feed_xml#content-known-problems). Fixed in 1.3.0,
@@ -432,6 +444,9 @@ code, lock file and database from before the upgrade.
   Source aren't affected. The [fix on `main`](https://github.com/mage-os/module-shopping-feed/pull/79) is unreleased.
   After you install a version with this fix, check the included rules of each Google Shopping feed. The next run
   removes rules that exclude guests, and rules that were missing can be included.
+- **Changes to included cart price rules.** A Google Shopping feed doesn't notice a new coupon code, minimum subtotal or
+  product selection ([module-shopping-feed#83](https://github.com/mage-os/module-shopping-feed/issues/83)). See
+  [Google Promotions](#content-google-promotions) for the workarounds.
 - **Promotions file missing at the destination.** Versions up to 1.3.0 upload the Google Promotions file only in the run
   that builds it. It doesn't arrive if that run fails or works in batches, and a changed upload destination doesn't get
   it either, although the uploaded products already have the promotion IDs. To send it, delete the promotions file in
